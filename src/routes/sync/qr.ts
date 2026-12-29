@@ -3,20 +3,20 @@ import type { QrOpts } from "qr";
 import { QRCamera, QRCanvas, frameLoop, svgToPng } from "qr/dom.js";
 
 /** A running camera scanner: `stop` ends decoding & the stream, `destroy` clears the overlay. */
-export interface ClosableScanner {
+interface ClosableScanner {
   destroy: () => void;
   stop: () => void;
 }
 
 /** Stops & destroys `scanner` if one is running; returns `null` to clear the caller's reference. */
-export const closeScanner = (scanner: ClosableScanner | null): null => {
+const closeScanner = (scanner: ClosableScanner | null): null => {
   scanner?.stop();
   scanner?.destroy();
   return null;
 };
 
 /** Low error correction keeps follow links at the smallest QR version. */
-export const QR_OPTIONS = { border: 2, ecc: "low" } as const satisfies QrOpts;
+const QR_OPTIONS = { border: 2, ecc: "low" } as const satisfies QrOpts;
 
 /** Smallest displayed edge, in CSS pixels, so a short payload doesn't render as a speck. */
 const MIN_QR_CSS_PIXELS = 192;
@@ -41,7 +41,7 @@ const CAMERA_CONSTRAINTS = {
 const PNG_PIXEL_DENSITY = 2;
 
 /** A rendered follow code and the edge length, in CSS pixels, to display it at. */
-export interface FollowQr {
+interface FollowQr {
   dataUrl: string;
   displayPixels: number;
 }
@@ -50,11 +50,11 @@ export interface FollowQr {
  * Preferred display edge, in CSS pixels, for a code `modules` wide: a whole number of pixels per
  * module, at least `TARGET_CSS_PIXELS_PER_MODULE`, and never smaller than `MIN_QR_CSS_PIXELS`.
  */
-export const qrDisplayPixels = (modules: number): number =>
+const qrDisplayPixels = (modules: number): number =>
   modules * Math.max(TARGET_CSS_PIXELS_PER_MODULE, Math.ceil(MIN_QR_CSS_PIXELS / modules));
 
 /** Renders the payload as a PNG data URL, sized so each module spans whole pixels. */
-export const generateFollowQr = async (payload: string): Promise<FollowQr> => {
+const generateFollowQr = async (payload: string): Promise<FollowQr> => {
   const modules = encodeQR(payload, "raw", QR_OPTIONS).length;
   const displayPixels = qrDisplayPixels(modules);
   const pngPixels = displayPixels * PNG_PIXEL_DENSITY;
@@ -67,7 +67,7 @@ export const generateFollowQr = async (payload: string): Promise<FollowQr> => {
  * `overlay` is a canvas laid over the video; it dims the area outside the square scan region and
  * outlines a detected code. Rejects when the camera can't be opened (e.g. permission denied).
  */
-export const startQrCamera = async (
+const startQrCamera = async (
   video: HTMLVideoElement,
   overlay: HTMLCanvasElement,
   onResult: (data: string) => void,
@@ -118,3 +118,6 @@ export const startQrCamera = async (
     },
   };
 };
+
+export { closeScanner, generateFollowQr, QR_OPTIONS, qrDisplayPixels, startQrCamera };
+export type { ClosableScanner, FollowQr };

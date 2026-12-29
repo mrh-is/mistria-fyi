@@ -92,8 +92,8 @@ import { hasKey, recordEntries, recordFromKeys, recordKeys } from "#lib/utils/re
 // ─── Migrations ─────────────────────────────────────────────────────
 
 /** A parsed blob on its way up the migration chain. */
-export type StoredDocument = Record<string, unknown>;
-export type Migration = (document: StoredDocument) => StoredDocument;
+type StoredDocument = Record<string, unknown>;
+type Migration = (document: StoredDocument) => StoredDocument;
 
 /**
  * `MIGRATIONS[n]` turns a version `n − 1` document into version `n`. Version 1 is the launch
@@ -101,7 +101,7 @@ export type Migration = (document: StoredDocument) => StoredDocument;
  * `CURRENT_SERIALIZATION_VERSION`, adds the step that produces it, and adds its fixture under
  * `progress-storage-fixtures/`; `progress-storage.test.ts` fails until all three exist.
  */
-export const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {
+const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {
   1: (document) => document,
   // Earlier clocks recorded the season but have no day number to backfill.
   10: (document) => document,
@@ -217,7 +217,7 @@ const storesAnyFact = (document: StoredDocument): boolean => {
  * Runs every step after `from` up to `to`, stamping each result with the version it produced. Throws
  * on a gap in the chain, which is a build error rather than bad data.
  */
-export const migrateDocument = (
+const migrateDocument = (
   document: StoredDocument,
   from: number,
   migrations: Readonly<Partial<Record<number, Migration>>> = MIGRATIONS,
@@ -396,11 +396,11 @@ const RepairBlobSchema = object({
  * public contract (see `docs/app-architecture.md` §3); `user-state-golden.test.ts` pins them. A
  * shape change adds a migration rather than loosening a field.
  */
-export type SerializedState = InferInput<typeof StrictBlobSchema>;
+type SerializedState = InferInput<typeof StrictBlobSchema>;
 type ValidatedBlob = InferOutput<typeof RepairBlobSchema>;
 
 /** How strictly an ingress path treats a malformed value; see the module comment. */
-export type IngressPolicy = "repair" | "strict";
+type IngressPolicy = "repair" | "strict";
 
 const SCHEMAS = {
   repair: RepairBlobSchema,
@@ -409,15 +409,15 @@ const SCHEMAS = {
 
 // ─── Reading ────────────────────────────────────────────────────────
 
-export type WorldState = WorldDay;
+type WorldState = WorldDay;
 
-export const createDefaultWorldState = (): WorldState => ({ season: "spring", weather: "calm" });
+const createDefaultWorldState = (): WorldState => ({ season: "spring", weather: "calm" });
 
 /**
  * Stored entries whose IDs this build's tracker data doesn't know. They stay out of
  * `ProgressState`, so counts & completion ignore them, and are written back unchanged.
  */
-export interface RetainedProgress {
+interface RetainedProgress {
   animalCosmetics: Record<string, string[]>;
   animals: Record<string, string[]>;
   heartLevels: Record<string, number>;
@@ -427,9 +427,9 @@ export interface RetainedProgress {
   villagerRelationships: Record<string, VillagerRelationship>;
 }
 
-export const emptyProgressHistory = (): ProgressHistory => ({ provenance: {}, resolutions: {} });
+const emptyProgressHistory = (): ProgressHistory => ({ provenance: {}, resolutions: {} });
 
-export interface LoadedProgress {
+interface LoadedProgress {
   history: ProgressHistory;
   lastImport: null | SaveImportMetadata;
   /** This device's own section; always empty from a backup. */
@@ -440,14 +440,14 @@ export interface LoadedProgress {
 }
 
 /** Why a document couldn't be read; unreadable stored data is quarantined. */
-export type UnreadableKind = "invalid-fields" | "malformed-json";
+type UnreadableKind = "invalid-fields" | "malformed-json";
 
-export type ProgressReadResult =
+type ProgressReadResult =
   | { error: UnreadableKind; kind: "unreadable" }
   | { kind: "newer"; version: number }
   | { kind: "ok"; loaded: LoadedProgress };
 
-export const emptyRetainedProgress = (): RetainedProgress => ({
+const emptyRetainedProgress = (): RetainedProgress => ({
   animalCosmetics: {},
   animals: {},
   heartLevels: {},
@@ -462,7 +462,7 @@ export const emptyRetainedProgress = (): RetainedProgress => ({
  * validate under `policy` & normalize against tracker data. A version above this build's is
  * reported as `newer` rather than read, so a stale tab or old build never overwrites it.
  */
-export const readProgressBlob = (json: string, policy: IngressPolicy): ProgressReadResult => {
+const readProgressBlob = (json: string, policy: IngressPolicy): ProgressReadResult => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -776,7 +776,7 @@ const withCanonicalAlmanacKeys = <Value>(
  * records. Deserialized or merged state may predate newly added animals; this backfills empty sets
  * so downstream code can access maps without guarding missing keys.
  */
-export const backfillAnimalMaps = (progress: ProgressState): void => {
+const backfillAnimalMaps = (progress: ProgressState): void => {
   for (const animalId of recordKeys(trackerData.animals)) {
     progress.animals[animalId] ??= new SvelteSet<AnimalVariantId>();
     progress.animalCosmetics[animalId] ??= new SvelteSet<CosmeticId>();
@@ -823,11 +823,11 @@ const mergeAnimalIds = (
  * couldn't place. Unrecognized fields in a loaded blob are dropped rather than carried forward, so
  * renamed keys don't linger.
  */
-export const serializeProgress = (snapshot: ProgressSnapshot): string =>
+const serializeProgress = (snapshot: ProgressSnapshot): string =>
   JSON.stringify(serializedState(snapshot));
 
 /** Everything a backup holds, as the store keeps it. */
-export interface ProgressSnapshot {
+interface ProgressSnapshot {
   // Not DeepReadonly: its JsonValue resolutions are too deep for the compiler to map.
   history: Readonly<ProgressHistory>;
   /** The last manual import; absent writes `null`. */
@@ -841,7 +841,7 @@ export interface ProgressSnapshot {
  * The stored form: the backup plus this device's `local` section, which only storage holds. An
  * empty section is left out, so storage stays byte-identical to a backup until sync fills it.
  */
-export const serializeStoredProgress = (
+const serializeStoredProgress = (
   snapshot: ProgressSnapshot,
   local: DeepReadonly<DeviceLocalState>,
 ): string => {
@@ -851,7 +851,7 @@ export const serializeStoredProgress = (
 };
 
 /** The outgoing farm's progress, kept in this device's `local` section when sync switches farms. */
-export interface FarmSwitchBackup {
+interface FarmSwitchBackup {
   /** A backup of the outgoing farm, restorable as is. It never holds a `local` section itself. */
   backup: SerializedState;
   farmName: null | string;
@@ -865,7 +865,7 @@ export interface FarmSwitchBackup {
  * earlier one rather than nesting it. `null` when the backup wouldn't restore, so the switch must
  * not happen.
  */
-export const serializeFarmSwitch = (
+const serializeFarmSwitch = (
   next: ProgressSnapshot,
   outgoing: ProgressSnapshot,
   local: DeepReadonly<DeviceLocalState>,
@@ -893,7 +893,7 @@ const FarmSwitchBackupSchema = object({
  * The farm-switch backup in a `local` section, or `undefined` when it holds none it can offer. A
  * backup from a newer build still reads here; restoring it reports that it can't be restored.
  */
-export const readFarmSwitchBackup = (
+const readFarmSwitchBackup = (
   local: DeepReadonly<DeviceLocalState>,
 ): FarmSwitchBackup | undefined => {
   const parsed = safeParse(FarmSwitchBackupSchema, local.farmSwitchBackup);
@@ -905,7 +905,7 @@ export const readFarmSwitchBackup = (
  * A stored blob as a backup: the same JSON without this device's `local` section. Used for a newer
  * build's blob this one can't otherwise read, so only the section's top-level key is touched.
  */
-export const withoutDeviceLocal = (json: string): string => {
+const withoutDeviceLocal = (json: string): string => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -984,4 +984,32 @@ const serializedState = ({
       weather: worldState.weather,
     },
   };
+};
+
+export {
+  backfillAnimalMaps,
+  createDefaultWorldState,
+  emptyProgressHistory,
+  emptyRetainedProgress,
+  migrateDocument,
+  MIGRATIONS,
+  readFarmSwitchBackup,
+  readProgressBlob,
+  serializeFarmSwitch,
+  serializeProgress,
+  serializeStoredProgress,
+  withoutDeviceLocal,
+};
+export type {
+  FarmSwitchBackup,
+  IngressPolicy,
+  LoadedProgress,
+  Migration,
+  ProgressReadResult,
+  ProgressSnapshot,
+  RetainedProgress,
+  SerializedState,
+  StoredDocument,
+  UnreadableKind,
+  WorldState,
 };

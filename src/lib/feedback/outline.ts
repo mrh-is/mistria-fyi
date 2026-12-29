@@ -4,9 +4,9 @@
  * only how an attachment is shown; the payload stays JSON.
  */
 
-export type OutlineValueKind = "boolean" | "empty" | "null" | "number" | "redacted" | "text";
+type OutlineValueKind = "boolean" | "empty" | "null" | "number" | "redacted" | "text";
 
-export interface OutlineLine {
+interface OutlineLine {
   /** Starts with `- `, as a list item. */
   dash: boolean;
   /** Column where a wrapped line continues: just past `key: `, or past the dash. */
@@ -134,7 +134,7 @@ const pushChildren = (out: OutlineLine[], lead: number, value: object) => {
   }
 };
 
-export const outlineLines = (data: unknown): OutlineLine[] => {
+const outlineLines = (data: unknown): OutlineLine[] => {
   // Outline what the payload carries: JSON drops undefined values & turns them to null in lists.
   // oxlint-disable-next-line unicorn/prefer-structured-clone -- JSON's rules are the point; structuredClone keeps undefined
   const value: unknown = data === undefined ? undefined : JSON.parse(JSON.stringify(data));
@@ -147,7 +147,7 @@ export const outlineLines = (data: unknown): OutlineLine[] => {
 };
 
 /** The outline as plain text, one line each, as a reader would copy it. */
-export const outlineText = (value: unknown): string =>
+const outlineText = (value: unknown): string =>
   outlineLines(value)
     .map((line) => {
       const dash = line.dash ? "- " : "";
@@ -157,3 +157,6 @@ export const outlineText = (value: unknown): string =>
       return `${" ".repeat(line.lead)}${dash}${key}${gap}${shown}`;
     })
     .join("\n");
+
+export { outlineLines, outlineText };
+export type { OutlineLine, OutlineValueKind };

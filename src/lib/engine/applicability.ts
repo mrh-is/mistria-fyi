@@ -5,10 +5,7 @@ import type { ItemId, VillagerId, VillagerRelationship } from "#lib/types/tracke
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
-export const isItemObtainable = (
-  itemId: ItemId,
-  completed: DeepReadonly<ProgressState>,
-): boolean => {
+const isItemObtainable = (itemId: ItemId, completed: DeepReadonly<ProgressState>): boolean => {
   if (completed.almanac.has(itemId) || completed.museum.has(itemId)) {
     return true;
   }
@@ -28,7 +25,7 @@ export const isItemObtainable = (
   );
 };
 
-export const isAlmanacEntryObtainable = (
+const isAlmanacEntryObtainable = (
   itemIds: ItemId[],
   completed: DeepReadonly<ProgressState>,
 ): boolean => {
@@ -61,3 +58,5 @@ const isSourceSuppressed = (
   }
   return false;
 };
+
+export { isAlmanacEntryObtainable, isItemObtainable };

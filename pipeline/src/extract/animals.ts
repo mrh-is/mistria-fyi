@@ -29,11 +29,11 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /** An `Animal` whose cosmetics' sources assembly has yet to attach & check. */
-export type AnimalDraft = {
+type AnimalDraft = {
   cosmetics: Record<CosmeticId, SourceDraft<AnimalCosmetic>>;
 } & Omit<Animal, "cosmetics">;
 
-export interface AnimalExtraction {
+interface AnimalExtraction {
   animals: Record<AnimalId, AnimalDraft>;
   localeNames: Record<LocaleCode, Record<string, string>>;
 }
@@ -42,7 +42,7 @@ export interface AnimalExtraction {
  * Normalizes ranching.animals into tracker species, omitting template and non-acquirable variants.
  * Variants are grouped into tiers; default-unlocked variants always land in tier 1.
  */
-export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): AnimalExtraction => {
+const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): AnimalExtraction => {
   const localeNames = recordFromKeys<LocaleCode, Record<string, string>>(LOCALE_CODES, () => ({}));
   const ranching = tableAt(fiddle, "ranching");
   const animals = tableAt(ranching, "animals");
@@ -170,3 +170,6 @@ const localizeAnimalName = (
     localeNames[locale][key] = values[locale];
   }
 };
+
+export { extractAnimals };
+export type { AnimalDraft, AnimalExtraction };

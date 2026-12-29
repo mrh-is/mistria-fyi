@@ -6,7 +6,7 @@ import { formatNumber } from "#lib/utils/format.js";
 // Localized text for the structured errors & warnings the save import engine returns.
 // Save paths, file names, and IDs are save-format identifiers and stay untranslated.
 
-export const formatSavArchiveError = (detail: SavArchiveErrorDetail): string => {
+const formatSavArchiveError = (detail: SavArchiveErrorDetail): string => {
   switch (detail.code) {
     case "corrupt": {
       return `Hmm, we can’t read this as a Fields of Mistria save. It might be damaged, or a different file. Try the newest file that ends in “autosave”.`;
@@ -26,7 +26,7 @@ export const formatSavArchiveError = (detail: SavArchiveErrorDetail): string => 
   }
 };
 
-export const formatSaveImportWarning = (warning: SaveImportWarning): string => {
+const formatSaveImportWarning = (warning: SaveImportWarning): string => {
   switch (warning.code) {
     case "level": {
       return formatLevelWarning(warning);
@@ -83,3 +83,5 @@ const formatLevelWarning = (warning: Extract<SaveImportWarning, { code: "level" 
     }
   }
 };
+
+export { formatSavArchiveError, formatSaveImportWarning };

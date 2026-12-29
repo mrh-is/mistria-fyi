@@ -22,7 +22,7 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { parseRequirements } from "../parse/requirements.js";
 import type { RequirementContext } from "../parse/requirements.js";
 
-export interface MountExtraction {
+interface MountExtraction {
   localeNames: Record<LocaleCode, Record<MountAppearanceId, string>>;
   mount: Mount;
   /** Mistmare perk names, merged into the perks locale chunk beside the skill perks. */
@@ -38,7 +38,7 @@ const HORSE_STATUE_REQUIREMENT = "repaired_horse_statue";
  * `misc_local/<id>`, as `create_default_mount` resolves them. Throws on an unreviewed appearance,
  * since its unlock lives in GML the pipeline can't read.
  */
-export const extractMount = (
+const extractMount = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   requirementContext: RequirementContext,
@@ -230,3 +230,6 @@ const horseStatueQuest = (context: RequirementContext): QuestId => {
   }
   return availability.questId;
 };
+
+export { extractMount };
+export type { MountExtraction };

@@ -10,12 +10,14 @@
 
   type ToggleVariants = VariantProps<typeof toggleVariants>;
 
-  export const getToggleGroupCtx = (): Required<ToggleGroupContext> =>
+  const getToggleGroupCtx = (): Required<ToggleGroupContext> =>
     getContext<Required<ToggleGroupContext>>("toggleGroup");
 
-  export const setToggleGroupCtx = (props: ToggleGroupContext): void => {
+  const setToggleGroupCtx = (props: ToggleGroupContext): void => {
     setContext("toggleGroup", props);
   };
+
+  export { getToggleGroupCtx, setToggleGroupCtx };
 </script>
 
 <script lang="ts">

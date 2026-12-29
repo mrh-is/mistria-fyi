@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  export type SpriteSlotState = "complete" | "ready" | "spoilered";
+</script>
+
 <script lang="ts">
   import { prefersReducedMotion } from "svelte/motion";
   import { fade } from "svelte/transition";
@@ -10,8 +14,6 @@
 
   // SVG filter input, never displayed.
   const sourceAlpha = /* @wc-ignore */ "SourceAlpha";
-
-  export type SpriteSlotState = "complete" | "ready" | "spoilered";
 
   let {
     class: className = "",

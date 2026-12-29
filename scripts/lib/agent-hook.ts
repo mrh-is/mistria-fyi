@@ -6,7 +6,7 @@ import { hasText } from "#lib/utils/has-text.ts";
 import { anything, isRecord, object, optional, parseJson, string } from "#scripts/lib/check-json";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
-export interface HookInput {
+interface HookInput {
   cwd?: string;
   hook_event_name?: string;
   /** Nothing here reads `session_id`, `timestamp`, or `tool_use_id`, & their types vary by client. */
@@ -28,11 +28,10 @@ const hookInput = object<HookInput>({
   tool_use_id: anything,
 });
 
-export const readHookInput = (): HookInput =>
-  parseJson(readFileSync(0, "utf8"), "hook input", hookInput);
+const readHookInput = (): HookInput => parseJson(readFileSync(0, "utf8"), "hook input", hookInput);
 
 /** Resolve existing symlinks, including the parent of a file that hasn't been created yet. */
-export const canonicalPath = (cwd: string, target: string): string => {
+const canonicalPath = (cwd: string, target: string): string => {
   const absolute = resolve(cwd, target);
   if (existsSync(absolute)) {
     return realpathSync(absolute);
@@ -44,7 +43,7 @@ export const canonicalPath = (cwd: string, target: string): string => {
 };
 
 /** File tools & the path headers of Codex's patch format; never inspect patch content. */
-export const editPaths = (input: HookInput): string[] => {
+const editPaths = (input: HookInput): string[] => {
   const text = typeof input.tool_input === "string" ? input.tool_input : undefined;
   const tool = isRecord(input.tool_input) ? input.tool_input : {};
   if (text !== undefined || input.tool_name === "apply_patch") {
@@ -62,14 +61,14 @@ export const editPaths = (input: HookInput): string[] => {
   );
 };
 
-export interface CommandResult {
+interface CommandResult {
   output: string;
   status: number;
 }
 
-export type RunCommand = (args: string[], cwd: string) => CommandResult;
+type RunCommand = (args: string[], cwd: string) => CommandResult;
 
-export const runPnpm = (args: string[], cwd: string): CommandResult => {
+const runPnpm = (args: string[], cwd: string): CommandResult => {
   const command = pnpmCommand(args);
   const result = spawnSync(command.command, command.args, {
     cwd,
@@ -84,7 +83,7 @@ export const runPnpm = (args: string[], cwd: string): CommandResult => {
   };
 };
 
-export const repositoryRoot = (cwd: string): string => {
+const repositoryRoot = (cwd: string): string => {
   const result = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8" });
   if (result.status !== 0) {
     throw new Error(
@@ -103,13 +102,13 @@ const commonDirOf = (directory: string): string | undefined => {
 };
 
 /** Whether `directory` is a checkout (main or linked) of the repository holding `origin`. */
-export const sameRepository = (origin: string, directory: string): boolean => {
+const sameRepository = (origin: string, directory: string): boolean => {
   const target = commonDirOf(directory);
   return target !== undefined && target === commonDirOf(origin);
 };
 
 /** Hooks apply only to the event checkout & linked worktrees of the configured project. */
-export const hookRepositoryRoot = (cwd: string): string | undefined => {
+const hookRepositoryRoot = (cwd: string): string | undefined => {
   const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
     cwd,
     encoding: "utf8",
@@ -150,7 +149,7 @@ export const hookRepositoryRoot = (cwd: string): string | undefined => {
  * Paths with unresolved index stages, relative to the repository root. Index state, not conflict
  * markers, is the boundary: Git's alternate conflict styles & marker sizes defeat a text check.
  */
-export const unmergedFiles = (cwd: string): Set<string> => {
+const unmergedFiles = (cwd: string): Set<string> => {
   const result = spawnSync("git", ["diff", "--name-only", "--diff-filter=U", "-z"], {
     cwd: repositoryRoot(cwd),
     encoding: "utf8",
@@ -162,3 +161,15 @@ export const unmergedFiles = (cwd: string): Set<string> => {
   }
   return new Set(result.stdout.split("\0").filter(Boolean));
 };
+
+export {
+  canonicalPath,
+  editPaths,
+  hookRepositoryRoot,
+  readHookInput,
+  repositoryRoot,
+  runPnpm,
+  sameRepository,
+  unmergedFiles,
+};
+export type { CommandResult, HookInput, RunCommand };

@@ -21,7 +21,7 @@ import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import { projectRequirements } from "../requirement-projector.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
-export const collectStoreSources = (
+const collectStoreSources = (
   fiddle: ParsedGameData,
   requirementContext: RequirementContext,
   accumulator: SourceAccumulator<"items">,
@@ -239,7 +239,7 @@ const processStoreEntry = (
   }
 };
 
-export const projectStockRequirements = (
+const projectStockRequirements = (
   requirements: unknown,
   entityId: string,
   context: RequirementContext,
@@ -261,3 +261,5 @@ export const projectStockRequirements = (
     visibility: projected.spoilerVisibility,
   };
 };
+
+export { collectStoreSources, projectStockRequirements };

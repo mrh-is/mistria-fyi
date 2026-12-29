@@ -6,7 +6,7 @@ import type { CategoryKey } from "#lib/engine/categories.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-export interface CategoryInfo {
+interface CategoryInfo {
   color: string;
   description: string;
   href: Path;
@@ -45,11 +45,11 @@ const CATEGORY_DESCRIPTIONS: Record<CategoryKey, (locale: LocaleCode) => string>
 };
 
 /** A category's color as a CSS `var()` reference; the one lookup that needs no locale. */
-export const categoryColor = <Key extends CategoryKey>(key: Key): `var(--color-category-${Key})` =>
+const categoryColor = <Key extends CategoryKey>(key: Key): `var(--color-category-${Key})` =>
   `var(--color-category-${key})`;
 
 /** Lookup a single category by key. */
-export const categoryForKey = (key: CategoryKey, locale: LocaleCode): CategoryInfo =>
+const categoryForKey = (key: CategoryKey, locale: LocaleCode): CategoryInfo =>
   inLocale(locale, () => ({
     color: categoryColor(key),
     description: CATEGORY_DESCRIPTIONS[key](locale),
@@ -58,17 +58,14 @@ export const categoryForKey = (key: CategoryKey, locale: LocaleCode): CategoryIn
   }));
 
 /** Look up a category key from its public route. */
-export const categoryKeyForPathname = (pathname: string): CategoryKey | undefined =>
+const categoryKeyForPathname = (pathname: string): CategoryKey | undefined =>
   CATEGORY_KEYS.find((key) => `/${CATEGORIES[key].route}` === pathname);
 
 /** Display name for a category, or the raw key when it isn't a known category. */
-export const categoryNameForKey = (key: string, locale: LocaleCode): string =>
+const categoryNameForKey = (key: string, locale: LocaleCode): string =>
   isCategoryKey(key) ? inLocale(locale, () => CATEGORY_NAMES[key](locale)) : key;
 
-export const sortCategoryKeysByName = (
-  keys: readonly CategoryKey[],
-  locale: LocaleCode,
-): CategoryKey[] =>
+const sortCategoryKeysByName = (keys: readonly CategoryKey[], locale: LocaleCode): CategoryKey[] =>
   [...keys].toSorted((left, right) => {
     const nameOrder = nameCollator(locale).compare(
       categoryNameForKey(left, locale),
@@ -79,3 +76,12 @@ export const sortCategoryKeysByName = (
 
 const isCategoryKey = (key: string): key is CategoryKey =>
   (CATEGORY_KEYS as readonly string[]).includes(key);
+
+export {
+  categoryColor,
+  categoryForKey,
+  categoryKeyForPathname,
+  categoryNameForKey,
+  sortCategoryKeysByName,
+};
+export type { CategoryInfo };

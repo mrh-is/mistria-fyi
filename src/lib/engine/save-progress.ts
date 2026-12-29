@@ -16,7 +16,7 @@ import type { FactProvenance, ProgressHistory, ProvenanceSource } from "./proven
 import { mergeHousehold } from "./relationships.js";
 
 /** A fact value's place in its field's order; `undefined` is the default. */
-export const factRank = (field: ProgressField, value: string | undefined): number => {
+const factRank = (field: ProgressField, value: string | undefined): number => {
   const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
   if (spec.shape === "level" || spec.shape === "levels") {
     return Number(value ?? 0);
@@ -28,11 +28,7 @@ export const factRank = (field: ProgressField, value: string | undefined): numbe
 };
 
 /** Sets one fact to a `progressFacts` value, or to its default for `undefined`. */
-export const writeFact = (
-  progress: ProgressState,
-  key: string,
-  value: string | undefined,
-): void => {
+const writeFact = (progress: ProgressState, key: string, value: string | undefined): void => {
   const parts: readonly (string | undefined)[] = key.split("/");
   const [field = "", id = "", member = ""] = parts;
   if (!hasKey(PROGRESS_FIELD_SPECS, field)) {
@@ -90,7 +86,7 @@ export const writeFact = (
   }
 };
 
-export const appliedFact = (
+const appliedFact = (
   previous: FactProvenance | undefined,
   source: ProvenanceSource,
   playtime: number | undefined,
@@ -105,10 +101,7 @@ export const appliedFact = (
   };
 };
 
-export const recordSavePlaytime = (
-  history: ProgressHistory,
-  playtime: number | undefined,
-): void => {
+const recordSavePlaytime = (history: ProgressHistory, playtime: number | undefined): void => {
   if (playtime === undefined) {
     history.lastSaveUnordered = true;
   } else {
@@ -118,10 +111,7 @@ export const recordSavePlaytime = (
 };
 
 /** The additive policy, used for the import preview and again when reconciling storage. */
-export const mergeProgress = (
-  progress: ProgressState,
-  imported: Partial<ProgressState>,
-): MergeResult => {
+const mergeProgress = (progress: ProgressState, imported: Partial<ProgressState>): MergeResult => {
   const counts = emptyMergeCounts();
   const before = progressFacts(progress);
   const mergeFact = (key: string, raw: string): void => {
@@ -155,7 +145,7 @@ export const mergeProgress = (
 };
 
 /** Apply a save additively, stamping changed facts & facts that confirm a guess. */
-export const applyAdditiveSave = (
+const applyAdditiveSave = (
   progress: ProgressState,
   history: ProgressHistory,
   imported: Partial<ProgressState>,
@@ -182,3 +172,5 @@ export const applyAdditiveSave = (
   }
   return result;
 };
+
+export { appliedFact, applyAdditiveSave, factRank, mergeProgress, recordSavePlaytime, writeFact };

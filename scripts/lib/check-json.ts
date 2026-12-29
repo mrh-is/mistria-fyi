@@ -6,7 +6,7 @@
  */
 
 /** Returns `value` typed as `Value`, or throws an error that names `path`. */
-export type Check<Value> = (value: unknown, path: string) => Value;
+type Check<Value> = (value: unknown, path: string) => Value;
 
 const typeName = (value: unknown): string => {
   if (value === null) {
@@ -18,14 +18,14 @@ const typeName = (value: unknown): string => {
 const mismatch = (expected: string, value: unknown, path: string): TypeError =>
   new TypeError(`Expected ${expected} for ${path}, got ${typeName(value)}`);
 
-export const string: Check<string> = (value, path) => {
+const string: Check<string> = (value, path) => {
   if (typeof value !== "string") {
     throw mismatch("a string", value, path);
   }
   return value;
 };
 
-export const number: Check<number> = (value, path) => {
+const number: Check<number> = (value, path) => {
   if (typeof value !== "number") {
     throw mismatch("a number", value, path);
   }
@@ -33,19 +33,19 @@ export const number: Check<number> = (value, path) => {
 };
 
 /** Accepts anything, for a field that the script checks where it uses it. */
-export const anything: Check<unknown> = (value) => value;
+const anything: Check<unknown> = (value) => value;
 
-export const optional =
+const optional =
   <Value>(check: Check<Value>): Check<undefined | Value> =>
   (value, path) =>
     value === undefined ? undefined : check(value, path);
 
-export const nullable =
+const nullable =
   <Value>(check: Check<Value>): Check<null | Value> =>
   (value, path) =>
     value === null ? null : check(value, path);
 
-export const arrayOf =
+const arrayOf =
   <Value>(check: Check<Value>): Check<Value[]> =>
   (value, path) => {
     if (!Array.isArray(value)) {
@@ -55,11 +55,11 @@ export const arrayOf =
   };
 
 /** Whether `value` is an object that isn't null or an array. */
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
+const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** An object used as a dictionary, with every value checked by `check`. */
-export const recordOf =
+const recordOf =
   <Value>(check: Check<Value>): Check<Record<string, Value>> =>
   (value, path) => {
     if (!isRecord(value)) {
@@ -71,7 +71,7 @@ export const recordOf =
   };
 
 /** An object with these fields. Any other field stays on the result, unchecked. */
-export const object =
+const object =
   <Value extends object>(fields: { [Key in keyof Value]-?: Check<Value[Key]> }): Check<Value> =>
   (value, path) => {
     if (!isRecord(value)) {
@@ -91,9 +91,24 @@ export const object =
   };
 
 /** Parses `text` & checks the result. `source` names the text in an error, such as its file. */
-export const parseJson = <Value>(text: string, source: string, check: Check<Value>): Value =>
+const parseJson = <Value>(text: string, source: string, check: Check<Value>): Value =>
   check(JSON.parse(text), source);
 
 /** Whether `error` is a Node system error with this code, such as `ENOENT`. */
-export const hasErrorCode = (error: unknown, code: string): boolean =>
+const hasErrorCode = (error: unknown, code: string): boolean =>
   error instanceof Error && "code" in error && error.code === code;
+
+export {
+  anything,
+  arrayOf,
+  hasErrorCode,
+  isRecord,
+  nullable,
+  number,
+  object,
+  optional,
+  parseJson,
+  recordOf,
+  string,
+};
+export type { Check };

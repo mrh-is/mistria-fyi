@@ -445,7 +445,7 @@ const verifyTurnstile = async (token: string, secretKey: string): Promise<void> 
   }
 };
 
-export const OPTIONS: RequestHandler = ({ request, url }) => {
+const OPTIONS: RequestHandler = ({ request, url }) => {
   const origin = request.headers.get("origin") ?? "";
 
   if (origin && origin !== url.origin) {
@@ -458,7 +458,7 @@ export const OPTIONS: RequestHandler = ({ request, url }) => {
   });
 };
 
-export const POST: RequestHandler = async ({ request, url }) => {
+const POST: RequestHandler = async ({ request, url }) => {
   const origin = request.headers.get("origin");
   const allowedOrigin = url.origin;
 
@@ -649,3 +649,5 @@ const readBodyWithLimit = async (request: Request, maxBytes: number): Promise<st
 
   return new TextDecoder().decode(chunks.length === 1 ? chunks[0] : concatChunks(chunks));
 };
+
+export { OPTIONS, POST };

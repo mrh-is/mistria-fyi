@@ -18,7 +18,7 @@ import type { ParsedGameData } from "./parse/parse-fiddle.js";
  * The six TOML quest-group keys tracked in the UI.
  * Request-board and registry siblings are intentionally excluded.
  */
-export const TRACKED_QUEST_GROUPS = [
+const TRACKED_QUEST_GROUPS = [
   "story_quests",
   "heart_quests",
   "fetch_quests",
@@ -27,9 +27,9 @@ export const TRACKED_QUEST_GROUPS = [
   "tali_challenges",
 ] as const;
 
-export type TrackedQuestGroup = (typeof TRACKED_QUEST_GROUPS)[number];
+type TrackedQuestGroup = (typeof TRACKED_QUEST_GROUPS)[number];
 
-export const QUEST_TYPE_BY_GROUP: Record<TrackedQuestGroup, QuestType> = {
+const QUEST_TYPE_BY_GROUP: Record<TrackedQuestGroup, QuestType> = {
   crown_quests: "crown",
   fetch_quests: "fetch",
   heart_quests: "heart",
@@ -38,7 +38,7 @@ export const QUEST_TYPE_BY_GROUP: Record<TrackedQuestGroup, QuestType> = {
   tali_challenges: "cooking",
 };
 
-export const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestType> => {
+const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestType> => {
   const entries = new Map<QuestId, QuestType>();
 
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (nativeGroup, questId) => {
@@ -64,7 +64,7 @@ export const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestT
  * - null or non-object records are skipped;
  * - an array in place of a table throws.
  */
-export const forEachItem = (
+const forEachItem = (
   fiddle: ParsedGameData,
   onItem: (
     itemId: string,
@@ -99,7 +99,7 @@ export const forEachItem = (
  * - null or non-object quest records are skipped;
  * - an array in place of a quest record throws.
  */
-export const forEachQuest = <Group extends string>(
+const forEachQuest = <Group extends string>(
   fiddle: ParsedGameData,
   questGroups: readonly Group[],
   onQuest: (questType: Group, questId: string, quest: Record<string, unknown>) => void,
@@ -123,14 +123,10 @@ export const forEachQuest = <Group extends string>(
  * Progress of a depth-first resolution keyed by name or path. An absent entry is unvisited;
  * reaching a `visiting` entry again means a dependency cycle.
  */
-export type ResolutionState = "resolved" | "visiting";
+type ResolutionState = "resolved" | "visiting";
 
 /** Appends `value` to the list under `key`, creating the list on first use. */
-export const appendToMultimap = <Key, Value>(
-  map: Map<Key, Value[]>,
-  key: Key,
-  value: Value,
-): void => {
+const appendToMultimap = <Key, Value>(map: Map<Key, Value[]>, key: Key, value: Value): void => {
   const values = map.get(key);
   if (values) {
     values.push(value);
@@ -144,7 +140,7 @@ export const appendToMultimap = <Key, Value>(
  * item ID, an `{ itemId = count }` table, or a non-empty array of such tables (whose first wins);
  * any other shape, including an empty table or array, throws rather than guessing.
  */
-export const firstRequiredItemId = (
+const firstRequiredItemId = (
   questId: string,
   quest: Record<string, unknown>,
 ): string | undefined => {
@@ -163,7 +159,7 @@ export const firstRequiredItemId = (
  * `seasonal` list (with its season key), then `random_stock`. Entries are passed through untouched;
  * they may be item-ID strings or tables. A stock list that isn't an array throws.
  */
-export const forEachStockEntry = (
+const forEachStockEntry = (
   fiddle: ParsedGameData,
   onEntry: (storeId: string, entry: unknown, season: string | undefined) => void,
 ): void => {
@@ -195,7 +191,7 @@ export const forEachStockEntry = (
  * A Mines biome’s ID, derived from its English name ("The Tide Caverns" becomes `tide_caverns`).
  * The game data has no native biome key, so every caller must share this one derivation.
  */
-export const minesBiomeId = (name: string): MinesBiomeId =>
+const minesBiomeId = (name: string): MinesBiomeId =>
   toMinesBiomeId(
     name
       .replace(/^The\s+/iu, "")
@@ -207,12 +203,12 @@ export const minesBiomeId = (name: string): MinesBiomeId =>
  * The recipe a scroll entry teaches: `recipe_scroll`, falling back to `crafting_scroll`. An empty or
  * non-text value throws.
  */
-export const scrollTargetOf = (entry: Record<string, unknown>): string | undefined =>
+const scrollTargetOf = (entry: Record<string, unknown>): string | undefined =>
   optionalField(entry, "recipe_scroll", expectNonEmptyString) ??
   optionalField(entry, "crafting_scroll", expectNonEmptyString);
 
 /** A snake_case id as English words ("fruit_tree" becomes "Fruit Tree"), for ids with no game name. */
-export const titleCase = (key: string): string =>
+const titleCase = (key: string): string =>
   key
     .split("_")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -250,3 +246,18 @@ const firstTableKey = (table: Record<string, unknown>, context: string): string 
 
 const isTable = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+export {
+  appendToMultimap,
+  buildQuestTypeIndex,
+  firstRequiredItemId,
+  forEachItem,
+  forEachQuest,
+  forEachStockEntry,
+  minesBiomeId,
+  QUEST_TYPE_BY_GROUP,
+  scrollTargetOf,
+  titleCase,
+  TRACKED_QUEST_GROUPS,
+};
+export type { ResolutionState, TrackedQuestGroup };

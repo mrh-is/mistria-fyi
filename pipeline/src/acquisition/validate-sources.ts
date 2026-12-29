@@ -18,7 +18,7 @@ import { getSourceProvenance } from "./source-accumulator.js";
  * The assembled tracker data the validator walks. It is the real `TrackerData` contract with no
  * cast; every field is still checked at runtime because extraction and overrides are untyped.
  */
-export type AcquisitionSourceAssembly = Pick<
+type AcquisitionSourceAssembly = Pick<
   TrackerData,
   | "almanac"
   | "animals"
@@ -35,7 +35,7 @@ export type AcquisitionSourceAssembly = Pick<
   | "villagers"
 >;
 
-export interface AcquisitionSourceDiagnostic {
+interface AcquisitionSourceDiagnostic {
   fieldPath: string;
   kind: AcquisitionSourceDiagnosticKind;
   message: string;
@@ -44,7 +44,7 @@ export interface AcquisitionSourceDiagnostic {
   targetId: string;
 }
 
-export type AcquisitionSourceDiagnosticKind =
+type AcquisitionSourceDiagnosticKind =
   | "excluded-id-reference"
   | "malformed-payload"
   | "missing-source"
@@ -190,7 +190,7 @@ const SOURCE_FIELDS = {
 
 const SOURCE_DETAIL_FIELDS = ["availability", "cost", "visibility", "weight"];
 
-export class AcquisitionSourceValidationError extends Error {
+class AcquisitionSourceValidationError extends Error {
   readonly diagnostics: AcquisitionSourceDiagnostic[];
 
   constructor(diagnostics: AcquisitionSourceDiagnostic[]) {
@@ -211,7 +211,7 @@ export class AcquisitionSourceValidationError extends Error {
   }
 }
 
-export const validateAcquisitionSources = (
+const validateAcquisitionSources = (
   trackerData: AcquisitionSourceAssembly,
   references: AcquisitionReferenceIndex,
 ): void => {
@@ -2024,4 +2024,11 @@ const validateVisibilityOnly = (
       validateEntityVisibility(entityRecord, entityId, entityPath, references, diagnostics);
     }
   }
+};
+
+export { AcquisitionSourceValidationError, validateAcquisitionSources };
+export type {
+  AcquisitionSourceAssembly,
+  AcquisitionSourceDiagnostic,
+  AcquisitionSourceDiagnosticKind,
 };

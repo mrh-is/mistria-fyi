@@ -26,12 +26,12 @@ const WALL_LINE_MS = 120_000;
 // for the run as a whole & for each file.
 const SAMPLE_RUNS = 10;
 const MINIMUM_SAMPLES = 3;
-export const TIMING_ARTIFACT = "vitest-timings";
+const TIMING_ARTIFACT = "vitest-timings";
 // Matches the artifact's retention-days in ci.yml. GitHub deletes artifacts after that, so an older
 // run has nothing to read.
-export const TIMING_RETENTION_DAYS = 14;
+const TIMING_RETENTION_DAYS = 14;
 
-export interface TimingSample {
+interface TimingSample {
   elapsedMs: number;
   files: FileTiming[];
 }
@@ -53,7 +53,7 @@ const SEVERITIES = ["info", "low", "moderate", "high", "critical"] as const;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-export const auditFindings = async (run: CommandRunner): Promise<string[]> => {
+const auditFindings = async (run: CommandRunner): Promise<string[]> => {
   // Audit exits one for findings. Only this call accepts it; unusable JSON still fails below.
   const output: unknown = JSON.parse(
     await run("pnpm", ["audit", "--audit-level=moderate", "--json"], undefined, [0, 1]),
@@ -111,7 +111,7 @@ const median = (values: number[]): number => {
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 /** Every retry matters, regardless of sample count or whether the final attempt passed. */
-export const retryFindings = (samples: TimingSample[]): string[] => {
+const retryFindings = (samples: TimingSample[]): string[] => {
   const findings = samples.flatMap(({ files }) =>
     files.flatMap(({ file, project, retries = [] }) =>
       retries.map(
@@ -125,7 +125,7 @@ export const retryFindings = (samples: TimingSample[]): string[] => {
   );
 };
 
-export const timingFindings = (samples: TimingSample[]): string[] => {
+const timingFindings = (samples: TimingSample[]): string[] => {
   const findings: string[] = [];
   const wallMs = median(samples.map(({ elapsedMs }) => elapsedMs));
   if (wallMs > WALL_LINE_MS) {
@@ -156,7 +156,7 @@ export const timingFindings = (samples: TimingSample[]): string[] => {
   return findings;
 };
 
-export const synchronizeNightlyIssue = async (options: {
+const synchronizeNightlyIssue = async (options: {
   findings: string[];
   preserveTimingFindings?: boolean;
   run?: CommandRunner;
@@ -219,7 +219,7 @@ export const synchronizeNightlyIssue = async (options: {
 };
 
 /** `unreadableRuns` counts passing runs whose artifact should still exist but couldn't be read. */
-export const recentSamples = async (
+const recentSamples = async (
   run: CommandRunner,
 ): Promise<{ samples: TimingSample[]; unreadableRuns: number }> => {
   // Only pushes to main: they run the same suite, without the coverage that slows nightly runs.
@@ -275,7 +275,7 @@ export const recentSamples = async (
   return { samples, unreadableRuns };
 };
 
-export const reportNightly = async (options: {
+const reportNightly = async (options: {
   run?: CommandRunner;
   workflowUrl: string;
 }): Promise<void> => {
@@ -331,7 +331,7 @@ export const reportNightly = async (options: {
   });
 };
 
-export const summarizePlaywrightReport = (report: unknown): string[] => {
+const summarizePlaywrightReport = (report: unknown): string[] => {
   const errors: string[] = [];
   collectErrors(report, errors);
   return [...new Set(errors)].slice(0, 10).map((error) => error.slice(0, 2000));
@@ -355,7 +355,7 @@ const collectErrors = (value: unknown, errors: string[]): void => {
   }
 };
 
-export const synchronizeAccessibilityIssue = async (options: {
+const synchronizeAccessibilityIssue = async (options: {
   /** CI skipped the suites on purpose, because main's latest commit already ran them. */
   quiet?: boolean;
   report?: unknown;
@@ -453,3 +453,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
+
+export {
+  auditFindings,
+  recentSamples,
+  reportNightly,
+  retryFindings,
+  summarizePlaywrightReport,
+  synchronizeAccessibilityIssue,
+  synchronizeNightlyIssue,
+  TIMING_ARTIFACT,
+  TIMING_RETENTION_DAYS,
+  timingFindings,
+};
+export type { TimingSample };

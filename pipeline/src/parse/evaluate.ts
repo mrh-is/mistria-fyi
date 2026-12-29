@@ -23,7 +23,7 @@ interface ValueEvaluationContext {
  * unvisited; revisiting `visiting` reports a dependency cycle. Every claimed string
  * `bin` or `store` value must become numeric before extraction.
  */
-export const evaluateExpressions = (fiddle: ParsedGameData): void => {
+const evaluateExpressions = (fiddle: ParsedGameData): void => {
   const itemsRoot = tableAt(fiddle, "items");
   if (!itemsRoot) {
     return;
@@ -260,3 +260,5 @@ const resolveValueField = (
   value[field] = resolved;
   return resolved;
 };
+
+export { evaluateExpressions };

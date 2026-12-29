@@ -4,7 +4,7 @@ import { PRODUCTION_ASSET_ORIGIN } from "../asset-origin.js";
 import { APP_HTML_SCRIPT_HASHES } from "./inline-scripts.js";
 import type { CspScriptHash } from "./inline-scripts.js";
 
-export type CspDirectives = NonNullable<NonNullable<Config["csp"]>["directives"]>;
+type CspDirectives = NonNullable<NonNullable<Config["csp"]>["directives"]>;
 type CspSource = NonNullable<CspDirectives["img-src"]>[number];
 
 /**
@@ -27,7 +27,7 @@ const originSource = (base: string): CspSource =>
  * prerendered page's own SvelteKit start script in that page's `_headers` rule. SvelteKit adds a
  * nonce or hash for its start script itself; it never hashes the template's scripts.
  */
-export const cspDirectives = (
+const cspDirectives = (
   spriteAssetBase: string = PRODUCTION_ASSET_ORIGIN,
   scriptHashes: readonly CspScriptHash[] = APP_HTML_SCRIPT_HASHES,
 ): CspDirectives => {
@@ -61,4 +61,7 @@ export const cspDirectives = (
 };
 
 /** The production policy, with sprites on the production bucket & `app.html`'s script hashes. */
-export const CSP_DIRECTIVES = cspDirectives();
+const CSP_DIRECTIVES = cspDirectives();
+
+export { CSP_DIRECTIVES, cspDirectives };
+export type { CspDirectives };

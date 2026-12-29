@@ -22,13 +22,13 @@ type SerializedProgress = Omit<
 >;
 
 /** The two localStorage blobs the store reads at startup: progress and this device's preferences. */
-export interface StoredState {
+interface StoredState {
   preferences: SerializedPreferences;
   progress: { local?: DeviceLocalState } & SerializedState;
 }
 
 /** Builds progress & preferences blobs in the store's current serialized shapes and version. */
-export const createStoredState = (
+const createStoredState = (
   overrides: {
     progress?: Partial<SerializedProgress>;
     worldState?: SerializedState["worldState"];
@@ -75,7 +75,7 @@ export const createStoredState = (
   };
 };
 
-export const expectResolvedTheme = async (page: Page, theme: AccessibilityTheme): Promise<void> => {
+const expectResolvedTheme = async (page: Page, theme: AccessibilityTheme): Promise<void> => {
   // oxlint-disable-next-line playwright/no-raw-locators -- the theme class lives on the document element, which has no role
   await expect(page.locator("html")).toHaveClass(
     theme === "dark" ? /\bdark\b/u : /^(?!.*\bdark\b)/u,
@@ -83,7 +83,7 @@ export const expectResolvedTheme = async (page: Page, theme: AccessibilityTheme)
 };
 
 /** Switch through the hydrated UI without navigating or replacing the current state. */
-export const switchTheme = async (page: Page, theme: AccessibilityTheme): Promise<void> => {
+const switchTheme = async (page: Page, theme: AccessibilityTheme): Promise<void> => {
   const trigger = page.getByRole("button", { exact: true, name: "Quick settings" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Quick settings" });
@@ -96,30 +96,27 @@ export const switchTheme = async (page: Page, theme: AccessibilityTheme): Promis
 };
 
 /** Selector for the marker the root layout stamps once the client has hydrated. */
-export const HYDRATED_SELECTOR = 'html[data-hydrated="true"]';
+const HYDRATED_SELECTOR = 'html[data-hydrated="true"]';
 
 /**
  * Navigates and waits for interaction readiness. A control clicked between
  * the server-rendered paint and `onMount` drops the event, which showed up as flaky interaction
  * failures under parallel workers (#330).
  */
-export const gotoApplication = async (page: Page, path: string): Promise<null | Response> => {
+const gotoApplication = async (page: Page, path: string): Promise<null | Response> => {
   const response = await page.goto(path, { waitUntil: "domcontentloaded" });
   await page.locator(HYDRATED_SELECTOR).waitFor({ state: "attached" });
   return response;
 };
 
-export const gotoRenderedApplication = async (
-  page: Page,
-  path: string,
-): Promise<null | Response> => {
+const gotoRenderedApplication = async (page: Page, path: string): Promise<null | Response> => {
   const response = await gotoApplication(page, path);
   await waitForRendering(page);
   return response;
 };
 
 /** Asset/layout readiness for geometry and contrast checks, including newly expanded content. */
-export const waitForRendering = async (page: Page): Promise<void> => {
+const waitForRendering = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
     await document.fonts.ready;
     // Let hydration and state changes reach the next painted frame before inspecting animations.
@@ -152,7 +149,7 @@ export const waitForRendering = async (page: Page): Promise<void> => {
   );
 };
 
-export const initializeApplication = async (
+const initializeApplication = async (
   page: Page,
   theme: "system" | AccessibilityTheme,
   state: null | StoredState = null,
@@ -177,3 +174,15 @@ export const initializeApplication = async (
     },
   );
 };
+
+export {
+  createStoredState,
+  expectResolvedTheme,
+  gotoApplication,
+  gotoRenderedApplication,
+  HYDRATED_SELECTOR,
+  initializeApplication,
+  switchTheme,
+  waitForRendering,
+};
+export type { StoredState };

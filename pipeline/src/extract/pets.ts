@@ -16,7 +16,7 @@ import { toPetCosmeticSetId, toPetSkinId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export const extractPetCosmetics = (
+const extractPetCosmetics = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
@@ -59,7 +59,7 @@ export const extractPetCosmetics = (
  */
 const PET_SKIN_ITEM_PREFIX = /^[^:：]+[:：]\s*/u;
 
-export const extractPetSkins = (
+const extractPetSkins = (
   fiddle: ParsedGameData,
   itemLocaleNames: Record<LocaleCode, Record<string, string>>,
 ): {
@@ -98,3 +98,5 @@ export const extractPetSkins = (
   console.log(`  Pet skins: ${Object.keys(result).length}`);
   return { localeNames, skins: result };
 };
+
+export { extractPetCosmetics, extractPetSkins };

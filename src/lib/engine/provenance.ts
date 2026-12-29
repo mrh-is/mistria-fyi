@@ -20,10 +20,10 @@ import type { FieldSpec } from "./progress-fields.js";
  * - `save`: an applied save set it.
  * - `unknown`: a stored fact whose original source is unavailable.
  */
-export const PROVENANCE_SOURCES = ["inferred", "manual", "save", "unknown"] as const;
-export type ProvenanceSource = (typeof PROVENANCE_SOURCES)[number];
+const PROVENANCE_SOURCES = ["inferred", "manual", "save", "unknown"] as const;
+type ProvenanceSource = (typeof PROVENANCE_SOURCES)[number];
 
-export interface FactProvenance {
+interface FactProvenance {
   /**
    * On a completed quest, where its obtained moment came from, when that differs from `source`.
    * Absent when both moments share a source, and on quests completed before this was recorded.
@@ -39,24 +39,24 @@ export interface FactProvenance {
 }
 
 /** Provenance keyed by {@link factKey}. */
-export type ProvenanceRecord = Record<string, FactProvenance>;
+type ProvenanceRecord = Record<string, FactProvenance>;
 
 /**
  * A “keep mine” for one fact: the save's value the player declined. It holds until a save
  * reports a different value, and a manual edit of the fact clears it.
  */
-export interface Resolution {
+interface Resolution {
   saveValue: JsonValue;
 }
 
 /** Resolutions keyed by {@link factKey}. */
-export type ResolutionRecord = Record<string, Resolution>;
+type ResolutionRecord = Record<string, Resolution>;
 
 /**
  * Where each fact came from & which save diffs the player resolved; carried by backups. Keyed by
  * `factKey`, including facts whose IDs this build doesn't know, so nothing here is dropped.
  */
-export interface ProgressHistory {
+interface ProgressHistory {
   /** The `playtime` of the last applied save, if any. */
   lastSavePlaytime?: number;
   /**
@@ -69,25 +69,23 @@ export interface ProgressHistory {
 }
 
 /** The playtime an edit records: the last applied save's, or none if it couldn't be read. */
-export const editPlaytime = (history: Readonly<ProgressHistory>): number | undefined =>
+const editPlaytime = (history: Readonly<ProgressHistory>): number | undefined =>
   history.lastSaveUnordered ? undefined : history.lastSavePlaytime;
 
 /**
  * The key for one fact: its `ProgressState` field, then the IDs that locate it within the field
  * (`almanac/turnip`, `animals/chicken/red`, `mineFloor`). Game IDs never contain `/`.
  */
-export const factKey = (field: string, ...ids: string[]): string => [field, ...ids].join("/");
+const factKey = (field: string, ...ids: string[]): string => [field, ...ids].join("/");
 
 /** The `ProgressState` field a {@link factKey} belongs to. */
-export const factFieldOf = (key: string): string => key.split("/", 1)[0];
+const factFieldOf = (key: string): string => key.split("/", 1)[0];
 
 /**
  * Every non-default fact in `progress`, as its {@link factKey} & a comparable value. A fact absent
  * here is at its default: unticked, level zero, quest `none`, relationship `undecided`.
  */
-export const progressFacts = (
-  progress: DeepReadonly<Partial<ProgressState>>,
-): Map<string, string> => {
+const progressFacts = (progress: DeepReadonly<Partial<ProgressState>>): Map<string, string> => {
   const facts = new Map<string, string>();
   const addFieldFacts = (field: keyof ProgressState): void => {
     const value = progress[field];
@@ -153,7 +151,7 @@ export const progressFacts = (
 };
 
 /** The keys of facts whose value differs between two {@link progressFacts} snapshots. */
-export const changedFacts = (
+const changedFacts = (
   before: ReadonlyMap<string, string>,
   after: ReadonlyMap<string, string>,
 ): string[] => {
@@ -174,7 +172,7 @@ export const changedFacts = (
  * its mark does. A save finishing a quest replaces a guessed obtained moment, so it records none.
  * Only quest facts hold these values.
  */
-export const obtainedSourceOf = (
+const obtainedSourceOf = (
   previous: FactProvenance | undefined,
   source: ProvenanceSource,
   beforeValue: string | undefined,
@@ -195,7 +193,7 @@ const isGuess = (source: ProvenanceSource): boolean =>
   source === "inferred" || source === "unknown";
 
 /** Whether a save agreeing with this fact would replace a guess in its record. */
-export const holdsGuess = ({ obtainedSource, source }: FactProvenance): boolean =>
+const holdsGuess = ({ obtainedSource, source }: FactProvenance): boolean =>
   isGuess(source) || (obtainedSource !== undefined && isGuess(obtainedSource));
 
 /**
@@ -203,10 +201,7 @@ export const holdsGuess = ({ obtainedSource, source }: FactProvenance): boolean 
  * the save's, and a `manual` moment stays, so a pen slash under a stamped X is permanent. Only a
  * promoted fact takes the save's playtime, so sync still orders a manual edit by its own.
  */
-export const confirmedBySave = (
-  record: FactProvenance,
-  playtime: number | undefined,
-): FactProvenance => {
+const confirmedBySave = (record: FactProvenance, playtime: number | undefined): FactProvenance => {
   const promoted = isGuess(record.source);
   const source = promoted ? "save" : record.source;
   const obtainedSource =
@@ -222,10 +217,7 @@ export const confirmedBySave = (
 };
 
 /** Whether a “keep mine” still applies to a save that now reports `saveValue` for the fact. */
-export const resolutionHolds = (
-  resolution: Resolution | undefined,
-  saveValue: JsonValue,
-): boolean =>
+const resolutionHolds = (resolution: Resolution | undefined, saveValue: JsonValue): boolean =>
   resolution !== undefined && canonicalJson(resolution.saveValue) === canonicalJson(saveValue);
 
 /** JSON with object keys sorted, so equal values compare equal regardless of key order. */
@@ -237,3 +229,24 @@ const canonicalJson = (value: JsonValue): string =>
         )
       : entry,
   );
+
+export {
+  changedFacts,
+  confirmedBySave,
+  editPlaytime,
+  factFieldOf,
+  factKey,
+  holdsGuess,
+  obtainedSourceOf,
+  progressFacts,
+  PROVENANCE_SOURCES,
+  resolutionHolds,
+};
+export type {
+  FactProvenance,
+  ProgressHistory,
+  ProvenanceRecord,
+  ProvenanceSource,
+  Resolution,
+  ResolutionRecord,
+};

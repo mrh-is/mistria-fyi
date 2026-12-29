@@ -10,16 +10,16 @@ import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import type { CosmeticId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
-export interface CosmeticRow extends ChecklistRow {
+interface CosmeticRow extends ChecklistRow {
   id: CosmeticId;
 }
 
-export interface CosmeticsProjection extends CategoryProjection {
+interface CosmeticsProjection extends CategoryProjection {
   rows: CosmeticRow[];
 }
 
 /** Every cosmetic is one step. */
-export const projectCosmetics = (
+const projectCosmetics = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
 ): CosmeticsProjection => {
@@ -31,3 +31,6 @@ export const projectCosmetics = (
   );
   return { rows, totals: countShelfRows(rows) };
 };
+
+export { projectCosmetics };
+export type { CosmeticRow, CosmeticsProjection };

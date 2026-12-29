@@ -33,7 +33,7 @@ import type { BaseSegmentLookups, NameLookup } from "#lib/utils/format.js";
 import { hasText } from "#lib/utils/has-text.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
-export type SegmentLookups = {
+type SegmentLookups = {
   animalNames: NameLookup<TrackerData["animals"]>;
   dateNames: NameLookup<TrackerData["dates"]>;
   entityVisibility?: VisibilityCondition;
@@ -57,7 +57,7 @@ export type SegmentLookups = {
 } & BaseSegmentLookups &
   Pick<TrackerData, "categoryVisibility">;
 
-export type SourceSegment =
+type SourceSegment =
   | {
       condition: VisibilityCondition;
       spoilered?: [SourceSegment, ...SourceSegment[]];
@@ -106,7 +106,7 @@ const STORE_ACTION_CLAUSES: Record<StoreUpgradeAction, LocalizedLabel> = {
 
 const SLOT_MARKER = /(?<slot>\d+)/u;
 
-export const buildBiomeLabel = (biomeId: MinesBiomeId, lookups: SegmentLookups): Segments =>
+const buildBiomeLabel = (biomeId: MinesBiomeId, lookups: SegmentLookups): Segments =>
   inLocale(lookups.locale, () => formatBiomeLabel(biomeId, lookups));
 
 const formatBiomeLabel = (biomeId: MinesBiomeId, lookups: SegmentLookups): Segments => {
@@ -129,7 +129,7 @@ const formatBiomeLabel = (biomeId: MinesBiomeId, lookups: SegmentLookups): Segme
   ];
 };
 
-export const buildPerkLabel = (perkId: PerkId, lookups: SegmentLookups): Segments =>
+const buildPerkLabel = (perkId: PerkId, lookups: SegmentLookups): Segments =>
   inLocale(lookups.locale, () => formatPerkLabel(perkId, lookups));
 
 const formatPerkLabel = (perkId: PerkId, lookups: SegmentLookups): Segments => {
@@ -155,7 +155,7 @@ const formatPerkLabel = (perkId: PerkId, lookups: SegmentLookups): Segments => {
   ];
 };
 
-export const buildSourceSegments = (source: Source, lookups: SegmentLookups): Segments =>
+const buildSourceSegments = (source: Source, lookups: SegmentLookups): Segments =>
   inLocale(lookups.locale, () => formatSourceSegments(source, lookups));
 
 const formatSourceSegments = (source: Source, lookups: SegmentLookups): Segments => {
@@ -452,7 +452,7 @@ const gatedSourceLabel = (label: string, condition?: VisibilityCondition): Segme
  * `*_qualified` messages to place. Each clause is a bare phrase ("after repairing"), joined by the
  * locale's conjunction, so the message alone decides where the qualifier sits in the sentence.
  */
-export const buildStoreQualifier = (
+const buildStoreQualifier = (
   source: { storeId: StoreId; type: "scroll_bundle" | "store" } & Source,
   lookups: SegmentLookups,
 ): SourceSegment | undefined =>
@@ -501,7 +501,7 @@ const formatStoreQualifier = (
   };
 };
 
-export const formatDateLabel = (
+const formatDateLabel = (
   season: Season,
   day: number,
   seasonNames: SegmentLookups["seasonNames"],
@@ -986,3 +986,12 @@ const visibilityContains = (
   }
   return JSON.stringify(condition) === JSON.stringify(expected);
 };
+
+export {
+  buildBiomeLabel,
+  buildPerkLabel,
+  buildSourceSegments,
+  buildStoreQualifier,
+  formatDateLabel,
+};
+export type { SegmentLookups, SourceSegment };

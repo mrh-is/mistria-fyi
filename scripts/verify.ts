@@ -41,7 +41,7 @@ interface StepCommand {
   kind: "node" | "pnpm";
 }
 
-export interface StepDefinition {
+interface StepDefinition {
   command: StepCommand;
   env?: Record<string, string>;
   /** The ci.yml job that runs this step, if CI runs it. */
@@ -50,7 +50,7 @@ export interface StepDefinition {
   name: string;
 }
 
-export interface VerifyStep {
+interface VerifyStep {
   /** Arguments after `--step=<name>`, passed on to the step. */
   args?: string[];
   env?: Record<string, string>;
@@ -63,7 +63,7 @@ const SKIP_BUILD = { PLAYWRIGHT_SKIP_BUILD: "true" };
 const script = (name: string): StepCommand => ({ args: ["run", name], kind: "pnpm" });
 
 /** The ordered steps. Order matters for the local matrix: later steps reuse the build. */
-export const STEPS: readonly StepDefinition[] = [
+const STEPS: readonly StepDefinition[] = [
   { command: script("lint"), job: "lint", matrix: "default", name: "lint" },
   {
     command: { args: ["audit", "--audit-level=moderate"], kind: "pnpm" },
@@ -112,7 +112,7 @@ const toStep = ({ env, name }: StepDefinition, args?: string[]): VerifyStep => (
 });
 
 /** The ordered steps for the given arguments, or `undefined` for an unknown flag or step. */
-export const planSteps = (args: string[]): undefined | VerifyStep[] => {
+const planSteps = (args: string[]): undefined | VerifyStep[] => {
   const stepFlag = args.findIndex((arg) => arg.startsWith("--step="));
   if (stepFlag !== -1) {
     const definition = STEPS.find(({ name }) => name === args[stepFlag]?.slice("--step=".length));
@@ -143,7 +143,7 @@ export const planSteps = (args: string[]): undefined | VerifyStep[] => {
  * (Windows with no `npm_execpath`, so `cmd.exe` would reinterpret `^`, `&`, & friends in them);
  * run through `pnpm run verify`, which supplies `npm_execpath`, instead.
  */
-export const stepProcess = (
+const stepProcess = (
   definition: StepDefinition,
   forwarded: readonly string[] = [],
   env: NodeJS.ProcessEnv = process.env,
@@ -219,3 +219,6 @@ const main = async (args: string[]): Promise<number> => {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = await main(process.argv.slice(2));
 }
+
+export { planSteps, stepProcess, STEPS };
+export type { StepDefinition, VerifyStep };

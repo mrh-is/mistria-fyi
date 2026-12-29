@@ -17,7 +17,7 @@ const CLAIM_NOTE =
   "Claims come from a syntax scan of `pipeline/src`. “Named by” lists modules that name the root or a path inside it; “Via ancestor” lists modules that hold a parent table (`fiddle.items`) and may read every child or only some. Neither means the module reads every key, and paths built entirely from variables escape the scan.";
 
 /** Renders one version's atlas as Markdown. */
-export const renderAtlas = (atlas: AssetAtlas): string => {
+const renderAtlas = (atlas: AssetAtlas): string => {
   const lines = [
     `# Asset atlas: v${atlas.version}`,
     "",
@@ -99,7 +99,7 @@ const renderKeys = (keys: Record<string, string>): string[] => {
 };
 
 /** Renders the comparison of two versions' atlases as Markdown. */
-export const renderDiff = (diff: AtlasDiff): string => {
+const renderDiff = (diff: AtlasDiff): string => {
   const lines = [
     `# Asset atlas diff: v${diff.before} → v${diff.after}`,
     "",
@@ -185,7 +185,7 @@ const overflowNote = (count: number): string[] =>
  * Trims two shapes to the span where they differ, keeping a little context on each side, so a
  * one-field change in a wide table stays visible.
  */
-export const shapeDelta = (before: string, after: string): [string, string] => {
+const shapeDelta = (before: string, after: string): [string, string] => {
   let start = 0;
   while (start < before.length && start < after.length && before[start] === after[start]) {
     start++;
@@ -208,3 +208,5 @@ export const shapeDelta = (before: string, after: string): [string, string] => {
 
 const truncate = (shape: string): string =>
   shape.length > SHAPE_LIMIT ? `${shape.slice(0, SHAPE_LIMIT)}…` : shape;
+
+export { renderAtlas, renderDiff, shapeDelta };

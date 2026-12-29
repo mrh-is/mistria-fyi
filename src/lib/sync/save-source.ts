@@ -6,11 +6,11 @@
 import { createDeferred } from "#lib/utils/deferred.js";
 
 /** A file handle with the permission calls TypeScript's DOM library leaves out. */
-export interface SaveFileHandle extends FileSystemFileHandle {
+interface SaveFileHandle extends FileSystemFileHandle {
   requestPermission?: (descriptor: { mode: "read" }) => Promise<PermissionState>;
 }
 
-export type SaveSource = { file: File; kind: "file" } | { handle: SaveFileHandle; kind: "handle" };
+type SaveSource = { file: File; kind: "file" } | { handle: SaveFileHandle; kind: "handle" };
 
 type HandleItem = DataTransferItem & {
   getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>;
@@ -20,14 +20,14 @@ type HandleItem = DataTransferItem & {
  * Whether drops & pastes give file handles here. Chrome & Edge do, & refuse their file picker in the
  * save folder; a browser without them, like Firefox, picks the live save from its picker instead.
  */
-export const browserGivesHandles = (): boolean =>
+const browserGivesHandles = (): boolean =>
   "DataTransferItem" in globalThis && "getAsFileSystemHandle" in DataTransferItem.prototype;
 
 /**
  * The save in a drop or a paste, or `undefined` when it carries no file. A handle that can't be read
  * falls back to the event's file, which is treated like one chosen in Firefox.
  */
-export const sourceFromTransfer = (
+const sourceFromTransfer = (
   transfer: DataTransfer | null | undefined,
 ): Promise<SaveSource | undefined> => {
   const item: HandleItem | undefined = [...(transfer?.items ?? [])].find(
@@ -47,11 +47,11 @@ export const sourceFromTransfer = (
 };
 
 /** The file a source holds right now. A handle reads the file that's there at this moment. */
-export const fileOf = (source: SaveSource): File | Promise<File> =>
+const fileOf = (source: SaveSource): File | Promise<File> =>
   source.kind === "handle" ? source.handle.getFile() : source.file;
 
 /** Keeps the watched handle across visits. Only IndexedDB can hold one. */
-export interface SaveHandleStore {
+interface SaveHandleStore {
   clear: () => Promise<void>;
   load: () => Promise<SaveFileHandle | undefined>;
   save: (handle: SaveFileHandle) => Promise<void>;
@@ -101,7 +101,7 @@ const run = async <Value>(
  * The handle store in this profile's IndexedDB. A private window can refuse it, which only costs the
  * next visit its handle, so nothing here throws.
  */
-export const indexedDbHandleStore: SaveHandleStore = {
+const indexedDbHandleStore: SaveHandleStore = {
   async clear() {
     try {
       await run("readwrite", (store) => store.delete(SAVE_KEY));
@@ -128,3 +128,6 @@ export const indexedDbHandleStore: SaveHandleStore = {
     }
   },
 };
+
+export { browserGivesHandles, fileOf, indexedDbHandleStore, sourceFromTransfer };
+export type { SaveFileHandle, SaveHandleStore, SaveSource };

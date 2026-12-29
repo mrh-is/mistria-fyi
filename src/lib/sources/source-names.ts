@@ -111,15 +111,15 @@ const MONSTER_FAMILIES = {
 } satisfies Record<string, MonsterFamily>;
 
 /** The monster ids named by {@link MONSTER_FAMILIES}. */
-export type NamedMonsterId = keyof typeof MONSTER_FAMILIES;
-export type NamedLocationId =
+type NamedMonsterId = keyof typeof MONSTER_FAMILIES;
+type NamedLocationId =
   | "bell_tower_f2"
   | (typeof GAME_NAMED_LOCATIONS)[number]
   | keyof typeof UNNAMED_LOCATION_MESSAGES;
-export type NamedWaterType = keyof typeof WATER_MESSAGES;
+type NamedWaterType = keyof typeof WATER_MESSAGES;
 
 /** Farm animal names, keyed by animal id (`animals` chunk). */
-export const buildAnimalNames = (locale: LocaleCode): Partial<Record<string, string>> => {
+const buildAnimalNames = (locale: LocaleCode): Partial<Record<string, string>> => {
   const table = getNameTable("animals", locale) as Partial<Record<string, string>>;
   return Object.fromEntries(
     Object.entries(table)
@@ -132,7 +132,7 @@ export const buildAnimalNames = (locale: LocaleCode): Partial<Record<string, str
  * Location names only appear mid-sentence (“Dig up at {locations}”). English game names lead with
  * a capitalized article (“The Beach”), so it's lowercased to read “Dig up at the Beach”.
  */
-export const buildLocationNames = (locale: LocaleCode): Record<NamedLocationId, string> => {
+const buildLocationNames = (locale: LocaleCode): Record<NamedLocationId, string> => {
   const gameNames = recordFromKeys(GAME_NAMED_LOCATIONS, (id) => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own IDs; getName throws for one it doesn't name
     const name = getName("locations", id as LocationId, locale);
@@ -147,7 +147,7 @@ export const buildLocationNames = (locale: LocaleCode): Record<NamedLocationId, 
 };
 
 /** Monster names, composed from family & variant in every locale (see {@link MonsterFamily}). */
-export const buildMonsterNames = (locale: LocaleCode): Record<NamedMonsterId, string> => {
+const buildMonsterNames = (locale: LocaleCode): Record<NamedMonsterId, string> => {
   const families: Record<NamedMonsterId, MonsterFamily> = MONSTER_FAMILIES;
   return inLocale(locale, () =>
     recordMap(families, ({ family, variant }) => {
@@ -157,5 +157,8 @@ export const buildMonsterNames = (locale: LocaleCode): Record<NamedMonsterId, st
   );
 };
 
-export const buildWaterNames = (locale: LocaleCode): Record<NamedWaterType, string> =>
+const buildWaterNames = (locale: LocaleCode): Record<NamedWaterType, string> =>
   inLocale(locale, () => recordMap(WATER_MESSAGES, (message) => message()));
+
+export { buildAnimalNames, buildLocationNames, buildMonsterNames, buildWaterNames };
+export type { NamedLocationId, NamedMonsterId, NamedWaterType };

@@ -37,7 +37,7 @@ import { ALWAYS_VISIBLE, simplifyCondition, visibilityOf } from "./visibility-co
  * Crown requests start once Town Rank reaches Iron Star (renown level 40). The game then waits a
  * few days before the first request and offers one per week; visibility ignores that cooldown.
  */
-export const CROWN_QUEST_RENOWN_LEVEL = CROWN_QUEST_GATE.value;
+const CROWN_QUEST_RENOWN_LEVEL = CROWN_QUEST_GATE.value;
 
 /**
  * Hardcoded store → unlock-quest gates (see pipeline/README.md, reviewed game facts). Stores not listed here (including
@@ -66,7 +66,7 @@ interface SourceVisibilityContext {
   storeVisibility: Record<StoreId, VisibilityCondition>;
 }
 
-export const assignEntityVisibility = (
+const assignEntityVisibility = (
   trackerData: TrackerData,
   cutsceneMap: CutsceneQuestMap,
   fiddle: ParsedGameData,
@@ -100,7 +100,7 @@ export const assignEntityVisibility = (
 };
 
 /** Hardcoded category visibility gates (see pipeline/README.md, reviewed game facts). */
-export const extractCategoryVisibility = (): Record<string, VisibilityCondition> => ({
+const extractCategoryVisibility = (): Record<string, VisibilityCondition> => ({
   cooking: { type: "villagerKnown", villagerId: toVillagerId("taliferro") },
   crown: { level: CROWN_QUEST_RENOWN_LEVEL, type: "renownLevel" },
   fetch: ALWAYS_VISIBLE,
@@ -114,7 +114,7 @@ export const extractCategoryVisibility = (): Record<string, VisibilityCondition>
  * `questChains.fetch`, already extracted by the caller) into `VisibilityCondition`s via the requirement
  * resolver.
  */
-export const extractFetchQuestVisibility = (
+const extractFetchQuestVisibility = (
   fetchRequirements: Record<QuestId, RequirementExpression>,
   cutsceneMap: CutsceneQuestMap,
 ): Record<QuestId, VisibilityCondition> => {
@@ -130,7 +130,7 @@ export const extractFetchQuestVisibility = (
  * heart-level bumps by the quest that triggers the cutscene (via the cutscene-quest map,
  * passed in by the caller rather than rebuilt here).
  */
-export const extractHeartLevelChanges = (
+const extractHeartLevelChanges = (
   fiddle: ParsedGameData,
   cutsceneMap: CutsceneQuestMap,
 ): Record<QuestId, { level: number; villagerId: VillagerId }[]> => {
@@ -178,7 +178,7 @@ export const extractHeartLevelChanges = (
  * Stamps hardcoded store visibility (see pipeline/README.md, reviewed game facts) directly onto trackerData.stores.
  * Taliferro and Stillwell have no store entry; their gates are handled by `stampVillagerVisibility`.
  */
-export const stampStoreVisibility = (trackerData: TrackerData): void => {
+const stampStoreVisibility = (trackerData: TrackerData): void => {
   for (const [storeId, store] of Object.entries(trackerData.stores)) {
     const questId = STORE_UNLOCK_QUESTS[storeId];
     if (questId) {
@@ -188,7 +188,7 @@ export const stampStoreVisibility = (trackerData: TrackerData): void => {
 };
 
 /** Stamps hardcoded villager visibility (see pipeline/README.md, reviewed game facts) directly onto trackerData.villagers. */
-export const stampVillagerVisibility = (trackerData: TrackerData): void => {
+const stampVillagerVisibility = (trackerData: TrackerData): void => {
   for (const [villagerId, villager] of Object.entries(trackerData.villagers)) {
     const gate = lookup(VILLAGER_GATES, villagerId);
     if (gate) {
@@ -738,4 +738,14 @@ const stripAllAlwaysVisibility = (trackerData: TrackerData): void => {
     }
   }
   trackerData.categoryVisibility = filtered;
+};
+
+export {
+  assignEntityVisibility,
+  CROWN_QUEST_RENOWN_LEVEL,
+  extractCategoryVisibility,
+  extractFetchQuestVisibility,
+  extractHeartLevelChanges,
+  stampStoreVisibility,
+  stampVillagerVisibility,
 };

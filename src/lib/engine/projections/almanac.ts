@@ -18,7 +18,7 @@ interface AlmanacProjectionOptions extends CategoryProjectionOptions {
   showUnobtainable?: boolean;
 }
 
-export interface AlmanacRow extends ShelfRow {
+interface AlmanacRow extends ShelfRow {
   canonicalId: ItemId;
   entry: AlmanacEntry;
   item: Item;
@@ -39,7 +39,7 @@ interface AlmanacSection {
   visibleRows: AlmanacRow[];
 }
 
-export interface AlmanacProjection extends CategoryProjection {
+interface AlmanacProjection extends CategoryProjection {
   rows: AlmanacRow[];
   sections: AlmanacSection[];
 }
@@ -49,7 +49,7 @@ export interface AlmanacProjection extends CategoryProjection {
  * independently of spoilers and display filters; showing unobtainable rows reveals them without
  * counting them, in section totals as well. Completed entries remain applicable.
  */
-export const projectAlmanac = (
+const projectAlmanac = (
   ctx: ProgressContext,
   options: AlmanacProjectionOptions = {},
 ): AlmanacProjection => {
@@ -107,3 +107,6 @@ export const projectAlmanac = (
   ];
   return { rows, sections: visibleSections, totals };
 };
+
+export { projectAlmanac };
+export type { AlmanacProjection, AlmanacRow };

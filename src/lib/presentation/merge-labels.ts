@@ -20,7 +20,7 @@ interface MergeCountLabel {
  * The `satisfies` clause ensures a compile-time error if `MergeCounts` gains
  * or loses a field.
  */
-export const MERGE_COUNT_LABELS = {
+const MERGE_COUNT_LABELS = {
   almanac: { format: (_count, countText) => `Almanac: +${countText}` },
   almanacRecipes: { format: (_count, countText) => `Recipes: +${countText}` },
   animalCosmetics: { format: (_count, countText) => `Animal cosmetics: +${countText}` },
@@ -70,17 +70,13 @@ export const MERGE_COUNT_LABELS = {
   },
 } as const satisfies Record<keyof MergeCounts, MergeCountLabel>;
 
-export type MergeCountKey = keyof typeof MERGE_COUNT_LABELS;
+type MergeCountKey = keyof typeof MERGE_COUNT_LABELS;
 
 /**
  * Format a single merge-count entry for display.
  * Returns `null` when the count is zero.
  */
-export const formatMergeCount = (
-  key: MergeCountKey,
-  count: number,
-  locale: LocaleCode,
-): null | string => {
+const formatMergeCount = (key: MergeCountKey, count: number, locale: LocaleCode): null | string => {
   if (count === 0) {
     return null;
   }
@@ -88,10 +84,13 @@ export const formatMergeCount = (
 };
 
 /** Sum all values in a `MergeCounts` object. */
-export const totalMergeCounts = (counts: MergeCounts): number => {
+const totalMergeCounts = (counts: MergeCounts): number => {
   let total = 0;
   for (const key of recordKeys(MERGE_COUNT_LABELS)) {
     total += counts[key];
   }
   return total;
 };
+
+export { formatMergeCount, MERGE_COUNT_LABELS, totalMergeCounts };
+export type { MergeCountKey };

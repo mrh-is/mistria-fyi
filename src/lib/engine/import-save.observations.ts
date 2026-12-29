@@ -1,6 +1,6 @@
 import type { VillagerId } from "#lib/types/tracker-data.js";
 
-export type GameObservation<Value> =
+type GameObservation<Value> =
   | {
       source: {
         evidence: string;
@@ -24,7 +24,7 @@ interface SaveObservations {
 // These records describe exact private snapshots, independently of trackerData.version.
 // Only a player’s game observations can fill in values; importer output is never evidence.
 // See docs/save-import-verification.md for the checklist & permission boundaries.
-export const SAVE_OBSERVATIONS: SaveObservations[] = [
+const SAVE_OBSERVATIONS: SaveObservations[] = [
   {
     file: "game-1315159680-autosave.sav",
     gameVersion: "1.0.8",
@@ -68,3 +68,6 @@ export const SAVE_OBSERVATIONS: SaveObservations[] = [
     spouse: { source: null, status: "pending", value: null },
   },
 ];
+
+export { SAVE_OBSERVATIONS };
+export type { GameObservation };

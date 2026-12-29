@@ -7,7 +7,7 @@ import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { Localizer } from "./localize.js";
 
-export interface UiStringExtraction {
+interface UiStringExtraction {
   localeNames: Record<LocaleCode, Record<string, string>>;
 }
 
@@ -16,14 +16,14 @@ export interface UiStringExtraction {
  * `misc_local` key (an almanac category's `local_key`, or a menu title whose leading article the
  * app drops when it lists the category among others).
  */
-export type UiStringRequest = { id: string; miscLocalKey: string; stripArticle?: true } | string;
+type UiStringRequest = { id: string; miscLocalKey: string; stripArticle?: true } | string;
 
 /**
  * The game vocabulary MFG's own chrome displays (category names, seasons, quest types,
  * relationship statuses, …), keyed by the id the app passes to `getName("ui", id, locale)`.
  * Almanac categories and `tier_<n>` are added per data set by the pipeline.
  */
-export const APP_UI_STRINGS: readonly UiStringRequest[] = [
+const APP_UI_STRINGS: readonly UiStringRequest[] = [
   { id: "almanac", miscLocalKey: "the_almanac", stripArticle: true },
   { id: "museum", miscLocalKey: "the_museum", stripArticle: true },
   "animals",
@@ -77,7 +77,7 @@ const ANY_TAG = /<[a-z_]+>/u;
  * Player-gendered strings collapse to their `<they>` form; a string with any other inline markup
  * throws, since the app renders these as plain text.
  */
-export const extractUiStrings = (
+const extractUiStrings = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   requests: readonly UiStringRequest[],
@@ -130,7 +130,7 @@ export const extractUiStrings = (
 };
 
 /** `tier_1` … `tier_<count>`, the game's labels for animal variant tiers. */
-export const tierKeys = (count: number): string[] =>
+const tierKeys = (count: number): string[] =>
   Array.from({ length: count }, (_value, index) => `tier_${(index + 1).toString()}`);
 
 /** Keeps the `<they>` branch of each gender variant, as the game does for a non-binary player. */
@@ -155,3 +155,6 @@ const stripLeadingArticle = (value: string, locale: LocaleCode): string => {
   const stripped = value.replace(article, "");
   return stripped.charAt(0).toLocaleUpperCase(locale) + stripped.slice(1);
 };
+
+export { APP_UI_STRINGS, extractUiStrings, tierKeys };
+export type { UiStringExtraction, UiStringRequest };

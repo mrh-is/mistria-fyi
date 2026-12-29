@@ -32,10 +32,8 @@ for (const size of new Set(Object.values(spriteDimensions))) {
   }
 }
 
-export { expect } from "@playwright/test";
-
 /** Installs before any page opens, including pages created by the service-worker tests. */
-export const isolateNetwork = async (
+const isolateNetwork = async (
   context: BrowserContext,
   baseURL: string,
   allowTurnstile = true,
@@ -118,7 +116,7 @@ export const isolateNetwork = async (
   return () => [...external.values(), ...sockets];
 };
 
-export const test = base.extend<{ allowTurnstile: boolean; networkIsolation: undefined }>({
+const test = base.extend<{ allowTurnstile: boolean; networkIsolation: undefined }>({
   allowTurnstile: [true, { option: true }],
   networkIsolation: [
     async ({ allowTurnstile, baseURL, context }, use) => {
@@ -132,3 +130,6 @@ export const test = base.extend<{ allowTurnstile: boolean; networkIsolation: und
     { auto: true },
   ],
 });
+
+export { expect } from "@playwright/test";
+export { isolateNetwork, test };

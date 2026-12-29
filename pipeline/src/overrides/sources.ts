@@ -31,7 +31,7 @@ const dateDropWindow = (dateId: DateId): AvailabilityCondition => ({
 // Void Cake is a conditional dialogue reward in "The Dragonsworn Tablet" quest. The player
 // receives it by repeatedly refusing to raise friendship with Eiland when speaking to the Priestess.
 // No native data table encodes this acquisition path.
-export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId, Source[]>> => ({
+const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId, Source[]>> => ({
   // Wiki: https://fieldsofmistria.wiki.gg/wiki/Big_Egg
   // The Chicken Statue awards one Big Egg after the player has bred at least one Chicken of every
   // tier. The item and its soulbind flag are native, but this one-time unlock is runtime-only.
@@ -465,7 +465,7 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
   [toItemId("world_fountain")]: [{ type: "default" as const }],
 });
 
-export const ITEM_SOURCE_REPLACEMENTS: Partial<Record<ItemId, Source[]>> = {
+const ITEM_SOURCE_REPLACEMENTS: Partial<Record<ItemId, Source[]>> = {
   // Wiki: https://fieldsofmistria.wiki.gg/wiki/Big_Cookie
   // Native evidence: letters.toml adeline_4h_reward_2 grants this when the
   // adeline_4h_cookie world fact is set; heart_quests.toml identifies A Rewarding Choice as
@@ -508,7 +508,7 @@ export const ITEM_SOURCE_REPLACEMENTS: Partial<Record<ItemId, Source[]>> = {
 // The Dragon Cleric set (Diadem, Earrings, Robes, Boots, Cape) is obtained from the Ritual
 // Chamber in the mines. The Ritual Chamber becomes accessible after unlocking the Lost to History
 // perk. No native acquisition table encodes these rewards.
-export const COSMETIC_OVERRIDES: Partial<Record<CosmeticId, Source[]>> = {
+const COSMETIC_OVERRIDES: Partial<Record<CosmeticId, Source[]>> = {
   [toCosmeticId("back_gear_dragon_cleric_cape")]: [
     { perkId: toPerkId("lost_to_history"), type: "ritual_chamber" as const },
   ],
@@ -532,7 +532,7 @@ export const COSMETIC_OVERRIDES: Partial<Record<CosmeticId, Source[]>> = {
   ],
 };
 
-export const reviewedSourceEntries = (
+const reviewedSourceEntries = (
   values: Partial<Record<string, Source[]>>,
 ): ReviewedEntry<Source[]>[] =>
   Object.entries(values).map(([id, value]) => ({
@@ -542,3 +542,5 @@ export const reviewedSourceEntries = (
       "Native reward arrays omit or misidentify this runtime acquisition path; source-group comments retain the specific encoding gap",
     value: value ?? [],
   }));
+
+export { COSMETIC_OVERRIDES, getItemOverrides, ITEM_SOURCE_REPLACEMENTS, reviewedSourceEntries };

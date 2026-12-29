@@ -21,13 +21,10 @@ import { isRecord } from "#lib/utils/record.js";
 
 import { DEFAULT_WINDOWS_STEAM_ASSETS_DIR } from "./assets-zip.js";
 
-export const DEFAULT_WINDOWS_GAME_ARCHIVE = win32.join(
-  DEFAULT_WINDOWS_STEAM_ASSETS_DIR,
-  "assets.zip",
-);
+const DEFAULT_WINDOWS_GAME_ARCHIVE = win32.join(DEFAULT_WINDOWS_STEAM_ASSETS_DIR, "assets.zip");
 
 /** The ignored local game-files root, `pipeline/input`, independent of the working directory. */
-export const INPUT_ROOT = fileURLToPath(new URL("../../input", import.meta.url));
+const INPUT_ROOT = fileURLToPath(new URL("../../input", import.meta.url));
 
 const COMMITTED_TRACKER_DATA = fileURLToPath(
   new URL("../../../src/lib/data/tracker-data.json", import.meta.url),
@@ -36,11 +33,11 @@ const COMMITTED_TRACKER_DATA = fileURLToPath(
 const VERSION_FOLDER = /^v\d+\.\d+\.\d+$/u;
 
 /** A game-files root holds one `vX.Y.Z/assets` folder per release. */
-export const versionedAssetsDir = (root: string, version: string): string =>
+const versionedAssetsDir = (root: string, version: string): string =>
   join(root, `v${version}`, "assets");
 
 /** Reads the game version the committed tracker data was generated from. */
-export const readCommittedGameVersion = (): string | undefined => {
+const readCommittedGameVersion = (): string | undefined => {
   try {
     const data: unknown = JSON.parse(readFileSync(COMMITTED_TRACKER_DATA, "utf8"));
     return isRecord(data) && typeof data.version === "string" ? data.version : undefined;
@@ -50,7 +47,7 @@ export const readCommittedGameVersion = (): string | undefined => {
 };
 
 /** The local assets for the committed tracker data's release, `pipeline/input/vX.Y.Z/assets`. */
-export const defaultAssetsDir = (version = readCommittedGameVersion()): string => {
+const defaultAssetsDir = (version = readCommittedGameVersion()): string => {
   if (!hasText(version)) {
     throw new Error(`No game version in ${COMMITTED_TRACKER_DATA}. Set MISTRIA_ASSETS.`);
   }
@@ -61,7 +58,7 @@ export const defaultAssetsDir = (version = readCommittedGameVersion()): string =
  * Resolves a game-files root to its `vX.Y.Z/assets` folder. A directory that holds `fiddle/` or
  * `assets.zip`, or holds no version folders, passes through unchanged.
  */
-export const resolveVersionedAssetsDir = (dir: string, version: string | undefined): string => {
+const resolveVersionedAssetsDir = (dir: string, version: string | undefined): string => {
   if (existsSync(join(dir, "fiddle")) || existsSync(join(dir, "assets.zip"))) {
     return dir;
   }
@@ -84,13 +81,13 @@ export const resolveVersionedAssetsDir = (dir: string, version: string | undefin
 /** Since 1.0.9, `assets.zip` entries sit at the archive root, such as `fiddle/items/crops.toml`. */
 const REQUIRED_PREFIXES = ["fiddle/", "localization/"];
 
-export interface GameAssetsInput {
+interface GameAssetsInput {
   archivePath?: string;
   assetsDir: string;
 }
 
 /** Resolves a directory or materializes only structured TOML from an installed assets.zip archive. */
-export const prepareGameAssets = async (input?: string): Promise<GameAssetsInput> => {
+const prepareGameAssets = async (input?: string): Promise<GameAssetsInput> => {
   const selected = input ?? defaultGameAssetsInput();
   if (basename(selected) === "assets.zip" && !existsSync(selected)) {
     throw new Error(
@@ -120,14 +117,14 @@ export const prepareGameAssets = async (input?: string): Promise<GameAssetsInput
  * falls back to the other, so a machine without its platform's source fails rather than silently
  * testing something else. `MISTRIA_ASSETS` overrides both.
  */
-export const defaultGameAssetsInput = (platform: NodeJS.Platform = process.platform): string =>
+const defaultGameAssetsInput = (platform: NodeJS.Platform = process.platform): string =>
   platform === "win32" ? DEFAULT_WINDOWS_GAME_ARCHIVE : defaultAssetsDir();
 
 /**
  * Writes every archive file whose path starts with one of `prefixes` to the same path under `root`,
  * and returns how many it wrote. Never expands the rest of the multi-gigabyte archive.
  */
-export const extractArchiveSubtrees = async (
+const extractArchiveSubtrees = async (
   archivePath: string,
   root: string,
   prefixes: readonly string[],
@@ -175,3 +172,16 @@ const resolveArchivePath = (input: string): string | undefined => {
   const nestedArchive = join(resolved, "assets.zip");
   return existsSync(nestedArchive) ? nestedArchive : undefined;
 };
+
+export {
+  DEFAULT_WINDOWS_GAME_ARCHIVE,
+  defaultAssetsDir,
+  defaultGameAssetsInput,
+  extractArchiveSubtrees,
+  INPUT_ROOT,
+  prepareGameAssets,
+  readCommittedGameVersion,
+  resolveVersionedAssetsDir,
+  versionedAssetsDir,
+};
+export type { GameAssetsInput };

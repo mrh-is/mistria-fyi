@@ -4,9 +4,7 @@ import { mapNonEmpty } from "#lib/utils/record.js";
 
 import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
 
-export const availabilityToVisibility = (
-  condition?: AvailabilityCondition,
-): VisibilityCondition => {
+const availabilityToVisibility = (condition?: AvailabilityCondition): VisibilityCondition => {
   if (!condition) {
     return ALWAYS_VISIBLE;
   }
@@ -47,7 +45,7 @@ export const availabilityToVisibility = (
   }
 };
 
-export const toAvailableVisibility = (condition: VisibilityCondition): VisibilityCondition => {
+const toAvailableVisibility = (condition: VisibilityCondition): VisibilityCondition => {
   switch (condition.type) {
     case "always":
     case "hasUpperFloor":
@@ -76,3 +74,5 @@ export const toAvailableVisibility = (condition: VisibilityCondition): Visibilit
     }
   }
 };
+
+export { availabilityToVisibility, toAvailableVisibility };

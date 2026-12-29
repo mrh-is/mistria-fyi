@@ -8,7 +8,7 @@ import { runPnpm } from "#scripts/lib/agent-hook";
  * Decides which files go to which lint tool, for `pnpm run lint`, the pre-commit hook, & a named set
  * of changed files. Paths are relative to the repository root.
  */
-export const lintCommands = (files: string[] | undefined, fix: boolean): string[][] => {
+const lintCommands = (files: string[] | undefined, fix: boolean): string[][] => {
   const format = ["exec", "oxfmt", ...(fix ? [] : ["--check"])];
   const oxlint = [
     "exec",
@@ -78,3 +78,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
   }
 }
+
+export { lintCommands };

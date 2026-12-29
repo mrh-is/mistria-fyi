@@ -12,7 +12,7 @@ import { SvelteURL } from "svelte/reactivity";
  */
 const ORIGIN = "https://mistria.fyi";
 
-export class PageStub implements Page {
+class PageStub implements Page {
   data = $state({ locale: "en" } as Page["data"]);
   error = null;
   form = undefined;
@@ -36,13 +36,15 @@ export class PageStub implements Page {
   }
 }
 
-export const pageStub = new PageStub();
+const pageStub = new PageStub();
 
 /** `$app/state`'s export name, so this module can stand in for it whole. */
-export const page = pageStub;
+const page = pageStub;
 
 /** Reactive deploy detection, matching SvelteKit’s public state contract. */
-export const updated = $state({
+const updated = $state({
   check: (): Promise<boolean> => Promise.resolve(updated.current),
   current: false,
 });
+
+export { page, PageStub, pageStub, updated };

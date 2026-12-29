@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-export interface ElementBox {
+interface ElementBox {
   bottom?: number;
   centerX?: number;
   centerY?: number;
@@ -14,7 +14,7 @@ export interface ElementBox {
   width?: number;
 }
 
-export interface OverflowViolation {
+interface OverflowViolation {
   label: string;
   left: number;
   right: number;
@@ -22,7 +22,7 @@ export interface OverflowViolation {
   viewportWidth: number;
 }
 
-export interface TargetSizeViolation {
+interface TargetSizeViolation {
   height: number;
   label: string;
   minimum: number;
@@ -30,7 +30,7 @@ export interface TargetSizeViolation {
   width: number;
 }
 
-export const collectVisibleElementBoxes = async (page: Page): Promise<ElementBox[]> =>
+const collectVisibleElementBoxes = async (page: Page): Promise<ElementBox[]> =>
   page.locator("body").evaluate(() => {
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs inside page.evaluate, so helpers must stay within the serialized callback
     const selectorFor = (element: Element): string => {
@@ -88,7 +88,7 @@ export const collectVisibleElementBoxes = async (page: Page): Promise<ElementBox
     });
   });
 
-export const collectVisibleTargets = async (page: Page): Promise<ElementBox[]> =>
+const collectVisibleTargets = async (page: Page): Promise<ElementBox[]> =>
   page
     .locator(
       'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="checkbox"], [role="link"], [role="radio"], [role="switch"], [tabindex]:not([tabindex="-1"])',
@@ -127,7 +127,7 @@ export const collectVisibleTargets = async (page: Page): Promise<ElementBox[]> =
       }),
     );
 
-export const findOverflow = (elements: ElementBox[], viewportWidth: number): OverflowViolation[] =>
+const findOverflow = (elements: ElementBox[], viewportWidth: number): OverflowViolation[] =>
   elements.flatMap((element) => {
     if (element.left === undefined || element.right === undefined) {
       return [];
@@ -146,7 +146,7 @@ export const findOverflow = (elements: ElementBox[], viewportWidth: number): Ove
     ];
   });
 
-export const findTargetSizeViolations = (
+const findTargetSizeViolations = (
   targets: ElementBox[],
   fortyFourPixelSelectors: ReadonlySet<string> = new Set(),
 ): TargetSizeViolation[] =>
@@ -176,3 +176,11 @@ const hasRequiredSpacing = (target: ElementBox, allTargets: ElementBox[]): boole
     return Math.hypot(other.centerX - centerX, other.centerY - centerY) >= 24;
   });
 };
+
+export {
+  collectVisibleElementBoxes,
+  collectVisibleTargets,
+  findOverflow,
+  findTargetSizeViolations,
+};
+export type { ElementBox, OverflowViolation, TargetSizeViolation };

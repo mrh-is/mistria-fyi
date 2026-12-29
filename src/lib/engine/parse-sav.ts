@@ -7,10 +7,10 @@ import {
 import type { SaveBundle } from "./save-bundle.js";
 
 /** Maximum compressed input size: over 27x the measured 298,271-byte late-game fixture. */
-export const MAX_COMPRESSED_SIZE = 8 * 1024 * 1024;
+const MAX_COMPRESSED_SIZE = 8 * 1024 * 1024;
 
 /** Maximum output size: over 20x the measured 3,216,869-byte late-game fixture. */
-export const MAX_DECOMPRESSED_SIZE = 64 * 1024 * 1024;
+const MAX_DECOMPRESSED_SIZE = 64 * 1024 * 1024;
 
 interface ParseSavLimits {
   maxCompressedSize: number;
@@ -32,14 +32,14 @@ const DEFAULT_LIMITS: ParseSavLimits = {
  * - `invalid-entry`: a recognized entry isn't a JSON object.
  * - `no-save-data`: the file has none of the player, gamedata, or quests entries.
  */
-export type SavArchiveErrorDetail =
+type SavArchiveErrorDetail =
   | { code: "corrupt" }
   | { code: "decompressed-too-large"; maxBytes: number }
   | { code: "invalid-entry"; entry: string }
   | { code: "no-save-data" }
   | { code: "too-large"; maxBytes: number; sizeBytes: number };
 
-export class SavArchiveError extends Error {
+class SavArchiveError extends Error {
   readonly detail: SavArchiveErrorDetail;
 
   constructor(detail: SavArchiveErrorDetail, message: string, options?: ErrorOptions) {
@@ -61,7 +61,7 @@ export class SavArchiveError extends Error {
  * "header" & "info" entries, which identify the save, and parse them as JSON. Every rejection is a
  * {@link SavArchiveError}.
  */
-export const parseSavArchive = async (
+const parseSavArchive = async (
   file: File,
   limits: ParseSavLimits = DEFAULT_LIMITS,
 ): Promise<SaveBundle> => {
@@ -99,7 +99,7 @@ const PRUNED_SECTIONS: ReadonlySet<string> = new Set(["date_photos", "farm", "ga
  * {@link parseSavArchive}. The other entries stay byte for byte in their original order. Throws
  * {@link SavArchiveError} when `file` isn't a save: it can't be walked, or holds no progress section.
  */
-export const pruneSavArchive = async (
+const pruneSavArchive = async (
   file: Blob,
   limits: ParseSavLimits = DEFAULT_LIMITS,
 ): Promise<Uint8Array<ArrayBuffer>> => {
@@ -333,3 +333,12 @@ const u64 = (view: DataView, offset: number): number => {
   const hi = view.getUint32(offset + 4, true);
   return lo + hi * 0x1_00_00_00_00;
 };
+
+export {
+  MAX_COMPRESSED_SIZE,
+  MAX_DECOMPRESSED_SIZE,
+  parseSavArchive,
+  pruneSavArchive,
+  SavArchiveError,
+};
+export type { SavArchiveErrorDetail };

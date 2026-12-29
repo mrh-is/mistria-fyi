@@ -11,7 +11,7 @@ import type { ShelfRow } from "#lib/engine/shelves.js";
 import type { ItemId, MuseumWingId, MuseumWingSetId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
-export interface MuseumRow extends ShelfRow {
+interface MuseumRow extends ShelfRow {
   id: ItemId;
   /** Unobtainable items, such as a declined spouse's gifts, don't count; donated ones always do. */
   obtainable: boolean;
@@ -20,13 +20,13 @@ export interface MuseumRow extends ShelfRow {
   wingId: MuseumWingId;
 }
 
-export interface MuseumProjection extends CategoryProjection {
+interface MuseumProjection extends CategoryProjection {
   /** One row per set membership, in wing & set order. */
   rows: MuseumRow[];
 }
 
 /** Museum rows use raw item IDs; their completion is the museum's own, independent of the almanac. */
-export const projectMuseum = (
+const projectMuseum = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
 ): MuseumProjection => {
@@ -53,3 +53,6 @@ export const projectMuseum = (
   const totals = countShelfRows(rows.filter((row) => row.obtainable));
   return { rows, totals };
 };
+
+export { projectMuseum };
+export type { MuseumProjection, MuseumRow };

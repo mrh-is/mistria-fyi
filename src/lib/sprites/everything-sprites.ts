@@ -9,7 +9,7 @@ import { hasText } from "#lib/utils/has-text.js";
 import { hasKey, recordEntries, recordKeys } from "#lib/utils/record.js";
 
 /** The report category of each Everything row kind, with the category it's listed under. */
-export const EVERYTHING_ROW_CATEGORIES = {
+const EVERYTHING_ROW_CATEGORIES = {
   "almanac-item": "almanac",
   "animal-cosmetics": "animals",
   "animal-variants": "animals",
@@ -24,10 +24,10 @@ export const EVERYTHING_ROW_CATEGORIES = {
   spell: "mines",
 } as const satisfies Record<string, CategoryKey>;
 
-export type EverythingRowKind = keyof typeof EVERYTHING_ROW_CATEGORIES;
+type EverythingRowKind = keyof typeof EVERYTHING_ROW_CATEGORIES;
 
 /** What a row's sprite slot shows: the game's art, or the designed placeholder & why. */
-export type RowArt = { kind: "none"; reason: string } | { kind: "sprite"; sprite: SpriteRef };
+type RowArt = { kind: "none"; reason: string } | { kind: "sprite"; sprite: SpriteRef };
 
 /** The sprite kind each row kind draws from, keyed by the row's own ID. */
 const ENTITY_SPRITE_KINDS = {
@@ -64,7 +64,7 @@ const recipeItem = (recipeId: string): ItemId | undefined => {
  * The art for one Everything row, or undefined when the row has neither a sprite nor a no-art
  * entry: a gap the sprite coverage test reports.
  */
-export const everythingRowArt = (kind: EverythingRowKind, id: string): RowArt | undefined => {
+const everythingRowArt = (kind: EverythingRowKind, id: string): RowArt | undefined => {
   if (hasKey(NO_ART_ROW_KINDS, kind)) {
     return { kind: "none", reason: NO_ART_ROW_KINDS[kind] };
   }
@@ -81,7 +81,7 @@ export const everythingRowArt = (kind: EverythingRowKind, id: string): RowArt | 
 };
 
 /** One Everything row's identity & art, for the coverage report. */
-export interface EverythingSpriteRow {
+interface EverythingSpriteRow {
   art: RowArt | undefined;
   category: CategoryKey;
   id: string;
@@ -92,7 +92,7 @@ export interface EverythingSpriteRow {
  * Every row Everything can list, from the tracker data alone. `buildSourceChecklist` lists the same
  * rows through each category's projection; its test keeps the two in step.
  */
-export const everythingSpriteRows = (): EverythingSpriteRow[] => {
+const everythingSpriteRows = (): EverythingSpriteRow[] => {
   const ids: [EverythingRowKind, string][] = [];
   for (const category of Object.values(trackerData.almanac)) {
     for (const entry of category.items) {
@@ -157,7 +157,7 @@ export const everythingSpriteRows = (): EverythingSpriteRow[] => {
 };
 
 /** Every sprite Everything & the Renown rewards request, as `<kind>/<id>` keys, sorted. */
-export const everythingSpriteKeys = (): string[] => {
+const everythingSpriteKeys = (): string[] => {
   const keys = new Set<string>();
   for (const { art } of everythingSpriteRows()) {
     if (art?.kind === "sprite") {
@@ -172,14 +172,14 @@ export const everythingSpriteKeys = (): string[] => {
   return [...keys].toSorted();
 };
 
-export interface RenownRewardSprite {
+interface RenownRewardSprite {
   id: string;
   level: number;
   sprite?: SpriteRef;
 }
 
 /** Each Renown level's non-money reward with the sprite it shows; levels count from 1. */
-export const renownRewardSprites = (): RenownRewardSprite[] =>
+const renownRewardSprites = (): RenownRewardSprite[] =>
   trackerData.renown.rewards.flatMap((reward, index): RenownRewardSprite[] => {
     const level = index + 1;
     if (reward.type === "item") {
@@ -197,3 +197,12 @@ export const renownRewardSprites = (): RenownRewardSprite[] =>
     }
     return [];
   });
+
+export {
+  EVERYTHING_ROW_CATEGORIES,
+  everythingRowArt,
+  everythingSpriteKeys,
+  everythingSpriteRows,
+  renownRewardSprites,
+};
+export type { EverythingRowKind, EverythingSpriteRow, RenownRewardSprite, RowArt };

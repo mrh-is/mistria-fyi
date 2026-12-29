@@ -21,7 +21,7 @@ import { recordEntries, recordKeys, recordMap } from "#lib/utils/record.js";
  * Location, monster, & water names have no game-translated table the pipeline extracts yet;
  * `source-names.ts` covers them with interim translations.
  */
-export const buildBaseSegmentLookups = (
+const buildBaseSegmentLookups = (
   spoileredStoreIds: ReadonlySet<StoreId>,
   locale: LocaleCode,
 ): Omit<SegmentLookups, "entityVisibility"> => ({
@@ -92,7 +92,7 @@ type LocalizedLookupKey =
  * Every name category {@link buildBaseSegmentLookups} resolves. A route whose page renders source
  * segments must await these (see `localizedPageLoad`) alongside its own category's chunk.
  */
-export const SEGMENT_LOOKUP_NAME_CHUNKS = [
+const SEGMENT_LOOKUP_NAME_CHUNKS = [
   "animals",
   "dates",
   "festivals",
@@ -176,3 +176,5 @@ const getLocalizedBaseSegmentLookups = (
   localizedBaseSegmentLookups.set(locale, lookups);
   return lookups;
 };
+
+export { buildBaseSegmentLookups, SEGMENT_LOOKUP_NAME_CHUNKS };

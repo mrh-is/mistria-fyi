@@ -50,30 +50,60 @@ const idParser =
     return value as Id;
   };
 
-export const toActivityId = idParser<ActivityId>("activity");
-export const toAlmanacCategoryId = idParser<AlmanacCategoryId>("almanac category");
-export const toAnimalId = idParser<AnimalId>("animal");
-export const toAnimalVariantId = idParser<AnimalVariantId>("animal variant");
-export const toCosmeticId = idParser<CosmeticId>("cosmetic");
-export const toDateId = idParser<DateId>("date");
-export const toFestivalId = idParser<FestivalId>("festival");
-export const toItemId = idParser<ItemId>("item");
-export const toLocationId = idParser<LocationId>("location");
-export const toMineSealId = idParser<MineSealId>("mine seal");
-export const toMinesBiomeId = idParser<MinesBiomeId>("mines biome");
-export const toMonsterId = idParser<MonsterId>("monster");
-export const toMountAppearanceId = idParser<MountAppearanceId>("mount appearance");
-export const toMuseumWingId = idParser<MuseumWingId>("museum wing");
-export const toMuseumWingSetId = idParser<MuseumWingSetId>("museum wing set");
-export const toPerkId = idParser<PerkId>("perk");
-export const toPetCosmeticSetId = idParser<PetCosmeticSetId>("pet cosmetic set");
-export const toPetSkinId = idParser<PetSkinId>("pet skin");
-export const toQuestId = idParser<QuestId>("quest");
-export const toRecipeId = idParser<RecipeId>("recipe");
-export const toSkillId = idParser<SkillId>("skill");
-export const toSpellId = idParser<SpellId>("spell");
-export const toStationId = idParser<StationId>("station");
-export const toStoreId = idParser<StoreId>("store");
-export const toTreasureChestTierId = idParser<TreasureChestTierId>("treasure chest tier");
-export const toVillagerId = idParser<VillagerId>("villager");
-export const toWaterType = idParser<WaterType>("water type");
+const toActivityId = idParser<ActivityId>("activity");
+const toAlmanacCategoryId = idParser<AlmanacCategoryId>("almanac category");
+const toAnimalId = idParser<AnimalId>("animal");
+const toAnimalVariantId = idParser<AnimalVariantId>("animal variant");
+const toCosmeticId = idParser<CosmeticId>("cosmetic");
+const toDateId = idParser<DateId>("date");
+const toFestivalId = idParser<FestivalId>("festival");
+const toItemId = idParser<ItemId>("item");
+const toLocationId = idParser<LocationId>("location");
+const toMineSealId = idParser<MineSealId>("mine seal");
+const toMinesBiomeId = idParser<MinesBiomeId>("mines biome");
+const toMonsterId = idParser<MonsterId>("monster");
+const toMountAppearanceId = idParser<MountAppearanceId>("mount appearance");
+const toMuseumWingId = idParser<MuseumWingId>("museum wing");
+const toMuseumWingSetId = idParser<MuseumWingSetId>("museum wing set");
+const toPerkId = idParser<PerkId>("perk");
+const toPetCosmeticSetId = idParser<PetCosmeticSetId>("pet cosmetic set");
+const toPetSkinId = idParser<PetSkinId>("pet skin");
+const toQuestId = idParser<QuestId>("quest");
+const toRecipeId = idParser<RecipeId>("recipe");
+const toSkillId = idParser<SkillId>("skill");
+const toSpellId = idParser<SpellId>("spell");
+const toStationId = idParser<StationId>("station");
+const toStoreId = idParser<StoreId>("store");
+const toTreasureChestTierId = idParser<TreasureChestTierId>("treasure chest tier");
+const toVillagerId = idParser<VillagerId>("villager");
+const toWaterType = idParser<WaterType>("water type");
+
+export {
+  toActivityId,
+  toAlmanacCategoryId,
+  toAnimalId,
+  toAnimalVariantId,
+  toCosmeticId,
+  toDateId,
+  toFestivalId,
+  toItemId,
+  toLocationId,
+  toMinesBiomeId,
+  toMineSealId,
+  toMonsterId,
+  toMountAppearanceId,
+  toMuseumWingId,
+  toMuseumWingSetId,
+  toPerkId,
+  toPetCosmeticSetId,
+  toPetSkinId,
+  toQuestId,
+  toRecipeId,
+  toSkillId,
+  toSpellId,
+  toStationId,
+  toStoreId,
+  toTreasureChestTierId,
+  toVillagerId,
+  toWaterType,
+};

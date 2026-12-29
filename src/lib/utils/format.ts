@@ -40,9 +40,9 @@ const WEATHER_LABEL: Record<Weather, () => string> = {
   special: () => "Breeze",
 };
 
-export type NameLookup<Value> = Partial<Record<keyof Value, string>>;
+type NameLookup<Value> = Partial<Record<keyof Value, string>>;
 
-export type BaseSegmentLookups = {
+type BaseSegmentLookups = {
   biomes: ({ name: string } & MinesBiome)[];
   festivals: Partial<Record<string, { date: { day: number; season: Season }; name: string }>>;
   itemNames: NameLookup<TrackerData["items"]>;
@@ -56,7 +56,7 @@ export type BaseSegmentLookups = {
 } & Pick<TrackerData, "perkTierLevels">;
 
 /** The named biome; like {@link requireEntry}, a missing biome is a data bug and throws. */
-export const requireBiome = <Biome extends { id: MinesBiomeId }>(
+const requireBiome = <Biome extends { id: MinesBiomeId }>(
   biomeId: MinesBiomeId,
   biomes: readonly Biome[],
 ): Biome => {
@@ -72,7 +72,7 @@ export const requireBiome = <Biome extends { id: MinesBiomeId }>(
  * interim message table (see `getName`), so a missing entry is a data bug and throws rather than
  * rendering an untranslated ID.
  */
-export const requireEntry = <Key extends string, Value>(
+const requireEntry = <Key extends string, Value>(
   table: Partial<Record<Key, Value>>,
   id: Key,
   tableName: string,
@@ -85,8 +85,7 @@ export const requireEntry = <Key extends string, Value>(
 };
 
 /** The game's own season name, from the `ui` chunk the root layout awaits. */
-export const seasonLabel = (season: Season, locale: LocaleCode): string =>
-  getName("ui", season, locale);
+const seasonLabel = (season: Season, locale: LocaleCode): string => getName("ui", season, locale);
 
 const LOCALE_ENTRIES_BY_TAG = new Map(localeManifest.map((entry) => [entry.tag, entry]));
 
@@ -95,11 +94,7 @@ const LOCALE_ENTRIES_BY_TAG = new Map(localeManifest.map((entry) => [entry.tag, 
  * spacing (e.g. an animal name + a cosmetic name: "Golden Retriever Crown" in English, where the
  * descriptor leads; some locales put it last instead).
  */
-export const composeDescriptorName = (
-  descriptor: string,
-  base: string,
-  locale: LocaleCode,
-): string => {
+const composeDescriptorName = (descriptor: string, base: string, locale: LocaleCode): string => {
   const infusion = LOCALE_ENTRIES_BY_TAG.get(locale)?.infusion;
   if (!infusion || infusion.order === /* @wc-ignore */ "Adjective") {
     return `${descriptor}${infusion?.space ?? " "}${base}`;
@@ -108,18 +103,18 @@ export const composeDescriptorName = (
 };
 
 /** Formats a plain integer (e.g. a completion count) with the active locale's grouping. */
-export const formatNumber = (value: number, locale: LocaleCode): string =>
+const formatNumber = (value: number, locale: LocaleCode): string =>
   new Intl.NumberFormat(locale).format(value);
 
 /** Formats a 0–100 whole-number percentage with the active locale's symbol and spacing. */
-export const formatPercent = (value: number, locale: LocaleCode): string =>
+const formatPercent = (value: number, locale: LocaleCode): string =>
   new Intl.NumberFormat(locale, { style: "percent" }).format(value / 100);
 
 /** {@link formatPercent} in pieces, so a page can style the sign wherever the locale puts it. */
-export const formatPercentParts = (value: number, locale: LocaleCode): Intl.NumberFormatPart[] =>
+const formatPercentParts = (value: number, locale: LocaleCode): Intl.NumberFormatPart[] =>
   new Intl.NumberFormat(locale, { style: "percent" }).formatToParts(value / 100);
 
-export const seasonLabelAbbr = (season: Season): string => SEASON_LABEL_ABBR[season]();
+const seasonLabelAbbr = (season: Season): string => SEASON_LABEL_ABBR[season]();
 
 /**
  * An hour range in the locale's own clock convention ("6:00 PM–2:00 AM", "18:00–2:00"). Game hours
@@ -127,7 +122,7 @@ export const seasonLabelAbbr = (season: Season): string => SEASON_LABEL_ABBR[sea
  * formatted separately because `formatRange` rejects an end before its start on older engines.
  * Minutes stay in: several locales render a bare hour as a bare number.
  */
-export const timeRangeLabel = (hours: [number, number], locale: LocaleCode): string => {
+const timeRangeLabel = (hours: [number, number], locale: LocaleCode): string => {
   const format = new Intl.DateTimeFormat(locale, {
     hour: "numeric",
     minute: "2-digit",
@@ -137,9 +132,23 @@ export const timeRangeLabel = (hours: [number, number], locale: LocaleCode): str
   return `${at(hours[0])}–${at(hours[1])}`;
 };
 
-export const weatherLabel = (weather: Weather, season?: Season): string => {
+const weatherLabel = (weather: Weather, season?: Season): string => {
   if (season) {
     return (WEATHER_LABEL_BY_SEASON[season][weather] ?? WEATHER_LABEL[weather])();
   }
   return WEATHER_LABEL[weather]();
 };
+
+export {
+  composeDescriptorName,
+  formatNumber,
+  formatPercent,
+  formatPercentParts,
+  requireBiome,
+  requireEntry,
+  seasonLabel,
+  seasonLabelAbbr,
+  timeRangeLabel,
+  weatherLabel,
+};
+export type { BaseSegmentLookups, NameLookup };

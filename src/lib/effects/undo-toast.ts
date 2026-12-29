@@ -9,7 +9,7 @@ import type { RecipeId } from "#lib/types/tracker-data.js";
 import type { QuestState } from "#lib/types/user-progress.js";
 
 /** How many toasts the toaster shows at once; Sonner hides any beyond it until one closes. */
-export const VISIBLE_TOASTS = 3;
+const VISIBLE_TOASTS = 3;
 
 /**
  * The visible undo toasts, oldest first, keyed by the name they undo. An undo replays a toggle or
@@ -19,7 +19,7 @@ export const VISIBLE_TOASTS = 3;
 const undoToasts = new Map<string, number | string>();
 
 /** The toast copy for a quest toggle that landed on `state`, unlocking `newlyAdded` recipes. */
-export const questToastMessage = (
+const questToastMessage = (
   name: string,
   state: QuestState,
   newlyAdded: readonly RecipeId[],
@@ -55,7 +55,7 @@ const formatQuestToast = (
  * Show the undo toast for a quest toggle. It shares the check-off toast's slot, so it replaces
  * whichever undo toast is visible.
  */
-export const showQuestToast = (
+const showQuestToast = (
   name: string,
   state: QuestState,
   newlyAdded: readonly RecipeId[],
@@ -75,13 +75,13 @@ export const showQuestToast = (
  * Show a toast with an "Undo" action for check-off state changes. Toasts for different items
  * stack; a second toast for the same item replaces its first.
  */
-export const showUndoToast = (itemName: string, completed: boolean, onUndo: () => void): void => {
+const showUndoToast = (itemName: string, completed: boolean, onUndo: () => void): void => {
   const message = completed ? `Checked off “${itemName}”` : `Unchecked “${itemName}”`;
   showStackedUndoToast(`item:${itemName}`, message, onUndo);
 };
 
 /** The starter batch keeps its own Undo while the player continues checking things off. */
-export const showStarterItemsToast = (
+const showStarterItemsToast = (
   count: number,
   undo: () => void,
   dismiss: () => void,
@@ -98,7 +98,7 @@ export const showStarterItemsToast = (
 };
 
 /** Dismiss every undo toast and forget them, as a fresh page would. */
-export const clearUndoToasts = (): void => {
+const clearUndoToasts = (): void => {
   for (const id of undoToasts.values()) {
     toast.dismiss(id);
   }
@@ -145,4 +145,13 @@ const showStackedUndoToast = (key: string, message: string, onUndo: () => void):
     onDismiss: forget,
   });
   undoToasts.set(key, id);
+};
+
+export {
+  clearUndoToasts,
+  questToastMessage,
+  showQuestToast,
+  showStarterItemsToast,
+  showUndoToast,
+  VISIBLE_TOASTS,
 };

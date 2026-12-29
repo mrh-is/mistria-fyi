@@ -19,12 +19,12 @@ import { RANK_ENGLISH_NAMES } from "../overrides/ordinal-names.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export interface TownRankExtraction {
+interface TownRankExtraction {
   localeNames: Record<LocaleCode, Record<string, string>>;
   townRanks: TrackerData["renown"]["townRanks"];
 }
 
-export const extractRenownRewards = (
+const extractRenownRewards = (
   fiddle: ParsedGameData,
   maxLevel: number,
 ): TrackerData["renown"]["rewards"] => {
@@ -62,10 +62,7 @@ export const extractRenownRewards = (
   });
 };
 
-export const extractTownRanks = (
-  fiddle: ParsedGameData,
-  localizer: Localizer,
-): TownRankExtraction => {
+const extractTownRanks = (fiddle: ParsedGameData, localizer: Localizer): TownRankExtraction => {
   const localeNames = recordFromKeys<LocaleCode, Record<string, string>>(LOCALE_CODES, () => ({}));
   const renown = tableAt(fiddle, "renown");
   if (!renown) {
@@ -109,3 +106,6 @@ export const extractTownRanks = (
   console.log(`  Town ranks: ${townRanks.length} ranks, ${levelsPerRank} levels per rank`);
   return { localeNames, townRanks };
 };
+
+export { extractRenownRewards, extractTownRanks };
+export type { TownRankExtraction };

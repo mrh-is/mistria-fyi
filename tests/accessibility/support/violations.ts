@@ -1,14 +1,14 @@
 import type { ImpactValue, Result } from "axe-core";
 
-export type AccessibilityTheme = "dark" | "light";
+type AccessibilityTheme = "dark" | "light";
 
-export interface AxeAssessment {
+interface AxeAssessment {
   failures: AxeFinding[];
   reported: AxeFinding[];
   staleExceptions: AxeException[];
 }
 
-export interface AxeException extends AxeRunContext {
+interface AxeException extends AxeRunContext {
   date: string;
   impact: Exclude<ImpactValue, null>;
   rationale: string;
@@ -18,7 +18,7 @@ export interface AxeException extends AxeRunContext {
   trackingIssue: string;
 }
 
-export interface AxeFinding extends AxeRunContext {
+interface AxeFinding extends AxeRunContext {
   description: string;
   failureSummary: string;
   help: string;
@@ -28,13 +28,13 @@ export interface AxeFinding extends AxeRunContext {
   target: string;
 }
 
-export interface AxeRunContext {
+interface AxeRunContext {
   route: string;
   state: string;
   theme: AccessibilityTheme;
 }
 
-export const flattenAxeViolations = (violations: Result[], context: AxeRunContext): AxeFinding[] =>
+const flattenAxeViolations = (violations: Result[], context: AxeRunContext): AxeFinding[] =>
   violations.flatMap((violation) =>
     violation.nodes.map((node) => ({
       ...context,
@@ -48,7 +48,7 @@ export const flattenAxeViolations = (violations: Result[], context: AxeRunContex
     })),
   );
 
-export const formatAxeFailures = (assessment: AxeAssessment): string =>
+const formatAxeFailures = (assessment: AxeAssessment): string =>
   assessment.failures
     .map((failure) =>
       [
@@ -67,3 +67,6 @@ const formatTarget = (target: Result["nodes"][number]["target"]): string =>
   target
     .map((selector) => (Array.isArray(selector) ? selector.join(" -> ") : selector))
     .join(" -> ");
+
+export { flattenAxeViolations, formatAxeFailures };
+export type { AccessibilityTheme, AxeAssessment, AxeException, AxeFinding, AxeRunContext };

@@ -11,11 +11,11 @@ import type { CategoryProgress } from "#lib/engine/progress.js";
  * Where a category, section, set, or row sits. Availability decides the shelf, source filters
  * decide what's on the page, & neither touches a fraction's numbers.
  */
-export const SHELVES = ["todo", "notNow", "completed"] as const;
-export type Shelf = (typeof SHELVES)[number];
+const SHELVES = ["todo", "notNow", "completed"] as const;
+type Shelf = (typeof SHELVES)[number];
 
 /** What the shelves need to know about one row. */
-export interface ShelfRow {
+interface ShelfRow {
   completed: boolean;
   /** Unfinished & doable today through a source the filters show. */
   doable: boolean;
@@ -28,10 +28,10 @@ export interface ShelfRow {
 }
 
 /** How many rows each shelf loses to the filters. */
-export type FilteredCounts = Record<Shelf, number>;
+type FilteredCounts = Record<Shelf, number>;
 
 /** Sums `parts`, such as a section's sets. */
-export const addProgress = (parts: readonly CategoryProgress[]): CategoryProgress => {
+const addProgress = (parts: readonly CategoryProgress[]): CategoryProgress => {
   const sum = emptyProgress();
   for (const part of parts) {
     sum.completed += part.completed;
@@ -44,7 +44,7 @@ export const addProgress = (parts: readonly CategoryProgress[]): CategoryProgres
 };
 
 /** Progress for steps with no sources or season, which are To do until they're finished. */
-export const alwaysToDo = (completed: number, total: number): CategoryProgress => ({
+const alwaysToDo = (completed: number, total: number): CategoryProgress => ({
   ...emptyProgress(),
   completed,
   completedShown: completed,
@@ -53,7 +53,7 @@ export const alwaysToDo = (completed: number, total: number): CategoryProgress =
 });
 
 /** Each row is one step of `total`, whatever the filters show. */
-export const countShelfRows = (rows: readonly ShelfRow[]): CategoryProgress => {
+const countShelfRows = (rows: readonly ShelfRow[]): CategoryProgress => {
   const progress = emptyProgress();
   for (const row of rows) {
     progress.total++;
@@ -71,7 +71,7 @@ export const countShelfRows = (rows: readonly ShelfRow[]): CategoryProgress => {
   return progress;
 };
 
-export const emptyProgress = (): CategoryProgress => ({
+const emptyProgress = (): CategoryProgress => ({
   completed: 0,
   completedShown: 0,
   todo: 0,
@@ -80,7 +80,7 @@ export const emptyProgress = (): CategoryProgress => ({
 });
 
 /** What the filters took from each shelf: a row with no shelf, or a lower one than it could have. */
-export const filteredCounts = (rows: readonly ShelfRow[]): FilteredCounts => {
+const filteredCounts = (rows: readonly ShelfRow[]): FilteredCounts => {
   const counts: FilteredCounts = { completed: 0, notNow: 0, todo: 0 };
   for (const row of rows) {
     if (row.completed) {
@@ -99,7 +99,7 @@ export const filteredCounts = (rows: readonly ShelfRow[]): FilteredCounts => {
 };
 
 /** The shelf of a group of rows; `undefined` when the group leaves the page. */
-export const progressShelf = (progress: CategoryProgress): Shelf | undefined => {
+const progressShelf = (progress: CategoryProgress): Shelf | undefined => {
   if (progress.todo > 0) {
     return "todo";
   }
@@ -113,7 +113,7 @@ export const progressShelf = (progress: CategoryProgress): Shelf | undefined => 
 };
 
 /** The shelf of one row; `undefined` when the filters take it off the page. */
-export const rowShelf = (row: ShelfRow): Shelf | undefined => {
+const rowShelf = (row: ShelfRow): Shelf | undefined => {
   if (!row.shown) {
     return undefined;
   }
@@ -124,7 +124,7 @@ export const rowShelf = (row: ShelfRow): Shelf | undefined => {
 };
 
 /** A row's shelf facts. A finished row skips the availability checks, since it can't need them. */
-export const shelfFacts = (
+const shelfFacts = (
   row: AvailabilityRow,
   completed: boolean,
   ctx: DayContext,
@@ -144,3 +144,16 @@ export const shelfFacts = (
     sourceDisclosure,
   };
 };
+
+export {
+  addProgress,
+  alwaysToDo,
+  countShelfRows,
+  emptyProgress,
+  filteredCounts,
+  progressShelf,
+  rowShelf,
+  shelfFacts,
+  SHELVES,
+};
+export type { FilteredCounts, Shelf, ShelfRow };

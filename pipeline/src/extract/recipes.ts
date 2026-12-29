@@ -19,7 +19,7 @@ import { createRequirementContext } from "../parse/requirements.js";
 import type { CutsceneQuestMap } from "./cutscene-quest-map.js";
 import { craftingMenuProducts } from "./recipe-menus.js";
 
-export interface RecipeNameSource {
+interface RecipeNameSource {
   englishName: string;
   itemId: ItemId;
 }
@@ -31,7 +31,7 @@ interface RawRecipeEntry {
   recipeId: string;
 }
 
-export const deriveRecipeLocaleNames = (
+const deriveRecipeLocaleNames = (
   sources: Record<RecipeId, RecipeNameSource>,
   itemLocaleNames: Record<LocaleCode, Record<ItemId, string>>,
 ): Record<LocaleCode, Record<RecipeId, string>> => {
@@ -57,7 +57,7 @@ export const deriveRecipeLocaleNames = (
  * Extracts recipe identity, names, & native defaults. In assembly, pass the shared accumulator
  * and collect acquisition after this function. Standalone callers use the same collectors here.
  */
-export const extractRecipes = (
+const extractRecipes = (
   fiddle: ParsedGameData,
   cutsceneMap: CutsceneQuestMap = {},
   sharedDiagnostics?: PipelineDiagnostics,
@@ -221,3 +221,6 @@ const validateRecipeIdCollisions = (
     }
   }
 };
+
+export { deriveRecipeLocaleNames, extractRecipes };
+export type { RecipeNameSource };

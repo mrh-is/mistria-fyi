@@ -25,7 +25,7 @@ const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const REMOTE_CONCURRENCY = 16;
 
 /** The report's Markdown: placeholder rows & gaps by category, then the Renown rewards. */
-export const formatSpriteReport = (
+const formatSpriteReport = (
   rows: readonly EverythingSpriteRow[],
   renown: readonly { id: string; level: number; sprite?: { id: string; kind: string } }[],
   missingKeys: readonly string[] = [],
@@ -116,3 +116,5 @@ const main = async (): Promise<void> => {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();
 }
+
+export { formatSpriteReport };

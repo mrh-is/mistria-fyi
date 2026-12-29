@@ -20,10 +20,10 @@ import { SAVE_OBSERVATIONS } from "#lib/engine/import-save.observations.ts";
 import { hasText } from "#lib/utils/has-text.ts";
 import { loadR2UploadSecrets, runWrangler } from "#scripts/lib/r2-upload";
 
-export const SAVES_BUCKET = "mistria-fyi-private";
+const SAVES_BUCKET = "mistria-fyi-private";
 const INPUT_DIR = path.join(import.meta.dirname, "../pipeline/input");
 
-export interface SaveFixture {
+interface SaveFixture {
   /** The object key in the bucket. */
   key: string;
   /** Where the file lives under `pipeline/input/`. */
@@ -32,7 +32,7 @@ export interface SaveFixture {
 }
 
 /** The fixtures the observation records name, with their local paths & R2 keys. */
-export const saveFixtures = (inputDir: string = INPUT_DIR): SaveFixture[] =>
+const saveFixtures = (inputDir: string = INPUT_DIR): SaveFixture[] =>
   SAVE_OBSERVATIONS.map(({ file, gameVersion, sha256 }) => ({
     key: `saves/v${gameVersion}/${file}`,
     localPath: path.join(inputDir, `v${gameVersion}`, "save", file),
@@ -62,7 +62,7 @@ const forEachFixture = async (
   return failures;
 };
 
-export const uploadSaves = async (): Promise<number> => {
+const uploadSaves = async (): Promise<number> => {
   if (!hasText(process.env.R2_UPLOAD_TOKEN)) {
     console.error("R2_UPLOAD_TOKEN is not set; see docs/game-version-update-protocol.md.");
     return 1;
@@ -89,7 +89,7 @@ export const uploadSaves = async (): Promise<number> => {
   });
 };
 
-export const fetchSaves = async (): Promise<number> => {
+const fetchSaves = async (): Promise<number> => {
   const token = process.env.R2_SAVES_READ_TOKEN;
   if (!hasText(token) || !hasText(process.env.CLOUDFLARE_ACCOUNT_ID)) {
     console.error("R2_SAVES_READ_TOKEN & CLOUDFLARE_ACCOUNT_ID must both be set.");
@@ -129,3 +129,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exitCode = 2;
   }
 }
+
+export { fetchSaves, saveFixtures, SAVES_BUCKET, uploadSaves };
+export type { SaveFixture };

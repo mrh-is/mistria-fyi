@@ -32,7 +32,7 @@ type StoredWrite =
   | { kind: "sync-active" };
 
 /** Decides what must happen to the value re-read under the write lock before building a payload. */
-export const planStoredWrite = (
+const planStoredWrite = (
   mode: "auto-save" | "local" | "merge" | "replace" | "staged" | "sync",
   stored: null | string,
   known: null | string,
@@ -57,7 +57,7 @@ export const planStoredWrite = (
 };
 
 /** A replacement uses the captured progress and can keep the device data found under the lock. */
-export const planReplacement = (
+const planReplacement = (
   {
     chooseManual,
     dropReceipt,
@@ -90,7 +90,7 @@ export const planReplacement = (
   return { json: serializeStoredProgress(loaded, loaded.local), loaded };
 };
 
-export const planLocalPatch = (
+const planLocalPatch = (
   base: { local: DeviceLocalState } & ProgressSnapshot,
   update: (stored: DeepReadonly<DeviceLocalState>) => DeviceLocalState | undefined,
 ): { json: string; local: DeviceLocalState } | undefined => {
@@ -98,7 +98,7 @@ export const planLocalPatch = (
   return local && { json: serializeStoredProgress(base, local), local };
 };
 
-export interface StagedLaneStart {
+interface StagedLaneStart {
   clockBase: null | string;
   clockFarm: FarmIdentity | null;
   day: SaveDay;
@@ -108,7 +108,7 @@ export interface StagedLaneStart {
 }
 
 /** Layers the clock edits captured at lane start, then the save, over the stored clock. */
-export const planLaneStart = (
+const planLaneStart = (
   { clockBase, clockFarm, day, lane, staged, stamp }: StagedLaneStart,
   stored: LoadedProgress | undefined,
   liveLocal: DeviceLocalState,
@@ -133,7 +133,7 @@ export const planLaneStart = (
   return { json: serializeStoredProgress(loaded, local), loaded };
 };
 
-export interface BackupReplacementQuestion {
+interface BackupReplacementQuestion {
   id: string;
   snapshot: string;
 }
@@ -151,7 +151,7 @@ type SyncWritePlan =
   | { kind: "outcome"; outcome: Exclude<SyncApplyOutcome, { kind: "applied" }> };
 
 /** Plans a synced save, its receipt, & any farm-switch backup as one stored value. */
-export const planSyncApply = (
+const planSyncApply = (
   base: LoadedProgress,
   local: DeviceLocalState,
   request: Omit<SyncApplyRequest, "wantsLane">,
@@ -218,3 +218,6 @@ export const planSyncApply = (
   const json = serializeStoredProgress(written.loaded, written.loaded.local);
   return { failure, json, kind: "write", loaded: written.loaded, result };
 };
+
+export { planLaneStart, planLocalPatch, planReplacement, planStoredWrite, planSyncApply };
+export type { BackupReplacementQuestion, StagedLaneStart };

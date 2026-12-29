@@ -21,12 +21,12 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 // `skills.toml` in v1.0.5 has no name fields. These are the exact English source-cache values, checked
 // against each locale's English baseline by expectedEnglishValue below.
 
-export const readSkillEntries = (fiddle: ParsedGameData): [string, Record<string, unknown>][] => {
+const readSkillEntries = (fiddle: ParsedGameData): [string, Record<string, unknown>][] => {
   const skills = tableAt(fiddle, "skills");
   return tableEntries(skills);
 };
 
-export const skillNameInput = (
+const skillNameInput = (
   fiddle: ParsedGameData,
   id: string,
   skill: Record<string, unknown>,
@@ -52,7 +52,7 @@ export const skillNameInput = (
  * Skill display names are localized from `ui/skill_menu/<skill-id>/name`, e.g.
  * `ui/skill_menu/farming/name = "農業"` in the Japanese translation table.
  */
-export const extractSkills = (
+const extractSkills = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
@@ -160,3 +160,5 @@ const buildPerkTiers = (
 
   return tiers;
 };
+
+export { extractSkills, readSkillEntries, skillNameInput };

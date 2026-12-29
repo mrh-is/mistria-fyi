@@ -6,12 +6,12 @@ import { isNonEmptyArray, recordMap } from "#lib/utils/record.js";
  * possibly empty source list. Extractors build these; `finalizeSources` turns them into the
  * contract's `SourcedEntity` shape.
  */
-export type SourceDraft<Sourced extends { sources: SourceTuple }> = {
+type SourceDraft<Sourced extends { sources: SourceTuple }> = {
   sources: Source[];
 } & Omit<Sourced, "sources">;
 
 /** Narrows an entity's sources to the contract's non-empty tuple, throwing when there are none. */
-export const requireSources = (fieldPath: string, sources: Source[]): SourceTuple => {
+const requireSources = (fieldPath: string, sources: Source[]): SourceTuple => {
   if (!isNonEmptyArray(sources)) {
     throw new Error(`${fieldPath} has no acquisition sources`);
   }
@@ -22,7 +22,7 @@ export const requireSources = (fieldPath: string, sources: Source[]): SourceTupl
  * Finalizes a record of drafts whose sources must be non-empty, keeping key order and every other
  * field. Throws on the first entity without sources rather than emitting a false `SourceTuple`.
  */
-export const finalizeSources = <Key extends string, Draft extends { sources: Source[] }>(
+const finalizeSources = <Key extends string, Draft extends { sources: Source[] }>(
   path: string,
   drafts: Record<Key, Draft>,
 ): Record<Key, { sources: SourceTuple } & Omit<Draft, "sources">> =>
@@ -30,3 +30,6 @@ export const finalizeSources = <Key extends string, Draft extends { sources: Sou
     ...draft,
     sources: requireSources(`${path}.${id}`, draft.sources),
   }));
+
+export { finalizeSources, requireSources };
+export type { SourceDraft };

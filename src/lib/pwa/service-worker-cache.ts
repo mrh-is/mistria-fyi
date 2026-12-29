@@ -4,8 +4,8 @@ import { IMMUTABLE_DIRECTORY, VERSION_METADATA_PATH } from "#lib/pwa/config.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-export const MAX_RUNTIME_ENTRIES = 50;
-export const MAX_SPRITE_ENTRIES = 400;
+const MAX_RUNTIME_ENTRIES = 50;
+const MAX_SPRITE_ENTRIES = 400;
 
 /** Self-hosted fonts on R2: Satoshi plus the per-locale families under versioned prefixes. */
 const EXTERNAL_FONT_PREFIX = `${PRODUCTION_ASSET_ORIGIN}/fonts/`;
@@ -17,13 +17,13 @@ const EXTERNAL_SPRITE_PREFIX = `${PRODUCTION_ASSET_ORIGIN}/sprites/`;
 const LAZY_ASSET_PATTERN = /\/locale-fonts-[^/]+\.css$/u;
 
 /** Persists across versions: which locales the player has asked to keep available offline. */
-export const OFFLINE_LOCALES_CACHE = "offline-locales-v1";
+const OFFLINE_LOCALES_CACHE = "offline-locales-v1";
 const OFFLINE_LOCALES_KEY = "/__offline-locales";
 /** In {@link OFFLINE_LOCALES_CACHE} too: the locale of the player's most recent page. */
 const LAST_LOCALE_KEY = "/__last-locale";
 
 /** The locale the player last browsed in, which an offline launch at a bare path opens. */
-export interface LastLocaleStore {
+interface LastLocaleStore {
   read: () => Promise<LocaleCode | undefined>;
   /** Best-effort: resolves once written, or once the write has failed, and never rejects. */
   remember: (locale: LocaleCode) => Promise<void>;
@@ -33,9 +33,9 @@ export interface LastLocaleStore {
  * Page → service worker: cache every name chunk for these locales, now and after each update. A
  * message sent with a `MessagePort` gets a {@link CacheLocalesReply} on it once caching settles.
  */
-export const CACHE_LOCALES_MESSAGE = "mfg:cache-locales";
+const CACHE_LOCALES_MESSAGE = "mfg:cache-locales";
 
-export interface CacheLocalesMessage {
+interface CacheLocalesMessage {
   /**
    * The locale the page is showing, when the page sends it. The worker records it as the
    * last-used locale and caches its home page for an offline launch (#728).
@@ -50,15 +50,15 @@ export interface CacheLocalesMessage {
  * the player accepts their update prompt; current versions activate on their own once installed.
  * Still honored, so those tabs aren't stranded (see docs/app-architecture.md's public contract).
  */
-export const SKIP_WAITING_MESSAGE = "mfg:skip-waiting";
+const SKIP_WAITING_MESSAGE = "mfg:skip-waiting";
 
 /** The chunk paths still missing from the worker's cache after it tried to fetch them. */
-export interface CacheLocalesReply {
+interface CacheLocalesReply {
   failed: string[];
 }
 
 /** Name-chunk paths per locale, as the build hands them to the service worker. */
-export type LocaleNameChunks = Readonly<Record<string, readonly string[]>>;
+type LocaleNameChunks = Readonly<Record<string, readonly string[]>>;
 
 type LocaleCache = Pick<Cache, "add" | "match">;
 type OfflineLocalesCache = Pick<Cache, "match" | "put">;
@@ -95,7 +95,7 @@ interface SpriteRequestDependencies {
  * independently, so one failure (the network dropping mid-download) keeps the chunks that did
  * arrive, and the next request retries only what's missing. Resolves with the paths that failed.
  */
-export const cacheLocaleChunks = async (
+const cacheLocaleChunks = async (
   cache: LocaleCache,
   locales: readonly string[],
   chunks: LocaleNameChunks,
@@ -116,7 +116,7 @@ export const cacheLocaleChunks = async (
  * The known locales a page asked the service worker to cache, or `undefined` for any other
  * message. Unknown locales are dropped rather than trusted.
  */
-export const parseCacheLocalesMessage = (
+const parseCacheLocalesMessage = (
   data: unknown,
   chunks: LocaleNameChunks,
 ): string[] | undefined => {
@@ -131,7 +131,7 @@ export const parseCacheLocalesMessage = (
 };
 
 /** The known locale a cache-locales message says the page is showing, if it names one. */
-export const parseCurrentLocale = (data: unknown): LocaleCode | undefined => {
+const parseCurrentLocale = (data: unknown): LocaleCode | undefined => {
   if (typeof data !== "object" || data === null) {
     return undefined;
   }
@@ -176,7 +176,7 @@ const cachePage = async (
  * precaches the pages of the locales known by then ({@link precachePages}); this caches the home
  * of one the player switches to afterward, ahead of that locale's other pages.
  */
-export const cacheLocaleHome = (
+const cacheLocaleHome = (
   cache: PageCache,
   locale: LocaleCode,
   base: string,
@@ -192,7 +192,7 @@ export const cacheLocaleHome = (
  * cache's chunks. A development build prerenders nothing, which leaves its homes to
  * {@link cacheLocaleHome}.
  */
-export const offlinePagePaths = (
+const offlinePagePaths = (
   locales: readonly string[],
   prerendered: ReadonlySet<string>,
 ): string[] => {
@@ -210,7 +210,7 @@ export const offlinePagePaths = (
  * stays while it holds the only copy of the last-used home ({@link obsoleteCaches}). Resolves with
  * the paths still uncached.
  */
-export const precachePages = async (
+const precachePages = async (
   cache: PageCache,
   paths: readonly string[],
   base: string,
@@ -232,7 +232,7 @@ export const precachePages = async (
  * offline). Copying it across isn't an option, since it imports its own version's chunks, so the
  * older cache stays, chunks and all, until `current` has the page (#18).
  */
-export const obsoleteCaches = async (
+const obsoleteCaches = async (
   storage: { open: (name: string) => Promise<Pick<Cache, "match">> },
   current: string,
   older: readonly string[],
@@ -261,7 +261,7 @@ export const obsoleteCaches = async (
  * other version installing or waiting. Cache names are deterministic per commit, so a rollback's
  * new version can reuse a kept name; the next activation sweeps whatever this skips.
  */
-export const mayDeleteRetainedCaches = (
+const mayDeleteRetainedCaches = (
   state: ServiceWorkerState | undefined,
   registration: { installing: unknown; waiting: unknown },
 ): boolean =>
@@ -275,7 +275,7 @@ export const mayDeleteRetainedCaches = (
 const RETAINED_CACHES_KEY = "/__retained-caches";
 
 /** The older versions' caches the last activation kept; a corrupt record reads as none. */
-export const readRetainedCaches = async (cache: OfflineLocalesCache): Promise<string[]> => {
+const readRetainedCaches = async (cache: OfflineLocalesCache): Promise<string[]> => {
   try {
     const response = await cache.match(RETAINED_CACHES_KEY);
     const names: unknown = await response?.json();
@@ -285,14 +285,14 @@ export const readRetainedCaches = async (cache: OfflineLocalesCache): Promise<st
   }
 };
 
-export const rememberRetainedCaches = async (
+const rememberRetainedCaches = async (
   cache: OfflineLocalesCache,
   names: readonly string[],
 ): Promise<void> => {
   await cache.put(RETAINED_CACHES_KEY, Response.json(names));
 };
 
-export const cacheRuntimeResponse = async (
+const cacheRuntimeResponse = async (
   cache: RuntimeCache,
   request: Request,
   response: Response,
@@ -327,7 +327,7 @@ export const cacheRuntimeResponse = async (
  * push out a newer deploy's art, so when newer sprites fill the cache, the older sprite just
  * stored is the one that goes.
  */
-export const cacheSpriteResponse = async (
+const cacheSpriteResponse = async (
   cache: SpriteCache,
   request: Request,
   response: Response,
@@ -353,7 +353,7 @@ export const cacheSpriteResponse = async (
  * in the browser. Offline, the worker redirects it to the last-used locale's cached page instead
  * (#728). It never caches a redirected navigation, which WebKit refuses to render.
  */
-export const fetchRuntimeRequest = async (
+const fetchRuntimeRequest = async (
   request: Request,
   dependencies: RuntimeRequestDependencies,
 ): Promise<Response> => {
@@ -469,7 +469,7 @@ const cachedPageWithoutQuery = async (
  * The locale the offline page speaks for an uncached navigation: the URL's locale prefix, else the
  * last-used locale, else English, the app's fallback for every layer (#206).
  */
-export const offlinePageLocale = async (
+const offlinePageLocale = async (
   request: Pick<Request, "url">,
   lastLocale: Pick<LastLocaleStore, "read">,
 ): Promise<LocaleCode> =>
@@ -506,7 +506,7 @@ const isUnlocalizedPath = (pathname: string): boolean =>
  * Nothing is kept in memory: during an update, the active and the new version's worker each hold a
  * store over the same record, and either may write it (#18). Every read & write goes to the cache.
  */
-export const lastLocaleStore = (openCache: () => Promise<OfflineLocalesCache>): LastLocaleStore => {
+const lastLocaleStore = (openCache: () => Promise<OfflineLocalesCache>): LastLocaleStore => {
   let writes: Promise<void> = Promise.resolve();
   const write = async (locale: LocaleCode, previous: Promise<void>): Promise<void> => {
     await previous;
@@ -542,7 +542,7 @@ export const lastLocaleStore = (openCache: () => Promise<OfflineLocalesCache>): 
 const WITHDRAWN_SPRITE_STATUSES: ReadonlySet<number> = new Set([403, 404, 410]);
 
 /** A cached sprite younger than this (by its worker-set stamp) isn't revalidated on a hit. */
-export const SPRITE_REVALIDATE_AFTER_MS = 24 * 60 * 60 * 1000;
+const SPRITE_REVALIDATE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 /** Revalidations in flight, by sprite URL, so concurrent hits share one request & one outcome. */
 const spriteRevalidations = new Map<string, Promise<void>>();
@@ -558,7 +558,7 @@ const spriteRevalidations = new Map<string, Promise<void>>();
  * keeps the entry. A miss fetches, caches a successful response, and returns it. Cache writes are
  * best-effort and happen off the response path.
  */
-export const fetchSpriteRequest = async (
+const fetchSpriteRequest = async (
   request: Request,
   dependencies: SpriteRequestDependencies,
 ): Promise<Response> => {
@@ -603,7 +603,7 @@ export const fetchSpriteRequest = async (
  * Header recording when a sprite was cached. The worker stamps it itself because `Date` is not a
  * CORS-safelisted header, so a cross-origin sprite response doesn't expose it to script.
  */
-export const SPRITE_CACHED_AT_HEADER = "x-sprite-cached-at";
+const SPRITE_CACHED_AT_HEADER = "x-sprite-cached-at";
 
 /** A copy of `response` stamped with the current time; its body moves to the copy. */
 const stampSprite = (response: Response): Response => {
@@ -676,17 +676,17 @@ const revalidateSprite = (
   return run;
 };
 
-export const isEligibleForRuntimeCaching = (url: URL, origin: string): boolean =>
+const isEligibleForRuntimeCaching = (url: URL, origin: string): boolean =>
   (url.origin === origin && !url.pathname.startsWith("/api/")) || isExternalFontAsset(url);
 
-export type FetchStrategy = "asset" | "runtime" | "sprite";
+type FetchStrategy = "asset" | "runtime" | "sprite";
 
 /**
  * Which cache answers a request, or `undefined` when the worker should leave it to the browser.
  * Answering a request only to forward it gains nothing, and the worker would own every failure:
  * Safari reports each as a `respondWith` error, even for analytics beacons & extension fetches (#740).
  */
-export const fetchStrategy = (
+const fetchStrategy = (
   request: Pick<Request, "method" | "url">,
   assetPaths: ReadonlySet<string>,
   origin: string,
@@ -719,18 +719,17 @@ export const fetchStrategy = (
 };
 
 /** Versioned, immutable font chunks: cached alongside build assets and exempt from LRU eviction. */
-export const isExternalFontAsset = (url: URL): boolean => url.href.startsWith(EXTERNAL_FONT_PREFIX);
+const isExternalFontAsset = (url: URL): boolean => url.href.startsWith(EXTERNAL_FONT_PREFIX);
 
 /** Entity-ID-keyed sprites on R2 (revalidated, so removable): cached in their own bounded runtime cache, never precached. */
-export const isExternalSpriteAsset = (url: URL): boolean =>
-  url.href.startsWith(EXTERNAL_SPRITE_PREFIX);
+const isExternalSpriteAsset = (url: URL): boolean => url.href.startsWith(EXTERNAL_SPRITE_PREFIX);
 
 /**
  * Build assets that are fetched and cached on first use instead of during install: per-locale font
  * stylesheets and every locale's name chunks. A player's own locales are cached by
  * {@link cacheLocaleChunks} instead of waiting for each chunk's first request.
  */
-export const isLazyAsset = (pathname: string, localeChunkPaths: ReadonlySet<string>): boolean =>
+const isLazyAsset = (pathname: string, localeChunkPaths: ReadonlySet<string>): boolean =>
   LAZY_ASSET_PATTERN.test(pathname) || localeChunkPaths.has(pathname);
 
 /**
@@ -738,7 +737,7 @@ export const isLazyAsset = (pathname: string, localeChunkPaths: ReadonlySet<stri
  * have none. Vite names it after its source plus a content hash: `locale-fonts-zh-Hans.<hash>.css`.
  * The dot after the locale keeps one locale's name from matching another's.
  */
-export const localeFontStylesheetAsset = (
+const localeFontStylesheetAsset = (
   assetPaths: Iterable<string>,
   locale: LocaleCode,
 ): string | undefined => {
@@ -750,13 +749,13 @@ export const localeFontStylesheetAsset = (
 };
 
 /** Whether a page asked the waiting service worker to take over. */
-export const isSkipWaitingRequest = (data: unknown): boolean =>
+const isSkipWaitingRequest = (data: unknown): boolean =>
   typeof data === "object" &&
   data !== null &&
   (data as { type?: unknown }).type === SKIP_WAITING_MESSAGE;
 
 /** The locales the player has asked to keep offline, across every version so far. */
-export const readOfflineLocales = async (cache: OfflineLocalesCache): Promise<string[]> => {
+const readOfflineLocales = async (cache: OfflineLocalesCache): Promise<string[]> => {
   const response = await cache.match(OFFLINE_LOCALES_KEY);
   if (!response) {
     return [];
@@ -772,7 +771,7 @@ export const readOfflineLocales = async (cache: OfflineLocalesCache): Promise<st
 };
 
 /** Adds `locales` to the persisted offline set, so the next version's install caches them too. */
-export const rememberOfflineLocales = async (
+const rememberOfflineLocales = async (
   cache: OfflineLocalesCache,
   locales: readonly string[],
 ): Promise<void> => {
@@ -788,4 +787,46 @@ export const rememberOfflineLocales = async (
 const spriteGeneration = (url: string): number => {
   const generation = Number(new URL(url).searchParams.get("g") ?? 0);
   return Number.isFinite(generation) ? generation : 0;
+};
+
+export {
+  CACHE_LOCALES_MESSAGE,
+  cacheLocaleChunks,
+  cacheLocaleHome,
+  cacheRuntimeResponse,
+  cacheSpriteResponse,
+  fetchRuntimeRequest,
+  fetchSpriteRequest,
+  fetchStrategy,
+  isEligibleForRuntimeCaching,
+  isExternalFontAsset,
+  isExternalSpriteAsset,
+  isLazyAsset,
+  isSkipWaitingRequest,
+  lastLocaleStore,
+  localeFontStylesheetAsset,
+  MAX_RUNTIME_ENTRIES,
+  MAX_SPRITE_ENTRIES,
+  mayDeleteRetainedCaches,
+  obsoleteCaches,
+  OFFLINE_LOCALES_CACHE,
+  offlinePageLocale,
+  offlinePagePaths,
+  parseCacheLocalesMessage,
+  parseCurrentLocale,
+  precachePages,
+  readOfflineLocales,
+  readRetainedCaches,
+  rememberOfflineLocales,
+  rememberRetainedCaches,
+  SKIP_WAITING_MESSAGE,
+  SPRITE_CACHED_AT_HEADER,
+  SPRITE_REVALIDATE_AFTER_MS,
+};
+export type {
+  CacheLocalesMessage,
+  CacheLocalesReply,
+  FetchStrategy,
+  LastLocaleStore,
+  LocaleNameChunks,
 };

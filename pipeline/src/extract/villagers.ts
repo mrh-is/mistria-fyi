@@ -16,7 +16,7 @@ import { toVillagerId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export interface VillagerExtraction {
+interface VillagerExtraction {
   /** The game's `icon_sprite` name per villager, keyed by villager ID. See {@link VillagerIconSpriteIndex}. */
   iconSpritesByVillagerId: VillagerIconSpriteIndex;
   /** Per-locale `villagers` name chunks, written to `src/lib/data/locales/<tag>/villagers.json`. */
@@ -30,7 +30,7 @@ export interface VillagerExtraction {
  * PNG during sprite extraction; the final `Villager` in `tracker-data.json` has no icon field, since
  * sprite URLs are resolved from the villager ID itself (see `src/lib/sprites/sprite-url.ts`).
  */
-export type VillagerIconSpriteIndex = Record<string, string>;
+type VillagerIconSpriteIndex = Record<string, string>;
 
 interface RawVillagerRecord {
   birthday: { day: number; season: Season };
@@ -46,7 +46,7 @@ interface RawVillagerRecord {
  * `pnpm run pipeline -- <path> --villager-sprites-only` in `pipeline/README.md`), where per-locale name
  * files aren't available without a full on-disk asset extraction.
  */
-export const extractVillagerIconSprites = (fiddle: ParsedGameData): VillagerIconSpriteIndex => {
+const extractVillagerIconSprites = (fiddle: ParsedGameData): VillagerIconSpriteIndex => {
   const iconSpritesByVillagerId: VillagerIconSpriteIndex = {};
   for (const record of collectVillagerRecords(fiddle)) {
     if (!hasText(record.iconSprite)) {
@@ -64,10 +64,7 @@ export const extractVillagerIconSprites = (fiddle: ParsedGameData): VillagerIcon
  * exist on the type is the guardrail against rendering untranslated data. Callers resolve names
  * through `getName("villagers", id, locale)` instead.
  */
-export const extractVillagers = (
-  fiddle: ParsedGameData,
-  localizer: Localizer,
-): VillagerExtraction => {
+const extractVillagers = (fiddle: ParsedGameData, localizer: Localizer): VillagerExtraction => {
   const localeNames = recordFromKeys<LocaleCode, Record<VillagerId, string>>(
     LOCALE_CODES,
     () => ({}),
@@ -153,3 +150,6 @@ const collectVillagerRecords = (
   }
   return records;
 };
+
+export { extractVillagerIconSprites, extractVillagers };
+export type { VillagerExtraction, VillagerIconSpriteIndex };

@@ -36,16 +36,14 @@ import {
 } from "#relay/wire";
 import type { RelayState } from "#relay/wire";
 
-export { FOLLOW_PROTOCOL_VERSION } from "#relay/wire";
-
 /** The production origin a follow link names. */
-export const FOLLOW_LINK_ORIGIN = "https://mistria.fyi";
+const FOLLOW_LINK_ORIGIN = "https://mistria.fyi";
 
 /** The sync page's path, unprefixed: the bare-path stub picks the locale & keeps the fragment. */
-export const FOLLOW_LINK_PATH = "/sync";
+const FOLLOW_LINK_PATH = "/sync";
 
 /** The relay's origin; `connect-src` allows it for HTTPS & WSS. */
-export const RELAY_ORIGIN = "https://relay.mistria.fyi";
+const RELAY_ORIGIN = "https://relay.mistria.fyi";
 
 /** How long a create may take, past the relay's own five seconds for checking Turnstile. */
 const CREATE_TIMEOUT_MS = 30_000;
@@ -62,15 +60,15 @@ const MAILBOX_ID_BYTES = 16;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
 
-export const MAILBOX_ID_INFO = "mistria-follow v1 id";
-export const SEAL_KEY_INFO = "mistria-follow v1 seal";
+const MAILBOX_ID_INFO = "mistria-follow v1 id";
+const SEAL_KEY_INFO = "mistria-follow v1 seal";
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/u;
 
 // ---------------------------------------------------------------------------------------------
 // Encoding
 
-export const toBase64url = (bytes: Uint8Array<ArrayBuffer>): string => {
+const toBase64url = (bytes: Uint8Array<ArrayBuffer>): string => {
   let binary = "";
   for (const byte of bytes) {
     binary += String.fromCodePoint(byte);
@@ -82,10 +80,7 @@ export const toBase64url = (bytes: Uint8Array<ArrayBuffer>): string => {
  * Decodes canonical base64url of exactly `length` bytes, or `undefined`. Canonical means it
  * re-encodes to the same text, so one key has one spelling.
  */
-export const fromBase64url = (
-  text: string,
-  length: number,
-): Uint8Array<ArrayBuffer> | undefined => {
+const fromBase64url = (text: string, length: number): Uint8Array<ArrayBuffer> | undefined => {
   if (!BASE64URL.test(text)) {
     return undefined;
   }
@@ -109,26 +104,26 @@ const randomBytes = (length: number): Uint8Array<ArrayBuffer> =>
 // The follow link
 
 /** A follow key: 32 random bytes as 43 characters of base64url. */
-export type FollowKey = { readonly __followKey: unique symbol } & string;
+type FollowKey = { readonly __followKey: unique symbol } & string;
 
 /** A relay write token: 256 random bits as 43 characters of base64url. */
-export type WriteToken = string;
+type WriteToken = string;
 
 /** A mailbox ID: the derived 128 bits as 22 characters of base64url. */
-export type MailboxId = string;
+type MailboxId = string;
 
-export const generateFollowKey = (): FollowKey =>
+const generateFollowKey = (): FollowKey =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 32 random bytes in base64url, which is what a follow key is
   toBase64url(randomBytes(KEY_BYTES)) as FollowKey;
 
-export const generateWriteToken = (): WriteToken => toBase64url(randomBytes(WRITE_TOKEN_BYTES));
+const generateWriteToken = (): WriteToken => toBase64url(randomBytes(WRITE_TOKEN_BYTES));
 
 /** Whether `text` is a well-formed follow key. */
-export const isFollowKey = (text: string): text is FollowKey =>
+const isFollowKey = (text: string): text is FollowKey =>
   fromBase64url(text, KEY_BYTES) !== undefined;
 
 /** The link a code holds. `origin` is the production site's, unless a preview shares its own. */
-export const buildFollowLink = (key: FollowKey, origin: string = FOLLOW_LINK_ORIGIN): string =>
+const buildFollowLink = (key: FollowKey, origin: string = FOLLOW_LINK_ORIGIN): string =>
   `${origin}${FOLLOW_LINK_PATH}#${key}`;
 
 /**
@@ -137,7 +132,7 @@ export const buildFollowLink = (key: FollowKey, origin: string = FOLLOW_LINK_ORI
  * the address bar shows one once the page opens. Any host is accepted: the key alone decides which
  * mailbox opens, so a preview's link works on that preview.
  */
-export const parseFollowLink = (text: string): FollowKey | undefined => {
+const parseFollowLink = (text: string): FollowKey | undefined => {
   const trimmed = text.trim();
   if (trimmed === "") {
     return undefined;
@@ -166,13 +161,13 @@ export const parseFollowLink = (text: string): FollowKey | undefined => {
 // Keys
 
 /** What a follow key derives: the raw bytes, for the fixed-vector tests & the AES key import. */
-export interface FollowSecrets {
+interface FollowSecrets {
   mailboxId: Uint8Array<ArrayBuffer>;
   sealKey: Uint8Array<ArrayBuffer>;
 }
 
 /** What a follow key derives, ready to use. */
-export interface FollowKeys {
+interface FollowKeys {
   mailboxId: MailboxId;
   /** The mailbox ID's raw bytes, which the additional data authenticates. */
   mailboxIdBytes: Uint8Array<ArrayBuffer>;
@@ -199,7 +194,7 @@ const hkdf = async (
 };
 
 /** HKDF-SHA-256 over the key, with an empty salt: the mailbox ID & the sealing key's bytes. */
-export const deriveFollowSecrets = async (key: FollowKey): Promise<FollowSecrets> => {
+const deriveFollowSecrets = async (key: FollowKey): Promise<FollowSecrets> => {
   const raw = fromBase64url(key, KEY_BYTES);
   if (raw === undefined) {
     throw new Error("Malformed follow key");
@@ -210,7 +205,7 @@ export const deriveFollowSecrets = async (key: FollowKey): Promise<FollowSecrets
   };
 };
 
-export const deriveFollowKeys = async (key: FollowKey): Promise<FollowKeys> => {
+const deriveFollowKeys = async (key: FollowKey): Promise<FollowKeys> => {
   const secrets = await deriveFollowSecrets(key);
   const sealKey = await crypto.subtle.importKey("raw", secrets.sealKey, "AES-GCM", false, [
     "decrypt",
@@ -224,7 +219,7 @@ export const deriveFollowKeys = async (key: FollowKey): Promise<FollowKeys> => {
 };
 
 /** The mailbox ID alone, for a retire that holds only the key. */
-export const mailboxIdFor = async (key: FollowKey): Promise<MailboxId> => {
+const mailboxIdFor = async (key: FollowKey): Promise<MailboxId> => {
   const { mailboxId } = await deriveFollowSecrets(key);
   return toBase64url(mailboxId);
 };
@@ -233,7 +228,7 @@ export const mailboxIdFor = async (key: FollowKey): Promise<MailboxId> => {
 // The envelope
 
 /** What each envelope authenticates beside its ciphertext. */
-export interface EnvelopeContext {
+interface EnvelopeContext {
   counter: number;
   version: number;
 }
@@ -242,7 +237,7 @@ export interface EnvelopeContext {
  * The additional data: the protocol version (u16), the mailbox ID's 16 bytes, & the counter (u64),
  * big-endian. An envelope sealed for one mailbox, version, or counter won't open as another.
  */
-export const envelopeAdditionalData = (
+const envelopeAdditionalData = (
   mailboxIdBytes: Uint8Array<ArrayBuffer>,
   { counter, version }: EnvelopeContext,
 ): Uint8Array<ArrayBuffer> => {
@@ -264,7 +259,7 @@ export const envelopeAdditionalData = (
 };
 
 /** Seals `plaintext`: a random 96-bit nonce, then the AES-GCM ciphertext & its tag. */
-export const sealEnvelope = async (
+const sealEnvelope = async (
   keys: FollowKeys,
   context: EnvelopeContext,
   plaintext: Uint8Array<ArrayBuffer>,
@@ -286,11 +281,11 @@ export const sealEnvelope = async (
 };
 
 /** An envelope that fails authentication: tampered, truncated, or sealed for another mailbox. */
-export class EnvelopeError extends Error {
+class EnvelopeError extends Error {
   override name = "EnvelopeError";
 }
 
-export const openEnvelope = async (
+const openEnvelope = async (
   keys: FollowKeys,
   context: EnvelopeContext,
   envelope: Uint8Array<ArrayBuffer>,
@@ -318,7 +313,7 @@ export const openEnvelope = async (
 // The payload inside an envelope
 
 /** What travels inside the ciphertext beside the save, never beside it. */
-export interface SavePayloadHeader {
+interface SavePayloadHeader {
   /** The save file's name, e.g. `game-1315159680-autosave.sav`. */
   fileName: string;
   /** The save file's modification time, in Unix milliseconds. */
@@ -327,7 +322,7 @@ export interface SavePayloadHeader {
   playtime?: number;
 }
 
-export interface SavePayload {
+interface SavePayload {
   header: SavePayloadHeader;
   /** The pruned save, in the save's own container format. */
   save: Uint8Array<ArrayBuffer>;
@@ -340,7 +335,7 @@ const SavePayloadHeaderSchema = strictObject({
 });
 
 /** The plaintext: the header's JSON length (u32, big-endian), its UTF-8 JSON, then the save. */
-export const encodeSavePayload = ({ header, save }: SavePayload): Uint8Array<ArrayBuffer> => {
+const encodeSavePayload = ({ header, save }: SavePayload): Uint8Array<ArrayBuffer> => {
   const json = new TextEncoder().encode(JSON.stringify(parse(SavePayloadHeaderSchema, header)));
   const payload = new Uint8Array(4 + json.length + save.length);
   new DataView(payload.buffer).setUint32(0, json.length);
@@ -349,7 +344,7 @@ export const encodeSavePayload = ({ header, save }: SavePayload): Uint8Array<Arr
   return payload;
 };
 
-export const decodeSavePayload = (plaintext: Uint8Array<ArrayBuffer>): SavePayload => {
+const decodeSavePayload = (plaintext: Uint8Array<ArrayBuffer>): SavePayload => {
   if (plaintext.length < 4) {
     throw new EnvelopeError("Payload too short");
   }
@@ -377,24 +372,24 @@ export const decodeSavePayload = (plaintext: Uint8Array<ArrayBuffer>): SavePaylo
 // The relay
 
 /** Why a relay request didn't do what was asked, in the terms the setup copy needs. */
-export type RelayFailure =
+type RelayFailure =
   | { kind: "paused"; until?: number }
   | { kind: "rate-limited"; retryAfterSeconds?: number }
   | { kind: "unreachable" };
 
 /** The relay answered & said no, so the connection is fine & retrying the same request won't help. */
-export interface RelayRefusal {
+interface RelayRefusal {
   kind: "refused";
 }
 
-export type CreateResult =
+type CreateResult =
   | { kind: "conflict" }
   | { kind: "created" }
   | { kind: "retired" }
   | RelayFailure
   | RelayRefusal;
 
-export type ReadResult =
+type ReadResult =
   | { counter: number; envelope: Uint8Array<ArrayBuffer>; kind: "envelope"; version: number }
   | { kind: "absent" }
   | { kind: "empty" }
@@ -402,14 +397,14 @@ export type ReadResult =
   | RelayFailure;
 
 /** `refused` is a token or mailbox the relay won't retire, which retrying can't change. */
-export type RetireResult = { kind: "retired" } | RelayFailure | RelayRefusal;
+type RetireResult = { kind: "retired" } | RelayFailure | RelayRefusal;
 
 /**
  * What an upload did. `conflict` is a counter at or below the mailbox's high-water mark that isn't
  * an identical retry; `retired` covers a mailbox that's gone for any reason; `unsupported-version`
  * is a relay that no longer speaks this build's protocol, which only an update can fix.
  */
-export type UploadResult =
+type UploadResult =
   | { kind: "conflict" }
   | { kind: "retired" }
   | { kind: "stored" }
@@ -419,11 +414,11 @@ export type UploadResult =
   | RelayRefusal;
 
 /** One sealed envelope, as it's sent & what its additional data authenticated. */
-export interface SealedEnvelope extends EnvelopeContext {
+interface SealedEnvelope extends EnvelopeContext {
   envelope: Uint8Array<ArrayBuffer>;
 }
 
-export interface RelayClient {
+interface RelayClient {
   create: (mailboxId: MailboxId, token: WriteToken, turnstile: string) => Promise<CreateResult>;
   read: (mailboxId: MailboxId) => Promise<ReadResult>;
   retire: (mailboxId: MailboxId, token: WriteToken) => Promise<RetireResult>;
@@ -466,7 +461,7 @@ const isRefusal = (response: Response): boolean =>
   response.status === 401 || response.status === 403;
 
 /** The relay's wire contract (`relay/README.md` § Wire contract) as plain results. */
-export const createRelayClient = (
+const createRelayClient = (
   origin: string = RELAY_ORIGIN,
   fetcher: typeof fetch = (...args) => fetch(...args),
 ): RelayClient => {
@@ -597,10 +592,10 @@ export const createRelayClient = (
 };
 
 /** What the relay pushes over a mailbox's socket: its state on connecting, then each change. */
-export type MailboxPush = Extract<ReadResult, { kind: "empty" | "envelope" | "retired" }>;
+type MailboxPush = Extract<ReadResult, { kind: "empty" | "envelope" | "retired" }>;
 
 /** A push's JSON, or `undefined` when it isn't one this client understands. */
-export const parseMailboxPush = (data: unknown): MailboxPush | undefined => {
+const parseMailboxPush = (data: unknown): MailboxPush | undefined => {
   if (typeof data !== "string") {
     return undefined;
   }
@@ -637,7 +632,7 @@ export const parseMailboxPush = (data: unknown): MailboxPush | undefined => {
   }
 };
 
-export interface MailboxSubscriber {
+interface MailboxSubscriber {
   /** The socket closed or never opened; nothing more will arrive on this subscription. */
   onclose: () => void;
   onpush: (push: MailboxPush) => void;
@@ -647,7 +642,7 @@ export interface MailboxSubscriber {
  * Subscribes to a mailbox over the relay's hibernating WebSocket. Returns a function that closes
  * it, after which neither handler runs. Read-only: any message a client sent would close the socket.
  */
-export const subscribeToMailbox = (
+const subscribeToMailbox = (
   mailboxId: MailboxId,
   { onclose, onpush }: MailboxSubscriber,
   origin: string = RELAY_ORIGIN,
@@ -692,12 +687,12 @@ export const subscribeToMailbox = (
 // Sharing & opening
 
 /** A code this device shares: its key & the write token only this device holds. */
-export interface SharedCode {
+interface SharedCode {
   key: FollowKey;
   token: WriteToken;
 }
 
-export type ShareResult = { code: SharedCode; kind: "shared" } | RelayFailure | RelayRefusal;
+type ShareResult = { code: SharedCode; kind: "shared" } | RelayFailure | RelayRefusal;
 
 /** How many fresh keys a share tries when a mailbox ID is already someone else's. */
 const SHARE_ATTEMPTS = 3;
@@ -707,7 +702,7 @@ const SHARE_ATTEMPTS = 3;
  * hold a code whose mailbox someone else could claim. An ID already held under another token (or
  * retired) means a fresh key, silently, since nobody has seen this one yet.
  */
-export const shareNewCode = async (
+const shareNewCode = async (
   relay: RelayClient,
   turnstile: () => Promise<string>,
   attemptsLeft = SHARE_ATTEMPTS,
@@ -733,7 +728,7 @@ export const shareNewCode = async (
   return result;
 };
 
-export type OpenResult =
+type OpenResult =
   | { counter: number; kind: "save"; mailboxId: MailboxId; payload: SavePayload }
   | { kind: "empty" }
   | { kind: "invalid" }
@@ -746,7 +741,7 @@ export type OpenResult =
  * here or on the relay. `invalid` covers a mailbox that never existed & an envelope that fails
  * authentication, tampered or replayed under another mailbox ID.
  */
-export const openFollowKey = async (relay: RelayClient, key: FollowKey): Promise<OpenResult> => {
+const openFollowKey = async (relay: RelayClient, key: FollowKey): Promise<OpenResult> => {
   const keys = await deriveFollowKeys(key);
   const read = await relay.read(keys.mailboxId);
   switch (read.kind) {
@@ -767,7 +762,7 @@ export const openFollowKey = async (relay: RelayClient, key: FollowKey): Promise
 };
 
 /** Opens one envelope the relay served or pushed, under the keys of the mailbox it came from. */
-export const openEnvelopeRead = async (
+const openEnvelopeRead = async (
   keys: FollowKeys,
   read: Extract<ReadResult, { kind: "envelope" }>,
 ): Promise<OpenResult> => {
@@ -795,13 +790,13 @@ export const openEnvelopeRead = async (
 };
 
 /** A code waiting to be retired: only what the relay needs, never the key that reads it. */
-export interface PendingRetire {
+interface PendingRetire {
   mailboxId: MailboxId;
   token: WriteToken;
 }
 
 /** What a code leaves behind once it stops: its mailbox & write token. */
-export const pendingRetireFor = async (code: {
+const pendingRetireFor = async (code: {
   readonly key: string;
   readonly token: WriteToken;
 }): Promise<PendingRetire> => {
@@ -809,4 +804,60 @@ export const pendingRetireFor = async (code: {
     throw new Error("Malformed follow key");
   }
   return { mailboxId: await mailboxIdFor(code.key), token: code.token };
+};
+
+export { FOLLOW_PROTOCOL_VERSION } from "#relay/wire";
+export {
+  buildFollowLink,
+  createRelayClient,
+  decodeSavePayload,
+  deriveFollowKeys,
+  deriveFollowSecrets,
+  encodeSavePayload,
+  envelopeAdditionalData,
+  EnvelopeError,
+  FOLLOW_LINK_ORIGIN,
+  FOLLOW_LINK_PATH,
+  fromBase64url,
+  generateFollowKey,
+  generateWriteToken,
+  isFollowKey,
+  MAILBOX_ID_INFO,
+  mailboxIdFor,
+  openEnvelope,
+  openEnvelopeRead,
+  openFollowKey,
+  parseFollowLink,
+  parseMailboxPush,
+  pendingRetireFor,
+  RELAY_ORIGIN,
+  SEAL_KEY_INFO,
+  sealEnvelope,
+  shareNewCode,
+  subscribeToMailbox,
+  toBase64url,
+};
+export type {
+  CreateResult,
+  EnvelopeContext,
+  FollowKey,
+  FollowKeys,
+  FollowSecrets,
+  MailboxId,
+  MailboxPush,
+  MailboxSubscriber,
+  OpenResult,
+  PendingRetire,
+  ReadResult,
+  RelayClient,
+  RelayFailure,
+  RelayRefusal,
+  RetireResult,
+  SavePayload,
+  SavePayloadHeader,
+  SealedEnvelope,
+  SharedCode,
+  ShareResult,
+  UploadResult,
+  WriteToken,
 };

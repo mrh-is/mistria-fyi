@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
  */
 
 /** Open-licensed fonts the app serves itself; see `THIRD-PARTY-NOTICES.md`. */
-export const ALLOWED_FONT_FILES = new Set([
+const ALLOWED_FONT_FILES = new Set([
   "static/fonts/fragment-mono-regular.woff2",
   "static/fonts/ibm-plex-mono-latin.woff2",
   "static/fonts/instrument-serif-italic.woff2",
@@ -53,14 +53,14 @@ const matchLines = (text: string, pattern: RegExp) => [
   ),
 ];
 
-export interface Finding {
+interface Finding {
   file: string;
   line?: number;
   problem: string;
 }
 
 /** Every vendored font or inlined font & image in the named tracked files. */
-export const findVendoredAssets = (
+const findVendoredAssets = (
   files: string[],
   read: (file: string) => string = (file) => readFileSync(file, "utf8"),
 ): Finding[] => {
@@ -126,3 +126,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
+
+export { ALLOWED_FONT_FILES, findVendoredAssets };
+export type { Finding };

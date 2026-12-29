@@ -28,14 +28,14 @@ import {
  * saved progress is showing) or a later read or write (`unavailable`), the stored progress couldn't
  * be read and was quarantined, or a newer build wrote it and this one mustn't overwrite it.
  */
-export type PersistenceFailureKind = "load-blocked" | "newer-data" | "unavailable" | "unreadable";
+type PersistenceFailureKind = "load-blocked" | "newer-data" | "unavailable" | "unreadable";
 
-export interface SerializedPreferences {
+interface SerializedPreferences {
   everythingGrouping: "category" | "source";
   showSpoilers: boolean;
 }
 
-export interface PersistenceStatus {
+interface PersistenceStatus {
   failureGeneration: number;
   failureKind: PersistenceFailureKind;
   preferencesReady: boolean;
@@ -43,7 +43,7 @@ export interface PersistenceStatus {
   unreadableData: null | string;
 }
 
-export interface ProgressRepositoryEnvironment {
+interface ProgressRepositoryEnvironment {
   events?: Partial<Pick<Window, "addEventListener" | "removeEventListener">>;
   locks?: () => ProgressLocks | undefined;
   ownsStorage: (storage: Storage) => boolean;
@@ -64,9 +64,9 @@ interface LiveProgress {
   snapshot: () => Omit<LoadedProgress, "local">;
 }
 
-export const PERSIST_DEBOUNCE_MS = 300;
+const PERSIST_DEBOUNCE_MS = 300;
 
-export const createDefaultPreferences = (): SerializedPreferences => ({
+const createDefaultPreferences = (): SerializedPreferences => ({
   everythingGrouping: "category",
   showSpoilers: false,
 });
@@ -117,7 +117,7 @@ interface ReplaceOptions {
   keepLocal?: boolean;
 }
 
-export interface ProgressRepository {
+interface ProgressRepository {
   readonly clockBase: null | string;
   dismissWarning: () => void;
   dispose: () => void;
@@ -141,7 +141,7 @@ export interface ProgressRepository {
   ) => Promise<boolean>;
 }
 
-export const createProgressRepository = (
+const createProgressRepository = (
   live: LiveProgress,
   environment: ProgressRepositoryEnvironment,
   statusChanged: (status: PersistenceStatus) => void,
@@ -824,4 +824,13 @@ const serializePreferences = (state: SerializedPreferences): string => {
     showSpoilers: state.showSpoilers,
   };
   return JSON.stringify(preferences);
+};
+
+export { createDefaultPreferences, createProgressRepository, PERSIST_DEBOUNCE_MS };
+export type {
+  PersistenceFailureKind,
+  PersistenceStatus,
+  ProgressRepository,
+  ProgressRepositoryEnvironment,
+  SerializedPreferences,
 };

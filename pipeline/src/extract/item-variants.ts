@@ -5,13 +5,13 @@ import { compareStrings } from "../ordering.js";
 import type { ItemVariantSet } from "../overrides/item-variants.js";
 
 /** Rows of one almanac category that show the same English name, by canonical item ID. */
-export interface SameNameRowSet {
+interface SameNameRowSet {
   ids: string[];
   name: string;
 }
 
 /** What {@link proposeItemVariants} suggests for a set the reviewed table doesn’t cover yet. */
-export type ItemVariantProposal =
+type ItemVariantProposal =
   | {
       from: "description" | "id";
       kind: "named";
@@ -27,9 +27,7 @@ export type ItemVariantProposal =
  * that more than one row shares. Sets & their IDs come back sorted, so errors read the same on
  * every run.
  */
-export const findSameNameRowSets = (
-  rows: readonly { id: string; name: string }[],
-): SameNameRowSet[] => {
+const findSameNameRowSets = (rows: readonly { id: string; name: string }[]): SameNameRowSet[] => {
   const byName = new Map<string, string[]>();
   for (const { id, name } of rows) {
     byName.set(name, [...(byName.get(name) ?? []), id]);
@@ -46,7 +44,7 @@ export const findSameNameRowSets = (
  * when a set’s variants don’t tell its rows apart, & when a reviewed set no longer occurs. A new
  * game version therefore forces review instead of shipping unnamed or stale rows.
  */
-export const resolveItemVariants = (
+const resolveItemVariants = (
   sets: readonly SameNameRowSet[],
   descriptions: Readonly<Record<string, string | undefined>>,
   reviewed: readonly ItemVariantSet[],
@@ -111,7 +109,7 @@ export const resolveItemVariants = (
  * whose IDs differ only by a bare version number (`_v1`, `_v2`) needs manual naming. So does one
  * where some rows have no differentiator, which a reviewer may name with a counterpart word (“Plain”).
  */
-export const proposeItemVariants = (
+const proposeItemVariants = (
   set: SameNameRowSet,
   descriptions: Readonly<Record<string, string | undefined>>,
 ): ItemVariantProposal => {
@@ -185,3 +183,6 @@ const toPhrase = (tokens: readonly string[]): string => {
 
 const zip = (ids: readonly string[], phrases: readonly string[]): Record<string, string> =>
   Object.fromEntries(ids.map((id, index) => [id, phrases[index]]));
+
+export { findSameNameRowSets, proposeItemVariants, resolveItemVariants };
+export type { ItemVariantProposal, SameNameRowSet };

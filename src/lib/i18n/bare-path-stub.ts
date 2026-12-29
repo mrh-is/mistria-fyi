@@ -12,12 +12,12 @@ const FALLBACK_LOCALE: LocaleCode = BASE_LOCALE;
  * Every bare path with a page behind it: the root and each route's unprefixed slug. There is no
  * unprefixed default locale, so each is served a stub that picks the visitor's locale.
  */
-export const BARE_PATHS: readonly `/${string}`[] = PRERENDERED_ROUTES.map(
+const BARE_PATHS: readonly `/${string}`[] = PRERENDERED_ROUTES.map(
   (route): `/${string}` => route || "/",
 );
 
 /** The static file Cloudflare serves at `barePath`: `/` from `index.html`, `/x` from `x.html`. */
-export const barePathStubFile = (barePath: string): string =>
+const barePathStubFile = (barePath: string): string =>
   barePath === "/" ? "index.html" : `${barePath.slice(1)}.html`;
 
 const COOKIE_PREFIX = `${LOCALE_COOKIE}=`;
@@ -29,7 +29,7 @@ const COOKIE_PREFIX = `${LOCALE_COOKIE}=`;
  * fragment, and `location.replace` keeps the stub out of the history, so Back skips it. One text
  * for every stub, so one CSP hash allows them all.
  */
-export const BARE_PATH_STUB_SCRIPT = `(() => {
+const BARE_PATH_STUB_SCRIPT = `(() => {
   const locales = ${JSON.stringify(LOCALE_CODES)};
   const toLocale = (tag) => locales.find((locale) => locale.toLowerCase() === tag.toLowerCase());
   const cookie = document.cookie.split(/;\\s*/).find((entry) => entry.startsWith(${JSON.stringify(COOKIE_PREFIX)}));
@@ -56,7 +56,7 @@ const LOCALE_NAMES = new Map(localeManifest.map((entry) => [entry.tag, entry.dis
  * hreflang set as those copies (`seo-head.svelte`), which name this page as `x-default`; search
  * engines ignore an annotation the other page doesn't return.
  */
-export const renderBarePathStub = (barePath: string): string => {
+const renderBarePathStub = (barePath: string): string => {
   const rest = barePath === "/" ? "" : barePath;
   const alternates = [
     ...LOCALE_CODES.map(
@@ -89,3 +89,5 @@ export const renderBarePathStub = (barePath: string): string => {
     "",
   ].join("\n");
 };
+
+export { BARE_PATH_STUB_SCRIPT, BARE_PATHS, barePathStubFile, renderBarePathStub };

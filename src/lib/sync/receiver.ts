@@ -31,15 +31,15 @@ import type { ReadSave } from "./read-save.js";
 import { relayClient } from "./sharing.js";
 
 /** Held for as long as a tab leads. A queued tab takes over when the holder's page goes away. */
-export const RECEIVER_LOCK = "mistria-fyi:sync-receiver";
+const RECEIVER_LOCK = "mistria-fyi:sync-receiver";
 /** Tells other tabs what the leader sees, & carries their answers back to it. */
-export const RECEIVER_CHANNEL = "mistria-fyi:sync-receiver";
+const RECEIVER_CHANNEL = "mistria-fyi:sync-receiver";
 
 const FIRST_RETRY_MS = 5000;
 const MAX_RETRY_MS = 5 * 60_000;
 
 /** What the device's sync is up to, in the terms its status button & notices need. */
-export type ReceiverStatus =
+type ReceiverStatus =
   | { kind: "asking"; questions: SyncApplyQuestion[] }
   | {
       kind:
@@ -58,16 +58,16 @@ export type ReceiverStatus =
     };
 
 /** What an applied save leaves to tell the player. */
-export interface SyncTell {
+interface SyncTell {
   applied: boolean;
   kept: boolean;
   /** Set on a farm switch: the outgoing farm's name, `null` when it had none. */
   switchedFrom?: { farmName: null | string };
 }
 
-export type LocalSaveResult = "unreadable" | SyncApplyOutcome["kind"];
+type LocalSaveResult = "unreadable" | SyncApplyOutcome["kind"];
 
-export interface ReceiverOptions {
+interface ReceiverOptions {
   channel?: () => BroadcastChannel | undefined;
   locks?: () => LockManager | undefined;
   /** Called on any change to {@link Receiver.status}. */
@@ -81,7 +81,7 @@ export interface ReceiverOptions {
   subscribe?: (mailboxId: string, subscriber: MailboxSubscriber) => () => void;
 }
 
-export interface Receiver {
+interface Receiver {
   /** Answers a question, applying the save once none is left. */
   answer: (id: string, answer: SyncAnswer) => Promise<void>;
   /**
@@ -139,7 +139,7 @@ const tellOf = (result: SyncResult, outgoingFarm: null | string): SyncTell | und
   };
 };
 
-export const createReceiver = ({
+const createReceiver = ({
   channel: openChannel = defaultChannel,
   locks: lockManager = defaultLocks,
   onstatus,
@@ -683,3 +683,6 @@ export const createReceiver = ({
     update,
   };
 };
+
+export { createReceiver, RECEIVER_CHANNEL, RECEIVER_LOCK };
+export type { LocalSaveResult, Receiver, ReceiverOptions, ReceiverStatus, SyncTell };

@@ -13,18 +13,10 @@ import { expectOneOf, expectRecord, expectString } from "../data-shapes.js";
  * stem of each `translations/<code>.meta.toml` file. Never imported by app code — the app only
  * ever sees the translated {@link LocaleCode} tags.
  */
-export type GameLanguageCode =
-  | "eng"
-  | "fra"
-  | "jpn"
-  | "kor"
-  | "rus"
-  | "spa"
-  | "zh-Hans"
-  | "zh-Hant";
+type GameLanguageCode = "eng" | "fra" | "jpn" | "kor" | "rus" | "spa" | "zh-Hans" | "zh-Hant";
 
 /** The one place game language codes map to the BCP 47 tags the app uses. */
-export const GAME_LANGUAGE_TO_LOCALE: Readonly<Record<GameLanguageCode, LocaleCode>> = {
+const GAME_LANGUAGE_TO_LOCALE: Readonly<Record<GameLanguageCode, LocaleCode>> = {
   eng: "en",
   fra: "fr",
   jpn: "ja",
@@ -37,7 +29,7 @@ export const GAME_LANGUAGE_TO_LOCALE: Readonly<Record<GameLanguageCode, LocaleCo
 
 const INFUSION_ORDERS = ["Adjective", "Noun"] as const satisfies readonly InfusionFormat["order"][];
 
-export interface GameLanguageMeta {
+interface GameLanguageMeta {
   displayName: string;
   infusion: InfusionFormat;
 }
@@ -47,7 +39,7 @@ export interface GameLanguageMeta {
  * know how to map, or if the map has stale entries the game no longer ships — guards against the
  * game silently adding (or removing) a language this pipeline hasn't been updated for.
  */
-export const assertGameLanguageMapExhaustive = (assetsDir: string): void => {
+const assertGameLanguageMapExhaustive = (assetsDir: string): void => {
   const actual = new Set(Object.keys(readGameLanguages(assetsDir)));
   const known = new Set(Object.keys(GAME_LANGUAGE_TO_LOCALE));
 
@@ -78,7 +70,7 @@ export const assertGameLanguageMapExhaustive = (assetsDir: string): void => {
  * Reads `l10n.meta.toml`'s `display_name`, `infusion_order`, and `infusion_space` fields,
  * keyed by game language code.
  */
-export const readGameLanguages = (assetsDir: string): Record<string, GameLanguageMeta> => {
+const readGameLanguages = (assetsDir: string): Record<string, GameLanguageMeta> => {
   const path = join(assetsDir, "localization", "l10n.meta.toml");
   const properties = expectRecord(parse(readFileSync(path, "utf8")).asset_properties, {
     fieldPath: "asset_properties",
@@ -103,3 +95,6 @@ export const readGameLanguages = (assetsDir: string): Record<string, GameLanguag
   }
   return result;
 };
+
+export { assertGameLanguageMapExhaustive, GAME_LANGUAGE_TO_LOCALE, readGameLanguages };
+export type { GameLanguageCode, GameLanguageMeta };

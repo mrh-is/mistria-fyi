@@ -56,7 +56,7 @@ const isSeason = (value: string): value is Season => SEASONS.some((season) => se
 
 const TEN_HEART_SUFFIX = "_ten_hearts";
 
-export const collectRewardSources = (
+const collectRewardSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
@@ -834,3 +834,5 @@ const processQuestRewards = (
     }
   }
 };
+
+export { collectRewardSources };

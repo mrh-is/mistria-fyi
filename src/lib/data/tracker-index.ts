@@ -3,7 +3,7 @@ import type { Source } from "#lib/types/acquisition.js";
 import type { AlmanacEntry, ItemId, TrackerData } from "#lib/types/tracker-data.js";
 import { recordKeys } from "#lib/utils/record.js";
 
-export interface TrackerIndex {
+interface TrackerIndex {
   almanacCanonicalIds: ItemId[];
   almanacEntries: AlmanacEntry[];
   almanacEntryByCanonicalId: ReadonlyMap<ItemId, AlmanacEntry>;
@@ -15,7 +15,7 @@ export interface TrackerIndex {
 
 type SourceType = Source["type"];
 
-export const buildTrackerIndex = (trackerData: TrackerData): TrackerIndex => {
+const buildTrackerIndex = (trackerData: TrackerData): TrackerIndex => {
   const almanacEntries = Object.values(trackerData.almanac).flatMap(({ items }) => items);
   const almanacEntryByCanonicalId = new Map<ItemId, AlmanacEntry>();
   const memberToCanonicalAlmanacId = new Map<ItemId, ItemId>();
@@ -148,3 +148,6 @@ export const buildTrackerIndex = (trackerData: TrackerData): TrackerIndex => {
     uniqueAlmanacCanonicalIds,
   };
 };
+
+export { buildTrackerIndex };
+export type { TrackerIndex };

@@ -12,7 +12,7 @@ import type { CspDirectives } from "./csp-directives.js";
  *   HTTPS-only) but omits `preload`: preload-list entries ship in browser builds and are slow to
  *   undo, which outweighs the first-visit protection for this site.
  */
-export const SECURITY_HEADERS = {
+const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(self), geolocation=(), microphone=(), payment=(), usb=()",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
@@ -37,7 +37,7 @@ const serializeSource = (source: string): string =>
     : source;
 
 /** Serializes directives into a `Content-Security-Policy` header value. */
-export const serializeCsp = (directives: CspDirectives): string =>
+const serializeCsp = (directives: CspDirectives): string =>
   Object.entries(directives)
     .filter((entry): entry is [string, string[]] => Array.isArray(entry[1]))
     .map(([name, sources]) => [name, ...sources.map((source) => serializeSource(source))].join(" "))
@@ -47,7 +47,7 @@ export const serializeCsp = (directives: CspDirectives): string =>
  * Adds any security header the response doesn't already set. Some responses (`Response.redirect`,
  * a proxied `fetch`) have immutable headers; those are copied into a mutable response first.
  */
-export const withSecurityHeaders = (response: Response): Response => {
+const withSecurityHeaders = (response: Response): Response => {
   const missing = Object.entries(SECURITY_HEADERS).filter(([name]) => !response.headers.has(name));
   if (missing.length === 0) {
     return response;
@@ -65,3 +65,5 @@ export const withSecurityHeaders = (response: Response): Response => {
   }
   return target;
 };
+
+export { SECURITY_HEADERS, serializeCsp, withSecurityHeaders };

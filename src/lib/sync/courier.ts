@@ -46,13 +46,13 @@ import type { SaveFileHandle, SaveHandleStore, SaveSource } from "./save-source.
 import { makeNewCode, relayClient } from "./sharing.js";
 
 /** Held for as long as a window is the profile's courier. */
-export const COURIER_LOCK = "mistria-fyi:sync-courier";
+const COURIER_LOCK = "mistria-fyi:sync-courier";
 
 /** The upload ledger stays separate from progress, so resets never restart its counter. */
 const SYNC_UPLOADS_STORAGE_KEY = "mistria-fyi:sync-uploads";
 
 /** How often the courier checks a watched file, in case its observer missed something. */
-export const BACKSTOP_POLL_MS = 60_000;
+const BACKSTOP_POLL_MS = 60_000;
 /** How long a burst of observer records has to settle into one read. */
 const COALESCE_MS = 500;
 /** How many polls in a row must find no file before the player hears about it. */
@@ -63,7 +63,7 @@ const FIRST_RETRY_MS = 5000;
 const MAX_RETRY_MS = 5 * 60_000;
 
 /** What the sync log records about an upload: the relay's answer, & nothing it was sent. */
-export type UploadLogOutcome = Extract<
+type UploadLogOutcome = Extract<
   SyncLogEvent["outcome"],
   | "code-renewed"
   | "upload-paused"
@@ -83,9 +83,9 @@ const WAITS: ReadonlySet<UploadLogOutcome> = new Set<UploadLogOutcome>([
 ]);
 
 /** What needs the player. Only one thing at a time does. */
-export type CourierTrouble = "moved" | "other-window" | "reallow" | "unreadable";
+type CourierTrouble = "moved" | "other-window" | "reallow" | "unreadable";
 
-export interface CourierStatus {
+interface CourierStatus {
   /** Sharing's old code had expired, so the courier made a new one (`sync_link_expired`). */
   codeRenewed: boolean;
   /** The save file it last read. */
@@ -100,7 +100,7 @@ export interface CourierStatus {
   upload: "idle" | "paused" | "refused" | "unreachable" | "update";
 }
 
-export const IDLE_COURIER: CourierStatus = {
+const IDLE_COURIER: CourierStatus = {
   codeRenewed: false,
   fileName: undefined,
   source: "unknown",
@@ -109,16 +109,16 @@ export const IDLE_COURIER: CourierStatus = {
 };
 
 /** The parts of `FileSystemObserver`, which TypeScript's DOM library doesn't have yet, that it uses. */
-export interface SaveObserver {
+interface SaveObserver {
   disconnect: () => void;
   observe: (handle: SaveFileHandle) => Promise<void>;
 }
 
-export type SaveObserverConstructor = new (
+type SaveObserverConstructor = new (
   callback: (records: readonly { type: string }[]) => void,
 ) => SaveObserver;
 
-export interface CourierOptions {
+interface CourierOptions {
   /** Applies a save to this device's own tracker. It must not throw. */
   applyLocal: (file: File) => Promise<LocalSaveResult>;
   coalesceMs?: number;
@@ -137,7 +137,7 @@ export interface CourierOptions {
   taskTimeoutMs?: number;
 }
 
-export interface Courier {
+interface Courier {
   /** Reads the current save now, for showing a code: uploads it if it changed or the mailbox is empty. */
   check: () => Promise<void>;
   /** Asks the browser for read access again. Must run inside the player's click. */
@@ -257,7 +257,7 @@ const within = async <Value>(work: Promise<Value>, fallback: Value, ms: number):
   }
 };
 
-export const createCourier = ({
+const createCourier = ({
   applyLocal,
   coalesceMs = COALESCE_MS,
   firstRetryMs = FIRST_RETRY_MS,
@@ -1183,4 +1183,15 @@ export const createCourier = ({
       }
     },
   };
+};
+
+export { BACKSTOP_POLL_MS, COURIER_LOCK, createCourier, IDLE_COURIER };
+export type {
+  Courier,
+  CourierOptions,
+  CourierStatus,
+  CourierTrouble,
+  SaveObserver,
+  SaveObserverConstructor,
+  UploadLogOutcome,
 };

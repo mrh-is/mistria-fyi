@@ -9,21 +9,21 @@ import { claimsFor } from "./claims.js";
 import type { PipelineClaim, PipelineReference } from "./claims.js";
 
 /** One version's assets root: every file by folder, and every fiddle root's top-level shape. */
-export interface AssetAtlas {
+interface AssetAtlas {
   fiddle: FiddleFileInventory[];
   folders: FolderInventory[];
   version: string;
 }
 
 /** A top-level folder of the assets root. Files are assets-relative POSIX paths, sorted. */
-export interface FolderInventory {
+interface FolderInventory {
   extensions: Record<string, number>;
   files: string[];
   name: string;
 }
 
 /** One fiddle TOML file, mapped to its dotted root, with each top-level key's shape. */
-export interface FiddleFileInventory {
+interface FiddleFileInventory {
   claims: PipelineClaim[];
   keys: Record<string, string>;
   rootPath: string;
@@ -31,17 +31,17 @@ export interface FiddleFileInventory {
 }
 
 /** Files directly in the assets root, outside any folder. */
-export const ROOT_FOLDER = ".";
+const ROOT_FOLDER = ".";
 
 // Operating-system & sync clutter, not game files.
 const SYSTEM_FILES = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
 /** A table with at least this many keys, all of them tables, is summarized as an ID-keyed map. */
-export const ID_MAP_MIN_KEYS = 8;
+const ID_MAP_MIN_KEYS = 8;
 // Nesting levels below a top-level key that a shape summary spells out.
 const SHAPE_DEPTH = 2;
 
 /** Builds the atlas for one extracted assets root, marking the pipeline modules that claim each root. */
-export const buildAtlas = (
+const buildAtlas = (
   assetsDir: string,
   version: string,
   references: readonly PipelineReference[],
@@ -81,7 +81,7 @@ const inventoryFolders = (assetsDir: string): FolderInventory[] => {
 };
 
 /** The top-level folder holding an assets-relative POSIX path, or {@link ROOT_FOLDER}. */
-export const topFolder = (file: string): string => {
+const topFolder = (file: string): string => {
   const segments = pathSegments(file);
   return segments.length > 1 ? segments[0] : ROOT_FOLDER;
 };
@@ -96,7 +96,7 @@ const pathSegments = (file: string): string[] => {
 };
 
 /** A file's extension for counting, keeping `.meta.toml` distinct from data `.toml`. */
-export const extensionOf = (fileName: string): string => {
+const extensionOf = (fileName: string): string => {
   if (fileName.endsWith(".meta.toml")) {
     return ".meta.toml";
   }
@@ -136,7 +136,7 @@ const valueAt = (
  * deep. Arrays list the union of their element shapes, tables with many table-valued keys
  * collapse to `map<…>` of their merged entry shape, and `?` marks a field some entries lack.
  */
-export const shapeOf = (value: unknown, depth = SHAPE_DEPTH): string => {
+const shapeOf = (value: unknown, depth = SHAPE_DEPTH): string => {
   if (Array.isArray(value)) {
     if (value.length === 0) {
       return "array";
@@ -198,3 +198,6 @@ const sortedRecord = (record: Record<string, number>): Record<string, number> =>
   Object.fromEntries(
     Object.entries(record).toSorted(([left], [right]) => compareStrings(left, right)),
   );
+
+export { buildAtlas, extensionOf, ID_MAP_MIN_KEYS, ROOT_FOLDER, shapeOf, topFolder };
+export type { AssetAtlas, FiddleFileInventory, FolderInventory };

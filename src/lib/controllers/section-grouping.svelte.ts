@@ -4,7 +4,7 @@ import { SvelteMap } from "svelte/reactivity";
 import type { Shelf } from "#lib/engine/shelves.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
-export interface SectionGrouping<Key> {
+interface SectionGrouping<Key> {
   /** The shelf a current hold keeps `key` on, or `undefined` when it isn't held. */
   heldShelf: (key: Key) => Shelf | undefined;
   /**
@@ -19,7 +19,7 @@ export interface SectionGrouping<Key> {
 }
 
 /** One section's link back to its page's grouping, for components rendered inside it. */
-export interface SectionGroupItem {
+interface SectionGroupItem {
   hold: () => void;
   report: (shelf: Shelf | undefined) => void;
 }
@@ -30,9 +30,7 @@ const SECTION_GROUP_ITEM = Symbol("section-group-item");
  * Splits a page's sections across the shelves. A section moves when its progress changes shelf,
  * except that a toggle inside it holds it in place for as long as a completed row takes to leave.
  */
-export const createSectionGrouping = <Key>(
-  durationMs: number = ROW_LEAVE_MS,
-): SectionGrouping<Key> => {
+const createSectionGrouping = <Key>(durationMs: number = ROW_LEAVE_MS): SectionGrouping<Key> => {
   const reported = new SvelteMap<Key, Shelf>();
   const held = new SvelteMap<Key, Shelf | undefined>();
   // oxlint-disable-next-line svelte/prefer-svelte-reactivity -- Timer handles are resource bookkeeping, not rendered state.
@@ -78,9 +76,12 @@ export const createSectionGrouping = <Key>(
   };
 };
 
-export const getSectionGroupItem = (): SectionGroupItem | undefined =>
+const getSectionGroupItem = (): SectionGroupItem | undefined =>
   getContext<SectionGroupItem | undefined>(SECTION_GROUP_ITEM);
 
-export const setSectionGroupItem = (item: SectionGroupItem): void => {
+const setSectionGroupItem = (item: SectionGroupItem): void => {
   setContext(SECTION_GROUP_ITEM, item);
 };
+
+export { createSectionGrouping, getSectionGroupItem, setSectionGroupItem };
+export type { SectionGrouping, SectionGroupItem };

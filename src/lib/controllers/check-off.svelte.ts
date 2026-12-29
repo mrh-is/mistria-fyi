@@ -12,7 +12,7 @@ import { trackerRowDisplay } from "#lib/utils/row-display.js";
 import type { TrackerRowDisplay } from "#lib/utils/row-display.js";
 
 /** What a tracker row hands the check-off controller when the player toggles it. */
-export interface CheckOffRequest<Id, SectionKey> {
+interface CheckOffRequest<Id, SectionKey> {
   id: Id;
   /** The row’s display name, for the undo toast and the spoiler dialog. */
   name: string;
@@ -24,7 +24,7 @@ export interface CheckOffRequest<Id, SectionKey> {
   visibility: undefined | VisibilityCondition;
 }
 
-export interface CheckOff<Id, SectionKey> {
+interface CheckOff<Id, SectionKey> {
   readonly guard: SpoilerGuard;
   /** Whether `id` just completed & is still playing its leave animation. */
   isLeaving: (id: Id) => boolean;
@@ -73,7 +73,7 @@ interface RowCheckOff<Id> {
 }
 
 /** Shared interaction for rows whose progress actions have different undo results. */
-export const createRowCheckOff = <Id>({
+const createRowCheckOff = <Id>({
   animateLeaving = true,
   guard = createSpoilerGuard(),
 }: RowCheckOffOptions = {}): RowCheckOff<Id> => {
@@ -109,7 +109,7 @@ export const createRowCheckOff = <Id>({
 };
 
 /** Connects a category’s binary progress toggle to its row display, spoiler guard, & undo toast. */
-export const createCheckOff = <Id, SectionKey>(
+const createCheckOff = <Id, SectionKey>(
   options: CheckOffOptions<Id, SectionKey>,
 ): CheckOff<Id, SectionKey> => {
   const checkOff = createRowCheckOff<Id>(options);
@@ -149,3 +149,6 @@ export const createCheckOff = <Id, SectionKey>(
       }),
   };
 };
+
+export { createCheckOff, createRowCheckOff };
+export type { CheckOff, CheckOffRequest };

@@ -1,7 +1,7 @@
 import type { Plugin } from "vite";
 
 /** `playwright-preview.ts` looks for this in the preview's output before it starts another one. */
-export const STALL_MARKER = "[preview-watchdog] stalled";
+const STALL_MARKER = "[preview-watchdog] stalled";
 
 /** What the event loop is waiting on: sockets, pipes, child processes, & timers. */
 const activeHandles = (): string => {
@@ -15,7 +15,7 @@ const activeHandles = (): string => {
  * Stops a Playwright preview that never starts listening, and logs what it was waiting on. On CI,
  * the preview occasionally hangs before it opens its port (#630).
  */
-export const previewWatchdogPlugin = (env: NodeJS.ProcessEnv = process.env): Plugin => {
+const previewWatchdogPlugin = (env: NodeJS.ProcessEnv = process.env): Plugin => {
   const stallMs = Number(env.MISTRIA_PREVIEW_STALL_MS ?? 0);
   let timer: NodeJS.Timeout | undefined;
   return {
@@ -38,3 +38,5 @@ export const previewWatchdogPlugin = (env: NodeJS.ProcessEnv = process.env): Plu
     name: "mistria:preview-watchdog",
   };
 };
+
+export { previewWatchdogPlugin, STALL_MARKER };

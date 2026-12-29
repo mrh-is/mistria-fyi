@@ -2,7 +2,7 @@ import { trackerData } from "#lib/data/index.js";
 import type { AnimalId, AnimalVariant, AnimalVariantId, Season } from "#lib/types/tracker-data.js";
 import { recordKeys } from "#lib/utils/record.js";
 
-export const getVariantSeason = (variant: AnimalVariant): Season | undefined => {
+const getVariantSeason = (variant: AnimalVariant): Season | undefined => {
   if (variant.source.type === "breed" && variant.source.availability?.type === "season") {
     return variant.source.availability.seasons[0];
   }
@@ -10,7 +10,7 @@ export const getVariantSeason = (variant: AnimalVariant): Season | undefined => 
 };
 
 /** The first tier is always open; a find in a tier reveals that tier & the next one. */
-export const isAnimalVariantSpoilered = (
+const isAnimalVariantSpoilered = (
   animalId: AnimalId,
   variantId: AnimalVariantId,
   completedVariants: ReadonlySet<AnimalVariantId> | undefined,
@@ -26,3 +26,5 @@ export const isAnimalVariantSpoilered = (
   );
   return variantTier > highestFoundTier + 1;
 };
+
+export { getVariantSeason, isAnimalVariantSpoilered };

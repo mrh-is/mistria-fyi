@@ -15,7 +15,7 @@ import { isConditionVisible } from "#lib/engine/visibility.js";
 import type { VillagerId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
-export interface VillagerRow {
+interface VillagerRow {
   completed: boolean;
   dateable: boolean;
   /** Heart level, capped at `MAX_HEART_LEVEL`. */
@@ -27,7 +27,7 @@ export interface VillagerRow {
   spoilered: boolean;
 }
 
-export interface VillagersProjection extends CategoryProjection {
+interface VillagersProjection extends CategoryProjection {
   rows: VillagerRow[];
 }
 
@@ -35,7 +35,7 @@ export interface VillagersProjection extends CategoryProjection {
  * Each Villager contributes their heart levels; a dateable Villager also contributes one step for
  * a settled relationship, so the category reaches 100% exactly when every Villager is complete.
  */
-export const projectVillagers = (
+const projectVillagers = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
 ): VillagersProjection => {
@@ -59,3 +59,6 @@ export const projectVillagers = (
   );
   return { rows, totals };
 };
+
+export { projectVillagers };
+export type { VillagerRow, VillagersProjection };

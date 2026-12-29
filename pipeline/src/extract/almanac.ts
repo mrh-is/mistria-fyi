@@ -36,15 +36,15 @@ import { findSameNameRowSets, resolveItemVariants } from "./item-variants.js";
  * during sprite extraction; the final `Item` in `tracker-data.json` has no icon field, since sprite
  * URLs are resolved from the item ID itself (see `src/lib/sprites/sprite-url.ts`).
  */
-export type ItemIconSpriteIndex = Record<string, string>;
+type ItemIconSpriteIndex = Record<string, string>;
 
 /**
  * Extracts both named item metadata and visible almanac rows. The metadata index includes every
  * accepted named item, while the almanac contains only items assigned to a UI-defined category.
  */
-export type ItemMetadataIndex = Record<string, { category: string }>;
+type ItemMetadataIndex = Record<string, { category: string }>;
 
-export interface RawAlmanacCategory {
+interface RawAlmanacCategory {
   key: string;
   /** The `misc_local` key of the category's label; defaults to `key` unless `local_key` overrides it. */
   localKey: string;
@@ -55,7 +55,7 @@ export interface RawAlmanacCategory {
  * `reviewedVariants` names same-name rows; every such set must be in it (see
  * `resolveItemVariants`). It defaults to none, for fixtures without same-name rows.
  */
-export const extractAlmanac = (
+const extractAlmanac = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   sharedDiagnostics?: PipelineDiagnostics,
@@ -283,7 +283,7 @@ export const extractAlmanac = (
  * strings keyed `misc_local/<key>`, or `misc_local/<other>` when the category sets `local_key`,
  * localized by {@link extractUiStrings}, not stored here.
  */
-export const readAlmanacCategories = (fiddle: ParsedGameData): RawAlmanacCategory[] => {
+const readAlmanacCategories = (fiddle: ParsedGameData): RawAlmanacCategory[] => {
   const ui = tableAt(fiddle, "ui");
   const menus = tableAt(ui, "menus");
   const subMenus = tableAt(menus, "sub_menus");
@@ -380,3 +380,6 @@ const readLocalKey = (key: string, localKey: unknown, sourceFile: string): strin
   }
   return localKey.slice("misc_local/".length);
 };
+
+export { extractAlmanac, readAlmanacCategories };
+export type { ItemIconSpriteIndex, ItemMetadataIndex, RawAlmanacCategory };

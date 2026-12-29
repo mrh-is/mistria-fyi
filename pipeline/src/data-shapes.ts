@@ -1,7 +1,7 @@
 import { hasText } from "#lib/utils/has-text.js";
 import { isRecord } from "#lib/utils/record.js";
 
-export interface SourceFieldLocation {
+interface SourceFieldLocation {
   entityId?: string;
   fieldPath: string;
   sourcePath: string;
@@ -14,7 +14,7 @@ const TABLE_SOURCES = new WeakMap<object, { path: string; sourcePath: string }>(
  * Records `path` & `sourcePath` for a parsed table and every table & array inside it. `path` is the
  * dotted path from the data root, such as `items.cooking.meals`.
  */
-export const recordTableSource = (value: unknown, path: string, sourcePath: string): void => {
+const recordTableSource = (value: unknown, path: string, sourcePath: string): void => {
   if (Array.isArray(value)) {
     for (const [index, entry] of value.entries()) {
       recordTableSource(entry, `${path}[${index}]`, sourcePath);
@@ -39,17 +39,17 @@ const fieldLocation = (
 };
 
 /** The `field in file` part of an error message. */
-export const describeLocation = (context: SourceFieldLocation): string =>
+const describeLocation = (context: SourceFieldLocation): string =>
   `${hasText(context.entityId) ? `${context.entityId}.` : ""}${context.fieldPath} in ${context.sourcePath}`;
 
-export const expectString = (value: unknown, context: SourceFieldLocation): string => {
+const expectString = (value: unknown, context: SourceFieldLocation): string => {
   if (typeof value !== "string") {
     throw new TypeError(`Expected string for ${describeLocation(context)}, got ${typeof value}`);
   }
   return value;
 };
 
-export const expectNumber = (value: unknown, context: SourceFieldLocation): number => {
+const expectNumber = (value: unknown, context: SourceFieldLocation): number => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TypeError(
       `Expected finite number for ${describeLocation(context)}, got ${String(value)}`,
@@ -58,30 +58,27 @@ export const expectNumber = (value: unknown, context: SourceFieldLocation): numb
   return value;
 };
 
-export const expectBoolean = (value: unknown, context: SourceFieldLocation): boolean => {
+const expectBoolean = (value: unknown, context: SourceFieldLocation): boolean => {
   if (typeof value !== "boolean") {
     throw new TypeError(`Expected boolean for ${describeLocation(context)}, got ${String(value)}`);
   }
   return value;
 };
 
-export const expectRecord = (
-  value: unknown,
-  context: SourceFieldLocation,
-): Record<string, unknown> => {
+const expectRecord = (value: unknown, context: SourceFieldLocation): Record<string, unknown> => {
   if (!isRecord(value)) {
     throw new TypeError(`Expected record for ${describeLocation(context)}, got ${typeof value}`);
   }
   return value;
 };
 
-export const expectNumberArray = (value: unknown, context: SourceFieldLocation): number[] =>
+const expectNumberArray = (value: unknown, context: SourceFieldLocation): number[] =>
   // `Array.from` visits a hole as `undefined`, which then throws. `.map()` would skip it.
   Array.from(expectArray(value, context), (entry, index) =>
     expectNumber(entry, { ...context, fieldPath: `${context.fieldPath}[${index}]` }),
   );
 
-export const expectArray = (value: unknown, context: SourceFieldLocation): unknown[] => {
+const expectArray = (value: unknown, context: SourceFieldLocation): unknown[] => {
   if (!Array.isArray(value)) {
     const loc = hasText(context.entityId)
       ? `${context.entityId}.${context.fieldPath}`
@@ -91,7 +88,7 @@ export const expectArray = (value: unknown, context: SourceFieldLocation): unkno
   return value;
 };
 
-export const expectStringArray = (value: unknown, context: SourceFieldLocation): string[] => {
+const expectStringArray = (value: unknown, context: SourceFieldLocation): string[] => {
   const loc = hasText(context.entityId)
     ? `${context.entityId}.${context.fieldPath}`
     : context.fieldPath;
@@ -105,7 +102,7 @@ export const expectStringArray = (value: unknown, context: SourceFieldLocation):
   });
 };
 
-export const expectRecordArray = (
+const expectRecordArray = (
   value: unknown,
   context: SourceFieldLocation,
 ): Record<string, unknown>[] =>
@@ -113,7 +110,7 @@ export const expectRecordArray = (
     expectRecord(entry, { ...context, fieldPath: `${context.fieldPath}[${index}]` }),
   );
 
-export const expectNonEmptyString = (value: unknown, context: SourceFieldLocation): string => {
+const expectNonEmptyString = (value: unknown, context: SourceFieldLocation): string => {
   if (typeof value !== "string" || value.trim().length === 0) {
     const loc = hasText(context.entityId)
       ? `${context.entityId}.${context.fieldPath}`
@@ -127,7 +124,7 @@ export const expectNonEmptyString = (value: unknown, context: SourceFieldLocatio
  * `table[key]` read by `parse`, or `undefined` when the field is absent. `parse` gets the field's
  * location for its error message.
  */
-export const optionalField = <Value>(
+const optionalField = <Value>(
   table: Record<string, unknown> | undefined,
   key: string,
   parse: (value: unknown, context: SourceFieldLocation) => Value,
@@ -137,19 +134,19 @@ export const optionalField = <Value>(
 };
 
 /** The string at `table[key]`, or `undefined` when the field is absent. Any other value throws. */
-export const optionalString = (
+const optionalString = (
   table: Record<string, unknown> | undefined,
   key: string,
 ): string | undefined => optionalField(table, key, expectString);
 
 /** The number at `table[key]`, or `undefined` when the field is absent. Any other value throws. */
-export const optionalNumber = (
+const optionalNumber = (
   table: Record<string, unknown> | undefined,
   key: string,
 ): number | undefined => optionalField(table, key, expectNumber);
 
 /** The boolean at `table[key]`, or `undefined` when the field is absent. Any other value throws. */
-export const optionalBoolean = (
+const optionalBoolean = (
   table: Record<string, unknown> | undefined,
   key: string,
 ): boolean | undefined => optionalField(table, key, expectBoolean);
@@ -158,7 +155,7 @@ export const optionalBoolean = (
  * The table at a path such as `tableAt(fiddle, "ranching", "animals")`, or `undefined` when any step
  * is absent. A step that holds anything but a table throws.
  */
-export const tableAt = (
+const tableAt = (
   root: Record<string, unknown> | undefined,
   ...path: string[]
 ): Record<string, unknown> | undefined => {
@@ -182,7 +179,7 @@ export const tableAt = (
  * A table of tables as entries, without the game's `default` template entry. An entry that isn't a
  * table throws.
  */
-export const tableEntries = (
+const tableEntries = (
   table: Record<string, unknown> | undefined,
 ): [key: string, entry: Record<string, unknown>][] =>
   Object.entries(table ?? {})
@@ -194,7 +191,7 @@ export const tableEntries = (
  * it means the game now stores `[[stores.inn]]` where it stored `[stores.inn]`, and skipping it would
  * lose the entity.
  */
-export const childTables = (
+const childTables = (
   table: Record<string, unknown>,
 ): [key: string, entry: Record<string, unknown>][] =>
   Object.entries(table).flatMap(([key, entry]) => {
@@ -205,15 +202,15 @@ export const childTables = (
   });
 
 /** The tables in an array. Anything but an array holds none. */
-export const tablesIn = (value: unknown): Record<string, unknown>[] =>
+const tablesIn = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value) ? value.filter((entry) => isRecord(entry)) : [];
 
 /** The strings in an array. Anything but an array holds none. */
-export const stringsIn = (value: unknown): string[] =>
+const stringsIn = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : [];
 
 /** `value` as the member of `allowed` it equals, such as a season. Anything else throws. */
-export const expectOneOf = <Value extends string>(
+const expectOneOf = <Value extends string>(
   allowed: readonly Value[],
   value: unknown,
   fieldPath: string,
@@ -226,3 +223,28 @@ export const expectOneOf = <Value extends string>(
   }
   return member;
 };
+
+export {
+  childTables,
+  describeLocation,
+  expectArray,
+  expectBoolean,
+  expectNonEmptyString,
+  expectNumber,
+  expectNumberArray,
+  expectOneOf,
+  expectRecord,
+  expectRecordArray,
+  expectString,
+  expectStringArray,
+  optionalBoolean,
+  optionalField,
+  optionalNumber,
+  optionalString,
+  recordTableSource,
+  stringsIn,
+  tableAt,
+  tableEntries,
+  tablesIn,
+};
+export type { SourceFieldLocation };

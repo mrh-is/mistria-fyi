@@ -24,13 +24,13 @@ const MANIFEST_PATH = join(REPO_ROOT, "tests/browser/fixtures/sprite-dimensions.
 const FIXTURE_DIR = join(REPO_ROOT, "tests/browser/fixtures");
 const SPRITE_KINDS = ["items", "villagers"] as const;
 
-export type SpriteManifest = Record<string, null | string>;
+type SpriteManifest = Record<string, null | string>;
 
 /**
  * Every sprite key the app can request, sorted: `items/<id>` & `villagers/<id>` for each tracker
  * item & villager, plus `extraKeys` (Everything's other kinds & the Renown rewards).
  */
-export const spriteKeys = (
+const spriteKeys = (
   data: {
     items: Record<string, unknown>;
     villagers: Record<string, unknown>;
@@ -44,7 +44,7 @@ export const spriteKeys = (
     ]),
   ].toSorted();
 
-export const buildSpriteManifest = async (
+const buildSpriteManifest = async (
   spritesDir: string,
   keys: readonly string[],
 ): Promise<SpriteManifest> => {
@@ -78,7 +78,7 @@ export const buildSpriteManifest = async (
 };
 
 /** Sizes the browser fixture can't serve yet; each needs a synthetic `<size>.webp` committed. */
-export const missingFixtureSizes = (manifest: SpriteManifest, fixtureDir: string): string[] => {
+const missingFixtureSizes = (manifest: SpriteManifest, fixtureDir: string): string[] => {
   const sizes = new Set(Object.values(manifest).filter((size) => size !== null));
   return [...sizes].filter((size) => !existsSync(join(fixtureDir, `${size}.webp`))).toSorted();
 };
@@ -107,3 +107,6 @@ const main = async (): Promise<void> => {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();
 }
+
+export { buildSpriteManifest, missingFixtureSizes, spriteKeys };
+export type { SpriteManifest };

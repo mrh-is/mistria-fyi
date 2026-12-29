@@ -1,5 +1,5 @@
 /** Every source of public unknown IDs must be classified here before the extractor can use it. */
-export const DIAGNOSTIC_ID_SOURCES = [
+const DIAGNOSTIC_ID_SOURCES = [
   "player.items_acquired",
   "player.recipe_unlocks",
   "player.cosmetic_unlocks",
@@ -14,11 +14,14 @@ export const DIAGNOSTIC_ID_SOURCES = [
   "player.animal_cosmetic_unlocks",
 ] as const;
 
-export type DiagnosticIdSource =
+type DiagnosticIdSource =
   | (typeof DIAGNOSTIC_ID_SOURCES)[number]
   | `player.animal_cosmetic_unlocks.${string}`
   | `player.animal_variant_unlocks.${string}`;
 
-export const isDiagnosticIdSource = (path: string): path is DiagnosticIdSource =>
+const isDiagnosticIdSource = (path: string): path is DiagnosticIdSource =>
   DIAGNOSTIC_ID_SOURCES.some((source) => source === path) ||
   /^player\.animal_(?:variant|cosmetic)_unlocks\.[^.]+$/u.test(path);
+
+export { DIAGNOSTIC_ID_SOURCES, isDiagnosticIdSource };
+export type { DiagnosticIdSource };

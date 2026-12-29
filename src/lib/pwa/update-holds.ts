@@ -5,7 +5,7 @@
  *
  * Holding is reference-counted, so overlapping tasks each release only their own hold.
  */
-export class UpdateHolds {
+class UpdateHolds {
   readonly #holds = new Set<symbol>();
   readonly #listeners = new Set<() => void>();
 
@@ -43,12 +43,14 @@ export class UpdateHolds {
 }
 
 /** The page's one set of holds. Components hold it from an `$effect` while their task runs. */
-export const updateHolds = new UpdateHolds();
+const updateHolds = new UpdateHolds();
 
 /**
  * Holds the update reload off for as long as `busy` is true. Call from an `$effect` and return
  * its result, so the hold is released when the condition clears or the component unmounts:
  * `$effect(() => holdUpdatesWhile(importing))`.
  */
-export const holdUpdatesWhile = (busy: boolean, holds = updateHolds): (() => void) | undefined =>
+const holdUpdatesWhile = (busy: boolean, holds = updateHolds): (() => void) | undefined =>
   busy ? holds.hold() : undefined;
+
+export { holdUpdatesWhile, UpdateHolds, updateHolds };

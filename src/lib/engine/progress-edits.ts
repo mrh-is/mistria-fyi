@@ -23,7 +23,7 @@ import { applyEngagementCascade, getSpouseId } from "./relationships.js";
 import { appliedFact } from "./save-progress.js";
 
 /** The outcome of one quest transition, enough to undo exactly that call. */
-export interface QuestCompletion {
+interface QuestCompletion {
   newlyAdded: RecipeId[];
   previousState: QuestState;
 }
@@ -41,10 +41,10 @@ const withMembership = <Id>(items: Set<Id>, id: Id, included: boolean): Set<Id> 
   return next;
 };
 
-export type CollectionItem<Field extends ProgressListField> =
+type CollectionItem<Field extends ProgressListField> =
   ProgressState[Field] extends Set<infer Item extends string> ? Item : never;
 
-export const setCollectionMember = <Field extends ProgressListField>(
+const setCollectionMember = <Field extends ProgressListField>(
   progress: ProgressState,
   field: Field,
   id: CollectionItem<Field>,
@@ -54,13 +54,13 @@ export const setCollectionMember = <Field extends ProgressListField>(
   return { ...progress, [field]: withMembership(items, id, included) };
 };
 
-export const setSimpleProgress = <Field extends "childChoice" | "hasUpperFloor">(
+const setSimpleProgress = <Field extends "childChoice" | "hasUpperFloor">(
   progress: ProgressState,
   field: Field,
   value: ProgressState[Field],
 ): ProgressState => ({ ...progress, [field]: value });
 
-export const setAnimalCosmetic = (
+const setAnimalCosmetic = (
   progress: ProgressState,
   animal: AnimalId,
   cosmetic: CosmeticId,
@@ -70,7 +70,7 @@ export const setAnimalCosmetic = (
   return { ...progress, animalCosmetics: { ...progress.animalCosmetics, [animal]: items } };
 };
 
-export const setAnimalVariant = (
+const setAnimalVariant = (
   progress: ProgressState,
   animal: AnimalId,
   variant: AnimalVariantId,
@@ -80,13 +80,13 @@ export const setAnimalVariant = (
   return { ...progress, animals: { ...progress.animals, [animal]: items } };
 };
 
-export const setBreakUpsDisabled = (progress: ProgressState, value: boolean): ProgressState => {
+const setBreakUpsDisabled = (progress: ProgressState, value: boolean): ProgressState => {
   const villagerRelationships = { ...progress.villagerRelationships };
   applyEngagementCascade(villagerRelationships, value);
   return { ...progress, breakUpsDisabled: value, villagerRelationships };
 };
 
-export const setVillagerRelationship = (
+const setVillagerRelationship = (
   progress: ProgressState,
   id: VillagerId,
   relationship: VillagerRelationship,
@@ -105,48 +105,39 @@ export const setVillagerRelationship = (
   return { ...progress, childChoice, villagerRelationships };
 };
 
-export const setHeartLevel = (
-  progress: ProgressState,
-  id: VillagerId,
-  level: number,
-): ProgressState => ({
+const setHeartLevel = (progress: ProgressState, id: VillagerId, level: number): ProgressState => ({
   ...progress,
   heartLevels: { ...progress.heartLevels, [id]: PROGRESS_FIELD_SPECS.heartLevels.clamp(level) },
 });
 
-export const setSkillLevel = (
-  progress: ProgressState,
-  id: SkillId,
-  level: number,
-): ProgressState => ({
+const setSkillLevel = (progress: ProgressState, id: SkillId, level: number): ProgressState => ({
   ...progress,
   skillLevels: { ...progress.skillLevels, [id]: PROGRESS_FIELD_SPECS.skillLevels.clamp(level) },
 });
 
-export const setMineFloor = (progress: ProgressState, floor: number): ProgressState => ({
+const setMineFloor = (progress: ProgressState, floor: number): ProgressState => ({
   ...progress,
   mineFloor: PROGRESS_FIELD_SPECS.mineFloor.clamp(floor),
 });
 
-export const setRenown = (progress: ProgressState, level: number): ProgressState => ({
+const setRenown = (progress: ProgressState, level: number): ProgressState => ({
   ...progress,
   renown: PROGRESS_FIELD_SPECS.renown.clamp(level),
 });
 
-export const setReachedSeason = (progress: ProgressState, season: Season): ProgressState => {
+const setReachedSeason = (progress: ProgressState, season: Season): ProgressState => {
   if (seasonOrdinal(season) <= seasonOrdinal(progress.reachedSeason)) {
     return progress;
   }
   return { ...progress, reachedSeason: season };
 };
 
-export const setQuestState = (
-  progress: ProgressState,
-  id: QuestId,
-  state: QuestState,
-): ProgressState => ({ ...progress, questStates: { ...progress.questStates, [id]: state } });
+const setQuestState = (progress: ProgressState, id: QuestId, state: QuestState): ProgressState => ({
+  ...progress,
+  questStates: { ...progress.questStates, [id]: state },
+});
 
-export const completeQuestWithRecipes = (
+const completeQuestWithRecipes = (
   progress: ProgressState,
   id: QuestId,
   recipes: readonly RecipeId[],
@@ -163,7 +154,7 @@ export const completeQuestWithRecipes = (
   return { completion: { newlyAdded, previousState }, progress: next };
 };
 
-export const undoQuestWithRecipes = (
+const undoQuestWithRecipes = (
   progress: ProgressState,
   id: QuestId,
   { newlyAdded, previousState }: QuestCompletion,
@@ -178,7 +169,7 @@ export const undoQuestWithRecipes = (
   return next;
 };
 
-export const addStarterItems = (
+const addStarterItems = (
   progress: ProgressState,
 ): {
   keys: string[];
@@ -222,10 +213,7 @@ export const addStarterItems = (
   return { keys, progress: { ...progress, almanacRecipes, animals, cosmetics } };
 };
 
-export const removeStarterItems = (
-  progress: ProgressState,
-  keys: readonly string[],
-): ProgressState => {
+const removeStarterItems = (progress: ProgressState, keys: readonly string[]): ProgressState => {
   if (keys.length === 0) {
     return progress;
   }
@@ -246,7 +234,7 @@ export const removeStarterItems = (
 };
 
 /** Diff the entire edit, including cascades, reversals, and inferred batches. */
-export const editProvenance = (
+const editProvenance = (
   history: Readonly<ProgressHistory>,
   before: ReadonlyMap<string, string>,
   after: ReadonlyMap<string, string>,
@@ -260,3 +248,24 @@ export const editProvenance = (
       appliedFact(history.provenance[key], source, playtime, before.get(key), after.get(key)),
     ];
   });
+
+export {
+  addStarterItems,
+  completeQuestWithRecipes,
+  editProvenance,
+  removeStarterItems,
+  setAnimalCosmetic,
+  setAnimalVariant,
+  setBreakUpsDisabled,
+  setCollectionMember,
+  setHeartLevel,
+  setMineFloor,
+  setQuestState,
+  setReachedSeason,
+  setRenown,
+  setSimpleProgress,
+  setSkillLevel,
+  setVillagerRelationship,
+  undoQuestWithRecipes,
+};
+export type { CollectionItem, QuestCompletion };

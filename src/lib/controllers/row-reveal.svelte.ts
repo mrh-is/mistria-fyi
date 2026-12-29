@@ -5,13 +5,13 @@ import { flushSync, untrack } from "svelte";
  * Enough to fill a phone screen, so opening a section shows rows at once; a forced-open page of
  * sections (a search) spends it on the first sections & reveals the rest over frames.
  */
-export const INITIAL_ROW_BUDGET = 30;
+const INITIAL_ROW_BUDGET = 30;
 
 /** Rows a list reveals per step; a frame checks its time budget between steps. */
 const REVEAL_STEP = 6;
 
 /** Rows that may reappear without waiting for a frame, such as an undone completion. */
-export const RESTORE_SLACK = 30;
+const RESTORE_SLACK = 30;
 
 /** Script time per animation frame spent revealing rows, leaving room for layout & paint. */
 const FRAME_BUDGET_MS = 8;
@@ -19,7 +19,7 @@ const FRAME_BUDGET_MS = 8;
 /** Assumed height of a row before any list has measured one. */
 const FALLBACK_ROW_HEIGHT_PX = 48;
 
-export interface RowReveal {
+interface RowReveal {
   /** How many of the list's rows to render now. */
   readonly count: number;
   /** Estimate the reserved height from the rendered rows, applying it next frame. */
@@ -44,7 +44,7 @@ let budgetResetQueued = false;
 let lastRowHeight = FALLBACK_ROW_HEIGHT_PX;
 
 /** Restores the page-wide scheduler defaults after the test runner unmounts its lists. */
-export const resetRowReveal = (): void => {
+const resetRowReveal = (): void => {
   if (frame !== undefined) {
     cancelAnimationFrame(frame);
   }
@@ -117,7 +117,7 @@ const dequeue = (list: PendingList): void => {
  * up rendered, so find-in-page keeps working. Call during component initialisation. An optional
  * identity starts a fresh reveal when the displayed collection changes, even at the same length.
  */
-export const createRowReveal = (
+const createRowReveal = (
   getTotal: () => number,
   getIdentity: () => unknown = () => {},
 ): RowReveal => {
@@ -197,3 +197,6 @@ export const createRowReveal = (
     },
   };
 };
+
+export { createRowReveal, INITIAL_ROW_BUDGET, resetRowReveal, RESTORE_SLACK };
+export type { RowReveal };

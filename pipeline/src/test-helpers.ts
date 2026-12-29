@@ -31,7 +31,7 @@ const temporaryAssetsDirectories: string[] = [];
  * zip-reading code (e.g. {@link parseFiddleFromZip}) without depending on a zip-writer package.
  * `files` maps each entry's path inside the archive to its text content.
  */
-export const buildStoredZip = (files: Record<string, Buffer | string>): Buffer => {
+const buildStoredZip = (files: Record<string, Buffer | string>): Buffer => {
   const localParts: Buffer[] = [];
   const centralParts: Buffer[] = [];
   let offset = 0;
@@ -123,7 +123,7 @@ export const buildStoredZip = (files: Record<string, Buffer | string>): Buffer =
   return Buffer.concat([localSection, centralSection, eocd]);
 };
 
-export const createAssetsFixture = (files: Record<string, Buffer | string>): string => {
+const createAssetsFixture = (files: Record<string, Buffer | string>): string => {
   const assetsDir = mkdtempSync(join(tmpdir(), "mistria-fyi-assets-"));
   temporaryAssetsDirectories.push(assetsDir);
   onTestFinished(() => {
@@ -148,7 +148,7 @@ export const createAssetsFixture = (files: Record<string, Buffer | string>): str
  * keyed by game language code (e.g. `{ jpn: { "npcs/balor/name": "バロル" } }`). Languages without
  * a table fall back to English.
  */
-export const createMemoryLocalizer = (
+const createMemoryLocalizer = (
   tables: Partial<
     Record<TranslationDirectory, Partial<Record<GameLanguageCode, TranslationTable>>>
   >,
@@ -162,7 +162,7 @@ export const createMemoryLocalizer = (
  * top-level key to `<key>.toml` (or to the matching entry in `sourceFiles`) instead of crashing.
  * `ParsedGameData` is untyped TOML (`Record<string, unknown>`), so the overrides are too.
  */
-export const makeFiddle = (
+const makeFiddle = (
   overrides: Record<string, unknown> = {},
   sourceFiles: Readonly<Record<string, string>> = {},
 ): ParsedGameData => {
@@ -175,13 +175,13 @@ export const makeFiddle = (
   return attachProvenance(overrides, sourceFileByRootPath);
 };
 
-export const removeAssetsFixtures = (): void => {
+const removeAssetsFixtures = (): void => {
   for (const directory of temporaryAssetsDirectories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
 };
 
-export const requireGameAssetsDir = (): string => {
+const requireGameAssetsDir = (): string => {
   const assetsDir = process.env.MISTRIA_ASSETS ?? defaultAssetsDir();
   const fiddleDir = join(assetsDir, "fiddle");
   if (!existsSync(fiddleDir) || !statSync(fiddleDir).isDirectory()) {
@@ -197,7 +197,7 @@ export const requireGameAssetsDir = (): string => {
  * returns `undefined`, the English value; nothing is reported as a fallback. The method is a
  * `vi.fn`, so tests can assert on the inputs an extractor passes.
  */
-export const stubLocalizer = (
+const stubLocalizer = (
   translate: (input: LocalizeFieldInput, locale: LocaleCode) => string | undefined = () => {},
 ): StubLocalizer => ({
   localizeField: vi.fn<Localizer["localizeField"]>((input) => ({
@@ -209,7 +209,7 @@ export const stubLocalizer = (
 });
 
 /** Writes {@link buildStoredZip}'s output to a temp file and returns its path. */
-export const writeStoredZipFixture = (files: Record<string, Buffer | string>): string => {
+const writeStoredZipFixture = (files: Record<string, Buffer | string>): string => {
   const dir = mkdtempSync(join(tmpdir(), "mistria-fyi-zip-"));
   onTestFinished(() => {
     rmSync(dir, { force: true, recursive: true });
@@ -217,4 +217,15 @@ export const writeStoredZipFixture = (files: Record<string, Buffer | string>): s
   const zipPath = join(dir, "assets.zip");
   writeFileSync(zipPath, buildStoredZip(files));
   return zipPath;
+};
+
+export {
+  buildStoredZip,
+  createAssetsFixture,
+  createMemoryLocalizer,
+  makeFiddle,
+  removeAssetsFixtures,
+  requireGameAssetsDir,
+  stubLocalizer,
+  writeStoredZipFixture,
 };

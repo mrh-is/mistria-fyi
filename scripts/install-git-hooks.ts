@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const installGitHooks = (root: string, husky: string | undefined): void => {
+const installGitHooks = (root: string, husky: string | undefined): void => {
   if (husky === "0") {
     return;
   }
@@ -22,3 +22,5 @@ export const installGitHooks = (root: string, husky: string | undefined): void =
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   installGitHooks(process.cwd(), process.env.HUSKY);
 }
+
+export { installGitHooks };

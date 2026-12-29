@@ -1,11 +1,11 @@
 /** A platform with its own file manager & keys, which the instructions name. */
-export type SaveFolderPlatform = "linux" | "mac" | "windows";
+type SaveFolderPlatform = "linux" | "mac" | "windows";
 
 /** An install with its own save folder: each platform's usual one, or the Windows game on a Mac. */
-export type SaveFolderInstall = "crossover" | SaveFolderPlatform;
+type SaveFolderInstall = "crossover" | SaveFolderPlatform;
 
 /** The game's save folder for each install (`docs/sync-setup.md` § Save folders). */
-export const SAVE_FOLDERS: Readonly<Record<SaveFolderInstall, string>> = {
+const SAVE_FOLDERS: Readonly<Record<SaveFolderInstall, string>> = {
   crossover:
     "~/Library/Application Support/CrossOver/Bottles/Steam/drive_c/users/crossover/AppData/Local/FieldsOfMistria/saves",
   linux:
@@ -15,11 +15,11 @@ export const SAVE_FOLDERS: Readonly<Record<SaveFolderInstall, string>> = {
 };
 
 /** The platform an install's instructions are for. */
-export const platformOf = (install: SaveFolderInstall): SaveFolderPlatform =>
+const platformOf = (install: SaveFolderInstall): SaveFolderPlatform =>
   install === "crossover" ? "mac" : install;
 
 /** The platform whose copy a surface with no platform picker of its own shows. */
-export const guessPlatform = (
+const guessPlatform = (
   userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent,
 ): SaveFolderPlatform => {
   if (userAgent.includes("Macintosh")) {
@@ -32,16 +32,19 @@ export const guessPlatform = (
 };
 
 /** An example file name, shown as the folder's contents. */
-export const AUTOSAVE_EXAMPLE = "game-[numbers]-autosave.sav";
+const AUTOSAVE_EXAMPLE = "game-[numbers]-autosave.sav";
 
 /**
  * Whether a `copy` event copied the folder path: the selection sits inside `path`. A manual copy
  * lifts the drop box's gate the same way the button does.
  */
-export const copiedFromPath = (selection: null | Selection, path: Node): boolean => {
+const copiedFromPath = (selection: null | Selection, path: Node): boolean => {
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
     return false;
   }
   const range = selection.getRangeAt(0);
   return path.contains(range.commonAncestorContainer);
 };
+
+export { AUTOSAVE_EXAMPLE, copiedFromPath, guessPlatform, platformOf, SAVE_FOLDERS };
+export type { SaveFolderInstall, SaveFolderPlatform };

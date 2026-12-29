@@ -1,5 +1,5 @@
 /** Private comparison inputs for game-owned IDs; none of these belong in the public log. */
-export interface PrivateValues {
+interface PrivateValues {
   credentials: (null | string | undefined)[];
   farmNames: (null | string | undefined)[];
   farmNumbers: (null | string | undefined)[];
@@ -50,7 +50,7 @@ const isString = (value: null | string | undefined): value is string =>
  * a known private value or cannot fit the public ID shape. Do not guess personal information from
  * dates, digit runs, or similar patterns. See the source-based feedback redaction decision.
  */
-export const createDiagnosticRedaction = (): DiagnosticRedaction => {
+const createDiagnosticRedaction = (): DiagnosticRedaction => {
   const exact = new Set<string>();
   const names = new Set<string>();
   let bytes = 0;
@@ -118,3 +118,6 @@ export const createDiagnosticRedaction = (): DiagnosticRedaction => {
     },
   };
 };
+
+export { createDiagnosticRedaction };
+export type { PrivateValues };

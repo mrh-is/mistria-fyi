@@ -14,7 +14,7 @@ const project = dirname(import.meta.dirname);
  * After a file edit: formats it, when the event belongs to a checkout of this repository. Returns
  * the formatter's own instructions for the agent, and throws on an unexpected payload or Git failure.
  */
-export const agentToolHook = (
+const agentToolHook = (
   input: HookInput,
   run?: RunCommand,
   origin = project,
@@ -51,3 +51,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 2;
   }
 }
+
+export { agentToolHook };

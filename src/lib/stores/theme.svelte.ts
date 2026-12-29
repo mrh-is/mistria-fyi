@@ -3,7 +3,7 @@ import { MediaQuery } from "svelte/reactivity";
 import { THEME_COLORS, THEME_STORAGE_KEY } from "#lib/theme.js";
 import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
 
-export type Theme = "dark" | "light" | "system";
+type Theme = "dark" | "light" | "system";
 
 const isTheme = (value: null | string): value is Theme =>
   value === "dark" || value === "light" || value === "system";
@@ -68,4 +68,7 @@ const createThemeStore = () => {
   };
 };
 
-export const theme = createThemeStore();
+const theme = createThemeStore();
+
+export { theme };
+export type { Theme };

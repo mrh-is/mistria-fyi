@@ -59,7 +59,7 @@ const VILLAGER_SPRITE_KIND: SpriteKind = {
   searchDirs: VILLAGER_SPRITE_SEARCH_DIRS,
 };
 
-export interface SpriteExtractionResult {
+interface SpriteExtractionResult {
   /** Entity-keyed output files newly staged (a sprite shared by several entities counts once each). */
   extracted: number;
   /** Game sprite names that were needed but not found in the source assets. */
@@ -73,7 +73,7 @@ export interface SpriteExtractionResult {
   total: number;
 }
 
-export interface StagedSprite {
+interface StagedSprite {
   data: Buffer;
   outPath: string;
 }
@@ -86,7 +86,7 @@ export interface StagedSprite {
  * alone. Call {@link publishSprites} with the result's `staged` entries once every pipeline
  * validation has passed.
  */
-export const extractSprites = async (
+const extractSprites = async (
   assetsDir: string,
   iconSpritesByItemId: Record<string, string>,
   outputDir: string,
@@ -99,7 +99,7 @@ export const extractSprites = async (
  * one output file per villager ID under `outputDir/villagers/`. Behaves like {@link extractSprites}
  * otherwise, including deferring writes to {@link publishSprites}.
  */
-export const extractVillagerSprites = async (
+const extractVillagerSprites = async (
   assetsDir: string,
   iconSpritesByVillagerId: Record<string, string>,
   outputDir: string,
@@ -124,7 +124,7 @@ const ENTITY_SPRITE_KIND: SpriteKind = {
   searchDirs: ENTITY_SPRITE_SEARCH_DIRS,
 };
 
-export interface EntitySpriteExtractionResult extends SpriteExtractionResult {
+interface EntitySpriteExtractionResult extends SpriteExtractionResult {
   /** No-art entries naming an entity that has art, or one the tracker data doesn't have. */
   staleNoArt: string[];
 }
@@ -135,7 +135,7 @@ export interface EntitySpriteExtractionResult extends SpriteExtractionResult {
  * like {@link extractSprites}. An entity without art is `missing` unless `noArt` lists it; a listed
  * entity that has art, or isn't in `candidates`, is `staleNoArt`. Either fails the run.
  */
-export const extractEntitySprites = async (
+const extractEntitySprites = async (
   assetsDir: string,
   candidates: EntitySpriteCandidates,
   noArt: Readonly<Partial<Record<EntitySpriteKind, Readonly<Record<string, string>>>>>,
@@ -215,7 +215,7 @@ export const extractEntitySprites = async (
 };
 
 /** Writes staged sprite conversions to disk. Call only after every pipeline validation passes. */
-export const publishSprites = (staged: readonly StagedSprite[]): void => {
+const publishSprites = (staged: readonly StagedSprite[]): void => {
   for (const { data, outPath } of staged) {
     mkdirSync(dirname(outPath), { recursive: true });
     writeFileSync(outPath, data);
@@ -570,3 +570,6 @@ const totalEntityCount = (entityIdsBySprite: Map<string, string[]>): number => {
   }
   return total;
 };
+
+export { extractEntitySprites, extractSprites, extractVillagerSprites, publishSprites };
+export type { EntitySpriteExtractionResult, SpriteExtractionResult, StagedSprite };

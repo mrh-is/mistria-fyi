@@ -26,7 +26,7 @@ import type { Localizer } from "../localize/localize.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export interface CosmeticExtraction {
+interface CosmeticExtraction {
   cosmetics: Record<CosmeticId, SourceDraft<Cosmetic>>;
   /** Every customization-menu slot in game order, with its sub-categories in game order. */
   cosmeticSlots: TrackerData["cosmeticSlots"];
@@ -58,10 +58,7 @@ const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
 const isCosmeticSlot = (value: unknown): value is CosmeticSlot =>
   COSMETIC_SLOTS.some((slot) => slot === value);
 
-export const extractCosmetics = (
-  fiddle: ParsedGameData,
-  localizer: Localizer,
-): CosmeticExtraction => {
+const extractCosmetics = (fiddle: ParsedGameData, localizer: Localizer): CosmeticExtraction => {
   const localeNames = recordFromKeys<LocaleCode, Record<CosmeticId, string>>(
     LOCALE_CODES,
     () => ({}),
@@ -186,3 +183,6 @@ const readCustomizationMenu = (
   }
   return { cosmeticSlots, subCategoryLocaleNames };
 };
+
+export { extractCosmetics };
+export type { CosmeticExtraction };

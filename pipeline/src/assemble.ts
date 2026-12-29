@@ -92,7 +92,7 @@ import type { ParsedGameData } from "./parse/parse-fiddle.js";
 import { createRequirementContext } from "./parse/requirements.js";
 import { REVIEWED_PIPELINE_DIAGNOSTICS } from "./reviewed-diagnostics.js";
 
-export interface AssembleOptions {
+interface AssembleOptions {
   /** Exact diagnostics this run may raise. Defaults to the installed game's reviewed list. */
   reviewedDiagnostics?: readonly ReviewedPipelineDiagnostic[];
   /** Names for same-name almanac rows. Defaults to the installed game's reviewed table. */
@@ -103,12 +103,12 @@ export interface AssembleOptions {
 }
 
 /** One `src/lib/data/locales/<tag>/<category>.json` chunk, for every locale. */
-export interface LocaleChunk {
+interface LocaleChunk {
   byLocale: Record<LocaleCode, Record<string, string>>;
   category: string;
 }
 
-export interface AssembledTrackerData {
+interface AssembledTrackerData {
   /** Inputs for the optional sprite-extraction step. */
   entitySpriteCandidates: EntitySpriteCandidates;
   iconSpritesByItemId: ItemIconSpriteIndex;
@@ -124,7 +124,7 @@ export interface AssembledTrackerData {
  * Throws when diagnostics or acquisition-source validation fail, so callers never stage invalid
  * output.
  */
-export const assembleTrackerData = (
+const assembleTrackerData = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   options: AssembleOptions,
@@ -510,3 +510,6 @@ const buildAcquisitionReferences = (
     },
     reviewed: { ...REVIEWED_NON_NATIVE_REFERENCES, stations: Object.keys(trackerData.stations) },
   });
+
+export { assembleTrackerData };
+export type { AssembledTrackerData, AssembleOptions, LocaleChunk };

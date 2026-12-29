@@ -5,13 +5,13 @@ import type { BrowserContext, CDPSession, Page, Route } from "@playwright/test";
  * that starts afterward, such as an update activating after its last tab closed, so its fetches
  * would still reach the server. Chromium routes worker requests, so aborting them closes that gap.
  */
-export const goOffline = async (context: BrowserContext): Promise<void> => {
+const goOffline = async (context: BrowserContext): Promise<void> => {
   await context.setOffline(true);
   await context.route("**/*", disconnect);
 };
 
 /** Reverses {@link goOffline}, leaving the context's other routes in place. */
-export const goOnline = async (context: BrowserContext): Promise<void> => {
+const goOnline = async (context: BrowserContext): Promise<void> => {
   await context.unroute("**/*", disconnect);
   await context.setOffline(false);
 };
@@ -35,7 +35,7 @@ const RESTARTED_WORKER_GRACE_MS = 1000;
  * relaunch, stays covered. Worker versions are browser-wide, so the sessions share what they've
  * seen, and any session still open can stop a worker.
  */
-export const stopRestartedWorkers = async (context: BrowserContext): Promise<void> => {
+const stopRestartedWorkers = async (context: BrowserContext): Promise<void> => {
   const sessions = new Set<CDPSession>();
   const versions = new Map<string, { runningStatus: string; status: string }>();
   const stoppedWhileActive = new Set<string>();
@@ -117,12 +117,12 @@ const isClosedError = (error: unknown): boolean =>
  * from the end of hydration, so an event dispatched earlier is lost and the next check is its
  * 10-minute poll.
  */
-export const waitForHydration = async (page: Page): Promise<void> => {
+const waitForHydration = async (page: Page): Promise<void> => {
   await page.waitForFunction(() => document.documentElement.dataset.hydrated === "true");
 };
 
 /** Waits for hydration and for a service worker to control the page. */
-export const waitForControl = async (page: Page): Promise<void> => {
+const waitForControl = async (page: Page): Promise<void> => {
   await waitForHydration(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -136,3 +136,5 @@ export const waitForControl = async (page: Page): Promise<void> => {
     await promise;
   });
 };
+
+export { goOffline, goOnline, stopRestartedWorkers, waitForControl, waitForHydration };

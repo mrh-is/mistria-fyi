@@ -18,7 +18,7 @@ for (const [type, quests] of recordEntries(trackerData.quests)) {
 }
 
 /** What decides whether a row is doable: today's season & weather, & the player's recorded progress. */
-export interface DayContext {
+interface DayContext {
   acquiredItems?: AvailabilityContext["acquiredItems"];
   festivals?: Partial<TrackerData["festivals"]>;
   mines?: {
@@ -32,21 +32,21 @@ export interface DayContext {
 }
 
 /** A row whose availability is decided by its sources & its own spoiler gate. */
-export interface AvailabilityRow {
+interface AvailabilityRow {
   sources: readonly Source[];
   visibility?: VisibilityCondition;
 }
 
 /** Which sources a page's filters show; omitted, every source shows. */
-export type ShowsSource = (source: Source) => boolean;
+type ShowsSource = (source: Source) => boolean;
 
-export interface SourceDisclosure {
+interface SourceDisclosure {
   hiddenCount: number;
   visibleSources: Source[];
 }
 
 /** Separate visible sources from spoiler-gated ones without consulting date or availability. */
-export const getSourceDisclosure = (
+const getSourceDisclosure = (
   sources: readonly Source[],
   state: UserProgressionState,
 ): SourceDisclosure => {
@@ -55,7 +55,7 @@ export const getSourceDisclosure = (
 };
 
 /** Whether all spoiler gates attached to a source and its related entities have opened. */
-export const isSourceVisible = (source: Source, state: UserProgressionState): boolean => {
+const isSourceVisible = (source: Source, state: UserProgressionState): boolean => {
   if ("visibility" in source && !isConditionVisible(source.visibility, state)) {
     return false;
   }
@@ -92,7 +92,7 @@ export const isSourceVisible = (source: Source, state: UserProgressionState): bo
  * can; any other row needs a visible, doable source among those the filters show (#501), so a
  * hidden shop can't keep a spring insect doable in summer.
  */
-export const isDoableToday = (
+const isDoableToday = (
   row: AvailabilityRow,
   ctx: DayContext,
   showsSource: ShowsSource = () => true,
@@ -107,17 +107,15 @@ export const isDoableToday = (
 };
 
 /** Whether a row stays on the page under the filters. A row without sources always does. */
-export const isRowShown = (
-  sources: readonly Source[],
-  showsSource: ShowsSource = () => true,
-): boolean => sources.length === 0 || sources.some((source) => showsSource(source));
+const isRowShown = (sources: readonly Source[], showsSource: ShowsSource = () => true): boolean =>
+  sources.length === 0 || sources.some((source) => showsSource(source));
 
 /**
  * Whether one source works today. It doesn't while it's locked, while a progress gate the app
  * records is unmet, or out of the current season or weather. Gates the app can't evaluate (game
  * predicates, date unlocks) count as met, & time of day never counts against it.
  */
-export const isSourceDoable = (source: Source, ctx: DayContext): boolean => {
+const isSourceDoable = (source: Source, ctx: DayContext): boolean => {
   if (!isSourceVisible(source, ctx.progressionState)) {
     return false;
   }
@@ -180,7 +178,7 @@ const sourceMineFloor = (source: Source, mines: DayContext["mines"]): number | u
 };
 
 /** Evaluate row-level requirements with the same day policy as acquisition sources. */
-export const isAvailabilityDoable = (
+const isAvailabilityDoable = (
   condition: AvailabilityCondition | undefined,
   ctx: DayContext,
   facts: Pick<AvailabilityContext, "acquiredItems"> = {},
@@ -198,7 +196,7 @@ export const isAvailabilityDoable = (
 /**
  * Get a merged, deduplicated set of display badges from a list of sources.
  */
-export const getDisplayBadges = (sources: Source[]): DisplayBadges => {
+const getDisplayBadges = (sources: Source[]): DisplayBadges => {
   const merged: DisplayBadges = {};
   const mergeBadges = (source: Source): void => {
     const availability = getAvailabilityCondition(source);
@@ -288,3 +286,14 @@ const progressContext = (state: UserProgressionState): AvailabilityContext => ({
   skillLevels: { get: (skillId) => state.skillLevels[skillId] ?? 0 },
   unlockedPerks: state.unlockedPerks,
 });
+
+export {
+  getDisplayBadges,
+  getSourceDisclosure,
+  isAvailabilityDoable,
+  isDoableToday,
+  isRowShown,
+  isSourceDoable,
+  isSourceVisible,
+};
+export type { AvailabilityRow, DayContext, ShowsSource, SourceDisclosure };

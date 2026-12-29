@@ -2,7 +2,7 @@ import { compareStrings } from "../ordering.js";
 import type { AssetAtlas, FiddleFileInventory } from "./inventory.js";
 
 /** What changed between two versions' atlases. */
-export interface AtlasDiff {
+interface AtlasDiff {
   after: string;
   before: string;
   fiddle: {
@@ -17,21 +17,21 @@ export interface AtlasDiff {
 }
 
 /** One fiddle root present in both versions whose top-level keys or their shapes changed. */
-export interface FiddleFileDiff {
+interface FiddleFileDiff {
   addedKeys: string[];
   removedKeys: string[];
   reshapedKeys: ReshapedKey[];
   rootPath: string;
 }
 
-export interface ReshapedKey {
+interface ReshapedKey {
   after: string;
   before: string;
   key: string;
 }
 
 /** Compares two atlases: files across every folder, then fiddle roots & their top-level keys. */
-export const diffAtlases = (before: AssetAtlas, after: AssetAtlas): AtlasDiff => {
+const diffAtlases = (before: AssetAtlas, after: AssetAtlas): AtlasDiff => {
   const beforeFiles = new Set(before.folders.flatMap((folder) => folder.files));
   const afterFiles = new Set(after.folders.flatMap((folder) => folder.files));
   const beforeRoots = new Map(before.fiddle.map((file) => [file.rootPath, file]));
@@ -95,3 +95,6 @@ const missingFrom = (
   candidates: Iterable<string>,
   other: { has: (value: string) => boolean },
 ): string[] => [...candidates].filter((value) => !other.has(value)).toSorted(compareStrings);
+
+export { diffAtlases };
+export type { AtlasDiff, FiddleFileDiff, ReshapedKey };

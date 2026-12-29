@@ -16,18 +16,18 @@ import type { Source } from "#lib/types/acquisition.js";
 import type { QuestId, QuestType } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
-export interface QuestRow extends ChecklistRow {
+interface QuestRow extends ChecklistRow {
   id: QuestId;
 }
 
-export interface QuestsProjection extends CategoryProjection {
+interface QuestsProjection extends CategoryProjection {
   /** The one row standing in for every pregnancy quest; it counts only while applicable. */
   craving: CravingQuest;
   /** Every quest except pregnancy quests, which surface only through `craving`. */
   rows: QuestRow[];
 }
 
-export const projectQuests = (
+const projectQuests = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
 ): QuestsProjection => {
@@ -68,7 +68,7 @@ export const projectQuests = (
 };
 
 /** Before marriage the craving row stands in for a quest that doesn't exist yet, so it waits. */
-export const cravingFacts = (
+const cravingFacts = (
   { completed, questId }: Pick<CravingQuest, "completed" | "questId">,
   ctx: ProgressContext,
 ): ShelfRow => {
@@ -76,7 +76,7 @@ export const cravingFacts = (
   return questId === undefined ? { ...facts, doable: false, doableAnywhere: false } : facts;
 };
 
-export const questSources = (questType: QuestType, questId: QuestId): Source[] => {
+const questSources = (questType: QuestType, questId: QuestId): Source[] => {
   if (questType === "fetch") {
     const { itemId } = trackerData.quests.fetch[questId];
     return [...trackerData.items[itemId].sources];
@@ -90,3 +90,6 @@ export const questSources = (questType: QuestType, questId: QuestId): Source[] =
   }
   return [];
 };
+
+export { cravingFacts, projectQuests, questSources };
+export type { QuestRow, QuestsProjection };

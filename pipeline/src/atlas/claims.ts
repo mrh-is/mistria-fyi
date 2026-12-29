@@ -8,16 +8,16 @@ import { toPosixPath } from "../../../scripts/lib/paths.js";
 import { compareStrings } from "../ordering.js";
 
 /** A dotted fiddle path that one pipeline module names in its source. */
-export interface PipelineReference {
+interface PipelineReference {
   module: string;
   reference: string;
 }
 
 /** How a module reaches a fiddle root: by naming it or a path inside it, or through an ancestor. */
-export type ClaimVia = "ancestor" | "path";
+type ClaimVia = "ancestor" | "path";
 
 /** A pipeline module whose source names a fiddle root, a path inside it, or an ancestor of it. */
-export interface PipelineClaim {
+interface PipelineClaim {
   module: string;
   reference: string;
   via: ClaimVia;
@@ -59,7 +59,7 @@ const FILE_EXTENSIONS = new Set([
  * whole dotted string literals (`"ui.skill_menu.defaults"`), & template prefixes
  * (`` `quests.${type}` ``).
  */
-export const referencesInSource = function referencesInSource(source: string): string[] {
+const referencesInSource = function referencesInSource(source: string): string[] {
   const file = ts.createSourceFile("module.ts", source, ts.ScriptTarget.Latest, true);
   const references = new Set<string>();
   const visit = (node: ts.Node): void => {
@@ -140,7 +140,7 @@ const literalPath = (node: ts.Node, pattern: RegExp): string | undefined => {
  * Statically scans the pipeline's non-test TypeScript for dotted fiddle paths. This approximates
  * which modules read which roots; it cannot follow paths built from variables.
  */
-export const scanPipelineReferences = (srcDir: string): PipelineReference[] => {
+const scanPipelineReferences = (srcDir: string): PipelineReference[] => {
   const references: PipelineReference[] = [];
   const entries = readdirSync(srcDir, { recursive: true, withFileTypes: true });
   const addModuleReferences = (entry: Dirent): void => {
@@ -175,10 +175,7 @@ const isScannedModule = (name: string): boolean =>
  * `items.fish.river`). An ancestor claim means the module holds the parent table; it may read every
  * child or only some.
  */
-export const claimsFor = (
-  rootPath: string,
-  references: readonly PipelineReference[],
-): PipelineClaim[] => {
+const claimsFor = (rootPath: string, references: readonly PipelineReference[]): PipelineClaim[] => {
   const claims = new Map<string, PipelineClaim>();
   const addClaim = (module: string, reference: string): void => {
     let via: ClaimVia;
@@ -202,3 +199,6 @@ export const claimsFor = (
 
 const isAncestor = (ancestor: string, descendant: string): boolean =>
   descendant.startsWith(`${ancestor}.`);
+
+export { claimsFor, referencesInSource, scanPipelineReferences };
+export type { ClaimVia, PipelineClaim, PipelineReference };

@@ -38,12 +38,12 @@ const requestPersistence = async (): Promise<void> => {
   }
 };
 
-export const downloadProgressBackup = (): void => {
+const downloadProgressBackup = (): void => {
   downloadJson(progressBackup.exportBackup(), BACKUP_FILE_PREFIX);
   void userState.updateReminders((current) => ({ ...current, backupFacts: userState.factCount }));
 };
 
-export const trackingReminders = {
+const trackingReminders = {
   checkBackup(): Promise<void> {
     return queueReminder(async () => {
       if (installOpen || userState.syncBlocked || userState.trackingLaneNeeded) {
@@ -144,3 +144,5 @@ export const trackingReminders = {
     await trackingReminders.checkBackup();
   },
 };
+
+export { downloadProgressBackup, trackingReminders };

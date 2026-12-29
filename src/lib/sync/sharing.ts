@@ -38,15 +38,15 @@ const SYNC_TURNSTILE_TIMEOUT_MS = 30_000;
 let relay: RelayClient = createRelayClient();
 
 /** Swaps the relay client, for tests. */
-export const setRelayClient = (client: RelayClient): void => {
+const setRelayClient = (client: RelayClient): void => {
   relay = client;
 };
 
 /** The relay client sharing & following use, which the receiver reads through too. */
-export const relayClient = (): RelayClient => relay;
+const relayClient = (): RelayClient => relay;
 
 /** Runs the invisible widget once & resolves with its token. */
-export const syncTurnstileToken = async (): Promise<string> => {
+const syncTurnstileToken = async (): Promise<string> => {
   await ensureTurnstileScript();
   const { turnstile } = globalThis;
   if (!turnstile) {
@@ -86,7 +86,7 @@ export const syncTurnstileToken = async (): Promise<string> => {
 let turnstileToken: () => Promise<string> = syncTurnstileToken;
 
 /** Swaps the Turnstile token source, for tests. */
-export const setTurnstileTokenSource = (source: () => Promise<string>): void => {
+const setTurnstileTokenSource = (source: () => Promise<string>): void => {
   turnstileToken = source;
 };
 
@@ -184,7 +184,7 @@ const retireOne = async (pending: DeepReadonly<PendingRetire>): Promise<void> =>
  * retry with backoff for as long as the page stays open. A retire already under way is left to
  * finish, so one that stalls can't hold up any other.
  */
-export const retryPendingRetires = async (): Promise<void> => {
+const retryPendingRetires = async (): Promise<void> => {
   retireDelays.clear();
   const idle = progressSyncing.syncPendingRetires.filter(
     ({ mailboxId }) => !retiring.has(mailboxId),
@@ -200,7 +200,7 @@ export const retryPendingRetires = async (): Promise<void> => {
  * Tries the retires that stopped, which no timer will. Waits a relay asked for keep running, so
  * this is safe to call whenever the player comes back.
  */
-export const resumeStoppedRetires = async (): Promise<void> => {
+const resumeStoppedRetires = async (): Promise<void> => {
   const stopped = progressSyncing.syncPendingRetires.filter(
     ({ mailboxId }) => !retiring.has(mailboxId) && !retireTimers.has(mailboxId),
   );
@@ -233,7 +233,7 @@ const retryNewlyPending = (): void => {
  * Retries pending retires now, whenever the browser comes back online, & whenever another tab
  * queues one. Returns what stops it.
  */
-export const keepRetiring = (): (() => void) => {
+const keepRetiring = (): (() => void) => {
   globalThis.addEventListener("online", retryOnline);
   // The store's own listener, added first, has already read the other tab's write.
   globalThis.addEventListener("storage", retryNewlyPending);
@@ -274,7 +274,7 @@ const settleRetires = async (): Promise<void> => {
 };
 
 /** The first code the computer lane shares; stored only once its mailbox exists. */
-export const shareCode = async (): Promise<ShareResult> => {
+const shareCode = async (): Promise<ShareResult> => {
   const result = await shareNewCode(relay, turnstileToken);
   if (result.kind !== "shared") {
     return result;
@@ -290,7 +290,7 @@ export const shareCode = async (): Promise<ShareResult> => {
  * “Make a new code”: creates & stores the new code first, then retires the old one. If the new
  * one can't be made, the old one keeps working.
  */
-export const makeNewCode = async (): Promise<ShareResult> => {
+const makeNewCode = async (): Promise<ShareResult> => {
   const lane = progressSyncing.syncLane;
   const old = lane?.kind === "computer" ? lane.code : undefined;
   const result = await shareNewCode(relay, turnstileToken);
@@ -312,7 +312,7 @@ export const makeNewCode = async (): Promise<ShareResult> => {
  * “Stop syncing”: leaves the lane, keeping progress. On the computer, its code is queued to retire
  * in that same write & retired after it.
  */
-export const stopSyncing = async (): Promise<void> => {
+const stopSyncing = async (): Promise<void> => {
   const lane = progressSyncing.syncLane;
   const code = lane?.kind === "computer" ? lane.code : undefined;
   const stopped = code ? { code, retire: await pendingRetireFor(code) } : undefined;
@@ -322,9 +322,9 @@ export const stopSyncing = async (): Promise<void> => {
 };
 
 /** The copy a failed share shows. */
-export type ShareFailureCopy = "paused" | "refused" | "too-many" | "unreachable";
+type ShareFailureCopy = "paused" | "refused" | "too-many" | "unreachable";
 
-export const shareFailureCopy = (failure: RelayFailure | RelayRefusal): ShareFailureCopy => {
+const shareFailureCopy = (failure: RelayFailure | RelayRefusal): ShareFailureCopy => {
   if (failure.kind === "paused") {
     return "paused";
   }
@@ -338,7 +338,7 @@ export const shareFailureCopy = (failure: RelayFailure | RelayRefusal): ShareFai
 };
 
 /** What following a code did. Anything but `applied` changed nothing on this device. */
-export type FollowOutcome =
+type FollowOutcome =
   | { kind: "applied"; save: ReadSave }
   | { kind: "unreadable" }
   | Exclude<OpenResult, { kind: "save" }>;
@@ -349,7 +349,7 @@ export type FollowOutcome =
  * fetch that fails, an empty mailbox, or a retired code leaves the device exactly as it was. The
  * erase also waits on `stillWanted`, so a player who left the page meanwhile keeps their progress.
  */
-export const followCode = async (
+const followCode = async (
   key: FollowKey,
   stillWanted: () => boolean = () => true,
 ): Promise<FollowOutcome> => {
@@ -380,7 +380,7 @@ export const followCode = async (
  * Switches a following device to another code without leaving its lane. The next save applies
  * with the usual rules, so this only checks the code can be read before switching.
  */
-export const switchCode = async (
+const switchCode = async (
   key: FollowKey,
   stillWanted: () => boolean = () => true,
 ): Promise<FollowOutcome> => {
@@ -400,3 +400,20 @@ export const switchCode = async (
   }
   return { kind: "applied", save };
 };
+
+export {
+  followCode,
+  keepRetiring,
+  makeNewCode,
+  relayClient,
+  resumeStoppedRetires,
+  retryPendingRetires,
+  setRelayClient,
+  setTurnstileTokenSource,
+  shareCode,
+  shareFailureCopy,
+  stopSyncing,
+  switchCode,
+  syncTurnstileToken,
+};
+export type { FollowOutcome, ShareFailureCopy };

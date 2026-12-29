@@ -14,7 +14,7 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { buildRequirementDefinitions, parseRequirements } from "../parse/requirements.js";
 import type { RequirementExpression } from "../parse/requirements.js";
 
-export interface QuestChainData {
+interface QuestChainData {
   /** Cooking quest order, from `tali_registry`. */
   cooking: QuestId[];
   crown: QuestId[];
@@ -42,7 +42,7 @@ interface HeartChainEntry {
  * `RequirementExpression` trees — `assignEntityVisibility` resolves them into
  * `VisibilityCondition`.
  */
-export const extractQuestChains = (fiddle: ParsedGameData): QuestChainData => {
+const extractQuestChains = (fiddle: ParsedGameData): QuestChainData => {
   const questGroups = tableAt(fiddle, "quests");
   const letters = tableAt(fiddle, "letters");
   const cutscenes = tableAt(fiddle, "cutscenes");
@@ -316,3 +316,6 @@ const extractStoryChain = (
 
   return story;
 };
+
+export { extractQuestChains };
+export type { QuestChainData };

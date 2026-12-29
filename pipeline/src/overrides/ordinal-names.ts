@@ -1,12 +1,12 @@
 /** Expected English ordinal localization keys, not acquisition overrides. Native equality is required by Localizer. */
-export const BIOME_ENGLISH_NAMES = [
+const BIOME_ENGLISH_NAMES = [
   "Upper Mines",
   "The Tide Caverns",
   "Deep Earth",
   "The Lava Caves",
   "Ancient Ruins",
 ] as const;
-export const RANK_ENGLISH_NAMES = [
+const RANK_ENGLISH_NAMES = [
   "Wood",
   "Stone",
   "Copper",
@@ -20,7 +20,7 @@ export const RANK_ENGLISH_NAMES = [
   "Mistril",
 ] as const;
 
-export const SKILL_ENGLISH_NAMES: Readonly<Record<string, string>> = {
+const SKILL_ENGLISH_NAMES: Readonly<Record<string, string>> = {
   archaeology: "Archaeology",
   blacksmithing: "Blacksmithing",
   combat: "Combat",
@@ -31,3 +31,5 @@ export const SKILL_ENGLISH_NAMES: Readonly<Record<string, string>> = {
   ranching: "Ranching",
   woodcrafting: "Woodcrafting",
 };
+
+export { BIOME_ENGLISH_NAMES, RANK_ENGLISH_NAMES, SKILL_ENGLISH_NAMES };

@@ -2,12 +2,10 @@ import type { CategoryKey } from "#lib/engine/categories.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-export { SITE_NAME, SITE_ORIGIN } from "./site.js";
-
 /** A CSS color, as a `var()` reference to a token, that the page chrome reads as `--primary`. */
-export type PageAccent = "var(--color-home-accent)" | `var(--color-category-${CategoryKey})`;
+type PageAccent = "var(--color-home-accent)" | `var(--color-category-${CategoryKey})`;
 
-export interface PageMetadata {
+interface PageMetadata {
   /** Colors the page chrome. Category pages use their own token; everything else is the home accent. */
   accent: PageAccent;
   description: string;
@@ -19,7 +17,7 @@ export interface PageMetadata {
 }
 
 /** What a `+page.ts` load supplies; `pageMetadata` fills in the rest. */
-export interface PageMetadataInput {
+interface PageMetadataInput {
   /** Defaults to the home accent. */
   accent?: PageAccent;
   description: string;
@@ -29,9 +27,9 @@ export interface PageMetadataInput {
   toolbar?: "hidden" | Partial<ToolbarConfig>;
 }
 
-export type RobotsDirective = "noindex, follow" | "noindex, nofollow";
+type RobotsDirective = "noindex, follow" | "noindex, nofollow";
 
-export interface ToolbarConfig {
+interface ToolbarConfig {
   /** Shows the clock, which sets the season & weather the page's shelves read. */
   clock: boolean;
   /** Shows the filter button, on pages with source type filters. */
@@ -42,7 +40,7 @@ export interface ToolbarConfig {
 
 const DEFAULT_TOOLBAR: ToolbarConfig = { clock: false, filter: false, search: false };
 
-export const errorPageMetadata = (status: number, locale: LocaleCode): PageMetadata =>
+const errorPageMetadata = (status: number, locale: LocaleCode): PageMetadata =>
   inLocale(locale, () => formatErrorPageMetadata(status));
 
 const formatErrorPageMetadata = (status: number): PageMetadata =>
@@ -53,7 +51,7 @@ const formatErrorPageMetadata = (status: number): PageMetadata =>
   });
 
 /** Resolves every default so consumers never have to interpret an absent field. */
-export const pageMetadata = (input: PageMetadataInput): PageMetadata => {
+const pageMetadata = (input: PageMetadataInput): PageMetadata => {
   const { accent = "var(--color-home-accent)", toolbar = {}, ...rest } = input;
   return {
     ...rest,
@@ -61,3 +59,7 @@ export const pageMetadata = (input: PageMetadataInput): PageMetadata => {
     toolbar: toolbar === "hidden" ? "hidden" : { ...DEFAULT_TOOLBAR, ...toolbar },
   };
 };
+
+export { SITE_NAME, SITE_ORIGIN } from "./site.js";
+export { errorPageMetadata, pageMetadata };
+export type { PageAccent, PageMetadata, PageMetadataInput, RobotsDirective, ToolbarConfig };

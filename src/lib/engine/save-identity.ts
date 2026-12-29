@@ -11,7 +11,7 @@ const name = (value: unknown): null | string =>
   typeof value === "string" && value.trim() ? value.trim() : null;
 
 /** Optional metadata never prevents progress from importing. Copy only recognized fields. */
-export const readSaveIdentity = (bundle: SaveBundle): Omit<SaveImportMetadata, "importedAt"> => {
+const readSaveIdentity = (bundle: SaveBundle): Omit<SaveImportMetadata, "importedAt"> => {
   const raw = bundle.info?.creation_version;
   const creationVersion =
     isSaveSection(raw) &&
@@ -34,9 +34,9 @@ export const readSaveIdentity = (bundle: SaveBundle): Omit<SaveImportMetadata, "
  * number. Progress never identified, or a save whose number is unknown (a renamed file), is
  * `unidentified`: only the player can say whether it's the same farm.
  */
-export type FarmMatch = "different" | "same" | "unidentified";
+type FarmMatch = "different" | "same" | "unidentified";
 
-export const compareFarms = (tracked: FarmIdentity | null, incoming: FarmIdentity): FarmMatch => {
+const compareFarms = (tracked: FarmIdentity | null, incoming: FarmIdentity): FarmMatch => {
   if (!hasText(tracked?.saveNumber) || !hasText(incoming.saveNumber)) {
     return "unidentified";
   }
@@ -49,7 +49,7 @@ export const compareFarms = (tracked: FarmIdentity | null, incoming: FarmIdentit
 };
 
 /** A version mismatch is evidence of different farms only when both versions are readable. */
-export const creationVersionsDiffer = (
+const creationVersionsDiffer = (
   left: FarmIdentity["creationVersion"],
   right: FarmIdentity["creationVersion"],
 ): boolean =>
@@ -61,10 +61,10 @@ export const creationVersionsDiffer = (
     left.pre !== right.pre);
 
 /** The incoming identity, keeping any part only the stored one could read. */
-export const mergeFarmIdentity = (
-  tracked: FarmIdentity | null,
-  incoming: FarmIdentity,
-): FarmIdentity => ({
+const mergeFarmIdentity = (tracked: FarmIdentity | null, incoming: FarmIdentity): FarmIdentity => ({
   creationVersion: incoming.creationVersion ?? tracked?.creationVersion ?? null,
   saveNumber: incoming.saveNumber ?? tracked?.saveNumber ?? null,
 });
+
+export { compareFarms, creationVersionsDiffer, mergeFarmIdentity, readSaveIdentity };
+export type { FarmMatch };

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { hasText } from "#lib/utils/has-text.ts";
 
 /** Choose where Wrangler's platform proxy stores its local bindings. */
-export const resolvePlatformProxyPersistence = (
+const resolvePlatformProxyPersistence = (
   env: NodeJS.ProcessEnv = process.env,
 ): { path: string } | undefined => {
   // Playwright preview servers need persistent state, isolated by port (#19).
@@ -18,7 +18,7 @@ export const resolvePlatformProxyPersistence = (
  * otherwise writes its worker registry & logs under the user's preferences directory, which agent
  * sandboxes deny (#420). The app binds no other workers, so a per-checkout registry loses nothing.
  */
-export const configureLocalWranglerEnv = (
+const configureLocalWranglerEnv = (
   checkout: string,
   env: NodeJS.ProcessEnv = process.env,
 ): void => {
@@ -30,9 +30,7 @@ export const configureLocalWranglerEnv = (
 };
 
 /** Keep Vitest's Cloudflare proxy writes out of the user's preferences directory (#659). */
-export const configureVitestWranglerEnv = (
-  env: NodeJS.ProcessEnv = process.env,
-): string | undefined => {
+const configureVitestWranglerEnv = (env: NodeJS.ProcessEnv = process.env): string | undefined => {
   if (
     env.VITEST !== "true" ||
     (env.XDG_CONFIG_HOME !== undefined && env.WRANGLER_LOG_PATH !== undefined)
@@ -47,3 +45,5 @@ export const configureVitestWranglerEnv = (
   env.WRANGLER_LOG_PATH ??= join(directory, "logs");
   return directory;
 };
+
+export { configureLocalWranglerEnv, configureVitestWranglerEnv, resolvePlatformProxyPersistence };

@@ -20,19 +20,19 @@ interface Metric {
   total: number;
 }
 
-export interface FileCoverage {
+interface FileCoverage {
   branches: Metric;
   functions: Metric;
   lines: Metric;
   statements: Metric;
 }
 
-export type CoverageSummary = Record<string, FileCoverage>;
+type CoverageSummary = Record<string, FileCoverage>;
 
 const percentage: Check<Metric["pct"]> = (value, path) =>
   value === "Unknown" ? value : number(value, path);
 const checkMetric = object<Metric>({ covered: number, pct: percentage, total: number });
-export const coverageSummary = recordOf(
+const coverageSummary = recordOf(
   object<FileCoverage>({
     branches: checkMetric,
     functions: checkMetric,
@@ -72,7 +72,7 @@ const sortValue = ({ pct }: Metric): number => (pct === "Unknown" ? 100 : pct);
 const row = (label: string, coverage: Record<(typeof METRICS)[number], Metric>): string =>
   `| ${label} | ${METRICS.map((metric) => cell(coverage[metric])).join(" | ")} |`;
 
-export const formatCoverageSummary = (summary: CoverageSummary, root: string): string => {
+const formatCoverageSummary = (summary: CoverageSummary, root: string): string => {
   const files = Object.entries(summary)
     .filter(([path]) => path !== "total")
     // Areas are written with `/`, so normalize Windows separators before grouping.
@@ -122,3 +122,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   );
   process.stdout.write(formatCoverageSummary(summary, root));
 }
+
+export { coverageSummary, formatCoverageSummary };
+export type { CoverageSummary, FileCoverage };

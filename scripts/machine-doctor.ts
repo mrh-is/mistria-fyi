@@ -31,9 +31,9 @@ import { isInside } from "#scripts/lib/paths";
  * sections; with no flag every section runs.
  */
 
-export type CheckStatus = "manual" | "missing" | "ok" | "wrong";
+type CheckStatus = "manual" | "missing" | "ok" | "wrong";
 
-export interface CheckResult {
+interface CheckResult {
   detail: string;
   /** Exact command or step that resolves a missing or wrong result. */
   fix?: string;
@@ -42,14 +42,14 @@ export interface CheckResult {
   status: CheckStatus;
 }
 
-export interface CommandOutput {
+interface CommandOutput {
   errorCode?: string;
   ok: boolean;
   stdout: string;
 }
 
 /** Everything the checks read from the machine, injectable so tests need no real tools. */
-export interface Environment {
+interface Environment {
   env: NodeJS.ProcessEnv;
   exists: (path: string) => boolean;
   home: string;
@@ -63,7 +63,7 @@ export interface Environment {
   writable: (path: string) => boolean;
 }
 
-export const parseVersion = (text: string): [number, number, number] | undefined => {
+const parseVersion = (text: string): [number, number, number] | undefined => {
   const match = /(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)/u.exec(text);
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined;
 };
@@ -124,7 +124,7 @@ const brewVersioned = (formula: string): string =>
  * `pnpm run` & `pnpm exec` use `.node-version`'s release, and this script & Claude's hooks, which
  * run on bare `node`, skip the pinned-Node guard. Contributors need no version manager.
  */
-export const checkNode = (machine: Environment): CheckResult => {
+const checkNode = (machine: Environment): CheckResult => {
   const pinned = machine.read(join(machine.root, ".node-version"))?.trim();
   const manifest = machine.read(join(machine.root, "package.json"));
   const range = readEnginesNode(manifest);
@@ -161,7 +161,7 @@ export const checkNode = (machine: Environment): CheckResult => {
   );
 };
 
-export const checkPnpm = (machine: Environment): CheckResult => {
+const checkPnpm = (machine: Environment): CheckResult => {
   const manifest = machine.read(join(machine.root, "package.json"));
   const pinned = /"packageManager":\s*"pnpm@(?<version>[^"]+)"/u.exec(manifest ?? "")?.[1];
   const major = hasText(pinned) ? parseVersion(pinned)?.[0] : undefined;
@@ -207,7 +207,7 @@ export const checkPnpm = (machine: Environment): CheckResult => {
   return check("pnpm", "pnpm", "ok", have);
 };
 
-export const checkShellcheck = (machine: Environment): CheckResult =>
+const checkShellcheck = (machine: Environment): CheckResult =>
   machine.run("shellcheck", ["--version"]).ok
     ? check("shellcheck", "ShellCheck", "ok", "installed")
     : missingTool(
@@ -216,7 +216,7 @@ export const checkShellcheck = (machine: Environment): CheckResult =>
         installHint("shellcheck", "koalaman.shellcheck", machine.platform),
       );
 
-export const checkGit = (machine: Environment): CheckResult[] => {
+const checkGit = (machine: Environment): CheckResult[] => {
   const version = machine.run("git", ["--version"]);
   if (!version.ok) {
     return [missingTool("git", "Git", installHint("git", "Git.Git", machine.platform))];
@@ -299,7 +299,7 @@ export const checkGit = (machine: Environment): CheckResult[] => {
   return results;
 };
 
-export const checkGh = (machine: Environment): CheckResult[] => {
+const checkGh = (machine: Environment): CheckResult[] => {
   if (!machine.run("gh", ["--version"]).ok) {
     return [missingTool("gh", "GitHub CLI", installHint("gh", "GitHub.cli", machine.platform))];
   }
@@ -319,7 +319,7 @@ export const checkGh = (machine: Environment): CheckResult[] => {
   ];
 };
 
-export const checkDependencies = (machine: Environment): CheckResult =>
+const checkDependencies = (machine: Environment): CheckResult =>
   machine.exists(join(machine.root, "node_modules"))
     ? check("dependencies", "Installed dependencies", "ok", "node_modules present")
     : check(
@@ -330,7 +330,7 @@ export const checkDependencies = (machine: Environment): CheckResult =>
         "pnpm install --frozen-lockfile",
       );
 
-export const playwrightCacheDirectory = (machine: Environment): string => {
+const playwrightCacheDirectory = (machine: Environment): string => {
   const override = machine.env.PLAYWRIGHT_BROWSERS_PATH;
   if (hasText(override) && override !== "0") {
     return override;
@@ -354,7 +354,7 @@ const PLAYWRIGHT_BROWSERS = ["chromium", "chromium-headless-shell"];
  * before `pnpm install`. pnpm links each package's dependencies beside its real folder, so the
  * chain from `@playwright/test` through `playwright` reaches the playwright-core it runs.
  */
-export const playwrightRevisions = (machine: Environment): Map<string, string> | undefined => {
+const playwrightRevisions = (machine: Environment): Map<string, string> | undefined => {
   let dependent = "@playwright/test";
   let folder = machine.realpath(join(machine.root, "node_modules", dependent));
   for (const dependency of ["playwright", "playwright-core"]) {
@@ -377,7 +377,7 @@ export const playwrightRevisions = (machine: Environment): Map<string, string> |
   }
 };
 
-export const checkPlaywright = (machine: Environment): CheckResult => {
+const checkPlaywright = (machine: Environment): CheckResult => {
   const directory = playwrightCacheDirectory(machine);
   const revisions = playwrightRevisions(machine);
   // Cache folders join an underscored name & revision, such as chromium_headless_shell-1243.
@@ -407,7 +407,7 @@ export const checkPlaywright = (machine: Environment): CheckResult => {
       );
 };
 
-export const checkGameAssets = (machine: Environment): CheckResult => {
+const checkGameAssets = (machine: Environment): CheckResult => {
   const input = join(machine.root, "pipeline", "input");
   const versions = machine
     .list(input)
@@ -435,7 +435,7 @@ export const checkGameAssets = (machine: Environment): CheckResult => {
       );
 };
 
-export const checkPnpmStore = (machine: Environment): CheckResult | undefined => {
+const checkPnpmStore = (machine: Environment): CheckResult | undefined => {
   if (!hasText(machine.env.CODEX_THREAD_ID) && !hasText(machine.env.CODEX_SANDBOX)) {
     return undefined;
   }
@@ -485,7 +485,7 @@ export const checkPnpmStore = (machine: Environment): CheckResult | undefined =>
 };
 
 /** Checks that op-agent is available for local secret resolution. */
-export const checkOpAgent = (machine: Environment): CheckResult => {
+const checkOpAgent = (machine: Environment): CheckResult => {
   const result = machine.run("op-agent", ["--version"]);
   return result.ok
     ? check("op-agent", "1Password agent", "ok", "op-agent is available")
@@ -503,7 +503,7 @@ export const checkOpAgent = (machine: Environment): CheckResult => {
  * precedence; otherwise the scripts read the 1Password references. The doctor checks presence
  * only, never prints or validates secret values.
  */
-export const checkR2Token = (machine: Environment): CheckResult => {
+const checkR2Token = (machine: Environment): CheckResult => {
   const missing = Object.entries(R2_UPLOAD_REFERENCES).filter(
     ([name]) => !hasText(machine.env[name]),
   );
@@ -536,7 +536,7 @@ export const checkR2Token = (machine: Environment): CheckResult => {
 };
 
 /** Work areas. Core always runs; the rest are needed only for specific work. */
-export const SECTIONS = {
+const SECTIONS = {
   browser: {
     checks: (machine: Environment): CheckResult[] => [checkPlaywright(machine)],
     title: "Browser tests (accessibility & PWA suites)",
@@ -566,12 +566,12 @@ export const SECTIONS = {
   },
 } as const;
 
-export type Section = keyof typeof SECTIONS;
+type Section = keyof typeof SECTIONS;
 
 /** Report order, which object keys can't carry because the linter sorts them. */
-export const SECTION_NAMES: readonly Section[] = ["core", "browser", "pipeline", "release"];
+const SECTION_NAMES: readonly Section[] = ["core", "browser", "pipeline", "release"];
 
-export interface SectionReport {
+interface SectionReport {
   results: CheckResult[];
   section: Section;
   /** True for a section left out by --for; its (empty) results never affect the exit status. */
@@ -582,7 +582,7 @@ export interface SectionReport {
  * Reads `--for a,b` or `--for=a,b` from the arguments after the script path. Core is always
  * included; no flag selects every section. Throws on unknown sections or arguments.
  */
-export const parseSections = (args: string[]): Section[] => {
+const parseSections = (args: string[]): Section[] => {
   const usage = `usage: node scripts/machine-doctor.ts [--for <section>[,<section>...]]; sections: ${SECTION_NAMES.join(", ")}`;
   if (args.length === 0) {
     return [...SECTION_NAMES];
@@ -606,7 +606,7 @@ export const parseSections = (args: string[]): Section[] => {
   return SECTION_NAMES.filter((name) => name === "core" || names.includes(name));
 };
 
-export const runChecks = (
+const runChecks = (
   machine: Environment,
   selected: readonly Section[] = SECTION_NAMES,
 ): SectionReport[] =>
@@ -617,14 +617,14 @@ export const runChecks = (
   );
 
 /** Exit status: nonzero while any check is missing or wrong; manual steps never fail the run. */
-export const exitCode = (reports: SectionReport[]): number =>
+const exitCode = (reports: SectionReport[]): number =>
   reports.some(({ results }) =>
     results.some((result) => result.status === "missing" || result.status === "wrong"),
   )
     ? 1
     : 0;
 
-export const formatReport = (reports: SectionReport[]): string => {
+const formatReport = (reports: SectionReport[]): string => {
   const marks: Record<CheckStatus, string> = {
     manual: "[todo]   ",
     missing: "[missing]",
@@ -660,13 +660,13 @@ export const formatReport = (reports: SectionReport[]): string => {
   return lines.join("\n");
 };
 
-export type ProcessRunner = (
+type ProcessRunner = (
   command: string,
   args: string[] | undefined,
   options: SpawnSyncOptionsWithStringEncoding,
 ) => SpawnSyncReturns<string>;
 
-export const realEnvironment = (
+const realEnvironment = (
   root: string,
   platform: NodeJS.Platform = process.platform,
   runProcess: ProcessRunner = (command, args, options) =>
@@ -756,3 +756,36 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
     process.exitCode = exitCode(reports);
   }
 }
+
+export {
+  checkDependencies,
+  checkGameAssets,
+  checkGh,
+  checkGit,
+  checkNode,
+  checkOpAgent,
+  checkPlaywright,
+  checkPnpm,
+  checkPnpmStore,
+  checkR2Token,
+  checkShellcheck,
+  exitCode,
+  formatReport,
+  parseSections,
+  parseVersion,
+  playwrightCacheDirectory,
+  playwrightRevisions,
+  realEnvironment,
+  runChecks,
+  SECTION_NAMES,
+  SECTIONS,
+};
+export type {
+  CheckResult,
+  CheckStatus,
+  CommandOutput,
+  Environment,
+  ProcessRunner,
+  Section,
+  SectionReport,
+};

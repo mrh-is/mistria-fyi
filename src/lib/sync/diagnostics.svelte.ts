@@ -15,8 +15,6 @@ import { FOLLOW_PROTOCOL_VERSION, isFollowKey, mailboxIdFor } from "./follow.js"
 import type { SyncApplyOutcome } from "./lane-state.js";
 import type { ReadSave } from "./read-save.js";
 
-export type { PrivateValues } from "./diagnostic-redaction.js";
-
 interface SyncDiagnostics {
   record: (
     save: ReadSave,
@@ -27,7 +25,7 @@ interface SyncDiagnostics {
   status: (outcome: SyncLogEvent["outcome"]) => void;
 }
 
-export const createSyncDiagnostics = (): SyncDiagnostics => {
+const createSyncDiagnostics = (): SyncDiagnostics => {
   const redaction = createDiagnosticRedaction();
   // Replaced rather than mutated, so an open preview shows each new event.
   let events = $state.raw<{ event: SyncLogEvent; order: number }[]>([]);
@@ -182,4 +180,7 @@ export const createSyncDiagnostics = (): SyncDiagnostics => {
   };
 };
 
-export const syncDiagnostics = createSyncDiagnostics();
+const syncDiagnostics = createSyncDiagnostics();
+
+export type { PrivateValues } from "./diagnostic-redaction.js";
+export { createSyncDiagnostics, syncDiagnostics };

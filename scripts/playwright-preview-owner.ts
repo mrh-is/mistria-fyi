@@ -9,24 +9,20 @@ import { execFileSync } from "node:child_process";
 import { anything, nullable, number, object, parseJson } from "#scripts/lib/check-json";
 
 /** Served from the preview root; lives only in the local build output, never in `static/`. */
-export const OWNER_FILE = "playwright-owner.json";
+const OWNER_FILE = "playwright-owner.json";
 
-export interface PreviewOwner {
+interface PreviewOwner {
   checkout: string;
   startedAt: string;
 }
 
-export type PreviewProbe =
+type PreviewProbe =
   | { kind: "foreign"; status: number }
   | { kind: "owner"; owner: PreviewOwner }
   | { kind: "unreachable" };
 
 /** Explains why a run must not proceed against the server on the port, or null when it's free. */
-export const assessPreviewProbe = (
-  probe: PreviewProbe,
-  url: string,
-  checkout: string,
-): null | string => {
+const assessPreviewProbe = (probe: PreviewProbe, url: string, checkout: string): null | string => {
   switch (probe.kind) {
     case "foreign": {
       return (
@@ -56,7 +52,7 @@ export const assessPreviewProbe = (
 };
 
 /** Turns the owner file's HTTP response into a probe result. */
-export const classifyOwnerResponse = (status: number, body: unknown): PreviewProbe => {
+const classifyOwnerResponse = (status: number, body: unknown): PreviewProbe => {
   if (status !== 200) {
     return { kind: "foreign", status };
   }
@@ -89,7 +85,7 @@ const probeResult = nullable(
 );
 
 /** Synchronously checks who, if anyone, is serving the preview URL. */
-export const probePreviewOwner = (baseUrl: string): PreviewProbe => {
+const probePreviewOwner = (baseUrl: string): PreviewProbe => {
   const output = execFileSync(
     process.execPath,
     ["--input-type=module", "--eval", probeSource, `${baseUrl}/${OWNER_FILE}`],
@@ -101,3 +97,6 @@ export const probePreviewOwner = (baseUrl: string): PreviewProbe => {
   }
   return classifyOwnerResponse(result.status, result.body);
 };
+
+export { assessPreviewProbe, classifyOwnerResponse, OWNER_FILE, probePreviewOwner };
+export type { PreviewOwner, PreviewProbe };

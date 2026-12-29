@@ -6,14 +6,14 @@ import type { Plugin } from "vite";
 import { isRecord } from "../utils/record.js";
 
 /** Where the build publishes the notices; the About page links here. */
-export const LICENSES_FILE_NAME = "licenses.txt";
+const LICENSES_FILE_NAME = "licenses.txt";
 
 /**
  * Bundled packages whose license text is knowingly absent, keyed by package name, each with the
  * reason it was reviewed & accepted. Adding one is a deliberate decision: say where the license
  * text lives instead & why shipping without it is fine.
  */
-export const LICENSE_ALLOWLIST: Readonly<Record<string, string>> = {
+const LICENSE_ALLOWLIST: Readonly<Record<string, string>> = {
   "@wuchale/svelte": "The reviewed upstream MIT license is included in the Wuchale runtime notice.",
   wuchale: "The reviewed upstream MIT license is included in the Wuchale runtime notice.",
 };
@@ -26,7 +26,7 @@ export const LICENSE_ALLOWLIST: Readonly<Record<string, string>> = {
 const LICENSE_FILE =
   /^(?:licen[cs]e|copying|notice)(?:-[a-z0-9+-]+(?:\.\d+)*)?(?:\.(?:md|txt|markdown|rst))?$/iu;
 
-export interface LicenseEntry {
+interface LicenseEntry {
   /** The `license` field of the package's `package.json`, when it declares one. */
   declared: string | undefined;
   name: string;
@@ -42,7 +42,7 @@ export interface LicenseEntry {
  * package. Module ids use `/` on every platform, so this stays on `path.posix`. Returns `undefined`
  * for modules outside `node_modules`.
  */
-export const packageRootOf = (moduleId: string): string | undefined => {
+const packageRootOf = (moduleId: string): string | undefined => {
   const file = cleanModuleId(moduleId);
   let directory = path.posix.dirname(file);
   while (directory !== path.posix.dirname(directory)) {
@@ -83,7 +83,7 @@ const declaredLicense = (manifest: Record<string, unknown>): string | undefined 
 };
 
 /** Reads one package's name, version, declared license, & license files from its root. */
-export const readLicenseEntry = (root: string): LicenseEntry => {
+const readLicenseEntry = (root: string): LicenseEntry => {
   const manifestPath = path.join(root, "package.json");
   const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
   if (!isRecord(manifest)) {
@@ -111,18 +111,18 @@ const compareText = (left: string, right: string): number => {
 };
 
 /** Drops repeat copies of one package version (pnpm can install the same version twice). */
-export const uniqueEntries = (entries: readonly LicenseEntry[]): LicenseEntry[] => [
+const uniqueEntries = (entries: readonly LicenseEntry[]): LicenseEntry[] => [
   ...new Map(entries.map((entry) => [`${entry.name}@${entry.version}`, entry])).values(),
 ];
 
 /** Entries with no license text whose package the allowlist does not cover. */
-export const findMissingLicenses = (
+const findMissingLicenses = (
   entries: readonly LicenseEntry[],
   allowlist: Readonly<Record<string, string>> = LICENSE_ALLOWLIST,
 ): LicenseEntry[] =>
   entries.filter((entry) => entry.texts.length === 0 && !Object.hasOwn(allowlist, entry.name));
 
-export const describeMissingLicenses = (missing: readonly LicenseEntry[]): string => {
+const describeMissingLicenses = (missing: readonly LicenseEntry[]): string => {
   const list = missing
     .map((entry) => `  ${entry.name}@${entry.version} (declares ${entry.declared ?? "no license"})`)
     .join("\n");
@@ -134,7 +134,7 @@ export const describeMissingLicenses = (missing: readonly LicenseEntry[]): strin
 };
 
 /** The `licenses.txt` body: one block per package, sorted by name & version. */
-export const renderLicenses = (
+const renderLicenses = (
   entries: readonly LicenseEntry[],
   allowlist: Readonly<Record<string, string>> = LICENSE_ALLOWLIST,
 ): string => {
@@ -165,7 +165,7 @@ export const renderLicenses = (
  * into the client stylesheet without adding a JavaScript module, so the chunk scan never sees them.
  * Comments, relative paths, & URL imports (`https:`, `//host`) are not packages.
  */
-export const cssImportedPackages = (css: string): string[] => {
+const cssImportedPackages = (css: string): string[] => {
   const code = css.replaceAll(/\/\*[\s\S]*?\*\//gu, "");
   const names = new Set<string>();
   for (const match of code.matchAll(
@@ -181,7 +181,7 @@ export const cssImportedPackages = (css: string): string[] => {
  * a license text. Throws when the heading or its block is missing, so a reworded notice fails the
  * build instead of silently shipping without the text.
  */
-export const noticeBlock = (markdown: string, heading: string): string => {
+const noticeBlock = (markdown: string, heading: string): string => {
   const start = markdown.indexOf(`\n${heading}\n`);
   const fence = start === -1 ? -1 : markdown.indexOf("```\n", start);
   const end = fence === -1 ? -1 : markdown.indexOf("\n```", fence + 4);
@@ -192,7 +192,7 @@ export const noticeBlock = (markdown: string, heading: string): string => {
 };
 
 /** Code copied into the project (not installed from npm) that carries its own license. */
-export interface VendoredSource {
+interface VendoredSource {
   declared: string;
   /** Resolved when the bundle is generated, so a missing source fails the build, not the config. */
   licenseText: () => string;
@@ -201,7 +201,7 @@ export interface VendoredSource {
   prefix: string;
 }
 
-export interface LicensesPluginOptions {
+interface LicensesPluginOptions {
   allowlist?: Readonly<Record<string, string>>;
   /**
    * Project directories whose generated code comes from an installed package, keyed by prefix (for
@@ -228,7 +228,7 @@ export interface LicensesPluginOptions {
  * the service worker bundle imports nothing from `node_modules` today, & the server bundle is never
  * sent to players.
  */
-export const licensesPlugin = ({
+const licensesPlugin = ({
   allowlist = LICENSE_ALLOWLIST,
   generatedFrom = {},
   stylesheets = [],
@@ -306,3 +306,18 @@ export const licensesPlugin = ({
     name: "mfg:licenses",
   };
 };
+
+export {
+  cssImportedPackages,
+  describeMissingLicenses,
+  findMissingLicenses,
+  LICENSE_ALLOWLIST,
+  LICENSES_FILE_NAME,
+  licensesPlugin,
+  noticeBlock,
+  packageRootOf,
+  readLicenseEntry,
+  renderLicenses,
+  uniqueEntries,
+};
+export type { LicenseEntry, LicensesPluginOptions, VendoredSource };

@@ -32,7 +32,7 @@ import { recordKeys, recordMap, recordValues } from "#lib/utils/record.js";
  * One category's capabilities. Every category has a projection, whose `totals` are the category's
  * progress, and a page; search is optional.
  */
-export interface CategoryDefinition {
+interface CategoryDefinition {
   /** The category's rows & progress totals in one context. */
   project: (ctx: ProgressContext, options?: CategoryProjectionOptions) => CategoryProjection;
   /** The category's page, under `src/routes/(category)/`. */
@@ -52,7 +52,7 @@ export interface CategoryDefinition {
  * tests name every other piece a new category needs, from its localized name to its page; only its
  * `--color-category-<key>` colors in `app.css` go unchecked.
  */
-export const CATEGORIES = {
+const CATEGORIES = {
   almanac: { project: projectAlmanac, route: "almanac", search: searchAlmanac, sourced: true },
   animals: { project: projectAnimals, route: "animals", search: searchAnimals, sourced: true },
   cosmetics: {
@@ -75,41 +75,38 @@ export const CATEGORIES = {
   },
 } as const satisfies Record<string, CategoryDefinition>;
 
-export type AllProgress = Record<CategoryKey, CategoryProgress>;
-export type CategoryKey = keyof typeof CATEGORIES;
+type AllProgress = Record<CategoryKey, CategoryProgress>;
+type CategoryKey = keyof typeof CATEGORIES;
 
 /** Category keys the cross-category search produces results for: those with `search`. */
-export type SearchCategoryKey = {
+type SearchCategoryKey = {
   [Key in CategoryKey]: (typeof CATEGORIES)[Key] extends { search: unknown } ? Key : never;
 }[CategoryKey];
 
 /** Category keys whose rows have sources: the source checklist & source filters cover these. */
-export type SourcedCategoryKey = {
+type SourcedCategoryKey = {
   [Key in CategoryKey]: (typeof CATEGORIES)[Key] extends { sourced: true } ? Key : never;
 }[CategoryKey];
 
 /** Category keys without sources, which `/everything` shows in its Progress group by source. */
-export type UnsourcedCategoryKey = Exclude<CategoryKey, SourcedCategoryKey>;
+type UnsourcedCategoryKey = Exclude<CategoryKey, SourcedCategoryKey>;
 
-export const CATEGORY_KEYS: readonly CategoryKey[] = recordKeys(CATEGORIES);
+const CATEGORY_KEYS: readonly CategoryKey[] = recordKeys(CATEGORIES);
 
-export const UNSOURCED_CATEGORY_KEYS = CATEGORY_KEYS.filter(
+const UNSOURCED_CATEGORY_KEYS = CATEGORY_KEYS.filter(
   (key): key is UnsourcedCategoryKey => !CATEGORIES[key].sourced,
 );
 
 /** The registry as uniform definitions, for callers that visit every category alike. */
-export const CATEGORY_DEFINITIONS: readonly CategoryDefinition[] = recordValues(CATEGORIES);
+const CATEGORY_DEFINITIONS: readonly CategoryDefinition[] = recordValues(CATEGORIES);
 
-export const getAllProgress = (
-  ctx: ProgressContext,
-  options?: CategoryProjectionOptions,
-): AllProgress =>
+const getAllProgress = (ctx: ProgressContext, options?: CategoryProjectionOptions): AllProgress =>
   recordMap(
     CATEGORIES,
     (definition: CategoryDefinition) => definition.project(ctx, options).totals,
   );
 
-export const getCategoryProgress = (
+const getCategoryProgress = (
   category: CategoryKey,
   ctx: ProgressContext,
   options?: CategoryProjectionOptions,
@@ -119,14 +116,33 @@ export const getCategoryProgress = (
 };
 
 /** Sums every category's progress into one overall total (home page, `/everything`). */
-export const getOverallProgress = (allProgress: AllProgress): CategoryProgress =>
+const getOverallProgress = (allProgress: AllProgress): CategoryProgress =>
   addProgress(recordValues(allProgress));
 
 /**
  * Whether a category is at 100%. This is the single completion rule behind the header's progress,
  * the all-completed banner, & the category celebration, so the three can never disagree.
  */
-export const isCategoryComplete = (category: CategoryKey, ctx: ProgressContext): boolean => {
+const isCategoryComplete = (category: CategoryKey, ctx: ProgressContext): boolean => {
   const { completed, total } = getCategoryProgress(category, ctx);
   return completed >= total;
+};
+
+export {
+  CATEGORIES,
+  CATEGORY_DEFINITIONS,
+  CATEGORY_KEYS,
+  getAllProgress,
+  getCategoryProgress,
+  getOverallProgress,
+  isCategoryComplete,
+  UNSOURCED_CATEGORY_KEYS,
+};
+export type {
+  AllProgress,
+  CategoryDefinition,
+  CategoryKey,
+  SearchCategoryKey,
+  SourcedCategoryKey,
+  UnsourcedCategoryKey,
 };

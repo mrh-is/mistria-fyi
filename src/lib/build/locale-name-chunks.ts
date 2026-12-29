@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Manifest, ManifestChunk, Plugin } from "vite";
 
 /** The global the service worker reads its per-locale asset paths from. */
-export const LOCALE_NAME_CHUNKS_DEFINE = "INLINED_LOCALE_NAME_CHUNKS";
+const LOCALE_NAME_CHUNKS_DEFINE = "INLINED_LOCALE_NAME_CHUNKS";
 
 /** Source modules `names.ts` code-splits into one chunk per locale & category. */
 const LOCALE_NAME_SOURCE = /^src\/lib\/data\/locales\/(?<locale>[^/]+)\/.+\.json$/u;
@@ -16,7 +16,7 @@ const WUCHALE_CATALOG_SOURCE =
  * service worker's `build` list. The grouping comes from each chunk's source module in the Vite
  * manifest, never from its hashed filename, which encodes nothing about the locale.
  */
-export const localeNameChunks = (manifest: Manifest): Record<string, string[]> => {
+const localeNameChunks = (manifest: Manifest): Record<string, string[]> => {
   const chunks: Record<string, Set<string>> = {};
   const addChunk = (source: string, chunk: ManifestChunk): void => {
     const locale = (LOCALE_NAME_SOURCE.exec(source) ?? WUCHALE_CATALOG_SOURCE.exec(source))?.[1];
@@ -46,7 +46,7 @@ export const localeNameChunks = (manifest: Manifest): Record<string, string[]> =
  * Throws unless the rendered service worker had the map inlined. A service worker that never
  * references the placeholder precaches every locale, so a missing replacement fails the build.
  */
-export const assertLocaleNameChunksInlined = (inlined: boolean): void => {
+const assertLocaleNameChunksInlined = (inlined: boolean): void => {
   if (!inlined) {
     throw new Error(
       `No service worker chunk referenced ${LOCALE_NAME_CHUNKS_DEFINE}, so no locale name chunks were inlined.`,
@@ -62,7 +62,7 @@ export const assertLocaleNameChunksInlined = (inlined: boolean): void => {
  * its manifest, and runs this plugin there. The map replaces the bare identifier in the rendered
  * service worker chunk; no other environment references it.
  */
-export const localeNameChunksPlugin = (): Plugin => {
+const localeNameChunksPlugin = (): Plugin => {
   let root = process.cwd();
   let inlined = false;
   return {
@@ -96,4 +96,11 @@ export const localeNameChunksPlugin = (): Plugin => {
       };
     },
   };
+};
+
+export {
+  assertLocaleNameChunksInlined,
+  LOCALE_NAME_CHUNKS_DEFINE,
+  localeNameChunks,
+  localeNameChunksPlugin,
 };

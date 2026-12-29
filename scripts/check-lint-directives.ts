@@ -88,7 +88,7 @@ const svelteComments = (text: string): Comment[] => {
 };
 
 /** The 1-based line numbers of disable directives without a `-- reason`. */
-export const unjustifiedDirectives = (file: string, text: string): number[] => {
+const unjustifiedDirectives = (file: string, text: string): number[] => {
   if (!text.includes("-disable")) {
     return [];
   }
@@ -99,7 +99,7 @@ export const unjustifiedDirectives = (file: string, text: string): number[] => {
 };
 
 /** The files oxlint or ESLint lint, so the directives that can appear in them. */
-export const lintedFiles = (files: string[]): string[] =>
+const lintedFiles = (files: string[]): string[] =>
   files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/u.test(file));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -137,3 +137,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   process.exitCode = unjustified.length > 0 ? 1 : 0;
 }
+
+export { lintedFiles, unjustifiedDirectives };

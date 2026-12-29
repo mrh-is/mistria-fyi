@@ -10,11 +10,7 @@ import { requireBiome, requireEntry } from "#lib/utils/format.js";
 import type { BaseSegmentLookups } from "#lib/utils/format.js";
 
 /** Shortens repetitive English quest name prefixes; other locales' names are shown as-is. */
-export const displayQuestName = (
-  name: string,
-  questType: QuestType,
-  locale: LocaleCode,
-): string => {
+const displayQuestName = (name: string, questType: QuestType, locale: LocaleCode): string => {
   if (locale !== "en") {
     return name;
   }
@@ -34,7 +30,7 @@ export const displayQuestName = (
 };
 
 /** The biome name with English's definite article ("the Tide Caverns"); other locales as-is. */
-export const formatBiomeName = (
+const formatBiomeName = (
   biomeId: MinesBiomeId,
   biomes: BaseSegmentLookups["biomes"],
   locale: LocaleCode,
@@ -63,7 +59,7 @@ const STORES_WITH_ARTICLE: ReadonlySet<string> = new Set([
 ]);
 
 /** The store name with English's definite article where the store takes one; others as-is. */
-export const formatStoreName = (
+const formatStoreName = (
   storeId: StoreId,
   stores: Partial<Record<StoreId, { name: string }>>,
   locale: LocaleCode,
@@ -73,7 +69,7 @@ export const formatStoreName = (
 };
 
 /** English prefixes "a"/"an"; other locales' messages handle articles themselves. */
-export const withIndefiniteArticle = (name: string, locale: LocaleCode): string => {
+const withIndefiniteArticle = (name: string, locale: LocaleCode): string => {
   if (locale !== "en") {
     return name;
   }
@@ -83,5 +79,13 @@ export const withIndefiniteArticle = (name: string, locale: LocaleCode): string 
 };
 
 /** Drops a leading "The " in English, where the message supplies the article ("the The"). */
-export const withoutDefiniteArticle = (name: string, locale: LocaleCode): string =>
+const withoutDefiniteArticle = (name: string, locale: LocaleCode): string =>
   locale === "en" && name.startsWith("The ") ? name.slice(4) : name;
+
+export {
+  displayQuestName,
+  formatBiomeName,
+  formatStoreName,
+  withIndefiniteArticle,
+  withoutDefiniteArticle,
+};

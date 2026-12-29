@@ -11,11 +11,11 @@ import type { SpellId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { isNonEmptyArray, recordEntries } from "#lib/utils/record.js";
 
-export interface SpellRow extends ShelfRow {
+interface SpellRow extends ShelfRow {
   id: SpellId;
 }
 
-export interface MinesProjection extends CategoryProjection {
+interface MinesProjection extends CategoryProjection {
   /** The deepest floor reached; each floor up to `maxFloor` is one step. */
   floor: number;
   maxFloor: number;
@@ -27,7 +27,7 @@ export interface MinesProjection extends CategoryProjection {
  * player's floor counts as broken whatever its quest says, because they got past it. A seal on the
  * player's floor still stops them, since the seal room is the floor itself.
  */
-export const mineFloorProgress = ({
+const mineFloorProgress = ({
   mineFloor,
   questStates,
 }: ProgressContext["progress"]): CategoryProgress => {
@@ -49,7 +49,7 @@ export const mineFloorProgress = ({
  * What a player would have to do first to record `target`: finish the quest of every unbroken seal
  * between their floor & it. A seal on `target` itself is reachable, since it stops them only there.
  */
-export const sealsBefore = (
+const sealsBefore = (
   { mineFloor, questStates }: ProgressContext["progress"],
   target: number,
 ): undefined | VisibilityCondition => {
@@ -66,7 +66,7 @@ export const sealsBefore = (
 };
 
 /** Each mine floor & each spell is one step. */
-export const projectMines = (
+const projectMines = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
 ): MinesProjection => {
@@ -81,3 +81,6 @@ export const projectMines = (
     totals: addProgress([mineFloorProgress(ctx.progress), countShelfRows(spells)]),
   };
 };
+
+export { mineFloorProgress, projectMines, sealsBefore };
+export type { MinesProjection, SpellRow };

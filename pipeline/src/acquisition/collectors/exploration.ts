@@ -24,7 +24,7 @@ import { addRecipeScrollSource } from "../recipe-target.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
-export const collectExplorationSources = (
+const collectExplorationSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
@@ -363,3 +363,5 @@ const requireNumber = (value: unknown, path: string): number => {
   }
   return value;
 };
+
+export { collectExplorationSources };

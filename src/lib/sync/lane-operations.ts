@@ -16,7 +16,7 @@ import type {
 } from "./lane-state.js";
 
 /** The `local` slots an applied save advances, which only an applying write may set. */
-export const stampedLocal = (
+const stampedLocal = (
   previous: DeviceLocalState["syncFreshness"],
   { gameDate, modified, receipt }: SyncApplyStamp,
 ): Pick<DeviceLocalState, "syncFreshness" | "syncReceipt"> => ({
@@ -36,7 +36,7 @@ const withRetire = (
 };
 
 /** The first save for a lane starts from fresh progress, before anything is published. */
-export const stageSyncSave = (
+const stageSyncSave = (
   staged: {
     history: ProgressHistory;
     lastImport: null | SaveImportMetadata;
@@ -52,7 +52,7 @@ export const stageSyncSave = (
  * A lane start replaces the old lane and receipt while keeping unrelated local data, and puts the
  * device on the sync tracking lane.
  */
-export const startLaneLocal = (
+const startLaneLocal = (
   stored: DeviceLocalState,
   lane: SyncLane,
   stamp: SyncApplyStamp | undefined,
@@ -80,7 +80,7 @@ interface SyncLaneOperations {
 }
 
 /** Applies lane changes through the store's locked local-only write. */
-export const syncLaneOperations = (
+const syncLaneOperations = (
   writeLocal: (update: LocalPatch) => Promise<boolean>,
 ): SyncLaneOperations => ({
   /** Forgets the retires the relay has confirmed. */
@@ -156,3 +156,5 @@ export const syncLaneOperations = (
     });
   },
 });
+
+export { stageSyncSave, stampedLocal, startLaneLocal, syncLaneOperations };

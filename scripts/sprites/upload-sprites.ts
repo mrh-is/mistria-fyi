@@ -21,9 +21,9 @@ import {
   r2UploadTree,
 } from "#scripts/lib/r2-upload";
 
-export const SPRITE_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
+const SPRITE_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
 
-export const uploadSprites = async (spritesDir: string): Promise<number> => {
+const uploadSprites = async (spritesDir: string): Promise<number> => {
   if (!existsSync(spritesDir)) {
     console.error(
       `No staged sprites in ${spritesDir}; run pnpm run pipeline -- <path> --sprites first.`,
@@ -62,3 +62,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   }
   process.exitCode = await uploadSprites(process.argv[2] ?? defaultDir);
 }
+
+export { SPRITE_CACHE_CONTROL, uploadSprites };

@@ -1,14 +1,14 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-export const UNLOCALIZED_PATH_PREFIXES = ["/api", "/sitemap.xml"] as const;
+const UNLOCALIZED_PATH_PREFIXES = ["/api", "/sitemap.xml"] as const;
 
-export const localeFromPath = (pathname: string): LocaleCode | undefined => {
+const localeFromPath = (pathname: string): LocaleCode | undefined => {
   const [, segment] = pathname.split("/");
   return LOCALE_CODES.find((locale) => locale === segment);
 };
 
-export const stripLocale = (pathname: string): string => {
+const stripLocale = (pathname: string): string => {
   const locale = localeFromPath(pathname);
   if (!locale) {
     return pathname;
@@ -17,12 +17,12 @@ export const stripLocale = (pathname: string): string => {
   return bare.startsWith("//") ? pathname : bare || "/";
 };
 
-export const isUnlocalizedPath = (pathname: string): boolean =>
+const isUnlocalizedPath = (pathname: string): boolean =>
   UNLOCALIZED_PATH_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 
-export const localizePath = (pathname: string, locale: LocaleCode): string => {
+const localizePath = (pathname: string, locale: LocaleCode): string => {
   const bare = stripLocale(pathname);
   if (isUnlocalizedPath(bare)) {
     return bare;
@@ -30,8 +30,17 @@ export const localizePath = (pathname: string, locale: LocaleCode): string => {
   return `/${locale}${bare === "/" ? "" : bare}`;
 };
 
-export const localizeUrl = (url: URL, locale: LocaleCode): URL => {
+const localizeUrl = (url: URL, locale: LocaleCode): URL => {
   const localized = new URL(url);
   localized.pathname = localizePath(url.pathname, locale);
   return localized;
+};
+
+export {
+  isUnlocalizedPath,
+  localeFromPath,
+  localizePath,
+  localizeUrl,
+  stripLocale,
+  UNLOCALIZED_PATH_PREFIXES,
 };

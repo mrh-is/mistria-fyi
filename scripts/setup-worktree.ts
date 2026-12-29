@@ -29,13 +29,13 @@ import { hasText } from "#lib/utils/has-text.ts";
 import { hasErrorCode } from "#scripts/lib/check-json";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
-export interface LinkPlan {
+interface LinkPlan {
   destination: string;
   directory: boolean;
   source: string;
 }
 
-export interface InstallPlan {
+interface InstallPlan {
   env: Record<string, string>;
   installArgs: string[];
 }
@@ -45,7 +45,7 @@ export interface InstallPlan {
  * `.worktreeinclude`, which harnesses such as Claude Code copy into new worktrees, so the game
  * assets are never duplicated.
  */
-export const SHARED_DIRECTORIES = ["pipeline/input/"];
+const SHARED_DIRECTORIES = ["pipeline/input/"];
 
 const LOCAL_SECRET_PATHS = new Set([".env", ".dev.vars", ".env.r2-upload", ".env.wiki"]);
 
@@ -55,11 +55,7 @@ const LOCAL_SECRET_PATHS = new Set([".env", ".dev.vars", ".env.r2-upload", ".env
  * their last segment (e.g. `.env.*`). A `!` line excludes the exact path it names, as in
  * `.gitignore` exclusions. Missing sources are skipped rather than linked dangling.
  */
-export const planLinks = (
-  repoRoot: string,
-  worktreeDir: string,
-  patterns: string[],
-): LinkPlan[] => {
+const planLinks = (repoRoot: string, worktreeDir: string, patterns: string[]): LinkPlan[] => {
   const plans: LinkPlan[] = [];
   const excluded = new Set(
     patterns.flatMap((line) => {
@@ -138,7 +134,7 @@ const pathExists = (path: string): boolean => {
  * nor Developer Mode. Windows file symlinks do need one of those, so a refused file symlink falls
  * back to a hard link (same volume as the main checkout).
  */
-export const linkEntry = (plan: LinkPlan, platform: NodeJS.Platform = process.platform): void => {
+const linkEntry = (plan: LinkPlan, platform: NodeJS.Platform = process.platform): void => {
   mkdirSync(dirname(plan.destination), { recursive: true });
   if (plan.directory) {
     symlinkSync(plan.source, plan.destination, platform === "win32" ? "junction" : "dir");
@@ -159,7 +155,7 @@ export const linkEntry = (plan: LinkPlan, platform: NodeJS.Platform = process.pl
  * install & prepare, preserving an explicit external-store override. Do not change cloud/CI or
  * other developers' pnpm settings.
  */
-export const planInstall = (platform: NodeJS.Platform, env: NodeJS.ProcessEnv): InstallPlan => {
+const planInstall = (platform: NodeJS.Platform, env: NodeJS.ProcessEnv): InstallPlan => {
   if (platform !== "darwin" || !hasText(env.CODEX_THREAD_ID)) {
     return { env: {}, installArgs: ["install", "--frozen-lockfile"] };
   }
@@ -280,3 +276,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
+
+export { linkEntry, planInstall, planLinks, SHARED_DIRECTORIES };
+export type { InstallPlan, LinkPlan };

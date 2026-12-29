@@ -3,7 +3,7 @@ const isBrowser = "window" in globalThis;
 type StorageReadResult = { ok: false } | { ok: true; value: null | string };
 
 /** Attempt to read localStorage while distinguishing a missing key from blocked storage access. */
-export const tryGetItem = (key: string): StorageReadResult => {
+const tryGetItem = (key: string): StorageReadResult => {
   if (!isBrowser) {
     return { ok: false };
   }
@@ -18,7 +18,7 @@ export const tryGetItem = (key: string): StorageReadResult => {
  * Attempt to write to localStorage, returning whether the write succeeded.
  * Returns false when storage is blocked (private browsing, disabled) or the quota is exceeded.
  */
-export const trySetItem = (key: string, value: string): boolean => {
+const trySetItem = (key: string, value: string): boolean => {
   if (!isBrowser) {
     return false;
   }
@@ -29,3 +29,5 @@ export const trySetItem = (key: string, value: string): boolean => {
     return false;
   }
 };
+
+export { tryGetItem, trySetItem };

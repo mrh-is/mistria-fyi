@@ -7,7 +7,7 @@ import { BARE_PATHS, barePathStubFile, renderBarePathStub } from "../i18n/bare-p
 import { LOCALE_CODES } from "../types/locale.js";
 
 /** Cloudflare's documented cap on dynamic (splat or placeholder) `_redirects` rules. */
-export const REDIRECTS_RULE_LIMIT = 100;
+const REDIRECTS_RULE_LIMIT = 100;
 
 /**
  * Renders Cloudflare's `_redirects` file. Locale URLs are a public contract in BCP 47
@@ -16,7 +16,7 @@ export const REDIRECTS_RULE_LIMIT = 100;
  * casings get the not-found page. A canonical prefix is never a source, which would loop. Exact
  * rules come before splat rules, as Cloudflare recommends.
  */
-export const renderRedirectsFile = (): string => {
+const renderRedirectsFile = (): string => {
   const variants = LOCALE_CODES.flatMap((locale) =>
     [...new Set([locale.toLowerCase(), locale.toUpperCase()])]
       .filter((variant) => variant !== locale)
@@ -78,10 +78,12 @@ const withStubPages = (builder: Builder): Builder => {
  * prefix. `@sveltejs/adapter-cloudflare` copies `_redirects` from the working directory as it
  * adapts the build; the file is gitignored so a hand edit can't drift from this source.
  */
-export const withBarePathStubs = (adapter: Adapter, directory = process.cwd()): Adapter => ({
+const withBarePathStubs = (adapter: Adapter, directory = process.cwd()): Adapter => ({
   ...adapter,
   async adapt(builder) {
     writeFileSync(path.join(directory, "_redirects"), renderRedirectsFile());
     await adapter.adapt(withStubPages(builder));
   },
 });
+
+export { REDIRECTS_RULE_LIMIT, renderRedirectsFile, withBarePathStubs };
