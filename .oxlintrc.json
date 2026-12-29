@@ -201,6 +201,7 @@
         "**/*.test.ts",
         "tests/**/*.ts",
         "src/lib/test-utils/**/*.ts",
+        "src/vitest-cloudflare-workers.ts",
         "src/vitest-setup.ts",
         "relay/test-runtime.ts",
         "eslint-rules/**/*.ts",
