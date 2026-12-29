@@ -7,33 +7,25 @@ import type {
   ConditionValidationContext,
   DiagnosticTarget,
   ReferenceTarget,
+  VariantValidationContext,
 } from "./diagnostics.js";
 import { malformed } from "./diagnostics.js";
 import { reference, requireNumber, requireString } from "./fields.js";
-import type { VariantValidationContext } from "./gathering-sources.js";
 import {
   validateSourceAnimalProduct,
   validateSourceArtifactDig,
-  validateSourceArtifactReplicator,
   validateSourceBaitFish,
-  validateSourceChickenStatue,
   validateSourceCrop,
   validateSourceDive,
-  validateSourceEquipment,
-  validateSourceHorseStatue,
   validateSourceMine,
   validateSourceMineFish,
   validateSourceMineFloor,
   validateSourceMinesChest,
   validateSourceMinesDigSite,
   validateSourceMonster,
-  validateSourceRecipe,
   validateSourceSecretChest,
-  validateSourceStation,
-  validateSourceStore,
   validateSourceTreasureChest,
   validateSourceTree,
-  validateSourceUpgrade,
 } from "./gathering-sources.js";
 import { isFiniteNumber, isRecord } from "./json-values.js";
 import {
@@ -52,9 +44,19 @@ import {
   validateSourceQuest,
   validateSourceReachDay,
   validateSourceRenown,
-  validateSourceScrollBundle,
   validateSourceSpouseGift,
 } from "./progress-sources.js";
+import {
+  validateSourceArtifactReplicator,
+  validateSourceChickenStatue,
+  validateSourceEquipment,
+  validateSourceHorseStatue,
+  validateSourceRecipe,
+  validateSourceScrollBundle,
+  validateSourceStation,
+  validateSourceStore,
+  validateSourceUpgrade,
+} from "./shop-sources.js";
 import { validateVisibility } from "./visibility.js";
 
 const SOURCE_FIELDS = {

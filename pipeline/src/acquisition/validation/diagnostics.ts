@@ -1,7 +1,7 @@
 import { hasText } from "#lib/utils/has-text.js";
 
 import { compareStrings } from "../../ordering.js";
-import type { AcquisitionReferenceIndex } from "../reference-index.js";
+import type { AcquisitionReferenceIndex, AcquisitionReferenceKind } from "../reference-index.js";
 import { getSourceProvenance } from "../source-accumulator.js";
 
 interface AcquisitionSourceDiagnostic {
@@ -96,12 +96,18 @@ interface ConditionValidationContext<
   source: SourceObject;
 }
 
+interface VariantValidationContext extends ReferenceTarget {
+  requiredNumbers: string[];
+  requiredStrings: string[];
+  stringReferences: [string, AcquisitionReferenceKind][];
+}
+
 export { AcquisitionSourceValidationError, compareDiagnostics, malformed };
 export type {
   AcquisitionSourceDiagnostic,
-  AcquisitionSourceDiagnosticKind,
   ConditionValidationContext,
   DiagnosticTarget,
   ReferenceTarget,
   ValidationScope,
+  VariantValidationContext,
 };

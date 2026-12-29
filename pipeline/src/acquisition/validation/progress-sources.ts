@@ -1,6 +1,6 @@
 import { CUTSCENE_SOURCE_IDS, DATE_INSPIRATION_DROP_ACTIVITIES } from "#lib/types/acquisition.js";
 
-import type { DiagnosticTarget, ReferenceTarget } from "./diagnostics.js";
+import type { DiagnosticTarget, ReferenceTarget, VariantValidationContext } from "./diagnostics.js";
 import { malformed } from "./diagnostics.js";
 import {
   optionalNumber,
@@ -9,7 +9,6 @@ import {
   requireNumber,
   requireString,
 } from "./fields.js";
-import type { VariantValidationContext } from "./gathering-sources.js";
 import { isRecord } from "./json-values.js";
 
 const validateReachedDay = (
@@ -220,13 +219,6 @@ const validateSourceRenown = (
   requiredNumbers.push("level");
 };
 
-const validateSourceScrollBundle = (
-  _source: Record<string, unknown>,
-  { stringReferences }: VariantValidationContext,
-): void => {
-  stringReferences.push(["bundleItemId", "item"], ["storeId", "store"]);
-};
-
 const validateSourceSpouseGift = (
   _source: Record<string, unknown>,
   { stringReferences }: VariantValidationContext,
@@ -250,6 +242,5 @@ export {
   validateSourceQuest,
   validateSourceReachDay,
   validateSourceRenown,
-  validateSourceScrollBundle,
   validateSourceSpouseGift,
 };
