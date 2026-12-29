@@ -828,7 +828,7 @@ const openTabWithFutureAlmanac = async () => {
   return { storage, tab };
 };
 
-describe("concurrent lane changes", () => {
+describe("clock & weather during concurrent imports", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);

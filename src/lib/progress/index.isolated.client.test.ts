@@ -151,6 +151,8 @@ describe("progress feature facades", () => {
     expect(userState.trackingLaneNeeded).toBe(false);
 
     progressSyncing.cancelLaneChoice();
+    // Starting a lane replays any edit that's still held.
+    await progressSyncing.startTrackingByHand();
 
     expect(userState.state.progress.museum.has(TURNIP)).toBe(false);
   });

@@ -149,7 +149,7 @@ const tearDown = () => {
   vi.useRealTimers();
 };
 
-const loadLegacyProgressAndPreferences = async () => {
+const openWithStoredPreferences = async () => {
   vi.useFakeTimers();
   vi.stubGlobal("window", makeWindow());
   const storage = makeStorage({
@@ -194,7 +194,7 @@ describe("hydration & device preferences", () => {
   });
 
   it("saves preferences under their own key once storage has been read", async () => {
-    const { storage, userState } = await loadLegacyProgressAndPreferences();
+    const { storage, userState } = await openWithStoredPreferences();
     userState.setEverythingGrouping("source");
     await vi.runAllTimersAsync();
 

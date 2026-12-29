@@ -537,7 +537,7 @@ const keepRefusingOneMailbox = (retire: RetireMock, refused: { mailboxId: string
   );
 };
 
-const startSecondRetireWhileStopping = async () => {
+const leaveSecondRetirePending = async () => {
   vi.useFakeTimers();
   const answer = Promise.withResolvers<{ kind: "unreachable" }>();
   const retire = vi.fn<RelayClient["retire"]>().mockResolvedValueOnce({ kind: "unreachable" });
@@ -607,7 +607,7 @@ describe("retire refusal & retry timing", () => {
   });
 
   it("schedules nothing once stopped, even from an attempt already under way", async () => {
-    const { answer, retire, stop } = await startSecondRetireWhileStopping();
+    const { answer, retire, stop } = await leaveSecondRetirePending();
 
     expect(retire).toHaveBeenCalledTimes(2);
 
