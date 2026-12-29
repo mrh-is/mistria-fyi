@@ -4,18 +4,18 @@ import type { Plugin } from "vite";
 export const STALL_MARKER = "[preview-watchdog] stalled";
 
 /** What the event loop is waiting on: sockets, pipes, child processes, & timers. */
-function activeHandles(): string {
+const activeHandles = (): string => {
   // The CI log is public, so read only the handles and leave out the environment variables.
   process.report.excludeEnv = true;
   const { libuv } = process.report.getReport() as { libuv?: { is_active?: boolean }[] };
   return JSON.stringify((libuv ?? []).filter((handle) => handle.is_active));
-}
+};
 
 /**
  * Stops a Playwright preview that never starts listening, and logs what it was waiting on. On CI,
  * the preview occasionally hangs before it opens its port (#630).
  */
-export function previewWatchdogPlugin(env: NodeJS.ProcessEnv = process.env): Plugin {
+export const previewWatchdogPlugin = (env: NodeJS.ProcessEnv = process.env): Plugin => {
   const stallMs = Number(env.MISTRIA_PREVIEW_STALL_MS ?? 0);
   let timer: NodeJS.Timeout | undefined;
   return {
@@ -37,4 +37,4 @@ export function previewWatchdogPlugin(env: NodeJS.ProcessEnv = process.env): Plu
     enforce: "pre",
     name: "mistria:preview-watchdog",
   };
-}
+};

@@ -59,24 +59,24 @@
     }
   });
 
-  function commitEdit(): void {
+  const commitEdit = (): void => {
     const value = Number(editValue);
     if (editValue.trim() !== "" && Number.isFinite(value) && Number.isInteger(value)) {
       setLevelWithCelebration(value);
     }
     editing = false;
-  }
+  };
 
-  function handleEditKeydown(event: KeyboardEvent): void {
+  const handleEditKeydown = (event: KeyboardEvent): void => {
     if (event.key === /* @wc-ignore */ "Enter") {
       commitEdit();
     }
     if (event.key === /* @wc-ignore */ "Escape") {
       editing = false;
     }
-  }
+  };
 
-  function segmentFill(segment: { end: number; start: number }): number {
+  const segmentFill = (segment: { end: number; start: number }): number => {
     if (level <= segment.start) {
       return 0;
     }
@@ -84,18 +84,18 @@
       return 100;
     }
     return ((level - segment.start) / (segment.end - segment.start)) * 100;
-  }
+  };
 
-  function setLevelWithCelebration(newLevel: number): void {
+  const setLevelWithCelebration = (newLevel: number): void => {
     celebrateProgress("skills", () => {
       userState.setSkillLevel(id, newLevel);
     });
-  }
+  };
 
-  function startEditing(): void {
+  const startEditing = (): void => {
     editing = true;
     editValue = String(level);
-  }
+  };
 </script>
 
 <li

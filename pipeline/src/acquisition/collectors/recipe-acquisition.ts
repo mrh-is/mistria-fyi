@@ -16,7 +16,7 @@ interface OtherSourceAccumulators {
 }
 
 /** Collects recipe acquisition alongside the item & cosmetic sources from the same data. */
-export function collectRecipeAcquisitionSources(
+export const collectRecipeAcquisitionSources = (
   fiddle: ParsedGameData,
   recipeContext: RecipeAcquisitionContext,
   requirementContext: RequirementContext,
@@ -26,7 +26,7 @@ export function collectRecipeAcquisitionSources(
     itemSources,
     petCosmeticSources,
   }: OtherSourceAccumulators,
-): void {
+): void => {
   collectRewardSources(
     fiddle,
     itemSources,
@@ -46,4 +46,4 @@ export function collectRecipeAcquisitionSources(
   );
   collectExplorationSources(fiddle, itemSources, cosmeticSources, recipeContext);
   collectRecipeOnlySources(fiddle, recipeContext);
-}
+};

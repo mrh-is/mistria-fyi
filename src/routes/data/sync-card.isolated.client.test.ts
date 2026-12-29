@@ -10,13 +10,13 @@ afterEach(async () => {
   await tick();
 });
 
-async function renderData(): Promise<void> {
+const renderData = async (): Promise<void> => {
   pageStub.reset();
   pageStub.navigate("/en/data");
   const { default: DataPage } = await import("./+page.svelte");
   renderWithFeedback(DataPage);
   await tick();
-}
+};
 
 describe("the Data page's sync card", () => {
   it("appears on the Data page", async () => {

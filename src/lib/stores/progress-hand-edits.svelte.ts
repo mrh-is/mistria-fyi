@@ -67,9 +67,9 @@ interface HandEdits {
   takePendingHandEdit: () => (() => void) | undefined;
 }
 
-export function createHandEdits(
+export const createHandEdits = (
   shell: Pick<ProgressShell, "facts" | "history" | "local" | "persistence" | "state">,
-): HandEdits {
+): HandEdits => {
   let starterItems = $state.raw<StarterItemsNotice>();
   let pendingHandEdit = $state.raw<(() => void) | undefined>();
   let choosingSync = $state(false);
@@ -82,19 +82,19 @@ export function createHandEdits(
       Object.keys(shell.history.provenance).length === 0,
   );
 
-  function takePendingHandEdit(): (() => void) | undefined {
+  const takePendingHandEdit = (): (() => void) | undefined => {
     const pending = pendingHandEdit;
     pendingHandEdit = undefined;
     choosingSync = false;
     return pending;
-  }
+  };
 
-  function commit(next: ProgressState): void {
+  const commit = (next: ProgressState): void => {
     // Pending writes use this object's identity to recognize edits to their current base.
     Object.assign(shell.state.progress, next);
-  }
+  };
 
-  function track<T>(run: () => T, primary?: string): T {
+  const track = <T>(run: () => T, primary?: string): T => {
     if (tracking) {
       return run();
     }
@@ -123,9 +123,9 @@ export function createHandEdits(
       }
     }
     return result;
-  }
+  };
 
-  function applyStarterItems(): void {
+  const applyStarterItems = (): void => {
     const keys = track(() => {
       const added = edits.addStarterItems(shell.state.progress);
       commit(added.progress);
@@ -162,18 +162,18 @@ export function createHandEdits(
       },
     };
     starterItems = notice;
-  }
+  };
 
   /** Hold the first edit until a tracking lane is chosen. Nested edits share one provenance diff. */
-  function handEdit<T>(run: () => T, primary?: string, addDefaults = true): T | undefined {
-    function apply(): T {
+  const handEdit = <T>(run: () => T, primary?: string, addDefaults = true): T | undefined => {
+    const apply = (): T => {
       const starting = addDefaults && !tracking && canStartTrackingByHand;
       const result = track(run, primary);
       if (starting && shell.facts.size > 0) {
         applyStarterItems();
       }
       return result;
-    }
+    };
 
     if (
       !tracking &&
@@ -188,24 +188,24 @@ export function createHandEdits(
       return undefined;
     }
     return apply();
-  }
+  };
 
-  function manual(key: string, edit: (progress: ProgressState) => ProgressState): void {
+  const manual = (key: string, edit: (progress: ProgressState) => ProgressState): void => {
     handEdit(() => {
       commit(edit(shell.state.progress));
     }, key);
-  }
+  };
 
-  function toggleFact<Field extends ProgressListField>(
+  const toggleFact = <Field extends ProgressListField>(
     field: Field,
     id: CollectionItem<Field>,
-  ): void {
+  ): void => {
     const items: ReadonlySet<string> = shell.state.progress[field];
     const wanted = !items.has(id);
     manual(factKey(field, id), (progress) =>
       edits.setCollectionMember(progress, field, id, wanted),
     );
-  }
+  };
 
   return {
     actions: {
@@ -333,4 +333,4 @@ export function createHandEdits(
     },
     takePendingHandEdit,
   };
-}
+};

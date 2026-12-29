@@ -27,7 +27,7 @@ interface SyncDiagnostics {
   status: (outcome: SyncLogEvent["outcome"]) => void;
 }
 
-export function createSyncDiagnostics(): SyncDiagnostics {
+export const createSyncDiagnostics = (): SyncDiagnostics => {
   const redaction = createDiagnosticRedaction();
   // Replaced rather than mutated, so an open preview shows each new event.
   let events = $state.raw<{ event: SyncLogEvent; order: number }[]>([]);
@@ -36,28 +36,24 @@ export function createSyncDiagnostics(): SyncDiagnostics {
   // created lazily so server rendering has no per-player state.
   let salt: string | undefined;
 
-  function redactEvent(event: SyncLogEvent): SyncLogEvent {
-    return {
-      ...event,
-      unknownFields: event.unknownFields.map(({ field, ids }) => ({
-        field,
-        ids: ids
-          .map((id) => redaction.id(id))
-          .filter((id, index, all) => all.indexOf(id) === index),
-      })),
-    };
-  }
+  const redactEvent = (event: SyncLogEvent): SyncLogEvent => ({
+    ...event,
+    unknownFields: event.unknownFields.map(({ field, ids }) => ({
+      field,
+      ids: ids.map((id) => redaction.id(id)).filter((id, index, all) => all.indexOf(id) === index),
+    })),
+  });
 
-  function recheckEvents(): void {
+  const recheckEvents = (): void => {
     retain(events.map(({ event, order }) => ({ event: redactEvent(event), order })));
-  }
+  };
 
-  function add(event: SyncLogEvent, order = nextOrder++): void {
+  const add = (event: SyncLogEvent, order = nextOrder++): void => {
     // Recheck here too: another record can reveal a name while this event's hashing is pending.
     retain([...events, { event: redactEvent(event), order }].toSorted((a, b) => a.order - b.order));
-  }
+  };
 
-  function retain(next: typeof events): void {
+  const retain = (next: typeof events): void => {
     // Reserve metadata space, and measure UTF-8 bytes rather than string length.
     while (
       next.length > MAX_SYNC_EVENTS ||
@@ -66,7 +62,7 @@ export function createSyncDiagnostics(): SyncDiagnostics {
       next.shift();
     }
     events = next;
-  }
+  };
 
   return {
     async record(
@@ -180,6 +176,6 @@ export function createSyncDiagnostics(): SyncDiagnostics {
       });
     },
   };
-}
+};
 
 export const syncDiagnostics = createSyncDiagnostics();

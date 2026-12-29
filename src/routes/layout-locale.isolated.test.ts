@@ -11,14 +11,13 @@ vi.mock("#lib/data/names.js", () => names);
 
 const { load } = await import("./+layout.js");
 
-async function run(pathname: string, routeId: null | string): Promise<{ locale: string }> {
-  return (await load({
+const run = async (pathname: string, routeId: null | string): Promise<{ locale: string }> =>
+  (await load({
     route: { id: routeId },
     url: new URL(pathname, "https://mistria.fyi"),
   } as never)) as {
     locale: string;
   };
-}
 
 describe("root layout locale", () => {
   beforeEach(() => {

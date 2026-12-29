@@ -27,19 +27,16 @@
   // Each sub-section holds its own group on toggles, through the section's context.
   const sectionGrouping = createSectionGrouping<(typeof SECTION_KEYS)[number]>();
 
-  function areAllAnimalsComplete(): boolean {
-    return isCategoryComplete("animals", userState.progressContext);
-  }
+  const areAllAnimalsComplete = (): boolean =>
+    isCategoryComplete("animals", userState.progressContext);
 
-  function hasCompletedCosmetic(animalId: AnimalId, cosmeticId: CosmeticId): boolean {
-    return userState.state.progress.animalCosmetics[animalId]?.has(cosmeticId) ?? false;
-  }
+  const hasCompletedCosmetic = (animalId: AnimalId, cosmeticId: CosmeticId): boolean =>
+    userState.state.progress.animalCosmetics[animalId]?.has(cosmeticId) ?? false;
 
-  function hasCompletedVariant(animalId: AnimalId, variantId: AnimalVariantId): boolean {
-    return userState.state.progress.animals[animalId]?.has(variantId) ?? false;
-  }
+  const hasCompletedVariant = (animalId: AnimalId, variantId: AnimalVariantId): boolean =>
+    userState.state.progress.animals[animalId]?.has(variantId) ?? false;
 
-  function isAnimalComplete(animalId: AnimalId): boolean {
+  const isAnimalComplete = (animalId: AnimalId): boolean => {
     const someVariantIncomplete = someVariant(
       animalId,
       ([variantId]) => !hasCompletedVariant(animalId, variantId),
@@ -50,23 +47,22 @@
 
     const cosmeticIds = Object.keys(trackerData.animals[animalId].cosmetics) as CosmeticId[];
     return cosmeticIds.every((cosmeticId) => hasCompletedCosmetic(animalId, cosmeticId));
-  }
+  };
 
-  function isSpeciesVisible(animalId: AnimalId): boolean {
+  const isSpeciesVisible = (animalId: AnimalId): boolean => {
     const { visibility } = trackerData.animals[animalId];
     return isConditionVisible(visibility, userState.progressionState);
-  }
+  };
 
-  function someVariant(
+  const someVariant = (
     animalId: AnimalId,
     predicate: (value: [AnimalVariantId, AnimalVariant]) => boolean,
-  ): boolean {
-    return trackerData.animals[animalId].variantTiers.some((tier) =>
+  ): boolean =>
+    trackerData.animals[animalId].variantTiers.some((tier) =>
       (Object.entries(tier) as [AnimalVariantId, AnimalVariant][]).some((entry) =>
         predicate(entry),
       ),
     );
-  }
 
   registerSourceFilters("animals", () => trackerIndex.categorySourceTypes.animals);
 </script>

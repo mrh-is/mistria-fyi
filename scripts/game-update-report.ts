@@ -29,12 +29,11 @@ interface Domain {
   name: string;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The keys of a record-of-entities. Absent is empty (an older version may lack a domain). */
-function record(value: unknown, label: string): Record<string, unknown> {
+const record = (value: unknown, label: string): Record<string, unknown> => {
   if (value === undefined) {
     return {};
   }
@@ -42,22 +41,21 @@ function record(value: unknown, label: string): Record<string, unknown> {
     throw new Error(`Expected ${label} to be an object of entries.`);
   }
   return value;
-}
+};
 
-function entriesOf(value: unknown, label: string): Entries {
-  return new Map(Object.entries(record(value, label)));
-}
+const entriesOf = (value: unknown, label: string): Entries =>
+  new Map(Object.entries(record(value, label)));
 
 /** A string ID, or a throw: a missing or non-string ID would otherwise collapse to "undefined". */
-function idOf(value: unknown, label: string): string {
+const idOf = (value: unknown, label: string): string => {
   if (typeof value !== "string" || value === "") {
     throw new Error(`Expected ${label} to be a non-empty string ID.`);
   }
   return value;
-}
+};
 
 /** Builds a domain's entries, throwing on a repeated ID rather than silently keeping the last. */
-function uniqueEntries(rows: Iterable<readonly [string, unknown]>, label: string): Entries {
+const uniqueEntries = (rows: Iterable<readonly [string, unknown]>, label: string): Entries => {
   const entries = new Map<string, unknown>();
   for (const [id, entry] of rows) {
     if (entries.has(id)) {
@@ -66,10 +64,10 @@ function uniqueEntries(rows: Iterable<readonly [string, unknown]>, label: string
     entries.set(id, entry);
   }
   return entries;
-}
+};
 
 /** `parent/child` entries for each child record of `value`. */
-function nested(value: unknown, label: string, childPath: (child: unknown) => unknown): Entries {
+const nested = (value: unknown, label: string, childPath: (child: unknown) => unknown): Entries => {
   const entries = new Map<string, unknown>();
   for (const [parentId, parent] of Object.entries(record(value, label))) {
     const children = childPath(parent);
@@ -78,17 +76,17 @@ function nested(value: unknown, label: string, childPath: (child: unknown) => un
     }
   }
   return entries;
-}
+};
 
-function arrayOf(value: unknown, label: string): unknown[] {
+const arrayOf = (value: unknown, label: string): unknown[] => {
   if (!Array.isArray(value)) {
     throw new TypeError(`Expected ${label} to be a list.`);
   }
   return value;
-}
+};
 
 /** Mines biomes by ID; an older version without biomes has none. */
-function minesBiomes(data: Record<string, unknown>): Entries {
+const minesBiomes = (data: Record<string, unknown>): Entries => {
   const { biomes } = record(data.mines, "mines");
   if (biomes === undefined) {
     return new Map();
@@ -100,11 +98,11 @@ function minesBiomes(data: Record<string, unknown>): Entries {
     ]),
     "mines biome",
   );
-}
+};
 
 /** `skill/perk` for every perk in every tier of every skill. */
-function perks(data: Record<string, unknown>): Entries {
-  return uniqueEntries(
+const perks = (data: Record<string, unknown>): Entries =>
+  uniqueEntries(
     Object.entries(record(data.skills, "skills")).flatMap(([skillId, skill]) =>
       arrayOf(
         record(skill, `skills.${skillId}`).perkTiers ?? [],
@@ -117,11 +115,10 @@ function perks(data: Record<string, unknown>): Entries {
     ),
     "perk",
   );
-}
 
 /** `wing/set/item` for every item in every museum set. */
-function museumSetMembers(data: Record<string, unknown>): Entries {
-  return uniqueEntries(
+const museumSetMembers = (data: Record<string, unknown>): Entries =>
+  uniqueEntries(
     [...nested(data.museum, "museum", (wing) => record(wing, "wing").sets)].flatMap(
       ([setPath, set]) =>
         arrayOf(record(set, `museum.${setPath}`).items, `museum.${setPath}.items`).map(
@@ -133,9 +130,8 @@ function museumSetMembers(data: Record<string, unknown>): Entries {
     ),
     "museum set member",
   );
-}
 
-function almanacItems(value: unknown, label: string): [string, Record<string, unknown>][] {
+const almanacItems = (value: unknown, label: string): [string, Record<string, unknown>][] => {
   const rows: [string, Record<string, unknown>][] = [];
   for (const [category, entry] of Object.entries(record(value, label))) {
     const { items } = record(entry, `${label}.${category}`);
@@ -153,7 +149,7 @@ function almanacItems(value: unknown, label: string): [string, Record<string, un
     }
   }
   return rows;
-}
+};
 
 /**
  * The inventory domains, in the order the report lists them. An entry's ID is its key in the
@@ -323,24 +319,22 @@ export interface DataComparison {
 }
 
 /** Code-unit order, so the report never depends on the machine's locale. */
-function sorted(values: Iterable<string>): string[] {
-  return [...values].toSorted((a, b) => {
+const sorted = (values: Iterable<string>): string[] =>
+  [...values].toSorted((a, b) => {
     if (a < b) {
       return -1;
     }
     return a > b ? 1 : 0;
   });
-}
 
-function difference(from: ReadonlySet<string>, other: ReadonlySet<string>): string[] {
-  return sorted([...from].filter((value) => !other.has(value)));
-}
+const difference = (from: ReadonlySet<string>, other: ReadonlySet<string>): string[] =>
+  sorted([...from].filter((value) => !other.has(value)));
 
 /**
  * The union of the field names of every entry that is an object. A field already present on any
  * baseline entry never shows as added, even when it spreads to more entries.
  */
-function fieldNames(entries: Entries): Set<string> {
+const fieldNames = (entries: Entries): Set<string> => {
   const names = new Set<string>();
   for (const value of entries.values()) {
     if (isRecord(value)) {
@@ -350,21 +344,20 @@ function fieldNames(entries: Entries): Set<string> {
     }
   }
   return names;
-}
+};
 
-function versionOf(data: Record<string, unknown>): string {
-  return typeof data.version === "string" ? data.version : "unknown";
-}
+const versionOf = (data: Record<string, unknown>): string =>
+  typeof data.version === "string" ? data.version : "unknown";
 
-function asRecord(data: unknown, label: string): Record<string, unknown> {
+const asRecord = (data: unknown, label: string): Record<string, unknown> => {
   if (!isRecord(data)) {
     throw new Error(`The ${label} tracker data is not an object.`);
   }
   return data;
-}
+};
 
 /** The domain-by-domain comparison of two tracker data documents. */
-export function compareData(base: unknown, head: unknown): DataComparison {
+export const compareData = (base: unknown, head: unknown): DataComparison => {
   const baseData = asRecord(base, "baseline");
   const headData = asRecord(head, "candidate");
   const baseKeys = new Set(Object.keys(baseData));
@@ -401,7 +394,7 @@ export function compareData(base: unknown, head: unknown): DataComparison {
     topLevelAdded: difference(headKeys, baseKeys),
     topLevelRemoved: difference(baseKeys, headKeys),
   };
-}
+};
 
 /** The sprite check: skipped on request, or the objects the upload dry run would still send. */
 export type SpriteCheck =
@@ -410,30 +403,29 @@ export type SpriteCheck =
 
 const SPRITE_KINDS = ["items", "villagers"] as const;
 
-function spriteKind(key: string): string {
+const spriteKind = (key: string): string => {
   for (const kind of SPRITE_KINDS) {
     if (key.startsWith(`sprites/${kind}/`)) {
       return kind;
     }
   }
   return "other";
-}
+};
 
 const code = (value: string): string => `\`${value}\``;
 const list = (values: readonly string[]): string => values.map((value) => code(value)).join(", ");
 const signed = (added: number, removed: number): string =>
   `${added > 0 ? "+" : ""}${String(added)} / ${removed > 0 ? "-" : ""}${String(removed)}`;
 
-function detail(summary: string, values: readonly string[]): string {
-  return `<details><summary>${summary}</summary>\n\n${list(values)}\n\n</details>`;
-}
+const detail = (summary: string, values: readonly string[]): string =>
+  `<details><summary>${summary}</summary>\n\n${list(values)}\n\n</details>`;
 
 /** The report as GitHub-flavored markdown, ready to paste as the PR comment. */
-export function renderReport(
+export const renderReport = (
   comparison: DataComparison,
   sprites: SpriteCheck,
   baseRef: string,
-): string {
+): string => {
   const lines: string[] = [
     "## Game update review report",
     "",
@@ -537,7 +529,7 @@ export function renderReport(
     );
   }
   return `${lines.join("\n")}\n`;
-}
+};
 
 export interface ReportOptions {
   baseRef: string;
@@ -548,31 +540,30 @@ export interface ReportOptions {
 }
 
 /** Whether the report passes: no pending sprite objects (a skipped check never fails). */
-export function reportPasses(sprites: SpriteCheck): boolean {
-  return sprites.kind === "skipped" || sprites.pending.length === 0;
-}
+export const reportPasses = (sprites: SpriteCheck): boolean =>
+  sprites.kind === "skipped" || sprites.pending.length === 0;
 
-function spriteTree(directory: string): R2UploadTree {
-  return {
-    cacheControl: SPRITE_CACHE_CONTROL,
-    contentType: "image/webp",
-    dir: directory,
-    extension: ".webp",
-    keyPrefix: "sprites/",
-    skipMode: "etag",
-  };
-}
+const spriteTree = (directory: string): R2UploadTree => ({
+  cacheControl: SPRITE_CACHE_CONTROL,
+  contentType: "image/webp",
+  dir: directory,
+  extension: ".webp",
+  keyPrefix: "sprites/",
+  skipMode: "etag",
+});
 
 /** The staged sprite paths each added item & villager would need. */
-function expectedSprites(comparison: DataComparison): string[] {
-  return SPRITE_KINDS.flatMap((kind) =>
+const expectedSprites = (comparison: DataComparison): string[] =>
+  SPRITE_KINDS.flatMap((kind) =>
     (comparison.domains.find((domain) => domain.name === kind)?.added ?? []).map(
       (id) => `${kind}/${id}.webp`,
     ),
   );
-}
 
-async function checkSprites(directory: string, comparison: DataComparison): Promise<SpriteCheck> {
+const checkSprites = async (
+  directory: string,
+  comparison: DataComparison,
+): Promise<SpriteCheck> => {
   const stageHint =
     "stage them with `pnpm run pipeline -- <path> --sprites` (gaming PC) or pass --skip-sprites.";
   if (!existsSync(directory)) {
@@ -599,10 +590,10 @@ async function checkSprites(directory: string, comparison: DataComparison): Prom
     );
   }
   return { kind: "checked", pending, staged: stagedFiles.length, unstaged };
-}
+};
 
 /** Parses `<baseline-ref> [--skip-sprites] [--sprites=<dir>] [--out=<file>]`; `undefined` when invalid. */
-export function parseArgs(argv: readonly string[], root: string): ReportOptions | undefined {
+export const parseArgs = (argv: readonly string[], root: string): ReportOptions | undefined => {
   let baseRef: string | undefined;
   let out: string | undefined;
   let skipSprites = false;
@@ -629,12 +620,12 @@ export function parseArgs(argv: readonly string[], root: string): ReportOptions 
   return out === undefined
     ? { baseRef, skipSprites, spritesDirectory }
     : { baseRef, out, skipSprites, spritesDirectory };
-}
+};
 
 const USAGE =
   "Usage: pnpm run game-update:report -- <baseline-ref> [--skip-sprites] [--sprites=<dir>] [--out=<file>]";
 
-async function main(): Promise<number> {
+const main = async (): Promise<number> => {
   const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
   const options = parseArgs(process.argv.slice(2), root);
   if (!options) {
@@ -658,7 +649,7 @@ async function main(): Promise<number> {
     return 1;
   }
   return 0;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {

@@ -31,24 +31,22 @@ export interface SaveFixture {
 }
 
 /** The fixtures the observation records name, with their local paths & R2 keys. */
-export function saveFixtures(inputDir: string = INPUT_DIR): SaveFixture[] {
-  return SAVE_OBSERVATIONS.map(({ file, gameVersion, sha256 }) => ({
+export const saveFixtures = (inputDir: string = INPUT_DIR): SaveFixture[] =>
+  SAVE_OBSERVATIONS.map(({ file, gameVersion, sha256 }) => ({
     key: `saves/v${gameVersion}/${file}`,
     localPath: path.join(inputDir, `v${gameVersion}`, "save", file),
     sha256,
   }));
-}
 
-async function digest(file: string): Promise<string> {
-  return createHash("sha256")
+const digest = async (file: string): Promise<string> =>
+  createHash("sha256")
     .update(await readFile(file))
     .digest("hex");
-}
 
 /** Runs `action` over every fixture; returns how many failed, after reporting each. */
-async function forEachFixture(
+const forEachFixture = async (
   action: (fixture: SaveFixture) => Promise<string | undefined>,
-): Promise<number> {
+): Promise<number> => {
   let failures = 0;
   for (const fixture of saveFixtures()) {
     // oxlint-disable-next-line no-await-in-loop -- a handful of files; sequential keeps output ordered
@@ -61,9 +59,9 @@ async function forEachFixture(
     }
   }
   return failures;
-}
+};
 
-export async function uploadSaves(): Promise<number> {
+export const uploadSaves = async (): Promise<number> => {
   if (!process.env.R2_UPLOAD_TOKEN) {
     console.error("R2_UPLOAD_TOKEN is not set; see docs/game-version-update-protocol.md.");
     return 1;
@@ -88,9 +86,9 @@ export async function uploadSaves(): Promise<number> {
     ]);
     return ok ? undefined : output.trim();
   });
-}
+};
 
-export async function fetchSaves(): Promise<number> {
+export const fetchSaves = async (): Promise<number> => {
   const token = process.env.R2_SAVES_READ_TOKEN;
   if (!token || !process.env.CLOUDFLARE_ACCOUNT_ID) {
     console.error("R2_SAVES_READ_TOKEN & CLOUDFLARE_ACCOUNT_ID must both be set.");
@@ -116,7 +114,7 @@ export async function fetchSaves(): Promise<number> {
       ? undefined
       : "downloaded file does not match its recorded digest";
   });
-}
+};
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [command] = process.argv.slice(2);

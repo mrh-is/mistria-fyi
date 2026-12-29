@@ -4,14 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import TrackerCheckbox from "#lib/components/tracker-checkbox.svelte";
 import type { FactProvenance } from "#lib/engine/provenance.js";
 
-function renderBox(
+const renderBox = (
   state: "checked" | "obtained" | "unchecked",
   provenance: FactProvenance | undefined,
   fact = "almanac/tomato",
-): HTMLElement {
+): HTMLElement => {
   render(TrackerCheckbox, { fact, label: "Tomato", onclick: vi.fn(), provenance, state });
   return screen.getByRole("button", { name: "Tomato" });
-}
+};
 
 describe("<TrackerCheckbox>", () => {
   it("is a labelled button that forwards clicks", async () => {

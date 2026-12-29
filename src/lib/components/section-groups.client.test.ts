@@ -235,17 +235,18 @@ describe("<SectionGroups>", () => {
   });
 });
 
-function headingOrder(): string[] {
+const headingOrder = (): string[] =>
   // Sections in a closed fold stay mounted, so `hidden` includes them.
-  return screen
+  screen
     .getAllByRole("heading", { hidden: true, level: 2 })
     .map((heading) => heading.textContent.trim().replace(/\d.*$/u, "").trim());
-}
 
-function renderGroups(sections: Section[]): {
+const renderGroups = (
+  sections: Section[],
+): {
   grouping: SectionGrouping<string>;
   view: ReturnType<typeof render<typeof SectionGroupsHarness>>;
-} {
+} => {
   let grouping: SectionGrouping<string> | undefined;
   const view = render(SectionGroupsHarness, {
     feedbackContext: new FeedbackContext(),
@@ -258,4 +259,4 @@ function renderGroups(sections: Section[]): {
     throw new Error("Expected the harness to create its grouping");
   }
   return { grouping, view };
-}
+};

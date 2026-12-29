@@ -7,9 +7,8 @@ import { extractStoresMeta } from "./stores-meta.js";
 
 const localizer = stubLocalizer();
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ stores: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ stores: {}, ...overrides });
 
 describe("extractStoresMeta", () => {
   beforeEach(() => {

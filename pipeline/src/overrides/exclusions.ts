@@ -19,7 +19,7 @@ export const UNRESOLVED_COSMETIC_EXCLUSIONS: ReviewedEntry<boolean>[] = [
     value: true,
   },
 ];
-export function cosmeticExclusions(fiddle: ParsedGameData): ReviewedEntry<boolean>[] {
+export const cosmeticExclusions = (fiddle: ParsedGameData): ReviewedEntry<boolean>[] => {
   const assets = fiddle.player_assets as Record<string, Record<string, unknown>> | undefined;
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   const seridia = misc?.seridia_armor;
@@ -47,16 +47,15 @@ export function cosmeticExclusions(fiddle: ParsedGameData): ReviewedEntry<boolea
     })),
     ...UNRESOLVED_COSMETIC_EXCLUSIONS,
   ];
-}
-export function getExcludedCosmeticIds(fiddle: ParsedGameData): ReadonlySet<CosmeticId> {
-  return new Set(cosmeticExclusions(fiddle).map(({ id }) => id as CosmeticId));
-}
+};
+export const getExcludedCosmeticIds = (fiddle: ParsedGameData): ReadonlySet<CosmeticId> =>
+  new Set(cosmeticExclusions(fiddle).map(({ id }) => id as CosmeticId));
 
 /** Native acquisition collectors define the encodings; validate before excluded drafts are skipped. */
-export function validateCosmeticExclusionSources(
+export const validateCosmeticExclusionSources = (
   fiddle: ParsedGameData,
   nativeSources: SourceAccumulator<"cosmetics">,
-): void {
+): void => {
   for (const entry of cosmeticExclusions(fiddle)) {
     if (nativeSources.get(entry.id as CosmeticId).length > 0) {
       throw new Error(
@@ -64,7 +63,7 @@ export function validateCosmeticExclusionSources(
       );
     }
   }
-}
+};
 
 /**
  * Items no table or script gives the player, so the tracker leaves them out. Most are cutscene
@@ -97,7 +96,7 @@ export const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
  * Assembly keeps sources only for extracted items, so a source collected for an excluded item would
  * vanish silently. Fail instead, so the exclusion is re-reviewed once the game gives it a path.
  */
-export function validateItemExclusionSources(nativeSources: SourceAccumulator<"items">): void {
+export const validateItemExclusionSources = (nativeSources: SourceAccumulator<"items">): void => {
   for (const { id } of ITEM_EXCLUSION_ENTRIES) {
     if (nativeSources.get(id as ItemId).length > 0) {
       throw new Error(
@@ -105,4 +104,4 @@ export function validateItemExclusionSources(nativeSources: SourceAccumulator<"i
       );
     }
   }
-}
+};

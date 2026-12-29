@@ -30,11 +30,11 @@ export interface UserProgressionState {
   unlockedPerks: ReadonlySet<PerkId>;
 }
 
-export function deriveProgressionState(
+export const deriveProgressionState = (
   completed: DeepReadonly<ProgressState>,
   trackerData: TrackerData,
   showSpoilers: boolean,
-): UserProgressionState {
+): UserProgressionState => {
   const recorded = recordedProgressContext(completed, trackerData);
   const questVisibility = deriveQuestVisibility(completed, trackerData, recorded);
   // Discovery intentionally uses derived quest statuses but recorded heart levels. Unknown
@@ -72,11 +72,11 @@ export function deriveProgressionState(
     stations: trackerData.stations,
     unlockedPerks: recorded.unlockedPerks,
   };
-}
+};
 
 // ─── Core evaluator ─────────────────────────────────────────────────
 
-export function canPlanConditionMutations(condition: VisibilityCondition): boolean {
+export const canPlanConditionMutations = (condition: VisibilityCondition): boolean => {
   switch (condition.type) {
     case "always":
     case "hasUpperFloor":
@@ -101,7 +101,7 @@ export function canPlanConditionMutations(condition: VisibilityCondition): boole
       return false;
     }
   }
-}
+};
 
 type ConditionContext = Omit<
   UserProgressionState,
@@ -111,24 +111,21 @@ type ConditionContext = Omit<
   questStatus: (questId: QuestId) => QuestVisibility | undefined;
 };
 
-export function isConditionVisible(
+export const isConditionVisible = (
   condition: undefined | VisibilityCondition,
   state: UserProgressionState,
-): boolean {
-  return (
-    state.showSpoilers ||
-    evaluateCondition(condition, {
-      ...state,
-      isVillagerKnown: (villagerId) => state.knownVillagers.has(villagerId),
-      questStatus: (questId) => state.questVisibility[questId],
-    })
-  );
-}
+): boolean =>
+  state.showSpoilers ||
+  evaluateCondition(condition, {
+    ...state,
+    isVillagerKnown: (villagerId) => state.knownVillagers.has(villagerId),
+    questStatus: (questId) => state.questVisibility[questId],
+  });
 
-function evaluateCondition(
+const evaluateCondition = (
   condition: undefined | VisibilityCondition,
   state: ConditionContext,
-): boolean {
+): boolean => {
   if (!condition) {
     return true;
   }
@@ -188,7 +185,7 @@ function evaluateCondition(
       return state.isVillagerKnown(condition.villagerId);
     }
   }
-}
+};
 
 // ─── Invertibility & satisfaction ───────────────────────────────────
 
@@ -218,11 +215,11 @@ export type ConditionMutation =
   | { type: "married"; villagerId: VillagerId };
 
 /** Plans intended progress changes without mutating the caller's state. Apply via store setters. */
-export function planConditionMutations(
+export const planConditionMutations = (
   condition: VisibilityCondition,
   completed: DeepReadonly<ProgressState>,
   trackerData: TrackerData,
-): ConditionMutation[] {
+): ConditionMutation[] => {
   // Only these fields can be touched by prerequisite traversal; all other progress is read-only.
   const draft = {
     ...completed,
@@ -271,14 +268,14 @@ export function planConditionMutations(
     mutations.push({ type: "married", villagerId: spouse });
   }
   return mutations;
-}
+};
 
 /** Mutates a private draft to preserve ordered prerequisite & OR-branch planning. */
-function planConditionMutationsInDraft(
+const planConditionMutationsInDraft = (
   condition: VisibilityCondition,
   completed: ConditionDraft,
   trackerData: TrackerData,
-): void {
+): void => {
   switch (condition.type) {
     case "always":
     case "isDating":
@@ -359,13 +356,13 @@ function planConditionMutationsInDraft(
       }
     }
   }
-}
+};
 
 /** Scan completed story quests once, taking the maximum of all recorded & cascaded levels. */
-function computeStoredHeartLevels(
+const computeStoredHeartLevels = (
   completed: DeepReadonly<ProgressState>,
   trackerData: TrackerData,
-): Partial<Record<VillagerId, number>> {
+): Partial<Record<VillagerId, number>> => {
   const levels = { ...completed.heartLevels };
   for (const [questId, state] of recordEntries(completed.questStates)) {
     if (state !== "completed") {
@@ -380,13 +377,13 @@ function computeStoredHeartLevels(
     }
   }
   return levels;
-}
+};
 
 /** Recorded category gates require acquired quests & raw heart levels, independent of display. */
-function recordedProgressContext(
+const recordedProgressContext = (
   completed: DeepReadonly<ProgressState>,
   trackerData: TrackerData,
-): ConditionContext {
+): ConditionContext => {
   const context: ConditionContext = {
     hasUpperFloor: completed.hasUpperFloor,
     heartLevels: completed.heartLevels,
@@ -418,19 +415,17 @@ function recordedProgressContext(
     unlockedPerks: completed.unlockedPerks,
   };
   return context;
-}
+};
 
 /** Quest fixpoint & villager discovery use derived quest statuses without claiming known villagers. */
-function questProgressContext(
+const questProgressContext = (
   recorded: ConditionContext,
   questVisibility: Record<QuestId, QuestVisibility>,
-): ConditionContext {
-  return {
-    ...recorded,
-    isVillagerKnown: () => false,
-    questStatus: (questId) => questVisibility[questId],
-  };
-}
+): ConditionContext => ({
+  ...recorded,
+  isVillagerKnown: () => false,
+  questStatus: (questId) => questVisibility[questId],
+});
 
 /**
  * Quest visibility is independent of quest key order: quests the player has obtained or completed
@@ -438,11 +433,11 @@ function questProgressContext(
  * changes. Every condition is monotone, so this reaches the least fixpoint; quests in a
  * prerequisite cycle stay "unavailable".
  */
-function deriveQuestVisibility(
+const deriveQuestVisibility = (
   completed: DeepReadonly<ProgressState>,
   trackerData: TrackerData,
   recorded: ConditionContext,
-): Record<QuestId, QuestVisibility> {
+): Record<QuestId, QuestVisibility> => {
   const questVisibility: Record<QuestId, QuestVisibility> = {};
   const pending: [QuestId, QuestType][] = [];
   for (const [questType, quests] of recordEntries(trackerData.quests)) {
@@ -482,15 +477,15 @@ function deriveQuestVisibility(
     }
   }
   return questVisibility;
-}
+};
 
-function evaluateOrderedChain(
+const evaluateOrderedChain = (
   order: QuestId[],
   questId: QuestId,
   completed: DeepReadonly<ProgressState>,
   recorded: ConditionContext,
   baseCondition: VisibilityCondition,
-): QuestVisibility {
+): QuestVisibility => {
   const index = order.indexOf(questId);
   if (index === -1) {
     return "unavailable";
@@ -503,16 +498,16 @@ function evaluateOrderedChain(
   }
   const prevQuestId = order[index - 1];
   return completed.questStates[prevQuestId] === "completed" ? "available" : "unavailable";
-}
+};
 
-function evaluateQuestPrerequisites(
+const evaluateQuestPrerequisites = (
   questId: QuestId,
   questType: QuestType,
   completed: DeepReadonly<ProgressState>,
   trackerData: TrackerData,
   recorded: ConditionContext,
   derived: ConditionContext,
-): QuestVisibility {
+): QuestVisibility => {
   const order = trackerData.questOrder[questType];
   if (order) {
     const categoryVis = trackerData.categoryVisibility[questType] ?? { type: "always" as const };
@@ -525,25 +520,25 @@ function evaluateQuestPrerequisites(
   }
 
   return evaluateCondition(quest.visibility, derived) ? "available" : "unavailable";
-}
+};
 
 // ─── Progression state derivation ───────────────────────────────────
 
-function findQuestType(questId: QuestId, trackerData: TrackerData): QuestType | undefined {
+const findQuestType = (questId: QuestId, trackerData: TrackerData): QuestType | undefined => {
   for (const [questType, quests] of recordEntries(trackerData.quests)) {
     if (questId in quests) {
       return questType;
     }
   }
   return undefined;
-}
+};
 
-function markOrderedPredecessorsCompleted(
+const markOrderedPredecessorsCompleted = (
   order: QuestId[],
   questId: QuestId,
   completed: ConditionDraft,
   trackerData: TrackerData,
-): void {
+): void => {
   const index = order.indexOf(questId);
   if (index <= 0) {
     return;
@@ -551,26 +546,26 @@ function markOrderedPredecessorsCompleted(
   for (let i = 0; i < index; i++) {
     markQuestCompleted(order[i], completed, trackerData);
   }
-}
+};
 
 /** Marks `questId` completed, first recursively completing everything it's chained behind. */
-function markQuestCompleted(
+const markQuestCompleted = (
   questId: QuestId,
   completed: ConditionDraft,
   trackerData: TrackerData,
-): void {
+): void => {
   if (completed.questStates[questId] === "completed") {
     return;
   }
   markQuestPrerequisitesCompleted(questId, completed, trackerData);
   completed.questStates[questId] = "completed";
-}
+};
 
-function markQuestPrerequisitesCompleted(
+const markQuestPrerequisitesCompleted = (
   questId: QuestId,
   completed: ConditionDraft,
   trackerData: TrackerData,
-): void {
+): void => {
   const questType = findQuestType(questId, trackerData);
   if (!questType) {
     return;
@@ -586,4 +581,4 @@ function markQuestPrerequisitesCompleted(
   if (quest.visibility) {
     planConditionMutationsInDraft(quest.visibility, completed, trackerData);
   }
-}
+};

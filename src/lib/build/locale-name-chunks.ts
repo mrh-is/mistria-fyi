@@ -16,7 +16,7 @@ const WUCHALE_CATALOG_SOURCE =
  * service worker's `build` list. The grouping comes from each chunk's source module in the Vite
  * manifest, never from its hashed filename, which encodes nothing about the locale.
  */
-export function localeNameChunks(manifest: Manifest): Record<string, string[]> {
+export const localeNameChunks = (manifest: Manifest): Record<string, string[]> => {
   const chunks: Record<string, Set<string>> = {};
   for (const [source, chunk] of Object.entries(manifest)) {
     const locale = (LOCALE_NAME_SOURCE.exec(source) ?? WUCHALE_CATALOG_SOURCE.exec(source))?.[1];
@@ -37,19 +37,19 @@ export function localeNameChunks(manifest: Manifest): Record<string, string[]> {
       .toSorted(([a], [b]) => a.localeCompare(b))
       .map(([locale, files]) => [locale, [...files].toSorted()]),
   );
-}
+};
 
 /**
  * Throws unless the rendered service worker had the map inlined. A service worker that never
  * references the placeholder precaches every locale, so a missing replacement fails the build.
  */
-export function assertLocaleNameChunksInlined(inlined: boolean): void {
+export const assertLocaleNameChunksInlined = (inlined: boolean): void => {
   if (!inlined) {
     throw new Error(
       `No service worker chunk referenced ${LOCALE_NAME_CHUNKS_DEFINE}, so no locale name chunks were inlined.`,
     );
   }
-}
+};
 
 /**
  * Hands the service worker the locale name-chunk map, so it can leave those chunks out of its
@@ -59,7 +59,7 @@ export function assertLocaleNameChunksInlined(inlined: boolean): void {
  * its manifest, and runs this plugin there. The map replaces the bare identifier in the rendered
  * service worker chunk; no other environment references it.
  */
-export function localeNameChunksPlugin(): Plugin {
+export const localeNameChunksPlugin = (): Plugin => {
   let root = process.cwd();
   let inlined = false;
   return {
@@ -93,4 +93,4 @@ export function localeNameChunksPlugin(): Plugin {
       };
     },
   };
-}
+};

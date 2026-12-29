@@ -44,7 +44,7 @@ let budgetResetQueued = false;
 let lastRowHeight = FALLBACK_ROW_HEIGHT_PX;
 
 /** Restores the page-wide scheduler defaults after the test runner unmounts its lists. */
-export function resetRowReveal(): void {
+export const resetRowReveal = (): void => {
   if (frame !== undefined) {
     cancelAnimationFrame(frame);
   }
@@ -53,9 +53,9 @@ export function resetRowReveal(): void {
   initialBudget = INITIAL_ROW_BUDGET;
   budgetResetQueued = false;
   lastRowHeight = FALLBACK_ROW_HEIGHT_PX;
-}
+};
 
-function claimInitialRows(total: number): number {
+const claimInitialRows = (total: number): number => {
   // The server has no frames to reveal rows in, so it renders every row (for crawlers & no-JS
   // readers). Hydration doesn't keep them all: a hydrating list claims from this budget like any
   // other, so Svelte drops the server rows past it & reveals them again over frames. Only short
@@ -75,9 +75,9 @@ function claimInitialRows(total: number): number {
 
   initialBudget -= claimed;
   return claimed;
-}
+};
 
-function runFrame(): void {
+const runFrame = (): void => {
   frame = undefined;
   const deadline = performance.now() + FRAME_BUDGET_MS;
   // Every frame makes progress, then continues while it has time left.
@@ -96,20 +96,20 @@ function runFrame(): void {
   if (pending.size > 0) {
     frame ??= requestAnimationFrame(runFrame);
   }
-}
+};
 
-function enqueue(list: PendingList): void {
+const enqueue = (list: PendingList): void => {
   pending.add(list);
   frame ??= requestAnimationFrame(runFrame);
-}
+};
 
-function dequeue(list: PendingList): void {
+const dequeue = (list: PendingList): void => {
   pending.delete(list);
   if (pending.size === 0 && frame !== undefined) {
     cancelAnimationFrame(frame);
     frame = undefined;
   }
-}
+};
 
 /**
  * Renders a long list's rows progressively: an initial screenful at once, then the rest over
@@ -117,10 +117,10 @@ function dequeue(list: PendingList): void {
  * up rendered, so find-in-page keeps working. Call during component initialisation. An optional
  * identity starts a fresh reveal when the displayed collection changes, even at the same length.
  */
-export function createRowReveal(
+export const createRowReveal = (
   getTotal: () => number,
   getIdentity: () => unknown = () => {},
-): RowReveal {
+): RowReveal => {
   let identity = untrack(getIdentity);
   let revealed = $state(claimInitialRows(untrack(getTotal)));
   let rowHeight = $state<number | undefined>(undefined);
@@ -196,4 +196,4 @@ export function createRowReveal(
       return Math.max(0, getTotal() - count) * (rowHeight ?? lastRowHeight);
     },
   };
-}
+};

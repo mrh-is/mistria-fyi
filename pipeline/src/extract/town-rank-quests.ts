@@ -6,10 +6,10 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /** Native rank quest IDs identify the family; their stage requirements supply the numeric mapping. */
-export function extractTownRankQuestLevels(
+export const extractTownRankQuestLevels = (
   fiddle: ParsedGameData,
   townRanks: readonly TownRank[],
-): Map<QuestId, number> {
+): Map<QuestId, number> => {
   const levels = new Map<QuestId, number>();
   forEachQuest(fiddle, ["story_quests"], (_group, questId, quest) => {
     if (!/^reach_.+_town_rank$/u.test(questId)) {
@@ -46,4 +46,4 @@ export function extractTownRankQuestLevels(
     levels.set(questId as QuestId, level);
   });
   return levels;
-}
+};

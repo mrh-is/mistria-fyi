@@ -17,10 +17,10 @@ const ALL_ANIMAL_IDS = recordKeys(trackerData.animals);
 const OMITTED_ANIMALS: AnimalId[] = ALL_ANIMAL_IDS.slice(-2);
 const KEPT_ANIMALS: AnimalId[] = ALL_ANIMAL_IDS.slice(0, -2);
 
-function buildPartialAnimalMaps(): {
+const buildPartialAnimalMaps = (): {
   animalCosmetics: Record<string, string[]>;
   animals: Record<string, string[]>;
-} {
+} => {
   const animals: Record<string, string[]> = {};
   const animalCosmetics: Record<string, string[]> = {};
   for (const id of KEPT_ANIMALS) {
@@ -29,12 +29,12 @@ function buildPartialAnimalMaps(): {
   }
   // Deliberately omit OMITTED_ANIMALS
   return { animalCosmetics, animals };
-}
+};
 
-function buildStoredState(overrides?: {
+const buildStoredState = (overrides?: {
   animalCosmetics?: Record<string, string[]>;
   animals?: Record<string, string[]>;
-}): string {
+}): string => {
   const { animalCosmetics, animals } = buildPartialAnimalMaps();
   return JSON.stringify({
     availabilityMode: "available",
@@ -59,11 +59,9 @@ function buildStoredState(overrides?: {
     version: 1,
     worldState: { season: "spring", weather: "calm" },
   });
-}
+};
 
-function makeStorage(json: string): Storage {
-  return memoryStorage({ "mistria-fyi:progress": json });
-}
+const makeStorage = (json: string): Storage => memoryStorage({ "mistria-fyi:progress": json });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -179,7 +177,7 @@ describe("animal map backfill on merge", () => {
   });
 });
 
-async function getBackfilledState(): Promise<DeepReadonly<ProgressState>> {
+const getBackfilledState = async (): Promise<DeepReadonly<ProgressState>> => {
   vi.useFakeTimers();
   vi.stubGlobal("window", {});
   vi.stubGlobal("localStorage", makeStorage(buildStoredState()));
@@ -188,7 +186,7 @@ async function getBackfilledState(): Promise<DeepReadonly<ProgressState>> {
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
   return userState.state.progress;
-}
+};
 
 describe("downstream consumers after backfill", () => {
   it("getAllProgress does not throw on backfilled state", async () => {

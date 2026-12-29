@@ -69,28 +69,25 @@ export interface ProgressHistory {
 }
 
 /** The playtime an edit records: the last applied save's, or none if it couldn't be read. */
-export function editPlaytime(history: Readonly<ProgressHistory>): number | undefined {
-  return history.lastSaveUnordered ? undefined : history.lastSavePlaytime;
-}
+export const editPlaytime = (history: Readonly<ProgressHistory>): number | undefined =>
+  history.lastSaveUnordered ? undefined : history.lastSavePlaytime;
 
 /**
  * The key for one fact: its `ProgressState` field, then the IDs that locate it within the field
  * (`almanac/turnip`, `animals/chicken/red`, `mineFloor`). Game IDs never contain `/`.
  */
-export function factKey(field: string, ...ids: string[]): string {
-  return [field, ...ids].join("/");
-}
+export const factKey = (field: string, ...ids: string[]): string => [field, ...ids].join("/");
 
 /** The `ProgressState` field a {@link factKey} belongs to. */
-export function factFieldOf(key: string): string {
-  return key.split("/", 1)[0];
-}
+export const factFieldOf = (key: string): string => key.split("/", 1)[0];
 
 /**
  * Every non-default fact in `progress`, as its {@link factKey} & a comparable value. A fact absent
  * here is at its default: unticked, level zero, quest `none`, relationship `undecided`.
  */
-export function progressFacts(progress: DeepReadonly<Partial<ProgressState>>): Map<string, string> {
+export const progressFacts = (
+  progress: DeepReadonly<Partial<ProgressState>>,
+): Map<string, string> => {
   const facts = new Map<string, string>();
   for (const field of PROGRESS_FIELDS) {
     const value = progress[field];
@@ -150,13 +147,13 @@ export function progressFacts(progress: DeepReadonly<Partial<ProgressState>>): M
     }
   }
   return facts;
-}
+};
 
 /** The keys of facts whose value differs between two {@link progressFacts} snapshots. */
-export function changedFacts(
+export const changedFacts = (
   before: ReadonlyMap<string, string>,
   after: ReadonlyMap<string, string>,
-): string[] {
+): string[] => {
   const changed = [...after]
     .filter(([key, value]) => before.get(key) !== value)
     .map(([key]) => key);
@@ -166,7 +163,7 @@ export function changedFacts(
     }
   }
   return changed;
-}
+};
 
 /**
  * The `obtainedSource` a fact records as `source` changes its value: the previous source, when this
@@ -174,12 +171,12 @@ export function changedFacts(
  * its mark does. A save finishing a quest replaces a guessed obtained moment, so it records none.
  * Only quest facts hold these values.
  */
-export function obtainedSourceOf(
+export const obtainedSourceOf = (
   previous: FactProvenance | undefined,
   source: ProvenanceSource,
   beforeValue: string | undefined,
   afterValue: string | undefined,
-): ProvenanceSource | undefined {
+): ProvenanceSource | undefined => {
   if (beforeValue !== "obtained" || afterValue !== "completed") {
     return undefined;
   }
@@ -188,27 +185,25 @@ export function obtainedSourceOf(
     return undefined;
   }
   return obtainedSource === source ? undefined : obtainedSource;
-}
+};
 
 /** Whether `source` is the app guessing, which a save replaces. `manual` is the player's own. */
-function isGuess(source: ProvenanceSource): boolean {
-  return source === "inferred" || source === "unknown";
-}
+const isGuess = (source: ProvenanceSource): boolean =>
+  source === "inferred" || source === "unknown";
 
 /** Whether a save agreeing with this fact would replace a guess in its record. */
-export function holdsGuess({ obtainedSource, source }: FactProvenance): boolean {
-  return isGuess(source) || (obtainedSource !== undefined && isGuess(obtainedSource));
-}
+export const holdsGuess = ({ obtainedSource, source }: FactProvenance): boolean =>
+  isGuess(source) || (obtainedSource !== undefined && isGuess(obtainedSource));
 
 /**
  * A fact's record once a save with `playtime` agrees with its value: each guessed moment becomes
  * the save's, and a `manual` moment stays, so a pen slash under a stamped X is permanent. Only a
  * promoted fact takes the save's playtime, so sync still orders a manual edit by its own.
  */
-export function confirmedBySave(
+export const confirmedBySave = (
   record: FactProvenance,
   playtime: number | undefined,
-): FactProvenance {
+): FactProvenance => {
   const promoted = isGuess(record.source);
   const source = promoted ? "save" : record.source;
   const obtainedSource =
@@ -221,20 +216,19 @@ export function confirmedBySave(
     ...(kept === undefined ? {} : { playtime: kept }),
     source,
   };
-}
+};
 
 /** Whether a “keep mine” still applies to a save that now reports `saveValue` for the fact. */
-export function resolutionHolds(resolution: Resolution | undefined, saveValue: JsonValue): boolean {
-  return (
-    resolution !== undefined && canonicalJson(resolution.saveValue) === canonicalJson(saveValue)
-  );
-}
+export const resolutionHolds = (
+  resolution: Resolution | undefined,
+  saveValue: JsonValue,
+): boolean =>
+  resolution !== undefined && canonicalJson(resolution.saveValue) === canonicalJson(saveValue);
 
 /** JSON with object keys sorted, so equal values compare equal regardless of key order. */
-function canonicalJson(value: JsonValue): string {
-  return JSON.stringify(value, (_key, entry: unknown) =>
+const canonicalJson = (value: JsonValue): string =>
+  JSON.stringify(value, (_key, entry: unknown) =>
     entry !== null && typeof entry === "object" && !Array.isArray(entry)
       ? Object.fromEntries(Object.entries(entry).toSorted(([a], [b]) => a.localeCompare(b, "en")))
       : entry,
   );
-}

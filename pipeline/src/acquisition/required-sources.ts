@@ -11,23 +11,22 @@ export type SourceDraft<T extends { sources: SourceTuple }> = {
 } & Omit<T, "sources">;
 
 /** Narrows an entity's sources to the contract's non-empty tuple, throwing when there are none. */
-export function requireSources(fieldPath: string, sources: Source[]): SourceTuple {
+export const requireSources = (fieldPath: string, sources: Source[]): SourceTuple => {
   if (!isNonEmptyArray(sources)) {
     throw new Error(`${fieldPath} has no acquisition sources`);
   }
   return sources;
-}
+};
 
 /**
  * Finalizes a record of drafts whose sources must be non-empty, keeping key order and every other
  * field. Throws on the first entity without sources rather than emitting a false `SourceTuple`.
  */
-export function finalizeSources<K extends string, D extends { sources: Source[] }>(
+export const finalizeSources = <K extends string, D extends { sources: Source[] }>(
   path: string,
   drafts: Record<K, D>,
-): Record<K, { sources: SourceTuple } & Omit<D, "sources">> {
-  return recordMap(drafts, (draft, id) => ({
+): Record<K, { sources: SourceTuple } & Omit<D, "sources">> =>
+  recordMap(drafts, (draft, id) => ({
     ...draft,
     sources: requireSources(`${path}.${id}`, draft.sources),
   }));
-}

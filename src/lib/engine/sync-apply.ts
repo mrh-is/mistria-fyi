@@ -157,10 +157,10 @@ export interface SyncReceipt {
  * mailbox matches & its counter isn't higher, so a new code's envelopes always apply; the computer's
  * own applies, which have no envelope, are covered by the save's hash.
  */
-export function receiptCovers(
+export const receiptCovers = (
   receipt: Readonly<SyncReceipt> | undefined,
   incoming: Readonly<SyncReceipt>,
-): boolean {
+): boolean => {
   if (receipt === undefined) {
     return false;
   }
@@ -172,7 +172,7 @@ export function receiptCovers(
     receipt.counter !== undefined &&
     incoming.counter <= receipt.counter
   );
-}
+};
 
 // ─── Policy ─────────────────────────────────────────────────────────
 
@@ -246,13 +246,13 @@ const QUEST_KIND = new Map<string, QuestType>(
 /**
  * These facts describe one household; a decision must keep or apply its dependent changes together.
  */
-function isHouseholdFact(field: SyncField, id: string | undefined): boolean {
+const isHouseholdFact = (field: SyncField, id: string | undefined): boolean => {
   const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
   return (
     spec.household === true ||
     (field === "questStates" && id !== undefined && hasMember(PREGNANCY_QUEST_IDS, id))
   );
-}
+};
 
 // ─── Applying ───────────────────────────────────────────────────────
 
@@ -262,11 +262,11 @@ function isHouseholdFact(field: SyncField, id: string | undefined): boolean {
  * farm, then whether to roll back to an older save, then every field's questions at once.
  * `state` & `options.fresh` are never modified.
  */
-export function applySyncBundle(
+export const applySyncBundle = (
   state: SyncState,
   bundle: SyncBundle,
   { answers = {}, fresh }: SyncOptions,
-): SyncOutcome {
+): SyncOutcome => {
   const unknownIds = unknownSaveIds(bundle.extraction);
   let farmSwitch: SyncResult["farmSwitch"];
   let base = cloneState(state);
@@ -375,7 +375,7 @@ export function applySyncBundle(
       unknownIds,
     },
   };
-}
+};
 
 interface Comparison {
   differences: SyncDifference[];
@@ -385,7 +385,7 @@ interface Comparison {
   settled: string[];
 }
 
-function compare(base: SyncState, extraction: SaveExtraction): Comparison {
+const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
   const { history, progress } = base;
   const playtime = extraction.identity.playtime.value;
   const local = progressFacts(progress);
@@ -500,10 +500,10 @@ function compare(base: SyncState, extraction: SaveExtraction): Comparison {
   }
   settleHousehold(base, comparison.differences);
   return comparison;
-}
+};
 
 /** Preserve the strictest dependent decision; never synthesize cascades over manual facts. */
-function settleHousehold(base: SyncState, differences: SyncDifference[]): void {
+const settleHousehold = (base: SyncState, differences: SyncDifference[]): void => {
   const household = differences.filter(({ field, key }) =>
     isHouseholdFact(field, key.split("/")[1]),
   );
@@ -535,15 +535,15 @@ function settleHousehold(base: SyncState, differences: SyncDifference[]): void {
       difference.reason = reason;
     }
   }
-}
+};
 
-function settleRule(
+const settleRule = (
   rule: PolicyRule,
   local: string | undefined,
   edited: number | undefined,
   playtime: number | undefined,
   direction: SyncDirection,
-): SyncPolicy {
+): SyncPolicy => {
   if (rule === "add-if-default") {
     return local === undefined ? "apply-silently" : "ask-first";
   }
@@ -554,25 +554,25 @@ function settleRule(
     return direction === "forward" ? "apply-and-tell" : "ask-first";
   }
   return byPlaytime(edited, playtime);
-}
+};
 
-function byPlaytime(edited: number | undefined, playtime: number | undefined): SyncPolicy {
+const byPlaytime = (edited: number | undefined, playtime: number | undefined): SyncPolicy => {
   if (edited === undefined || playtime === undefined) {
     return "ask-first";
   }
   return playtime > edited ? "apply-and-tell" : "keep-local-and-tell";
-}
+};
 
-function questReplaceable(field: SyncField, id: string | undefined): boolean {
+const questReplaceable = (field: SyncField, id: string | undefined): boolean => {
   if (field !== "questStates") {
     return true;
   }
   const kind = id === undefined ? undefined : QUEST_KIND.get(id);
   return kind !== undefined && QUEST_KINDS_LISTED_AS_COMPLETED[kind];
-}
+};
 
 /** One question per field & reason; the dependent household has its own field identity. */
-function factQuestions(differences: readonly SyncDifference[]): FactsQuestion[] {
+const factQuestions = (differences: readonly SyncDifference[]): FactsQuestion[] => {
   const groups = new Map<string, SyncDifference[]>();
   for (const difference of differences) {
     if (difference.policy !== "ask-first" || !difference.reason) {
@@ -594,27 +594,24 @@ function factQuestions(differences: readonly SyncDifference[]): FactsQuestion[] 
     kind: "facts",
     reason: grouped[0].reason ?? "local-disagrees",
   }));
-}
+};
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
 /** Whether `state` holds anything beyond a new farm's starting progress. */
-function tracksProgress(state: SyncState, fresh: SyncState): boolean {
+const tracksProgress = (state: SyncState, fresh: SyncState): boolean => {
   const [tracked, start] = [progressFacts(state.progress), progressFacts(fresh.progress)];
   return (
     tracked.size !== start.size || [...tracked].some(([key, value]) => start.get(key) !== value)
   );
-}
+};
 
-function farmLabel({ saveNumber }: FarmIdentity): string {
-  return saveNumber ?? "unknown";
-}
+const farmLabel = ({ saveNumber }: FarmIdentity): string => saveNumber ?? "unknown";
 
-function fieldKeys(keys: Iterable<string>, field: SyncField): string[] {
-  return [...keys].filter((key) => key === field || key.startsWith(`${field}/`));
-}
+const fieldKeys = (keys: Iterable<string>, field: SyncField): string[] =>
+  [...keys].filter((key) => key === field || key.startsWith(`${field}/`));
 
-function unknownSaveIds(extraction: SaveExtraction): SyncResult["unknownIds"] {
+const unknownSaveIds = (extraction: SaveExtraction): SyncResult["unknownIds"] => {
   const unknownIds: SyncResult["unknownIds"] = {};
   for (const [field, extracted] of recordEntries(extraction.fields)) {
     const ids = extracted.diagnostics.flatMap((diagnostic) =>
@@ -625,17 +622,14 @@ function unknownSaveIds(extraction: SaveExtraction): SyncResult["unknownIds"] {
     }
   }
   return unknownIds;
-}
+};
 
-function cloneState(state: SyncState): SyncState {
-  return structuredClone(state);
-}
+const cloneState = (state: SyncState): SyncState => structuredClone(state);
 
-function ownEntry<V>(record: Readonly<Record<string, V>>, key: string): undefined | V {
-  return Object.hasOwn(record, key) ? record[key] : undefined;
-}
+const ownEntry = <V>(record: Readonly<Record<string, V>>, key: string): undefined | V =>
+  Object.hasOwn(record, key) ? record[key] : undefined;
 
-function withoutKey<V>(record: Readonly<Record<string, V>>, key: string): Record<string, V> {
+const withoutKey = <V>(record: Readonly<Record<string, V>>, key: string): Record<string, V> => {
   const { [key]: _removed, ...kept } = record;
   return kept;
-}
+};

@@ -23,17 +23,17 @@
   // row stays behind its spoiler cover until the player reveals it.
   let canPreview = $derived(slotState === "ready");
 
-  function stopPreview(): void {
+  const stopPreview = (): void => {
     clearTimeout(holdTimer);
     holdTimer = undefined;
     previewing = false;
-  }
+  };
 
-  function startPreview(): void {
+  const startPreview = (): void => {
     clearTimeout(holdTimer);
     previewing = true;
     holdTimer = setTimeout(stopPreview, SPRITE_PREVIEW_HOLD_MS);
-  }
+  };
 
   $effect(() => {
     if (!canPreview) {

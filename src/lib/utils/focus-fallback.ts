@@ -1,15 +1,14 @@
 import { tick } from "svelte";
 
-function isRendered(element: HTMLElement): boolean {
-  return element.isConnected && element.closest("[hidden]") === null;
-}
+const isRendered = (element: HTMLElement): boolean =>
+  element.isConnected && element.closest("[hidden]") === null;
 
 /**
  * Call before focused content may leave the page. The returned function, called once it may have
  * left, waits for the page to settle, then restores focus to that element if it's still on the page. Otherwise it moves focus to the
  * nearest section trigger still on the page: the next one, or else the closest one before it.
  */
-export function captureFocusFallback(): () => Promise<void> {
+export const captureFocusFallback = (): (() => Promise<void>) => {
   const focused = document.activeElement;
   if (!(focused instanceof HTMLElement) || focused === document.body) {
     return () => Promise.resolve();
@@ -44,4 +43,4 @@ export function captureFocusFallback(): () => Promise<void> {
     }
     [...following, ...preceding].find((trigger) => isRendered(trigger))?.focus();
   };
-}
+};

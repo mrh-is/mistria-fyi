@@ -25,7 +25,7 @@ import type { ShareOptions } from "./share-game-assets.js";
 import { writeStoredZipFixture } from "./test-helpers.js";
 
 /** A `.sav`: raw-deflated u64 LE entry count, then u64 LE length-prefixed names & JSON payloads. */
-function buildSav(entries: Record<string, unknown>): Buffer {
+const buildSav = (entries: Record<string, unknown>): Buffer => {
   const parts: Buffer[] = [u64(Object.keys(entries).length)];
   for (const [name, value] of Object.entries(entries)) {
     const nameBytes = Buffer.from(name);
@@ -33,23 +33,23 @@ function buildSav(entries: Record<string, unknown>): Buffer {
     parts.push(u64(nameBytes.length), nameBytes, u64(data.length), data);
   }
   return deflateSync(Buffer.concat(parts));
-}
+};
 
-function u64(value: number): Buffer {
+const u64 = (value: number): Buffer => {
   const buffer = Buffer.alloc(8);
   buffer.writeBigUInt64LE(BigInt(value));
   return buffer;
-}
+};
 
-function temporaryDirectory(): string {
+const temporaryDirectory = (): string => {
   const directory = mkdtempSync(join(tmpdir(), "mistria-share-"));
   onTestFinished(() => {
     rmSync(directory, { force: true, recursive: true });
   });
   return directory;
-}
+};
 
-function setup(overrides: Partial<ShareOptions> = {}) {
+const setup = (overrides: Partial<ShareOptions> = {}) => {
   const driveDir = temporaryDirectory();
   const savesDir = temporaryDirectory();
   const archivePath = writeStoredZipFixture({
@@ -69,7 +69,7 @@ function setup(overrides: Partial<ShareOptions> = {}) {
     ...overrides,
   };
   return { driveDir, messages, options, savesDir };
-}
+};
 
 const SAVE_1_0_4 = buildSav({
   header: {},
@@ -158,13 +158,12 @@ describe("shareGameAssets", () => {
   });
 });
 
-function runShare(args: readonly string[], env: NodeJS.ProcessEnv = {}) {
-  return spawnSync(
+const runShare = (args: readonly string[], env: NodeJS.ProcessEnv = {}) =>
+  spawnSync(
     process.execPath,
     ["--import=tsx", join(import.meta.dirname, "share-game-assets.ts"), ...args],
     { cwd: import.meta.dirname, encoding: "utf8", env: { ...process.env, ...env } },
   );
-}
 
 describe("game-assets:share CLI", () => {
   it("prints its flags & default paths for --help without the game installed", () => {

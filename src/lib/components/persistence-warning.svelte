@@ -51,7 +51,7 @@
   let activeToastId: number | string | undefined;
   let deferredTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function showToast() {
+  const showToast = () => {
     if (activeToastId !== undefined) {
       toast.dismiss(activeToastId);
     }
@@ -75,7 +75,7 @@
       duration: Infinity,
       onDismiss: dismissed,
     });
-  }
+  };
 
   $effect(() => {
     const generation = userState.persistenceFailureGeneration;

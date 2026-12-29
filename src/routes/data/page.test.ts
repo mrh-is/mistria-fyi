@@ -6,12 +6,12 @@ import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment
 
 import DataPage from "./+page.svelte";
 
-function disclosureState(container: HTMLElement, title: string): null | string | undefined {
+const disclosureState = (container: HTMLElement, title: string): null | string | undefined => {
   const triggers = container.querySelectorAll("[data-slot='collapsible-trigger']");
   return [...triggers]
     .find((trigger) => trigger.textContent.includes(title))
     ?.getAttribute("aria-expanded");
-}
+};
 
 beforeEach(() => {
   pageStub.reset();

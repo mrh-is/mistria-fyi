@@ -12,9 +12,9 @@
 
   const unspoileredSegments = new SvelteSet<number>();
 
-  function revealSegment(index: number) {
+  const revealSegment = (index: number) => {
     unspoileredSegments.add(index);
-  }
+  };
 </script>
 
 {#each segments as segment, i (i)}

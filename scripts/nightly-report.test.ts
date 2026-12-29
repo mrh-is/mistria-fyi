@@ -39,11 +39,11 @@ const previousReport = {
   ].join("\n"),
   number: 42,
 };
-function advisoryAudit(severity = "moderate"): string {
+const advisoryAudit = (severity = "moderate"): string => {
   const report = structuredClone(capturedAudit);
   report.advisories["1243505"].severity = severity;
   return JSON.stringify(report);
-}
+};
 
 describe("auditFindings", () => {
   it.each(["moderate", "high", "critical"])(
@@ -230,11 +230,11 @@ interface RunOverrides {
   createdAt?: string;
 }
 
-function artifactRunner(
+const artifactRunner = (
   runIds: number[],
   unreadable: number[] = [],
   { conclusion = "success", createdAt = daysAgo(1) }: RunOverrides = {},
-) {
+) => {
   const downloaded: string[] = [];
   const listings: string[][] = [];
   const run = (_command: string, args: string[]) => {
@@ -257,9 +257,9 @@ function artifactRunner(
     return Promise.resolve("");
   };
   return { downloaded, listings, run };
-}
+};
 
-function recorder(issues: { body: string; number: number }[]) {
+const recorder = (issues: { body: string; number: number }[]) => {
   const calls: { args: string[]; input?: string }[] = [];
   const run = (_command: string, args: string[], input?: string) => {
     calls.push({ args, input });
@@ -267,16 +267,16 @@ function recorder(issues: { body: string; number: number }[]) {
   };
   const writes = () => calls.filter(({ args }) => args[1] !== "list");
   return { run, writes };
-}
+};
 
 /** Answers listings for the issue search & for `runIds`, recording anything that writes. */
-function nightlyRunner(
+const nightlyRunner = (
   runIds: number[],
   unreadable: number[],
   audit: Error | string = clearAudit,
   issues: { body: string; number: number }[] = [],
   overrides: RunOverrides = {},
-) {
+) => {
   const artifacts = artifactRunner(runIds, unreadable, overrides);
   const writes: string[][] = [];
   const bodies: string[] = [];
@@ -297,7 +297,7 @@ function nightlyRunner(
     return Promise.resolve("");
   };
   return { bodies, run, writes };
-}
+};
 
 describe("recentSamples", () => {
   it("reads the timing artifacts from pushes to main, which don't collect coverage", async () => {
@@ -564,11 +564,9 @@ describe("synchronizeNightlyIssue", () => {
   });
 });
 
-function accessibilityReport(
+const accessibilityReport = (
   message = "Accessibility violations:\nroute: /\nrule: color-contrast",
-) {
-  return { suites: [{ specs: [{ tests: [{ results: [{ errors: [{ message }] }] }] }] }] };
-}
+) => ({ suites: [{ specs: [{ tests: [{ results: [{ errors: [{ message }] }] }] }] }] });
 
 const MARKED_ACCESSIBILITY_ISSUE = JSON.stringify([
   { body: "<!-- mistria-accessibility-monitor -->\nregression", number: 42 },
@@ -577,11 +575,8 @@ const UNRELATED_ACCESSIBILITY_ISSUE = JSON.stringify([
   { body: "Track the accessibility monitor rollout.", number: 687 },
 ]);
 
-function rejectMutations(_command: string, args: string[]): Promise<string> {
-  return args[1] === "list"
-    ? Promise.resolve("[]")
-    : Promise.reject(new Error("unexpected mutation"));
-}
+const rejectMutations = (_command: string, args: string[]): Promise<string> =>
+  args[1] === "list" ? Promise.resolve("[]") : Promise.reject(new Error("unexpected mutation"));
 
 describe("accessibility issue sync", () => {
   it("extracts bounded, actionable accessibility failures", () => {

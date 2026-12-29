@@ -49,9 +49,7 @@ declare const INLINED_LOCALE_NAME_CHUNKS: LocaleNameChunks | undefined;
 const sw = globalThis as unknown as ServiceWorkerGlobalScope;
 
 /** The cache holding `appVersion`'s build, named the same by every version's worker. */
-function versionCache(appVersion: string): string {
-  return `cache-${appVersion}`;
-}
+const versionCache = (appVersion: string): string => `cache-${appVersion}`;
 
 const CACHE = versionCache(version);
 const SPRITES_CACHE = "sprites-v1";
@@ -82,7 +80,7 @@ const LAST_LOCALE = lastLocaleStore(() => caches.open(OFFLINE_LOCALES_CACHE));
  * `start_url` lands (#728), for a locale used since this version's install precached its pages. A
  * failure only costs that launch, and the page's next message retries.
  */
-async function keepLocaleHome(locale: LocaleCode): Promise<void> {
+const keepLocaleHome = async (locale: LocaleCode): Promise<void> => {
   try {
     await cacheLocaleHome(await caches.open(CACHE), locale, sw.registration.scope, (request) =>
       fetch(request),
@@ -90,22 +88,22 @@ async function keepLocaleHome(locale: LocaleCode): Promise<void> {
   } catch {
     // Offline or out of quota: the launch falls back to another cached locale or the offline page.
   }
-}
+};
 
 /** Every open page in scope, whichever worker (if any) controls it. */
-async function openClientIds(): Promise<Set<string>> {
+const openClientIds = async (): Promise<Set<string>> => {
   const windows = await sw.clients.matchAll({ includeUncontrolled: true, type: "window" });
   return new Set(windows.map((client) => client.id));
-}
+};
 
 // Reports arrive concurrently; each read-modify-write of the record waits for the one before.
 let clientVersionWrites: Promise<void> = Promise.resolve();
 
-async function writeClientVersion(
+const writeClientVersion = async (
   previous: Promise<void>,
   clientId: string,
   appVersion: string,
-): Promise<void> {
+): Promise<void> => {
   await previous;
   try {
     const cache = await caches.open(CLIENT_VERSIONS_CACHE);
@@ -113,13 +111,13 @@ async function writeClientVersion(
   } catch {
     // Out of quota: the page reads as unknown, which keeps every older cache until it reloads.
   }
-}
+};
 
 /** Records the version a page reported. Best-effort: an unrecorded page reads as unknown. */
-function recordClientVersion(clientId: string, appVersion: string): Promise<void> {
+const recordClientVersion = (clientId: string, appVersion: string): Promise<void> => {
   clientVersionWrites = writeClientVersion(clientVersionWrites, clientId, appVersion);
   return clientVersionWrites;
-}
+};
 
 /**
  * Deletes the `older` versions' caches that no open page needs (#111): a page still running an
@@ -127,7 +125,7 @@ function recordClientVersion(clientId: string, appVersion: string): Promise<void
  * them. Of those, one holding the only copy of the last-used locale's home page stays until this
  * version has cached it (#18). Records what it kept, so a later message can finish the job.
  */
-async function deleteObsoleteCaches(older: readonly string[]): Promise<void> {
+const deleteObsoleteCaches = async (older: readonly string[]): Promise<void> => {
   const [lastLocale, clientVersions, openClients] = await Promise.all([
     LAST_LOCALE.read(),
     caches.open(CLIENT_VERSIONS_CACHE).then(readClientVersions),
@@ -146,7 +144,7 @@ async function deleteObsoleteCaches(older: readonly string[]): Promise<void> {
   } catch {
     // Out of quota: a kept cache then waits for the next version's activation to go.
   }
-}
+};
 
 /**
  * Deletes the caches this version's activation kept, once no open page runs their version and this
@@ -156,7 +154,7 @@ async function deleteObsoleteCaches(older: readonly string[]): Promise<void> {
  * hears the same page messages, and a rollback's may reuse a kept cache's name. Browsers without
  * `self.serviceWorker` leave kept caches to the next activation.
  */
-async function deleteRetainedCaches(): Promise<void> {
+const deleteRetainedCaches = async (): Promise<void> => {
   const self: ServiceWorker | undefined = (sw as Partial<ServiceWorkerGlobalScope>).serviceWorker;
   if (!mayDeleteRetainedCaches(self?.state, sw.registration)) {
     return;
@@ -167,7 +165,7 @@ async function deleteRetainedCaches(): Promise<void> {
   if (older.length > 0) {
     await deleteObsoleteCaches(older);
   }
-}
+};
 
 sw.addEventListener("install", (event) => {
   event.waitUntil(

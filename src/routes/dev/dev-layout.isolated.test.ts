@@ -7,9 +7,7 @@ vi.mock("$app/env", () => environment);
 
 const { load } = await import("./+layout.js");
 
-function run(): unknown {
-  return load({} as never);
-}
+const run = (): unknown => load({} as never);
 
 describe("dev tooling layout", () => {
   it("404s in production builds", () => {

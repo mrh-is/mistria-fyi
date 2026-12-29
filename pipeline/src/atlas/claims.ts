@@ -58,7 +58,7 @@ const FILE_EXTENSIONS = new Set([
  * whole dotted string literals (`"ui.skill_menu.defaults"`), & template prefixes
  * (`` `quests.${type}` ``).
  */
-export function referencesInSource(source: string): string[] {
+export const referencesInSource = function referencesInSource(source: string): string[] {
   const file = ts.createSourceFile("module.ts", source, ts.ScriptTarget.Latest, true);
   const references = new Set<string>();
   const visit = (node: ts.Node): void => {
@@ -90,10 +90,10 @@ export function referencesInSource(source: string): string[] {
   };
   visit(file);
   return [...references].toSorted(compareStrings);
-}
+};
 
 /** The dotted path an access chain on a `fiddle` value reaches, or undefined. */
-function fiddlePath(node: ts.Node | undefined): string | undefined {
+const fiddlePath = (node: ts.Node | undefined): string | undefined => {
   if (node === undefined) {
     return undefined;
   }
@@ -110,18 +110,15 @@ function fiddlePath(node: ts.Node | undefined): string | undefined {
   }
   const base = fiddlePath(node.expression);
   return base === undefined ? undefined : `${base}.${name}`;
-}
+};
 
 /** `fiddle` itself, or a property named `fiddle` (`context.fiddle`). */
-function isFiddle(node: ts.Node): boolean {
-  return (
-    (ts.isIdentifier(node) && node.text === "fiddle") ||
-    (ts.isPropertyAccessExpression(node) && node.name.text === "fiddle")
-  );
-}
+const isFiddle = (node: ts.Node): boolean =>
+  (ts.isIdentifier(node) && node.text === "fiddle") ||
+  (ts.isPropertyAccessExpression(node) && node.name.text === "fiddle");
 
 /** A string literal's dotted path, or a template's literal prefix, when it looks like one. */
-function literalPath(node: ts.Node, pattern: RegExp): string | undefined {
+const literalPath = (node: ts.Node, pattern: RegExp): string | undefined => {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
     const extension = node.text.slice(node.text.lastIndexOf(".") + 1);
     if (!pattern.test(node.text) || FILE_EXTENSIONS.has(extension)) {
@@ -133,13 +130,13 @@ function literalPath(node: ts.Node, pattern: RegExp): string | undefined {
     return TEMPLATE_HEAD.exec(node.head.text)?.[1];
   }
   return undefined;
-}
+};
 
 /**
  * Statically scans the pipeline's non-test TypeScript for dotted fiddle paths. This approximates
  * which modules read which roots; it cannot follow paths built from variables.
  */
-export function scanPipelineReferences(srcDir: string): PipelineReference[] {
+export const scanPipelineReferences = (srcDir: string): PipelineReference[] => {
   const references: PipelineReference[] = [];
   const entries = readdirSync(srcDir, { recursive: true, withFileTypes: true });
   for (const entry of entries) {
@@ -158,16 +155,13 @@ export function scanPipelineReferences(srcDir: string): PipelineReference[] {
   return references.toSorted(
     (a, b) => compareStrings(a.module, b.module) || compareStrings(a.reference, b.reference),
   );
-}
+};
 
-function isScannedModule(name: string): boolean {
-  return (
-    name.endsWith(".ts") &&
-    !name.endsWith(".test.ts") &&
-    !name.startsWith("test-helpers") &&
-    name !== "assets-test-setup.ts"
-  );
-}
+const isScannedModule = (name: string): boolean =>
+  name.endsWith(".ts") &&
+  !name.endsWith(".test.ts") &&
+  !name.startsWith("test-helpers") &&
+  name !== "assets-test-setup.ts";
 
 /**
  * Lists the modules that claim a fiddle root, with how each reaches it: `path` when the reference
@@ -175,10 +169,10 @@ function isScannedModule(name: string): boolean {
  * `items.fish.river`). An ancestor claim means the module holds the parent table; it may read every
  * child or only some.
  */
-export function claimsFor(
+export const claimsFor = (
   rootPath: string,
   references: readonly PipelineReference[],
-): PipelineClaim[] {
+): PipelineClaim[] => {
   const claims = new Map<string, PipelineClaim>();
   for (const { module, reference } of references) {
     let via: ClaimVia;
@@ -194,8 +188,7 @@ export function claimsFor(
   return [...claims.values()].toSorted(
     (a, b) => compareStrings(a.module, b.module) || compareStrings(a.reference, b.reference),
   );
-}
+};
 
-function isAncestor(ancestor: string, descendant: string): boolean {
-  return descendant.startsWith(`${ancestor}.`);
-}
+const isAncestor = (ancestor: string, descendant: string): boolean =>
+  descendant.startsWith(`${ancestor}.`);

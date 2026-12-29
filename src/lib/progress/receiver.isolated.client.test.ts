@@ -25,7 +25,7 @@ const OTHER_FARM_FILE = "game-2000000000-autosave.sav";
 
 type Local = Record<string, unknown>;
 
-function blob(local: Local, overrides: Record<string, unknown> = {}): string {
+const blob = (local: Local, overrides: Record<string, unknown> = {}): string => {
   const { progress, ...rest } = overrides as { progress?: Record<string, unknown> };
   return JSON.stringify({
     lastImport: null,
@@ -45,13 +45,13 @@ function blob(local: Local, overrides: Record<string, unknown> = {}): string {
     worldState: { season: "spring", weather: "calm" },
     ...rest,
   });
-}
+};
 
-function saveBytes(
+const saveBytes = (
   date: number,
   playtime = 100,
   itemsAcquired?: string[],
-): Uint8Array<ArrayBuffer> {
+): Uint8Array<ArrayBuffer> => {
   const entries: Record<string, object> = {
     gamedata: { date },
     header: { farm_name: "Rosewood", name: "Pat", playtime },
@@ -64,20 +64,20 @@ function saveBytes(
     }),
   };
   return buildSavBytes(entries);
-}
+};
 
-async function envelope(
+const envelope = async (
   counter: number,
   save: Uint8Array<ArrayBuffer>,
   { fileName = FARM_FILE, key = KEY, version = 1 } = {},
-): Promise<Extract<ReadResult, { kind: "envelope" }>> {
+): Promise<Extract<ReadResult, { kind: "envelope" }>> => {
   const plaintext = encodeSavePayload({ header: { fileName, modified: 1000 + counter }, save });
   const sealed = await sealEnvelope(await deriveFollowKeys(key), { counter, version }, plaintext);
   return { counter, envelope: sealed, kind: "envelope", version };
-}
+};
 
 /** A `LockManager` granting one holder per name, in request order, honoring an abort. */
-function queuedLocks() {
+const queuedLocks = () => {
   const queues = new Map<string, (() => void)[]>();
   const held = new Set<string>();
   const pump = (name: string): void => {
@@ -120,10 +120,10 @@ function queuedLocks() {
     });
   };
   return { request } as unknown as LockManager;
-}
+};
 
 /** The relay as a receiver sees it: its latest read, & a socket the test can push through. */
-function fakeRelay(initial?: ReadResult) {
+const fakeRelay = (initial?: ReadResult) => {
   let latest: ReadResult = initial ?? { kind: "empty" };
   const sockets: MailboxSubscriber[] = [];
   return {
@@ -139,13 +139,13 @@ function fakeRelay(initial?: ReadResult) {
       };
     }),
   };
-}
+};
 
-async function untilStatus(
+const untilStatus = async (
   receiver: Receiver,
   predicate: (status: ReceiverStatus) => boolean,
   timeout = 1000,
-): Promise<ReceiverStatus> {
+): Promise<ReceiverStatus> => {
   await vi.waitFor(
     () => {
       expect(receiver.status).toSatisfy(predicate);
@@ -153,35 +153,33 @@ async function untilStatus(
     { interval: 5, timeout },
   );
   return receiver.status;
-}
+};
 
-async function untilKind(receiver: Receiver, kind: ReceiverStatus["kind"], timeout = 1000) {
-  return untilStatus(receiver, (status) => status.kind === kind, timeout);
-}
+const untilKind = async (receiver: Receiver, kind: ReceiverStatus["kind"], timeout = 1000) =>
+  untilStatus(receiver, (status) => status.kind === kind, timeout);
 
 /**
  * Gives work that must not happen time to show itself. A test expecting nothing has no completion
  * signal to await, so this waits as long as hashing, decrypting, & the fake locks need. It can only
  * hide a regression, never fail a correct receiver.
  */
-async function settle(): Promise<void> {
+const settle = async (): Promise<void> => {
   await new Promise<void>((resolve) => {
     setTimeout(resolve, 40);
   });
-}
+};
 
-function file(bytes: Uint8Array<ArrayBuffer>): File {
-  return new File([bytes], FARM_FILE, { lastModified: 2000 });
-}
+const file = (bytes: Uint8Array<ArrayBuffer>): File =>
+  new File([bytes], FARM_FILE, { lastModified: 2000 });
 
 /** A readable blob as the store itself would serialize it, so counted writes are only the test's. */
-function canonical(json: string): string {
+const canonical = (json: string): string => {
   const read = readProgressBlob(json, "repair");
   return read.kind === "ok" ? serializeStoredProgress(read.loaded, read.loaded.local) : json;
-}
+};
 
 /** Opens channels that hear each other, as one browser's tabs do. */
-function linkedChannels(defer = false): () => BroadcastChannel {
+const linkedChannels = (defer = false): (() => BroadcastChannel) => {
   type Listener = (event: { data: unknown }) => void;
   const listeners = new Set<Listener>();
   return () => {
@@ -216,15 +214,15 @@ function linkedChannels(defer = false): () => BroadcastChannel {
       },
     } as unknown as BroadcastChannel;
   };
-}
+};
 
 const open: Receiver[] = [];
 
-async function load(
+const load = async (
   initial: string,
   relay: ReturnType<typeof fakeRelay>,
   options: ReceiverOptions = {},
-) {
+) => {
   vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: canonical(initial) }));
   const locks = options.locks?.() ?? queuedLocks();
   vi.stubGlobal("navigator", { locks });
@@ -251,31 +249,29 @@ async function load(
   };
   const receiver = make();
   return { locks, make, receiver, statuses, tells, userState };
-}
+};
 
-function stored(): {
+const stored = (): {
   lastImport: { farmName: null | string } | null;
   local: Local;
   progress: { reachedSeason?: string };
   worldState: { season: string; weather: string };
-} {
-  return JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "null") as ReturnType<typeof stored>;
-}
+} => JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "null") as ReturnType<typeof stored>;
 
 /** No receipt, no freshness, & none of the fixture save's progress. */
 /** What applying a save would have changed. */
-function appliedChanges() {
+const appliedChanges = () => {
   const { local, progress } = stored();
   return {
     freshness: local.syncFreshness,
     receipt: local.syncReceipt,
     season: progress.reachedSeason ?? "spring",
   };
-}
+};
 
 const NOTHING_APPLIED = { freshness: undefined, receipt: undefined, season: "spring" };
 
-function countWrites(): { count: () => number } {
+const countWrites = (): { count: () => number } => {
   const storage = localStorage;
   const setItem = storage.setItem.bind(storage);
   let writes = 0;
@@ -286,18 +282,17 @@ function countWrites(): { count: () => number } {
     setItem(name, value);
   };
   return { count: () => writes };
-}
+};
 
-function askedKinds(status: ReceiverStatus): string[] {
-  return status.kind === "asking" ? status.questions.map(({ kind }) => kind) : [];
-}
+const askedKinds = (status: ReceiverStatus): string[] =>
+  status.kind === "asking" ? status.questions.map(({ kind }) => kind) : [];
 
-function questionId(status: ReceiverStatus): string {
+const questionId = (status: ReceiverStatus): string => {
   if (status.kind !== "asking") {
     throw new Error(`Not asking: ${status.kind}`);
   }
   return status.questions[0].id;
-}
+};
 
 beforeEach(() => {
   vi.useRealTimers();
@@ -317,7 +312,7 @@ afterEach(async () => {
 });
 
 /** The IDs published for the save holding `keptId`, which also holds what must be redacted. */
-async function publishedIdsBeside(keptId: string): Promise<string[]> {
+const publishedIdsBeside = async (keptId: string): Promise<string[]> => {
   let ids: string[] | undefined;
   await vi.waitFor(() => {
     ids = syncDiagnostics
@@ -328,7 +323,7 @@ async function publishedIdsBeside(keptId: string): Promise<string[]> {
     expect(ids).toBeDefined();
   });
   return ids ?? [];
-}
+};
 const OUTGOING_IMPORT = {
   farmName: "Old Pines",
   identity: { creationVersion: null, saveNumber: "2468013579" },

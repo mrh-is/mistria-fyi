@@ -18,7 +18,7 @@ afterEach(() => {
   }
 });
 
-function fixture() {
+const fixture = () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "agent-tool-hook-")));
   roots.push(root);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "pipe" });
@@ -39,7 +39,7 @@ function fixture() {
   git("worktree", "add", "--detach", worktree);
   vi.stubEnv("CLAUDE_PROJECT_DIR", root);
   return { root, worktree };
-}
+};
 
 const formatted = (file: string) => [
   ["exec", "oxfmt", "--no-error-on-unmatched-pattern", "--", file],

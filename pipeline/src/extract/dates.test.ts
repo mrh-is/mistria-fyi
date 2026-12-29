@@ -7,8 +7,8 @@ import { extractDates } from "./dates.js";
 
 const localizer = stubLocalizer();
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     items: {
       other: {
         dating: {
@@ -19,7 +19,6 @@ function makeFiddle(overrides: Record<string, unknown> = {}) {
     },
     ...overrides,
   });
-}
 
 describe("extractDates", () => {
   beforeEach(() => {

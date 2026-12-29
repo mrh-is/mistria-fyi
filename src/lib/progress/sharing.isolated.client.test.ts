@@ -16,8 +16,8 @@ const OLD_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const OTHER_KEY = "BBECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const TOKEN = "__________________________________________8";
 
-function blob(local: Record<string, unknown>): string {
-  return JSON.stringify({
+const blob = (local: Record<string, unknown>): string =>
+  JSON.stringify({
     lastImport: null,
     local,
     progress: {
@@ -33,19 +33,16 @@ function blob(local: Record<string, unknown>): string {
     version: 1,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
-function relay(overrides: Partial<RelayClient>): RelayClient {
-  return {
-    create: vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "created" }),
-    read: vi.fn<RelayClient["read"]>().mockResolvedValue({ kind: "empty" }),
-    retire: vi.fn<RelayClient["retire"]>().mockResolvedValue({ kind: "retired" }),
-    upload: vi.fn<RelayClient["upload"]>().mockResolvedValue({ kind: "stored" }),
-    ...overrides,
-  };
-}
+const relay = (overrides: Partial<RelayClient>): RelayClient => ({
+  create: vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "created" }),
+  read: vi.fn<RelayClient["read"]>().mockResolvedValue({ kind: "empty" }),
+  retire: vi.fn<RelayClient["retire"]>().mockResolvedValue({ kind: "retired" }),
+  upload: vi.fn<RelayClient["upload"]>().mockResolvedValue({ kind: "stored" }),
+  ...overrides,
+});
 
-async function load(local: Record<string, unknown>, client: RelayClient) {
+const load = async (local: Record<string, unknown>, client: RelayClient) => {
   vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: blob(local) }));
   vi.stubGlobal("navigator", {});
   vi.resetModules();
@@ -57,7 +54,7 @@ async function load(local: Record<string, unknown>, client: RelayClient) {
   sharing.setRelayClient(client);
   sharing.setTurnstileTokenSource(() => Promise.resolve("challenge"));
   return { sharing, userState };
-}
+};
 
 const COMPUTER = { code: { key: OLD_KEY, token: TOKEN }, kind: "computer" };
 
@@ -70,17 +67,15 @@ afterEach(() => {
 });
 
 /** The Turnstile global, whose widget answers with `token`, or never answers without one. */
-function widget(token?: string) {
-  return {
-    remove: vi.fn(),
-    render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
-      if (token !== undefined) {
-        options.callback(token);
-      }
-      return "1";
-    },
-  };
-}
+const widget = (token?: string) => ({
+  remove: vi.fn(),
+  render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
+    if (token !== undefined) {
+      options.callback(token);
+    }
+    return "1";
+  },
+});
 
 describe("the sync widget", () => {
   it("downloads Turnstile again after a failed attempt, without a reload", async () => {
@@ -553,7 +548,7 @@ describe("stopping", () => {
   });
 });
 
-async function envelopeRead(key: FollowKey, save: Uint8Array<ArrayBuffer>): Promise<ReadResult> {
+const envelopeRead = async (key: FollowKey, save: Uint8Array<ArrayBuffer>): Promise<ReadResult> => {
   const keys = await deriveFollowKeys(key);
   const plaintext = encodeSavePayload({
     header: { fileName: "game-1315159680-autosave.sav", modified: 1_700_000_000_000 },
@@ -561,7 +556,7 @@ async function envelopeRead(key: FollowKey, save: Uint8Array<ArrayBuffer>): Prom
   });
   const envelope = await sealEnvelope(keys, { counter: 2, version: 1 }, plaintext);
   return { counter: 2, envelope, kind: "envelope", version: 1 };
-}
+};
 
 describe("following a code", () => {
   const key = OLD_KEY as FollowKey;

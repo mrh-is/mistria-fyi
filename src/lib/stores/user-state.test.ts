@@ -13,13 +13,13 @@ const PREVIOUSLY_COMPLETE_RECIPE = "apiary" as RecipeId;
 const NEWLY_COMPLETE_RECIPE = "terrarium" as RecipeId;
 
 /** Completes a quest step, which must not wait for a tracking lane. */
-function completeQuest(id: QuestId): QuestCompletion {
+const completeQuest = (id: QuestId): QuestCompletion => {
   const completion = userState.completeQuestWithRecipes(id);
   if (!completion) {
     throw new Error("The quest edit waited for a tracking lane");
   }
   return completion;
-}
+};
 
 describe("villager progression", () => {
   afterEach(() => {

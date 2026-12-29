@@ -61,7 +61,7 @@
   });
   let anchor = $derived(building ? "" : page.url.hash.slice(1));
 
-  function changeGrouping(event: Event): void {
+  const changeGrouping = (event: Event): void => {
     const { value } = event.currentTarget as HTMLSelectElement;
     const next = value === "source" ? "source" : "category";
     userState.setEverythingGrouping(next);
@@ -69,7 +69,7 @@
     url.searchParams.set("group", next);
     url.hash = "";
     void goto(url, { reset: false });
-  }
+  };
 
   $effect(() => {
     const target = anchor;
@@ -78,7 +78,7 @@
       return;
     }
     let cancelled = false;
-    async function scrollToAnchor(): Promise<void> {
+    const scrollToAnchor = async (): Promise<void> => {
       await tick();
       // A previous hash target can still be closing. Its slide changes the next target’s offset.
       const animations = document.getAnimations().filter((animation) => {
@@ -90,7 +90,7 @@
       if (!cancelled) {
         document.querySelector(`#${CSS.escape(target)}`)?.scrollIntoView({ block: "start" });
       }
-    }
+    };
     void scrollToAnchor();
     return () => {
       cancelled = true;

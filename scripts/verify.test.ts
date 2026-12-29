@@ -11,7 +11,7 @@ import { STEPS, planSteps, stepProcess } from "./verify.js";
 
 const script = fileURLToPath(new URL("verify.ts", import.meta.url));
 
-function runVerify(args: string[], failStep = "") {
+const runVerify = (args: string[], failStep = "") => {
   const directory = mkdtempSync(join(tmpdir(), "mistria-verify-"));
   const log = join(directory, "calls");
   const pnpm = join(directory, "fake-pnpm.mjs");
@@ -47,7 +47,7 @@ if (call === process.env.VERIFY_TEST_FAIL_STEP) process.exitCode = 7;
   } finally {
     rmSync(directory, { force: true, recursive: true });
   }
-}
+};
 
 describe("verify browser build reuse", () => {
   it.each(["--browser", "--all"])("builds once before both suites with %s", (flag) => {

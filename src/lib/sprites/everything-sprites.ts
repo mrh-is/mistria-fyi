@@ -45,7 +45,7 @@ const ENTITY_SPRITE_KINDS = {
 let recipeItems: Map<string, ItemId> | undefined;
 
 /** The almanac item a recipe makes, as the Recipes page pictures it. */
-function recipeItem(recipeId: string): ItemId | undefined {
+const recipeItem = (recipeId: string): ItemId | undefined => {
   if (!recipeItems) {
     recipeItems = new Map();
     for (const { recipes } of recipePlacements()) {
@@ -57,13 +57,13 @@ function recipeItem(recipeId: string): ItemId | undefined {
     }
   }
   return recipeItems.get(recipeId);
-}
+};
 
 /**
  * The art for one Everything row, or undefined when the row has neither a sprite nor a no-art
  * entry: a gap the sprite coverage test reports.
  */
-export function everythingRowArt(kind: EverythingRowKind, id: string): RowArt | undefined {
+export const everythingRowArt = (kind: EverythingRowKind, id: string): RowArt | undefined => {
   if (hasKey(NO_ART_ROW_KINDS, kind)) {
     return { kind: "none", reason: NO_ART_ROW_KINDS[kind] };
   }
@@ -77,7 +77,7 @@ export function everythingRowArt(kind: EverythingRowKind, id: string): RowArt | 
     return { kind: "none", reason };
   }
   return { kind: "sprite", sprite: { id, kind: spriteKind } };
-}
+};
 
 /** One Everything row's identity & art, for the coverage report. */
 export interface EverythingSpriteRow {
@@ -91,7 +91,7 @@ export interface EverythingSpriteRow {
  * Every row Everything can list, from the tracker data alone. `buildSourceChecklist` lists the same
  * rows through each category's projection; its test keeps the two in step.
  */
-export function everythingSpriteRows(): EverythingSpriteRow[] {
+export const everythingSpriteRows = (): EverythingSpriteRow[] => {
   const ids: [EverythingRowKind, string][] = [];
   for (const category of Object.values(trackerData.almanac)) {
     for (const entry of category.items) {
@@ -153,10 +153,10 @@ export function everythingSpriteRows(): EverythingSpriteRow[] {
       { art: everythingRowArt(kind, id), category: EVERYTHING_ROW_CATEGORIES[kind], id, kind },
     ];
   });
-}
+};
 
 /** Every sprite Everything & the Renown rewards request, as `<kind>/<id>` keys, sorted. */
-export function everythingSpriteKeys(): string[] {
+export const everythingSpriteKeys = (): string[] => {
   const keys = new Set<string>();
   for (const { art } of everythingSpriteRows()) {
     if (art?.kind === "sprite") {
@@ -169,7 +169,7 @@ export function everythingSpriteKeys(): string[] {
     }
   }
   return [...keys].toSorted();
-}
+};
 
 export interface RenownRewardSprite {
   id: string;
@@ -178,8 +178,8 @@ export interface RenownRewardSprite {
 }
 
 /** Each Renown level's non-money reward with the sprite it shows; levels count from 1. */
-export function renownRewardSprites(): RenownRewardSprite[] {
-  return trackerData.renown.rewards.flatMap((reward, index): RenownRewardSprite[] => {
+export const renownRewardSprites = (): RenownRewardSprite[] =>
+  trackerData.renown.rewards.flatMap((reward, index): RenownRewardSprite[] => {
     const level = index + 1;
     if (reward.type === "item") {
       return [{ id: reward.itemId, level, sprite: itemSprite(reward.itemId) }];
@@ -196,4 +196,3 @@ export function renownRewardSprites(): RenownRewardSprite[] {
     }
     return [];
   });
-}

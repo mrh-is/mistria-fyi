@@ -17,7 +17,7 @@ export interface GameDate {
 }
 
 /** The date `seconds` falls on. */
-export function gameDateAt(seconds: number): GameDate {
+export const gameDateAt = (seconds: number): GameDate => {
   const days = Math.floor(seconds / GAME_DAY);
   const seasons = Math.floor(days / DAYS_PER_SEASON);
   return {
@@ -25,4 +25,4 @@ export function gameDateAt(seconds: number): GameDate {
     season: seasonFromOrdinal(seasons % SEASONS_PER_YEAR),
     year: Math.floor(seasons / SEASONS_PER_YEAR) + 1,
   };
-}
+};

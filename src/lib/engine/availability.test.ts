@@ -26,46 +26,41 @@ import type { UserProgressionState } from "./visibility.js";
 const repairQuest = "repair_the_general_store" as QuestId;
 
 /** Real progression lists every quest; the fixture's only quest starts out of reach. */
-function progression(overrides: Partial<UserProgressionState> = {}): UserProgressionState {
-  return {
-    hasUpperFloor: false,
-    heartLevels: {},
-    isDating: false,
-    knownVillagers: new Set(),
-    marriedVillager: null,
-    mineFloor: 0,
-    questVisibility: { [repairQuest]: "unavailable" },
-    reachedSeason: "spring",
-    renown: 0,
-    showSpoilers: false,
-    skillLevels: {},
-    unlockedPerks: new Set(),
-    ...overrides,
-  };
-}
+const progression = (overrides: Partial<UserProgressionState> = {}): UserProgressionState => ({
+  hasUpperFloor: false,
+  heartLevels: {},
+  isDating: false,
+  knownVillagers: new Set(),
+  marriedVillager: null,
+  mineFloor: 0,
+  questVisibility: { [repairQuest]: "unavailable" },
+  reachedSeason: "spring",
+  renown: 0,
+  showSpoilers: false,
+  skillLevels: {},
+  unlockedPerks: new Set(),
+  ...overrides,
+});
 
-function context(
+const context = (
   season: Season = "spring",
   overrides: Partial<UserProgressionState> = {},
   weather: Weather = "calm",
-): DayContext {
-  return { progressionState: progression(overrides), worldState: { season, weather } };
-}
+): DayContext => ({ progressionState: progression(overrides), worldState: { season, weather } });
 
 const spring = context();
 
-function src(availability?: AvailabilityCondition, visibility?: VisibilityCondition): Source {
-  return {
-    ...(availability ? { availability } : {}),
-    ...(visibility ? { visibility } : {}),
-    storeId: "test" as StoreId,
-    type: "store",
-  };
-}
+const src = (availability?: AvailabilityCondition, visibility?: VisibilityCondition): Source => ({
+  ...(availability ? { availability } : {}),
+  ...(visibility ? { visibility } : {}),
+  storeId: "test" as StoreId,
+  type: "store",
+});
 
-function row(sources: Source[], visibility?: VisibilityCondition): AvailabilityRow {
-  return { sources, ...(visibility ? { visibility } : {}) };
-}
+const row = (sources: Source[], visibility?: VisibilityCondition): AvailabilityRow => ({
+  sources,
+  ...(visibility ? { visibility } : {}),
+});
 
 const seasonCondition = (seasons: NonEmptyArray<Season>): AvailabilityCondition => ({
   seasons,

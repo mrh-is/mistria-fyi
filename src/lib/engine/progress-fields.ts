@@ -160,31 +160,31 @@ export const FEEDBACK_PROGRESS_FIELDS = PROGRESS_FIELDS.filter(
  * Reads a field's value as `shape`, for code that handles every field by shape. Throws when the
  * field has another shape or no value.
  */
-export function valueOfShape<Shape extends FieldSpec["shape"]>(
+export const valueOfShape = <Shape extends FieldSpec["shape"]>(
   progress: DeepReadonly<Partial<ProgressState>>,
   field: ProgressField,
   shape: Shape,
-): ShapeValues[Shape] {
+): ShapeValues[Shape] => {
   const value = progress[field];
   if (value === undefined || PROGRESS_FIELD_SPECS[field].shape !== shape) {
     throw new TypeError(`${field} has no ${shape} value.`);
   }
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the field has this shape, and ProgressFieldSpecs ties a field's shape to its value's type
   return value as ShapeValues[Shape];
-}
+};
 
-export function fieldFactKind(spec: FieldSpec): FactKind {
+export const fieldFactKind = (spec: FieldSpec): FactKind => {
   if (spec.shape === "level" || spec.shape === "levels") {
     return "level";
   }
   return "factKind" in spec ? spec.factKind : "tick";
-}
+};
 
-function fieldDefault(
+const fieldDefault = (
   spec: FieldSpec,
   SetType: new () => Set<string>,
   animalIds: readonly string[],
-): boolean | number | object | string {
+): boolean | number | object | string => {
   switch (spec.shape) {
     case "animal-lists": {
       return Object.fromEntries(animalIds.map((id) => [id, new SetType()]));
@@ -206,18 +206,17 @@ function fieldDefault(
       return new SetType();
     }
   }
-}
+};
 
 /** A fresh set of defaults. The store supplies reactive sets & the animals it displays. */
-export function createDefaultProgress(
+export const createDefaultProgress = (
   SetType: new () => Set<string> = Set,
   animalIds: readonly string[] = [],
-): ProgressState {
+): ProgressState =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- fieldDefault builds each value from the shape that ProgressFieldSpecs ties to its type
-  return Object.fromEntries(
+  Object.fromEntries(
     PROGRESS_FIELDS.map((field) => [
       field,
       fieldDefault(PROGRESS_FIELD_SPECS[field], SetType, animalIds),
     ]),
   ) as unknown as ProgressState;
-}

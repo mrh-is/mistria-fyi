@@ -20,13 +20,13 @@ const MOUNT_MENU = {
   ],
 };
 
-function mountMenu(fiddle: ReturnType<typeof makeMountFiddle>): Record<string, unknown> {
+const mountMenu = (fiddle: ReturnType<typeof makeMountFiddle>): Record<string, unknown> => {
   const ui = fiddle.ui as { skill_menu: { mount: Record<string, unknown> } };
   return ui.skill_menu.mount;
-}
+};
 
-function makeMountFiddle(variants: Record<string, Record<string, unknown>> = MOUNT_VARIANTS) {
-  return makeFiddle({
+const makeMountFiddle = (variants: Record<string, Record<string, unknown>> = MOUNT_VARIANTS) =>
+  makeFiddle({
     cutscenes: {
       find_the_weathervane: {
         quest_to_start: "find_the_weathervane",
@@ -49,15 +49,14 @@ function makeMountFiddle(variants: Record<string, Record<string, unknown>> = MOU
     requirements: { repaired_horse_statue: { seen_cutscene: "find_the_weathervane_setup" } },
     ui: { skill_menu: { mount: structuredClone(MOUNT_MENU) } },
   });
-}
 
-function extract(fiddle: ReturnType<typeof makeMountFiddle>) {
+const extract = (fiddle: ReturnType<typeof makeMountFiddle>) => {
   const context = createRequirementContext(
     fiddle.requirements as Record<string, unknown>,
     buildCutsceneQuestMap(fiddle),
   );
   return extractMount(fiddle, stubLocalizer(), context, new Set(["mining_1"]));
-}
+};
 
 describe("extractMount", () => {
   beforeEach(() => {

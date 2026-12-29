@@ -32,12 +32,12 @@ type StoredWrite =
   | { kind: "sync-active" };
 
 /** Decides what must happen to the value re-read under the write lock before building a payload. */
-export function planStoredWrite(
+export const planStoredWrite = (
   mode: "auto-save" | "local" | "merge" | "replace" | "staged" | "sync",
   stored: null | string,
   known: null | string,
   liveLane: SyncLane | undefined,
-): StoredWrite {
+): StoredWrite => {
   const read = stored === null ? undefined : readProgressBlob(stored, "repair");
   if (mode === "merge" && (liveLane || (read?.kind === "ok" && read.loaded.local.syncLane))) {
     return { kind: "sync-active" };
@@ -54,10 +54,10 @@ export function planStoredWrite(
       : { kind: "preserve", read, value: stored };
   }
   return { kind: "ready", read };
-}
+};
 
 /** A replacement uses the captured progress and can keep the device data found under the lock. */
-export function planReplacement(
+export const planReplacement = (
   {
     chooseManual,
     dropReceipt,
@@ -65,7 +65,7 @@ export function planReplacement(
     keepLocal,
   }: { chooseManual?: boolean; dropReceipt: boolean; json: string; keepLocal: boolean },
   storedLocal: DeviceLocalState | undefined,
-): { json: string; loaded: LoadedProgress } {
+): { json: string; loaded: LoadedProgress } => {
   const captured = readProgressBlob(json, "repair");
   if (captured.kind !== "ok") {
     throw new Error("Invalid captured progress write");
@@ -88,15 +88,15 @@ export function planReplacement(
     loaded.local = kept;
   }
   return { json: serializeStoredProgress(loaded, loaded.local), loaded };
-}
+};
 
-export function planLocalPatch(
+export const planLocalPatch = (
   base: { local: DeviceLocalState } & ProgressSnapshot,
   update: (stored: DeepReadonly<DeviceLocalState>) => DeviceLocalState | undefined,
-): { json: string; local: DeviceLocalState } | undefined {
+): { json: string; local: DeviceLocalState } | undefined => {
   const local = update(base.local);
   return local && { json: serializeStoredProgress(base, local), local };
-}
+};
 
 export interface StagedLaneStart {
   clockBase: null | string;
@@ -108,11 +108,11 @@ export interface StagedLaneStart {
 }
 
 /** Layers the clock edits captured at lane start, then the save, over the stored clock. */
-export function planLaneStart(
+export const planLaneStart = (
   { clockBase, clockFarm, day, lane, staged, stamp }: StagedLaneStart,
   stored: LoadedProgress | undefined,
   liveLocal: DeviceLocalState,
-): { json: string; loaded: LoadedProgress } {
+): { json: string; loaded: LoadedProgress } => {
   const baseline = clockBase === null ? undefined : readProgressBlob(clockBase, "repair");
   const baseClock =
     baseline?.kind === "ok" ? baseline.loaded.worldState : createDefaultWorldState();
@@ -131,7 +131,7 @@ export function planLaneStart(
     worldState: applySaveDay(farmChanged ? withoutRecordedDay(clock) : clock, day),
   };
   return { json: serializeStoredProgress(loaded, local), loaded };
-}
+};
 
 export interface BackupReplacementQuestion {
   id: string;
@@ -151,14 +151,14 @@ type SyncWritePlan =
   | { kind: "outcome"; outcome: Exclude<SyncApplyOutcome, { kind: "applied" }> };
 
 /** Plans a synced save, its receipt, & any farm-switch backup as one stored value. */
-export function planSyncApply(
+export const planSyncApply = (
   base: LoadedProgress,
   local: DeviceLocalState,
   request: Omit<SyncApplyRequest, "wantsLane">,
   fresh: Omit<LoadedProgress, "local">,
   backupQuestion: BackupReplacementQuestion | undefined,
   now: number,
-): SyncWritePlan {
+): SyncWritePlan => {
   if (receiptCovers(local.syncReceipt, request.receipt)) {
     return { kind: "outcome", outcome: { kind: "skipped" } };
   }
@@ -217,4 +217,4 @@ export function planSyncApply(
   // Match what the adopted state serializes so the auto-save has nothing left to write.
   const json = serializeStoredProgress(written.loaded, written.loaded.local);
   return { failure, json, kind: "write", loaded: written.loaded, result };
-}
+};

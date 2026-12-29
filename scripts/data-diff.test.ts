@@ -108,7 +108,7 @@ describe("diffJson", () => {
   });
 });
 
-function repoWith(committed: unknown): string {
+const repoWith = (committed: unknown): string => {
   const dir = mkdtempSync(join(tmpdir(), "data-diff-"));
   const git = (...args: string[]) =>
     execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd: dir, stdio: "pipe" });
@@ -118,7 +118,7 @@ function repoWith(committed: unknown): string {
   git("add", ".");
   git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "base");
   return dir;
-}
+};
 
 describe("runDataDiff", () => {
   let root: string | undefined;

@@ -42,7 +42,7 @@ const USAGE =
   "Usage: issue-fields get <number> | set <number> <name=value>... | claim <number> <agent> | release <number>\n" +
   "Names: status, type, or a field such as agent or area. Use name=- to clear a type or field.";
 
-function find(options: Option[], wanted: string, label: string): Option {
+const find = (options: Option[], wanted: string, label: string): Option => {
   const match = options.find((option) => option.name.toLowerCase() === wanted.toLowerCase());
   if (!match) {
     throw new Error(
@@ -50,11 +50,11 @@ function find(options: Option[], wanted: string, label: string): Option {
     );
   }
   return match;
-}
+};
 
 /** Turns `name=value` pairs into mutations, resolving every name against the catalog. */
-export function resolveUpdates(assignments: string[], catalog: Catalog): Update[] {
-  return assignments.map((assignment) => {
+export const resolveUpdates = (assignments: string[], catalog: Catalog): Update[] =>
+  assignments.map((assignment) => {
     const [name = "", ...rest] = assignment.split("=");
     const value = rest.join("=");
     if (!name || rest.length === 0 || !value) {
@@ -81,9 +81,8 @@ export function resolveUpdates(assignments: string[], catalog: Catalog): Update[
       optionId: value === "-" ? null : find(field.options, value, field.name).id,
     };
   });
-}
 
-function graphql(query: string, variables: Record<string, number | string> = {}): unknown {
+const graphql = (query: string, variables: Record<string, number | string> = {}): unknown => {
   const args = ["api", "graphql", "-f", `query=${query}`];
   for (const [key, value] of Object.entries(variables)) {
     // -F coerces numbers, booleans, null, & @files, so only numbers use it; strings stay literal.
@@ -94,9 +93,9 @@ function graphql(query: string, variables: Record<string, number | string> = {})
     stdio: ["ignore", "pipe", "inherit"],
   });
   return (JSON.parse(output) as { data: unknown }).data;
-}
+};
 
-function repository(): { name: string; owner: string } {
+const repository = (): { name: string; owner: string } => {
   const slug = execFileSync(
     "gh",
     ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"],
@@ -106,9 +105,9 @@ function repository(): { name: string; owner: string } {
   ).trim();
   const [owner = "", name = ""] = slug.split("/");
   return { name, owner };
-}
+};
 
-function loadCatalog(repo: { name: string; owner: string }): Catalog {
+const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
   const { repository: data } = graphql(
     `
       query ($o: String!, $n: String!) {
@@ -152,17 +151,17 @@ function loadCatalog(repo: { name: string; owner: string }): Catalog {
     statuses: data.planningStatuses.nodes,
     types: data.issueTypes.nodes,
   };
-}
+};
 
-function issueId(repo: { name: string; owner: string }, number: string): string {
+const issueId = (repo: { name: string; owner: string }, number: string): string => {
   const data = graphql(
     "query($o:String!,$n:String!,$i:Int!){repository(owner:$o,name:$n){issue(number:$i){id}}}",
     { i: Number(number), n: repo.name, o: repo.owner },
   ) as { repository: { issue: { id: string } } };
   return data.repository.issue.id;
-}
+};
 
-function apply(id: string, updates: Update[]): void {
+const apply = (id: string, updates: Update[]): void => {
   const fields = updates.filter((update) => update.kind === "field");
   for (const update of updates) {
     if (update.kind === "status") {
@@ -192,7 +191,7 @@ function apply(id: string, updates: Update[]): void {
       { i: id },
     );
   }
-}
+};
 
 export interface IssueState {
   fields: Partial<Record<string, string>>;
@@ -200,7 +199,7 @@ export interface IssueState {
   type: null | string;
 }
 
-export function readIssue(number: string): IssueState {
+export const readIssue = (number: string): IssueState => {
   const repo = repository();
   const {
     repository: { issue },
@@ -239,20 +238,20 @@ export function readIssue(number: string): IssueState {
     status: issue.status?.name ?? null,
     type: issue.issueType?.name ?? null,
   };
-}
+};
 
 /** Throws when a name or value in `assignments` doesn't exist, without changing anything. */
-export function checkAssignments(assignments: string[]): void {
+export const checkAssignments = (assignments: string[]): void => {
   resolveUpdates(assignments, loadCatalog(repository()));
-}
+};
 
-export function updateIssue(number: string, assignments: string[]): void {
+export const updateIssue = (number: string, assignments: string[]): void => {
   const repo = repository();
   const updates = resolveUpdates(assignments, loadCatalog(repo));
   apply(issueId(repo, number), updates);
-}
+};
 
-export function issueFields(args: string[]): void {
+export const issueFields = (args: string[]): void => {
   const [command = "", number = "", ...rest] = args;
   if (!/^[1-9]\d*$/u.test(number) || !["claim", "get", "release", "set"].includes(command)) {
     throw new Error(USAGE);
@@ -276,7 +275,7 @@ export function issueFields(args: string[]): void {
   }
   updateIssue(number, assignments);
   console.log(JSON.stringify(readIssue(number), null, 2));
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {

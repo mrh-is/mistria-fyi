@@ -6,19 +6,17 @@ import { extractQuestChains } from "./quest-chains.js";
 
 // Minimal fiddle factory for quest chain tests. Each override merges onto a bare skeleton so
 // individual tests only specify the parts of the data they exercise.
-function makeFiddle(overrides: {
+const makeFiddle = (overrides: {
   cutscenes?: Record<string, Record<string, unknown>>;
   letters?: Record<string, Record<string, unknown>>;
   quests?: Record<string, Record<string, unknown>>;
   requirements?: Record<string, unknown>;
-}): Record<string, unknown> {
-  return {
-    cutscenes: overrides.cutscenes ?? {},
-    letters: overrides.letters ?? {},
-    quests: overrides.quests ?? {},
-    requirements: overrides.requirements ?? {},
-  };
-}
+}): Record<string, unknown> => ({
+  cutscenes: overrides.cutscenes ?? {},
+  letters: overrides.letters ?? {},
+  quests: overrides.quests ?? {},
+  requirements: overrides.requirements ?? {},
+});
 
 describe("extractQuestChains — story chain", () => {
   it("extracts a story quest prerequisite from a letter's completed_quest requirement", () => {

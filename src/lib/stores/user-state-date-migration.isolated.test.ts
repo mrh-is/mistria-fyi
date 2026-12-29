@@ -10,11 +10,10 @@ import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 let userState: typeof UserStateStore;
 
-function exportedState(): SerializedState {
-  return JSON.parse(userState.exportBackup()) as SerializedState;
-}
+const exportedState = (): SerializedState =>
+  JSON.parse(userState.exportBackup()) as SerializedState;
 
-function legacyBackup(version: number, dates: unknown = Object.keys(trackerData.dates)): string {
+const legacyBackup = (version: number, dates: unknown = Object.keys(trackerData.dates)): string => {
   const current = exportedState();
   return JSON.stringify({
     ...current,
@@ -35,7 +34,7 @@ function legacyBackup(version: number, dates: unknown = Object.keys(trackerData.
     version,
     worldState: { season: "summer", weather: "inclement" },
   });
-}
+};
 
 beforeEach(async () => {
   vi.resetModules();

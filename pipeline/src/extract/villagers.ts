@@ -35,7 +35,7 @@ interface RawVillagerRecord {
  * `pnpm run pipeline -- <path> --villager-sprites-only` in `pipeline/README.md`), where per-locale name
  * files aren't available without a full on-disk asset extraction.
  */
-export function extractVillagerIconSprites(fiddle: ParsedGameData): VillagerIconSpriteIndex {
+export const extractVillagerIconSprites = (fiddle: ParsedGameData): VillagerIconSpriteIndex => {
   const iconSpritesByVillagerId: VillagerIconSpriteIndex = {};
   for (const record of collectVillagerRecords(fiddle)) {
     if (!record.iconSprite) {
@@ -44,7 +44,7 @@ export function extractVillagerIconSprites(fiddle: ParsedGameData): VillagerIcon
     iconSpritesByVillagerId[record.id] = record.iconSprite;
   }
   return iconSpritesByVillagerId;
-}
+};
 
 /**
  * Extracts villager records plus their per-locale display names.
@@ -53,7 +53,10 @@ export function extractVillagerIconSprites(fiddle: ParsedGameData): VillagerIcon
  * exist on the type is the guardrail against rendering untranslated data. Callers resolve names
  * through `getName("villagers", id, locale)` instead.
  */
-export function extractVillagers(fiddle: ParsedGameData, localizer: Localizer): VillagerExtraction {
+export const extractVillagers = (
+  fiddle: ParsedGameData,
+  localizer: Localizer,
+): VillagerExtraction => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<VillagerId, string>
@@ -87,17 +90,17 @@ export function extractVillagers(fiddle: ParsedGameData, localizer: Localizer): 
 
   console.log(`  Villagers: ${records.length}`);
   return { iconSpritesByVillagerId, localeNames, villagers: result };
-}
+};
 
 /**
  * Walks `fiddle.npcs` once, applying every villager's acceptance rules (present name, valid
  * birthday, and optionally required `icon_sprite`). Shared by {@link extractVillagers} and
  * {@link extractVillagerIconSprites} so both agree on exactly which IDs count as real villagers.
  */
-function collectVillagerRecords(
+const collectVillagerRecords = (
   fiddle: ParsedGameData,
   requireIconSprite = true,
-): RawVillagerRecord[] {
+): RawVillagerRecord[] => {
   // "npcs" here is the game's own asset folder / localization key namespace, not our naming.
   const npcs = fiddle.npcs as Record<string, Record<string, unknown>> | undefined;
   if (!npcs) {
@@ -134,4 +137,4 @@ function collectVillagerRecords(
     });
   }
   return records;
-}
+};

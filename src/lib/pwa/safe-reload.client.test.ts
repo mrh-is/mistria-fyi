@@ -29,18 +29,18 @@ afterEach(() => {
   scheduler.stop();
 });
 
-function append(html: string): HTMLElement {
+const append = (html: string): HTMLElement => {
   const template = document.createElement("template");
   template.innerHTML = html;
   const element = template.content.firstElementChild as HTMLElement;
   document.body.append(element);
   return element;
-}
+};
 
 /** Lets timers & the reachability probe settle. */
-async function advance(ms: number): Promise<void> {
+const advance = async (ms: number): Promise<void> => {
   await vi.advanceTimersByTimeAsync(ms);
-}
+};
 
 describe("busy detection", () => {
   it.each([

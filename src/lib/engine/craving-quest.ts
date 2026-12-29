@@ -24,7 +24,7 @@ export const PREGNANCY_QUEST_IDS: ReadonlySet<QuestId> = new Set(
   recordValues(trackerData.pregnancyQuestByVillager),
 );
 
-export function getCravingQuest(completed: DeepReadonly<ProgressState>): CravingQuest {
+export const getCravingQuest = (completed: DeepReadonly<ProgressState>): CravingQuest => {
   const villagerId = getSpouseId(completed.villagerRelationships) ?? undefined;
   if (!villagerId) {
     return { applicable: true, completed: false, questId: undefined, villagerId };
@@ -40,4 +40,4 @@ export function getCravingQuest(completed: DeepReadonly<ProgressState>): Craving
     questId,
     villagerId,
   };
-}
+};

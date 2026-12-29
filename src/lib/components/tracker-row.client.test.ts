@@ -328,9 +328,8 @@ describe("<TrackerRow> reportable metadata", () => {
   });
 });
 
-function previewLayer(container: HTMLElement): Element | null {
-  return container.querySelector("[data-sprite-layer='preview']");
-}
+const previewLayer = (container: HTMLElement): Element | null =>
+  container.querySelector("[data-sprite-layer='preview']");
 
 describe("<TrackerRow> sprite preview", () => {
   const props = {

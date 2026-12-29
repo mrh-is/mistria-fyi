@@ -42,11 +42,12 @@ const FARM: FarmIdentity = {
 };
 const OTHER_FARM: FarmIdentity = { ...FARM, saveNumber: "1720221376" };
 
-function progress(overrides: Record<string, unknown> = {}): ProgressState {
-  return { ...createDefaultProgress(), ...overrides };
-}
+const progress = (overrides: Record<string, unknown> = {}): ProgressState => ({
+  ...createDefaultProgress(),
+  ...overrides,
+});
 
-function syncState({
+const syncState = ({
   farm = FARM,
   lastSavePlaytime,
   provenance = {},
@@ -55,17 +56,15 @@ function syncState({
   farm?: FarmIdentity | null;
   lastSavePlaytime?: number;
   provenance?: Record<string, FactProvenance>;
-} & Record<string, unknown> = {}): SyncState {
-  return {
-    farm,
-    history: {
-      ...(lastSavePlaytime === undefined ? {} : { lastSavePlaytime }),
-      provenance,
-      resolutions: {},
-    },
-    progress: progress(overrides),
-  };
-}
+} & Record<string, unknown> = {}): SyncState => ({
+  farm,
+  history: {
+    ...(lastSavePlaytime === undefined ? {} : { lastSavePlaytime }),
+    provenance,
+    resolutions: {},
+  },
+  progress: progress(overrides),
+});
 
 /** A new farm's start: nothing but a default unlock, as the store's default progress credits. */
 const FRESH: SyncState = {
@@ -74,15 +73,14 @@ const FRESH: SyncState = {
   progress: progress({ spells: new Set(["default"]) }),
 };
 
-function field<T>(value: T | undefined, completeness: "complete" | "unknown" = "complete") {
-  return { completeness, diagnostics: [], untracked: [], value } satisfies ExtractedField<T>;
-}
+const field = <T>(value: T | undefined, completeness: "complete" | "unknown" = "complete") =>
+  ({ completeness, diagnostics: [], untracked: [], value }) satisfies ExtractedField<T>;
 
 /** A save whose listed fields are complete; every other field is absent (unknown, no value). */
-function bundle(
+const bundle = (
   fields: Record<string, unknown>,
   { farm = FARM, playtime }: { farm?: FarmIdentity; playtime?: number } = {},
-): SyncBundle {
+): SyncBundle => {
   const absent = field(undefined, "unknown");
   const all = Object.fromEntries(
     (Object.keys(progress()) as (keyof ProgressState)[]).map((key) => {
@@ -101,28 +99,28 @@ function bundle(
     identity: { creationVersion: field(undefined, "unknown"), playtime: field(playtime) },
   };
   return { extraction, farm };
-}
+};
 
-function applied(outcome: SyncOutcome): SyncResult {
+const applied = (outcome: SyncOutcome): SyncResult => {
   if (outcome.kind !== "applied") {
     throw new Error(`Expected a result, got ${outcome.kind}`);
   }
   return outcome.result;
-}
+};
 
-function asked(outcome: SyncOutcome): SyncQuestion[] {
+const asked = (outcome: SyncOutcome): SyncQuestion[] => {
   if (outcome.kind !== "ask") {
     throw new Error("Expected questions");
   }
   return outcome.questions;
-}
+};
 
 /** Answers every question as `answer` asks, stage by stage, until the bundle applies. */
-function settle(
+const settle = (
   state: SyncState,
   incoming: SyncBundle,
   answer: (question: SyncQuestion) => SyncAnswer,
-): SyncResult {
+): SyncResult => {
   const answers: Record<string, SyncAnswer> = {};
   for (let stage = 0; stage < 4; stage++) {
     const outcome = applySyncBundle(state, incoming, { answers, fresh: FRESH });
@@ -134,7 +132,7 @@ function settle(
     }
   }
   throw new Error("Questions never settled");
-}
+};
 
 const set = (...ids: string[]) => new Set(ids);
 const policies = (result: SyncResult) =>
@@ -1093,10 +1091,10 @@ describe("applySyncBundle: farm identity", () => {
 // A fixed seed makes failures reproducible while varying every input independently.
 const SEED = 129;
 let seed: number;
-function random(): number {
+const random = (): number => {
   seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
   return seed / 2 ** 32;
-}
+};
 const pick = <T>(values: readonly T[]): T => values[Math.floor(random() * values.length)];
 const some = (values: readonly string[], density = 0.5) =>
   set(...values.filter(() => random() < density));
@@ -1112,7 +1110,7 @@ const quests = () =>
   );
 const sources = ["inferred", "manual", "save", "unknown"] as const;
 
-function randomState(): SyncState {
+const randomState = (): SyncState => {
   const state = syncState({
     almanac: some(ITEMS, pick([0.2, 0.9])),
     childChoice: pick(["no", "undeclared", "yes"]),
@@ -1128,9 +1126,9 @@ function randomState(): SyncState {
     state.history.provenance[key] = playtime === undefined ? { source } : { playtime, source };
   }
   return state;
-}
+};
 
-function randomBundle(): SyncBundle {
+const randomBundle = (): SyncBundle => {
   const completeness = () => pick(["complete", "unknown"] as const);
   return bundle(
     {
@@ -1147,7 +1145,7 @@ function randomBundle(): SyncBundle {
     },
     { playtime: pick([undefined, 120, 180, 300]) },
   );
-}
+};
 
 const SAMPLES = 200;
 const LEVEL_KEY = /^(heartLevels|mineFloor)/u;

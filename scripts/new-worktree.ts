@@ -12,16 +12,15 @@ import { pathToFileURL } from "node:url";
 const USAGE = "Usage: pnpm run worktree:new <slug> [starting-branch]";
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/u;
 
-function git(args: string[], inherit = false): number {
+const git = (args: string[], inherit = false): number => {
   const result = spawnSync("git", args, { stdio: inherit ? "inherit" : "ignore" });
   return result.status ?? 1;
-}
+};
 
-function gitOutput(args: string[]): string {
-  return spawnSync("git", args, { encoding: "utf8" }).stdout.trim();
-}
+const gitOutput = (args: string[]): string =>
+  spawnSync("git", args, { encoding: "utf8" }).stdout.trim();
 
-function main(args: string[]): number {
+const main = (args: string[]): number => {
   if (args.length === 0 || args.length > 2) {
     console.error(USAGE);
     return 1;
@@ -113,7 +112,7 @@ function main(args: string[]): number {
   console.log(`\nWorktree ready: ${worktreeDir} (branch ${slug})`);
   console.log(`cd ${worktreeDir}`);
   return 0;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = main(process.argv.slice(2));

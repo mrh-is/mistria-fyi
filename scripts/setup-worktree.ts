@@ -53,7 +53,11 @@ const LOCAL_SECRET_PATHS = new Set([".env", ".dev.vars", ".env.r2-upload", ".env
  * their last segment (e.g. `.env.*`). A `!` line excludes the exact path it names, as in
  * `.gitignore` exclusions. Missing sources are skipped rather than linked dangling.
  */
-export function planLinks(repoRoot: string, worktreeDir: string, patterns: string[]): LinkPlan[] {
+export const planLinks = (
+  repoRoot: string,
+  worktreeDir: string,
+  patterns: string[],
+): LinkPlan[] => {
   const plans: LinkPlan[] = [];
   const excluded = new Set(
     patterns.flatMap((line) => {
@@ -87,9 +91,9 @@ export function planLinks(repoRoot: string, worktreeDir: string, patterns: strin
     }
   }
   return plans;
-}
+};
 
-function expandFilePattern(repoRoot: string, pattern: string): string[] {
+const expandFilePattern = (repoRoot: string, pattern: string): string[] => {
   const parent = posix.dirname(pattern);
   const name = posix.basename(pattern);
   if (!/[*?]/u.test(name)) {
@@ -110,23 +114,23 @@ function expandFilePattern(repoRoot: string, pattern: string): string[] {
   } catch {
     return [];
   }
-}
+};
 
-function pathExists(path: string): boolean {
+const pathExists = (path: string): boolean => {
   try {
     lstatSync(path);
     return true;
   } catch {
     return false;
   }
-}
+};
 
 /**
  * Links one entry. Windows directory links are junctions, which need neither administrator rights
  * nor Developer Mode. Windows file symlinks do need one of those, so a refused file symlink falls
  * back to a hard link (same volume as the main checkout).
  */
-export function linkEntry(plan: LinkPlan, platform: NodeJS.Platform = process.platform): void {
+export const linkEntry = (plan: LinkPlan, platform: NodeJS.Platform = process.platform): void => {
   mkdirSync(dirname(plan.destination), { recursive: true });
   if (plan.directory) {
     symlinkSync(plan.source, plan.destination, platform === "win32" ? "junction" : "dir");
@@ -140,14 +144,14 @@ export function linkEntry(plan: LinkPlan, platform: NodeJS.Platform = process.pl
     }
     linkSync(plan.source, plan.destination);
   }
-}
+};
 
 /**
  * Local Codex retries may cross the sandbox boundary, where pnpm's default store changes. Pin both
  * install & prepare, preserving an explicit external-store override. Do not change cloud/CI or
  * other developers' pnpm settings.
  */
-export function planInstall(platform: NodeJS.Platform, env: NodeJS.ProcessEnv): InstallPlan {
+export const planInstall = (platform: NodeJS.Platform, env: NodeJS.ProcessEnv): InstallPlan => {
   if (platform !== "darwin" || !env.CODEX_THREAD_ID) {
     return { env: {}, installArgs: ["install", "--frozen-lockfile"] };
   }
@@ -171,9 +175,9 @@ export function planInstall(platform: NodeJS.Platform, env: NodeJS.ProcessEnv): 
       "--config.confirmModulesPurge=false",
     ],
   };
-}
+};
 
-function runPnpm(pnpmArgs: string[], options: SpawnSyncOptions): number {
+const runPnpm = (pnpmArgs: string[], options: SpawnSyncOptions): number => {
   const { args, command, shell } = pnpmCommand(pnpmArgs);
   const result = spawnSync(command, args, { ...options, shell });
   if (result.error) {
@@ -181,17 +185,17 @@ function runPnpm(pnpmArgs: string[], options: SpawnSyncOptions): number {
     return 1;
   }
   return result.status ?? 1;
-}
+};
 
-function git(...args: string[]): string {
+const git = (...args: string[]): string => {
   const result = spawnSync("git", args, { encoding: "utf8" });
   if (result.status !== 0) {
     throw new Error(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
   }
   return result.stdout.trim();
-}
+};
 
-function warnAboutAgentConfig(repoRoot: string): void {
+const warnAboutAgentConfig = (repoRoot: string): void => {
   // Compare the fetched refs. A missing ref (for example, in a local-only clone) is harmless.
   const result = spawnSync(
     "git",
@@ -223,9 +227,9 @@ function warnAboutAgentConfig(repoRoot: string): void {
         `Review the primary checkout at ${repoRoot} before starting another session.`,
     );
   }
-}
+};
 
-function main(): number {
+const main = (): number => {
   // A session keeps its hooks until it restarts, so an old hook's flag can still arrive here.
   if (process.argv.length > 2) {
     console.error("error: setup takes no arguments. Usage: node scripts/setup-worktree.ts");
@@ -258,7 +262,7 @@ function main(): number {
   };
   const installed = runPnpm(install.installArgs, options);
   return installed === 0 ? runPnpm(["run", "prepare"], options) : installed;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {

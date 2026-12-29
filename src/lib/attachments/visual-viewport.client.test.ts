@@ -13,7 +13,7 @@ class FakeVisualViewport extends EventTarget {
   }
 }
 
-function attach(): { dispose: () => void; element: HTMLElement; viewport: FakeVisualViewport } {
+const attach = (): { dispose: () => void; element: HTMLElement; viewport: FakeVisualViewport } => {
   const viewport = new FakeVisualViewport();
   vi.stubGlobal("visualViewport", viewport);
   const element = document.createElement("div");
@@ -22,14 +22,12 @@ function attach(): { dispose: () => void; element: HTMLElement; viewport: FakeVi
     throw new TypeError("Expected a cleanup function");
   }
   return { dispose, element, viewport };
-}
+};
 
-function pinned(element: HTMLElement): [string, string] {
-  return [
-    element.style.getPropertyValue("--visual-viewport-top"),
-    element.style.getPropertyValue("--visual-viewport-height"),
-  ];
-}
+const pinned = (element: HTMLElement): [string, string] => [
+  element.style.getPropertyValue("--visual-viewport-top"),
+  element.style.getPropertyValue("--visual-viewport-height"),
+];
 
 describe("trackVisualViewport", () => {
   it("mirrors the visible viewport as it shrinks for the keyboard and scrolls", () => {

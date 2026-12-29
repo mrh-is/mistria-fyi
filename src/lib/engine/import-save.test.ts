@@ -26,7 +26,7 @@ import {
 } from "./import-save.js";
 import type { SaveBundle } from "./import-save.js";
 
-function getDefaultRecipeIds(): Set<RecipeId> {
+const getDefaultRecipeIds = (): Set<RecipeId> => {
   const ids = new Set<RecipeId>();
   for (const [id, recipe] of Object.entries(trackerData.recipes)) {
     if (
@@ -37,25 +37,21 @@ function getDefaultRecipeIds(): Set<RecipeId> {
     }
   }
   return ids;
-}
+};
 
-function getDefaultAnimalVariants(animalId: AnimalId): Set<AnimalVariantId> {
-  return new Set(
+const getDefaultAnimalVariants = (animalId: AnimalId): Set<AnimalVariantId> =>
+  new Set(
     trackerData.animals[animalId].variantTiers.flatMap((tier) =>
       recordEntries(tier)
         .filter(([, variant]) => variant.source.type === "default")
         .map(([id]) => id),
     ),
   );
-}
 
-function day(gamedata: Record<string, unknown>) {
-  return extractSave({ gamedata }).day;
-}
+const day = (gamedata: Record<string, unknown>) => extractSave({ gamedata }).day;
 
-function forecast(entries: Record<number, string>): string[] {
-  return Array.from({ length: DAYS_PER_SEASON }, (_, index) => entries[index] ?? "calm");
-}
+const forecast = (entries: Record<number, string>): string[] =>
+  Array.from({ length: DAYS_PER_SEASON }, (_, index) => entries[index] ?? "calm");
 
 describe("the save's day", () => {
   it("reads the current season past the first year & today's forecast entry", () => {
@@ -666,20 +662,24 @@ describe("extractSaveProgress", () => {
   });
 });
 
-function worldFacts(extra: Record<string, unknown>): {
+const worldFacts = (
+  extra: Record<string, unknown>,
+): {
   gamedata: { t2_world_facts: Record<string, unknown> };
-} {
-  return { gamedata: { t2_world_facts: extra } };
-}
+} => ({ gamedata: { t2_world_facts: extra } });
 
-function levelWarning(
+const levelWarning = (
   issue: LevelIssue,
   key: string,
   value: string,
   max: number,
-): { code: "level"; issue: LevelIssue; key: string; max: number; value: string } {
-  return { code: "level", issue, key, max, value };
-}
+): { code: "level"; issue: LevelIssue; key: string; max: number; value: string } => ({
+  code: "level",
+  issue,
+  key,
+  max,
+  value,
+});
 
 describe("numeric level domains", () => {
   const ADELINE = "adeline" as VillagerId;

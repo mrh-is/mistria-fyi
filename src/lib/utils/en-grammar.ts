@@ -10,7 +10,11 @@ import { requireBiome, requireEntry } from "#lib/utils/format.js";
 import type { BaseSegmentLookups } from "#lib/utils/format.js";
 
 /** Shortens repetitive English quest name prefixes; other locales' names are shown as-is. */
-export function displayQuestName(name: string, questType: QuestType, locale: LocaleCode): string {
+export const displayQuestName = (
+  name: string,
+  questType: QuestType,
+  locale: LocaleCode,
+): string => {
   if (locale !== "en") {
     return name;
   }
@@ -27,14 +31,14 @@ export function displayQuestName(name: string, questType: QuestType, locale: Loc
     return name.replace(/^Crown Request:?\s*/u, "");
   }
   return name;
-}
+};
 
 /** The biome name with English's definite article ("the Tide Caverns"); other locales as-is. */
-export function formatBiomeName(
+export const formatBiomeName = (
   biomeId: MinesBiomeId,
   biomes: BaseSegmentLookups["biomes"],
   locale: LocaleCode,
-): string {
+): string => {
   const biome = requireBiome(biomeId, biomes);
   if (locale !== "en") {
     return biome.name;
@@ -43,7 +47,7 @@ export function formatBiomeName(
     return `the ${biome.name.slice(4)}`;
   }
   return `the ${biome.name}`;
-}
+};
 
 /**
  * Stores whose English name reads as a common noun and takes “the” (“the General Store”);
@@ -59,26 +63,25 @@ const STORES_WITH_ARTICLE: ReadonlySet<string> = new Set([
 ]);
 
 /** The store name with English's definite article where the store takes one; others as-is. */
-export function formatStoreName(
+export const formatStoreName = (
   storeId: StoreId,
   stores: Partial<Record<StoreId, { name: string }>>,
   locale: LocaleCode,
-): string {
+): string => {
   const { name } = requireEntry(stores, storeId, "stores");
   return locale === "en" && STORES_WITH_ARTICLE.has(storeId) ? `the ${name}` : name;
-}
+};
 
 /** English prefixes "a"/"an"; other locales' messages handle articles themselves. */
-export function withIndefiniteArticle(name: string, locale: LocaleCode): string {
+export const withIndefiniteArticle = (name: string, locale: LocaleCode): string => {
   if (locale !== "en") {
     return name;
   }
   const firstChar = name.charAt(0).toLowerCase();
   const article = "aeiou".includes(firstChar) ? "an" : "a";
   return `${article} ${name}`;
-}
+};
 
 /** Drops a leading "The " in English, where the message supplies the article ("the The"). */
-export function withoutDefiniteArticle(name: string, locale: LocaleCode): string {
-  return locale === "en" && name.startsWith("The ") ? name.slice(4) : name;
-}
+export const withoutDefiniteArticle = (name: string, locale: LocaleCode): string =>
+  locale === "en" && name.startsWith("The ") ? name.slice(4) : name;

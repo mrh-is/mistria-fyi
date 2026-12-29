@@ -19,8 +19,8 @@ interface StoredBlob {
   worldState: { season: string; weather: string };
 }
 
-function blob(local?: Record<string, unknown>, renown = 7): string {
-  return JSON.stringify({
+const blob = (local?: Record<string, unknown>, renown = 7): string =>
+  JSON.stringify({
     ...(local ? { local } : {}),
     lastImport: null,
     progress: {
@@ -36,7 +36,6 @@ function blob(local?: Record<string, unknown>, renown = 7): string {
     version: 1,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
 const SAVE: SyncedSave = {
   completed: { almanac: new Set([SAVED_ITEM]) },
@@ -52,11 +51,9 @@ const SAVE: SyncedSave = {
 
 let storage: Storage;
 
-function stored(): StoredBlob {
-  return JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null") as StoredBlob;
-}
+const stored = (): StoredBlob => JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null") as StoredBlob;
 
-async function openStore(initial?: string) {
+const openStore = async (initial?: string) => {
   storage = memoryStorage(initial === undefined ? {} : { [PROGRESS_KEY]: initial });
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("navigator", {});
@@ -65,7 +62,7 @@ async function openStore(initial?: string) {
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
   return userState;
-}
+};
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -6,13 +6,13 @@ import { forEachItem } from "../extractor-helpers.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export function extractDates(
+export const extractDates = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
   dates: Record<DateId, VillagerDate>;
   localeNames: Record<LocaleCode, Record<DateId, string>>;
-} {
+} => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<DateId, string>
@@ -59,9 +59,9 @@ export function extractDates(
 
   console.log(`  Dates: ${Object.keys(result).length}`);
   return { dates: result, localeNames };
-}
+};
 
-function buildDateUnlockMap(fiddle: ParsedGameData): Map<string, string> {
+const buildDateUnlockMap = (fiddle: ParsedGameData): Map<string, string> => {
   const map = new Map<string, string>();
   forEachItem(fiddle, (itemId, item) => {
     const dateUnlock = item.date_unlock as string | undefined;
@@ -70,4 +70,4 @@ function buildDateUnlockMap(fiddle: ParsedGameData): Map<string, string> {
     }
   });
   return map;
-}
+};

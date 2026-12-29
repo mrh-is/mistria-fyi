@@ -19,11 +19,12 @@ interface LocalizedPageLoadEvent {
  * `categories` are the name chunks the page renders beyond `ui`, which the root layout already
  * awaits on every route. Both loads must finish before `metadata` calls `getName`.
  */
-export function localizedPageLoad(
-  categories: readonly NameChunk[],
-  metadata: (locale: LocaleCode) => PageMetadataInput,
-): (event: LocalizedPageLoadEvent) => Promise<{ metadata: PageMetadata }> {
-  return async ({ parent, url }) => {
+export const localizedPageLoad =
+  (
+    categories: readonly NameChunk[],
+    metadata: (locale: LocaleCode) => PageMetadataInput,
+  ): ((event: LocalizedPageLoadEvent) => Promise<{ metadata: PageMetadata }>) =>
+  async ({ parent, url }) => {
     const targetLocale = localeFromPath(url.pathname) ?? getLocale();
     const [{ locale }] = await Promise.all([
       parent(),
@@ -33,4 +34,3 @@ export function localizedPageLoad(
     // Preloading can run while the browser is still on the previous locale.
     return { metadata: inLocale(locale, () => pageMetadata(metadata(locale))) };
   };
-}

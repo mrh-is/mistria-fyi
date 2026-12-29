@@ -27,7 +27,7 @@ export interface PullFile {
 }
 
 /** One error per guarded path set that changed without its label. */
-export function missingLabels(files: PullFile[], labels: string[]): string[] {
+export const missingLabels = (files: PullFile[], labels: string[]): string[] => {
   const paths = files.flatMap((file) =>
     file.previous_filename === undefined
       ? [file.filename]
@@ -36,16 +36,15 @@ export function missingLabels(files: PullFile[], labels: string[]): string[] {
   return GUARDS.filter(
     ({ label, matches }) => paths.some((path) => matches(path)) && !labels.includes(label),
   ).map(({ label }) => `A guarded path changed without the "${label}" label.`);
-}
+};
 
 /** One error when the tracker data changed but the PR body lacks `data:diff` output. */
-export function missingDataDiff(files: PullFile[], body: string): string[] {
-  return files.some((file) => file.filename === TRACKER_DATA) && !DATA_DIFF_OUTPUT.test(body)
+export const missingDataDiff = (files: PullFile[], body: string): string[] =>
+  files.some((file) => file.filename === TRACKER_DATA) && !DATA_DIFF_OUTPUT.test(body)
     ? [
         'The tracker data changed, but the PR body has no "pnpm run data:diff" output; include its listing in a collapsed <details> block, or its summary line plus representative changes.',
       ]
     : [];
-}
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Usage: check-guarded-paths.ts <files-json> with PR_BODY & PR_LABELS (JSON array) in the

@@ -12,7 +12,7 @@ const INSTALL_HINT: Partial<Record<NodeJS.Platform, string>> = {
   win32: "winget install koalaman.shellcheck",
 };
 
-function main(): number {
+const main = (): number => {
   const files = spawnSync("git", ["ls-files", "-z", "*.sh"], { encoding: "utf8" });
   if (files.status !== 0) {
     console.error(files.stderr.trim() || "error: git ls-files failed");
@@ -35,7 +35,7 @@ function main(): number {
     return 1;
   }
   return result.status ?? 1;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = main();

@@ -7,7 +7,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { claimsFor, referencesInSource, scanPipelineReferences } from "./claims.js";
 
-function createSourceFixture(files: Record<string, string>): string {
+const createSourceFixture = (files: Record<string, string>): string => {
   const srcDir = mkdtempSync(join(tmpdir(), "mistria-fyi-atlas-src-"));
   onTestFinished(() => {
     rmSync(srcDir, { force: true, recursive: true });
@@ -18,7 +18,7 @@ function createSourceFixture(files: Record<string, string>): string {
     writeFileSync(filePath, contents);
   }
   return srcDir;
-}
+};
 
 describe("referencesInSource", () => {
   it("finds member chains, fiddle arguments, dotted literals, & template prefixes", () => {

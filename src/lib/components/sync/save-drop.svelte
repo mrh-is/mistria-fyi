@@ -51,7 +51,7 @@
     return "Click “Choose the save file”, paste the folder location into the File name box, and press Enter. Then pick the autosave.";
   });
 
-  async function take(source: SaveSource | undefined): Promise<void> {
+  const take = async (source: SaveSource | undefined): Promise<void> => {
     if (!source) {
       return;
     }
@@ -67,16 +67,16 @@
         fileInput.value = "";
       }
     }
-  }
+  };
 
-  async function handleDrop(event: DragEvent): Promise<void> {
+  const handleDrop = async (event: DragEvent): Promise<void> => {
     event.preventDefault();
     dragOver = false;
     await take(await sourceFromTransfer(event.dataTransfer));
-  }
+  };
 
   /** A paste anywhere outside a text field counts, as “Can't drag?” promises. */
-  async function handlePaste(event: ClipboardEvent): Promise<void> {
+  const handlePaste = async (event: ClipboardEvent): Promise<void> => {
     if (event.defaultPrevented || isEditing(document.activeElement)) {
       return;
     }
@@ -91,9 +91,9 @@
     event.preventDefault();
     box?.focus();
     await take(await sourceFromTransfer(clipboardData));
-  }
+  };
 
-  async function toggleCantDrag(): Promise<void> {
+  const toggleCantDrag = async (): Promise<void> => {
     showCantDrag = !showCantDrag;
     if (!showCantDrag || !givesHandles) {
       return;
@@ -101,7 +101,7 @@
     // A keyboard player has somewhere to paste, & hears how.
     await tick();
     box?.focus();
-  }
+  };
 </script>
 
 <svelte:document onpaste={(event) => void handlePaste(event)} />

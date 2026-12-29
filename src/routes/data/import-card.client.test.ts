@@ -17,12 +17,12 @@ beforeEach(async () => {
   await userState.startTrackingByHand();
 });
 
-async function importFiles(files: File[]) {
+const importFiles = async (files: File[]) => {
   renderWithFeedback(ImportCard, { open: true });
   await fireEvent.change(screen.getByLabelText("Choose save files to import"), {
     target: { files },
   });
-}
+};
 
 describe("finding the save file", () => {
   it("keeps the key caps & file suffix inside each step's sentence", async () => {

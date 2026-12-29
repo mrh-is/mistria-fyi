@@ -40,19 +40,17 @@ const probes = {
  * Runs an oxc CLI through Node. `node_modules/.bin` holds shell shims (`.CMD` on Windows) that
  * `spawnSync` can't execute without a shell there.
  */
-function oxc(
+const oxc = (
   tool: "oxfmt" | "oxlint",
   args: string[],
   options: SpawnSyncOptionsWithStringEncoding,
-) {
-  return spawnSync(process.execPath, [`node_modules/${tool}/bin/${tool}`, ...args], options);
-}
+) => spawnSync(process.execPath, [`node_modules/${tool}/bin/${tool}`, ...args], options);
 
 interface OxlintReport {
   diagnostics: { code: string; filename: string }[];
 }
 
-function oxlintRules(directory: string): Map<string, Set<string>> {
+const oxlintRules = (directory: string): Map<string, Set<string>> => {
   const { stdout } = oxc(
     "oxlint",
     ["--type-aware", "--disable-nested-config", "--format", "json", directory],
@@ -66,18 +64,18 @@ function oxlintRules(directory: string): Map<string, Set<string>> {
     rules.set(file, (rules.get(file) ?? new Set()).add(code));
   }
   return rules;
-}
+};
 
-async function eslintRules(directory: string, file: string): Promise<string[]> {
+const eslintRules = async (directory: string, file: string): Promise<string[]> => {
   const results = await new ESLint().lintFiles([posix.join(directory, file)]);
   return results
     .flatMap((result) => result.messages)
     .map((message) => message.ruleId ?? "")
     .toSorted();
-}
+};
 
 /** Lints the probes with the real configs. They exist only meanwhile, so `pnpm run lint` can pass. */
-async function lintProbes() {
+const lintProbes = async () => {
   const directory = `tests/lint-probe-${randomUUID()}`;
   await mkdir(directory);
   try {
@@ -95,7 +93,7 @@ async function lintProbes() {
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
-}
+};
 
 describe("lint tool ownership", async () => {
   const { eslint, oxlint } = await lintProbes();

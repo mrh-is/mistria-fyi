@@ -31,7 +31,7 @@ export interface AnimalExtraction {
  * Normalizes ranching.animals into tracker species, omitting template and non-acquirable variants.
  * Variants are grouped into tiers; default-unlocked variants always land in tier 1.
  */
-export function extractAnimals(fiddle: ParsedGameData, localizer: Localizer): AnimalExtraction {
+export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): AnimalExtraction => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<string, string>
@@ -144,16 +144,16 @@ export function extractAnimals(fiddle: ParsedGameData, localizer: Localizer): An
       `${Object.values(result).reduce((n, a) => n + Object.keys(a.cosmetics).length, 0)} cosmetics`,
   );
   return { animals: result, localeNames };
-}
+};
 
-function localizeAnimalName(
+const localizeAnimalName = (
   localeNames: Record<LocaleCode, Record<string, string>>,
   localizer: Localizer,
   animalId: string,
   section: "core" | "cosmetics" | "variants",
   id: string | undefined,
   englishValue: string,
-): void {
+): void => {
   const { values } = localizer.localizeField({
     category: `ranching/animals/${animalId}`,
     classification: "localizable",
@@ -165,4 +165,4 @@ function localizeAnimalName(
   for (const locale of LOCALE_CODES) {
     localeNames[locale][key] = values[locale];
   }
-}
+};

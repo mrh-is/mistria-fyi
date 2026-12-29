@@ -47,7 +47,7 @@ const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const TOKEN = "__________________________________________8";
 const SHARING = { code: { key: KEY, token: TOKEN }, kind: "computer" };
 
-function report(status: Partial<CourierStatus>): void {
+const report = (status: Partial<CourierStatus>): void => {
   fake.options?.onstatus?.({
     codeRenewed: false,
     fileName: undefined,
@@ -56,10 +56,10 @@ function report(status: Partial<CourierStatus>): void {
     upload: "idle",
     ...status,
   });
-}
+};
 
-function blob(local: Record<string, unknown>): string {
-  return JSON.stringify({
+const blob = (local: Record<string, unknown>): string =>
+  JSON.stringify({
     lastImport: null,
     local,
     progress: {
@@ -75,50 +75,52 @@ function blob(local: Record<string, unknown>): string {
     version: 3,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
-function saveFile(): File {
+const saveFile = (): File => {
   const entries = {
     gamedata: { date: 0 },
     header: { farm_name: "Rosewood", name: "Pat", playtime: 100 },
   };
   return buildSavFile(entries);
-}
+};
 
 /** A file dropped by a browser that gives no handles, as the tests' browser does. */
-async function dropSave(file: File, label: RegExp | string): Promise<void> {
+const dropSave = async (file: File, label: RegExp | string): Promise<void> => {
   await fireEvent.drop(screen.getByRole("group", { name: label }), {
     dataTransfer: {
       files: [file],
       items: [{ getAsFile: () => file, kind: "file" }],
     },
   });
-}
+};
 
-async function loadStore(local: Record<string, unknown>) {
+const loadStore = async (local: Record<string, unknown>) => {
   vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: blob(local) }));
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
   return userState;
-}
+};
 
-async function renderNote(lane: Record<string, unknown> = SHARING) {
+const renderNote = async (lane: Record<string, unknown> = SHARING) => {
   await loadStore({ syncLane: lane });
   const { default: Note } = await import("./sync-trouble-note.svelte");
   render(Note);
   await tick();
-}
+};
 
-async function renderCard(local: Record<string, unknown> = {}, relay: Partial<RelayClient> = {}) {
+const renderCard = async (
+  local: Record<string, unknown> = {},
+  relay: Partial<RelayClient> = {},
+) => {
   const userState = await loadStore({ syncLane: SHARING, ...local });
   await relayWith(relay);
   const { default: Card } = await import("../../../routes/data/sync-card.svelte");
   render(Card);
   await tick();
   return userState;
-}
+};
 
-async function relayWith(overrides: Partial<RelayClient> = {}) {
+const relayWith = async (overrides: Partial<RelayClient> = {}) => {
   const relay: RelayClient = {
     create: vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "created" }),
     read: vi.fn<RelayClient["read"]>().mockResolvedValue({ kind: "empty" }),
@@ -130,25 +132,25 @@ async function relayWith(overrides: Partial<RelayClient> = {}) {
   sharing.setRelayClient(relay);
   sharing.setTurnstileTokenSource(() => Promise.resolve("challenge"));
   return relay;
-}
+};
 
-async function renderSetup() {
+const renderSetup = async () => {
   const userState = await loadStore({});
   const relay = await relayWith();
   const { default: Setup } = await import("../../../routes/sync/computer-setup.svelte");
   render(Setup, { announce: vi.fn(), linkOrigin: "https://mistria.fyi" });
   await tick();
   return { relay, userState };
-}
+};
 
-async function renderCodeArea(local: Record<string, unknown>, overrides = {}) {
+const renderCodeArea = async (local: Record<string, unknown>, overrides = {}) => {
   await loadStore(local);
   const relay = await relayWith(overrides);
   const { default: CodeArea } = await import("../../../routes/sync/code-area.svelte");
   render(CodeArea, { linkOrigin: "https://mistria.fyi" });
   await tick();
   return relay;
-}
+};
 
 beforeEach(async () => {
   pageStub.reset();

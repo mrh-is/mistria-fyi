@@ -15,14 +15,13 @@ beforeEach(() => {
   userState.resetAll();
 });
 
-function fennelPlacements() {
-  return projectSourceGroups(
+const fennelPlacements = () =>
+  projectSourceGroups(
     buildSourceChecklist(userState.progressContext, "en"),
     userState.progressContext,
   )
     .flatMap((section) => section.rows)
     .filter(({ entry }) => entry.category === "quests" && entry.id === "request_for_fennel");
-}
 
 test("keeps quest start gates in every source placement", () => {
   const before = fennelPlacements();
@@ -181,9 +180,7 @@ test("carries an almanac row’s variant as its subtitle & a search term", () =>
   expect(turnip?.searchTerms).toBeUndefined();
 });
 
-function revealedChecklist() {
-  return buildSourceChecklist(userState.progressContext, "en", true);
-}
+const revealedChecklist = () => buildSourceChecklist(userState.progressContext, "en", true);
 
 describe("sprite coverage", () => {
   // A new row kind, or a new row of a kind without art, fails here until it gets a sprite or a

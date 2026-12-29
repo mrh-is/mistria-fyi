@@ -30,25 +30,24 @@ export type SpriteManifest = Record<string, null | string>;
  * Every sprite key the app can request, sorted: `items/<id>` & `villagers/<id>` for each tracker
  * item & villager, plus `extraKeys` (Everything's other kinds & the Renown rewards).
  */
-export function spriteKeys(
+export const spriteKeys = (
   data: {
     items: Record<string, unknown>;
     villagers: Record<string, unknown>;
   },
   extraKeys: readonly string[] = [],
-): string[] {
-  return [
+): string[] =>
+  [
     ...new Set([
       ...SPRITE_KINDS.flatMap((kind) => Object.keys(data[kind]).map((id) => `${kind}/${id}`)),
       ...extraKeys,
     ]),
   ].toSorted();
-}
 
-export async function buildSpriteManifest(
+export const buildSpriteManifest = async (
   spritesDir: string,
   keys: readonly string[],
-): Promise<SpriteManifest> {
+): Promise<SpriteManifest> => {
   const kinds = new Set([...SPRITE_KINDS, ...keys.map((key) => key.slice(0, key.indexOf("/")))]);
   for (const kind of kinds) {
     const dir = join(spritesDir, kind);
@@ -76,15 +75,15 @@ export async function buildSpriteManifest(
     manifest[key] = `${String(width)}x${String(height)}`;
   }
   return manifest;
-}
+};
 
 /** Sizes the browser fixture can't serve yet; each needs a synthetic `<size>.webp` committed. */
-export function missingFixtureSizes(manifest: SpriteManifest, fixtureDir: string): string[] {
+export const missingFixtureSizes = (manifest: SpriteManifest, fixtureDir: string): string[] => {
   const sizes = new Set(Object.values(manifest).filter((size) => size !== null));
   return [...sizes].filter((size) => !existsSync(join(fixtureDir, `${size}.webp`))).toSorted();
-}
+};
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const spritesDir = resolve(process.argv[2] ?? join(REPO_ROOT, "pipeline/output/sprites"));
   const manifest = await buildSpriteManifest(
     spritesDir,
@@ -103,7 +102,7 @@ async function main(): Promise<void> {
     );
     process.exitCode = 1;
   }
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();

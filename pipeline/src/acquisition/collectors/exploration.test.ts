@@ -7,28 +7,27 @@ import { makeFiddle as makeFiddleBase } from "../../test-helpers.js";
 import { SourceAccumulator } from "../source-accumulator.js";
 import { collectExplorationSources as collectExplorationSourcesImpl } from "./exploration.js";
 
-function collectExplorationSources(
+const collectExplorationSources = (
   fiddle: Parameters<typeof collectExplorationSourcesImpl>[0],
   items: SourceAccumulator<"items">,
   cosmetics: SourceAccumulator<"cosmetics">,
-): void {
+): void => {
   collectExplorationSourcesImpl(fiddle, items, cosmetics, {
     diagnostics: new PipelineDiagnostics(),
     knownRecipeIds: new Set(),
     recipeIdByItemId: new Map(),
     sources: new SourceAccumulator("recipes"),
   });
-}
+};
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     artifacts: {},
     dungeons: {},
     fishing: {},
     museum_wings: {},
     ...overrides,
   });
-}
 
 describe("collectExplorationSources", () => {
   describe("mine biome sources", () => {

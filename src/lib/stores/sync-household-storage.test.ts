@@ -16,13 +16,13 @@ const FIXTURES = import.meta.glob<StoredDocument>("./progress-storage-fixtures/v
 });
 const FARM = { creationVersion: null, saveNumber: "123" };
 
-function read(json: string): LoadedProgress {
+const read = (json: string): LoadedProgress => {
   const result = readProgressBlob(json, "strict");
   if (result.kind !== "ok") {
     throw new Error(`Unreadable compatibility fixture: ${result.kind}`);
   }
   return result.loaded;
-}
+};
 
 describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_name, fixture) => {
   it("round-trips applied facts and kept resolutions without changing the storage format", () => {

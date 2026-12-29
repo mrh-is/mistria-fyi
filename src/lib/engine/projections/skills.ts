@@ -26,20 +26,16 @@ export interface SkillsProjection extends CategoryProjection {
  * A skill is complete at `MAX_SKILL_LEVEL` with every perk bought. A bought perk counts even when
  * the player has switched it off; the game keeps it in `player.perks` either way.
  */
-export function isSkillComplete(id: SkillId, progress: DeepReadonly<ProgressState>): boolean {
-  return (
-    (progress.skillLevels[id] ?? 0) >= MAX_SKILL_LEVEL &&
-    perksOfSkill(id).every((perkId) => progress.unlockedPerks.has(perkId))
-  );
-}
+export const isSkillComplete = (id: SkillId, progress: DeepReadonly<ProgressState>): boolean =>
+  (progress.skillLevels[id] ?? 0) >= MAX_SKILL_LEVEL &&
+  perksOfSkill(id).every((perkId) => progress.unlockedPerks.has(perkId));
 
 /** The skill's perks across every tier, in game order. */
-export function perksOfSkill(id: SkillId): PerkId[] {
-  return trackerData.skills[id].perkTiers.flatMap((tier) => recordKeys(tier));
-}
+export const perksOfSkill = (id: SkillId): PerkId[] =>
+  trackerData.skills[id].perkTiers.flatMap((tier) => recordKeys(tier));
 
 /** Each level and each perk of each skill is one step. */
-export function projectSkills(ctx: ProgressContext): SkillsProjection {
+export const projectSkills = (ctx: ProgressContext): SkillsProjection => {
   const rows = recordKeys(trackerData.skills).map((id): SkillRow => {
     const perkIds = perksOfSkill(id);
     return {
@@ -52,4 +48,4 @@ export function projectSkills(ctx: ProgressContext): SkillsProjection {
   const total = rows.reduce((sum, row) => sum + MAX_SKILL_LEVEL + row.perkTotal, 0);
   const completed = rows.reduce((sum, row) => sum + row.level + row.perks, 0);
   return { rows, totals: alwaysToDo(completed, total) };
-}
+};

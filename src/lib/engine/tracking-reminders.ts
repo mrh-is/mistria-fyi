@@ -35,10 +35,10 @@ export interface InstallNudgeContext {
  * always shows it. Otherwise it shows the first time there's progress to lose, then again only
  * after the cooldown & a change to progress since it last showed.
  */
-export function shouldNudgeInstall(
+export const shouldNudgeInstall = (
   moment: InstallNudgeMoment,
   context: InstallNudgeContext,
-): boolean {
+): boolean => {
   const { iosBrowser, lane, reminders } = context;
   if (!iosBrowser || lane === undefined) {
     return false;
@@ -60,7 +60,7 @@ export function shouldNudgeInstall(
   // A clock set back past the last showing can't prove the cooldown is still running.
   const cooled = elapsed < 0 || elapsed >= INSTALL_NUDGE_COOLDOWN_MS;
   return cooled && install.fingerprint !== context.fingerprint;
-}
+};
 
 export interface BackupSuggestionContext {
   /** How many facts progress holds now. */
@@ -74,22 +74,22 @@ export interface BackupSuggestionContext {
  * progress, once it holds {@link BACKUP_SUGGESTION_INTERVAL} more facts than at the last suggestion
  * or download. A device that never had one counts from zero.
  */
-export function shouldSuggestBackup({
+export const shouldSuggestBackup = ({
   factCount,
   lane,
   reminders,
-}: BackupSuggestionContext): boolean {
+}: BackupSuggestionContext): boolean => {
   if (lane !== "manual") {
     return false;
   }
   return factCount - (reminders?.backupFacts ?? 0) >= BACKUP_SUGGESTION_INTERVAL;
-}
+};
 
 /**
  * A short, stable digest of progress facts (`progressFacts`), so a reminder can tell whether
  * progress changed since it showed without storing a copy. FNV-1a over the sorted facts.
  */
-export function progressFingerprint(facts: ReadonlyMap<string, string>): string {
+export const progressFingerprint = (facts: ReadonlyMap<string, string>): string => {
   let hash = 0x81_1c_9d_c5;
   for (const key of [...facts.keys()].toSorted()) {
     for (const char of `${key}=${facts.get(key)};`) {
@@ -98,4 +98,4 @@ export function progressFingerprint(facts: ReadonlyMap<string, string>): string 
     }
   }
   return `${facts.size.toString(36)}-${hash.toString(36)}`;
-}
+};

@@ -54,9 +54,8 @@
   });
   let showSummary = $derived(toolbarState.showUnobtainable ? "Everything" : "Obtainable");
 
-  function isCollapsed(section: FilterSectionId): boolean {
-    return compact.current && !toolbarState.expandedFilterSections.has(section);
-  }
+  const isCollapsed = (section: FilterSectionId): boolean =>
+    compact.current && !toolbarState.expandedFilterSections.has(section);
 </script>
 
 {#snippet sourceSummaryText()}{sourceSummary}{/snippet}

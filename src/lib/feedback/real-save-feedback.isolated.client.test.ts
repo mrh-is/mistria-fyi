@@ -28,7 +28,7 @@ const files = existsSync(directory)
   : [];
 
 /** Every key anywhere in `value`, which for the tracker data includes each public game ID. */
-function collectKeys(value: unknown, keys = new Set<string>()): Set<string> {
+const collectKeys = (value: unknown, keys = new Set<string>()): Set<string> => {
   if (!isSaveSection(value)) {
     return keys;
   }
@@ -39,14 +39,14 @@ function collectKeys(value: unknown, keys = new Set<string>()): Set<string> {
     }
   }
   return keys;
-}
+};
 
 const knownIds = collectKeys(trackerData);
 
 /** Inspect strings & keys, exempting only complete tracker-known IDs, never arbitrary substrings. */
-function leakedLabels(value: unknown, privateValues: Record<string, unknown>): string[] {
+const leakedLabels = (value: unknown, privateValues: Record<string, unknown>): string[] => {
   const leaves: string[] = [];
-  function visit(child: unknown): void {
+  const visit = (child: unknown): void => {
     if (Array.isArray(child)) {
       for (const entry of child) {
         visit(entry);
@@ -59,7 +59,7 @@ function leakedLabels(value: unknown, privateValues: Record<string, unknown>): s
     } else if (typeof child === "string" || typeof child === "number") {
       leaves.push(String(child));
     }
-  }
+  };
   visit(value);
   return Object.entries(privateValues).flatMap(([label, secret]) => {
     if ((typeof secret !== "string" && typeof secret !== "number") || String(secret).length === 0) {
@@ -80,7 +80,7 @@ function leakedLabels(value: unknown, privateValues: Record<string, unknown>): s
       ? [label]
       : [];
   });
-}
+};
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -116,11 +116,11 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
       const saved = await readSaveFile(file);
       const bundle = await unpackSavFile(file);
       userState.loadFromStorage();
-      async function apply(
+      const apply = async (
         save: ReadSave,
         answers: Record<string, SyncAnswer> = {},
         attempt = 0,
-      ): Promise<SyncApplyOutcome> {
+      ): Promise<SyncApplyOutcome> => {
         const outcome = await userState.applySyncedSave({
           ...stampOf(save),
           answers,
@@ -139,7 +139,7 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
           answers[question.id] = question.kind === "farm" ? "new-farm" : "accept";
         }
         return apply(save, answers, attempt + 1);
-      }
+      };
       const outcome = await apply(saved);
 
       expect(outcome.kind).toBe("applied");

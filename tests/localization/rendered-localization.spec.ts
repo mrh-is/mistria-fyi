@@ -13,16 +13,16 @@ import { collectRenderedCopy } from "./rendered-copy.js";
 const locales = ["ja", "ru"] as const;
 type Locale = (typeof locales)[number];
 
-async function gotoLocalized(page: Page, locale: Locale, path = "/"): Promise<void> {
+const gotoLocalized = async (page: Page, locale: Locale, path = "/"): Promise<void> => {
   const url = path === "/" ? `/${locale}` : `/${locale}${path}`;
   const response = await gotoApplication(page, url);
   expect(response?.ok(), url).toBe(true);
   expect(new URL(page.url()).pathname).toBe(url);
   // oxlint-disable-next-line playwright/no-raw-locators -- the document language lives on html
   await expect(page.locator("html")).toHaveAttribute("lang", locale);
-}
+};
 
-async function expectLocalizedCopy(page: Page, state: string): Promise<void> {
+const expectLocalizedCopy = async (page: Page, state: string): Promise<void> => {
   const path = new URL(page.url()).pathname;
   const copy = await collectRenderedCopy(page);
   expect(
@@ -50,11 +50,10 @@ async function expectLocalizedCopy(page: Page, state: string): Promise<void> {
     .filter(({ text }) => hasUnexpectedLatin(text))
     .map(({ source, text }) => `${source}: ${text}`);
   expect([...new Set(leaks)].toSorted(), `${path} · ${state}`).toEqual([]);
-}
+};
 
-function panelTrigger(page: Page, id: string) {
-  return page.getByRole("button").and(page.locator(`[aria-controls="${id}"]`));
-}
+const panelTrigger = (page: Page, id: string) =>
+  page.getByRole("button").and(page.locator(`[aria-controls="${id}"]`));
 
 for (const locale of locales) {
   test.describe(locale, () => {

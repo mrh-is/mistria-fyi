@@ -18,9 +18,8 @@ const sourceLocation = {
   sourcePath: "stores.toml",
 };
 
-function project(expression: RequirementExpression) {
-  return projectRequirementExpressionToAvailability(expression, context, sourceLocation);
-}
+const project = (expression: RequirementExpression) =>
+  projectRequirementExpressionToAvailability(expression, context, sourceLocation);
 
 describe("projectRequirementExpressionToAvailability", () => {
   it("handles empty conjunctions and disjunctions without fabricating nonempty arrays", () => {

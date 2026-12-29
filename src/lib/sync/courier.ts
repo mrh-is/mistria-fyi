@@ -172,7 +172,7 @@ const UploadLedgerSchema = object({
 });
 type UploadLedger = InferOutput<typeof UploadLedgerSchema>;
 
-function readLedger(): UploadLedger {
+const readLedger = (): UploadLedger => {
   const stored = tryGetItem(SYNC_UPLOADS_STORAGE_KEY);
   if (!stored.ok || stored.value === null) {
     return { counter: 0 };
@@ -183,11 +183,11 @@ function readLedger(): UploadLedger {
   } catch {
     return { counter: 0 };
   }
-}
+};
 
-function writeLedger(ledger: UploadLedger): void {
+const writeLedger = (ledger: UploadLedger): void => {
   trySetItem(SYNC_UPLOADS_STORAGE_KEY, JSON.stringify(ledger));
-}
+};
 
 /** A save file's bytes, pinned, so what's applied & what's uploaded can't differ. */
 interface SaveRead {
@@ -208,30 +208,28 @@ interface PendingUpload {
 
 type ReadMode = "change" | "check" | "force";
 
-function nameOf(error: unknown): string | undefined {
-  return error instanceof Error ? error.name : undefined;
-}
+const nameOf = (error: unknown): string | undefined =>
+  error instanceof Error ? error.name : undefined;
 
-function defaultLocks(): LockManager | undefined {
+const defaultLocks = (): LockManager | undefined => {
   const { navigator } = globalThis as { navigator?: { locks?: LockManager } };
   return navigator?.locks;
-}
+};
 
-function defaultObserver(): SaveObserverConstructor | undefined {
+const defaultObserver = (): SaveObserverConstructor | undefined =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript doesn't declare this new API; a browser without it returns undefined
-  return (globalThis as { FileSystemObserver?: SaveObserverConstructor }).FileSystemObserver;
-}
+  (globalThis as { FileSystemObserver?: SaveObserverConstructor }).FileSystemObserver;
 
-function sharedCode(): DeepReadonly<{ key: string; token: string }> | undefined {
+const sharedCode = (): DeepReadonly<{ key: string; token: string }> | undefined => {
   const lane = progressSyncing.syncLane;
   if (lane?.kind === "computer") {
     return lane.code;
   }
   return progressSyncing.syncBlocked ? readLedger().code : undefined;
-}
+};
 
 /** Keeps the ledger's copy of the code in step with the lane, while the lane can be read. */
-function mirrorCode(): void {
+const mirrorCode = (): void => {
   const lane = progressSyncing.syncLane;
   if (lane?.kind !== "computer" && progressSyncing.syncBlocked) {
     return;
@@ -243,10 +241,10 @@ function mirrorCode(): void {
   }
   const { code: _old, ...rest } = ledger;
   writeLedger(code ? { ...rest, code: { key: code.key, token: code.token } } : rest);
-}
+};
 
 /** `work`'s result, or `fallback` if it hasn't settled in time. Rejections pass through. */
-async function within<T>(work: Promise<T>, fallback: T, ms: number): Promise<T> {
+const within = async <T>(work: Promise<T>, fallback: T, ms: number): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -260,9 +258,9 @@ async function within<T>(work: Promise<T>, fallback: T, ms: number): Promise<T> 
   } finally {
     clearTimeout(timer);
   }
-}
+};
 
-export function createCourier({
+export const createCourier = ({
   applyLocal,
   coalesceMs = COALESCE_MS,
   firstRetryMs = FIRST_RETRY_MS,
@@ -278,7 +276,7 @@ export function createCourier({
   relay = relayClient,
   renewCode = makeNewCode,
   taskTimeoutMs = TASK_TIMEOUT_MS,
-}: CourierOptions): Courier {
+}: CourierOptions): Courier => {
   let status: CourierStatus = IDLE_COURIER;
   let started = false;
   let inLane = false;
@@ -321,12 +319,12 @@ export function createCourier({
   /** The last upload result logged, so a retry that has to wait the same way again isn't. */
   let lastLogged: undefined | UploadLogOutcome;
 
-  function setStatus(next: Partial<CourierStatus>): void {
+  const setStatus = (next: Partial<CourierStatus>): void => {
     status = { ...status, ...next };
     onstatus?.(status);
-  }
+  };
 
-  function log(outcome: UploadLogOutcome): void {
+  const log = (outcome: UploadLogOutcome): void => {
     if (outcome === lastLogged && WAITS.has(outcome)) {
       return;
     }
@@ -336,9 +334,9 @@ export function createCourier({
     } catch {
       // Diagnostics must never hold up an upload.
     }
-  }
+  };
 
-  function enqueue(task: () => Promise<void>): Promise<void> {
+  const enqueue = (task: () => Promise<void>): Promise<void> => {
     const current = generation;
     const previous = queue;
     queue = (async () => {
@@ -356,31 +354,31 @@ export function createCourier({
       }
     })();
     return queue;
-  }
+  };
 
   // -------------------------------------------------------------------------------------------
   // Watching
 
-  function stopWatching(): void {
+  const stopWatching = (): void => {
     watcher?.disconnect();
     watcher = undefined;
     clearInterval(pollTimer);
     pollTimer = undefined;
     clearTimeout(coalesceTimer);
     coalesceTimer = undefined;
-  }
+  };
 
-  function startPolling(): void {
+  const startPolling = (): void => {
     if (pollTimer !== undefined || source?.kind !== "handle") {
       return;
     }
     pollTimer = setInterval(() => {
       void enqueue(poll);
     }, pollMs);
-  }
+  };
 
   /** Starts a new observer if there's none. Only a successful read gets here. */
-  function observe(): void {
+  const observe = (): void => {
     if (watcher || source?.kind !== "handle") {
       return;
     }
@@ -395,9 +393,9 @@ export function createCourier({
     });
     watcher = made;
     void startObserving(made, source.handle);
-  }
+  };
 
-  async function startObserving(made: SaveObserver, handle: SaveFileHandle): Promise<void> {
+  const startObserving = async (made: SaveObserver, handle: SaveFileHandle): Promise<void> => {
     try {
       await made.observe(handle);
     } catch {
@@ -406,14 +404,14 @@ export function createCourier({
         dropObserver(made);
       }
     }
-  }
+  };
 
-  function dropObserver(ended: SaveObserver): void {
+  const dropObserver = (ended: SaveObserver): void => {
     ended.disconnect();
     watcher = undefined;
-  }
+  };
 
-  function handleRecords(records: readonly { type: string }[], from: SaveObserver): void {
+  const handleRecords = (records: readonly { type: string }[], from: SaveObserver): void => {
     let changed = false;
     for (const { type } of records) {
       // `appeared` is the usual one: the game replaces its save rather than rewriting it.
@@ -433,27 +431,27 @@ export function createCourier({
       coalesceTimer = undefined;
       void enqueue(() => readAndHandle("change"));
     }, coalesceMs);
-  }
+  };
 
   /** The file is there: whatever the last failed read reported is over, & watching can resume. */
-  function noteFile(file: File): void {
+  const noteFile = (file: File): void => {
     failedPolls = 0;
     fingerprint = { modified: file.lastModified, size: file.size };
     if (status.trouble === "moved" || status.trouble === "reallow") {
       setStatus({ trouble: undefined });
     }
     observe();
-  }
+  };
 
-  function noteNoAccess(error: unknown): boolean {
+  const noteNoAccess = (error: unknown): boolean => {
     if (nameOf(error) !== "NotAllowedError") {
       return false;
     }
     setStatus({ trouble: "reallow" });
     return true;
-  }
+  };
 
-  async function poll(): Promise<void> {
+  const poll = async (): Promise<void> => {
     if (source?.kind !== "handle") {
       return;
     }
@@ -480,12 +478,12 @@ export function createCourier({
     } else {
       await readAndHandle("change");
     }
-  }
+  };
 
   // -------------------------------------------------------------------------------------------
   // Reading
 
-  async function readSource(): Promise<SaveRead | undefined> {
+  const readSource = async (): Promise<SaveRead | undefined> => {
     if (!source) {
       return undefined;
     }
@@ -509,9 +507,9 @@ export function createCourier({
       }
       return undefined;
     }
-  }
+  };
 
-  async function readAndHandle(mode: ReadMode): Promise<void> {
+  const readAndHandle = async (mode: ReadMode): Promise<void> => {
     const current = generation;
     const read = await readSource();
     if (!read || current !== generation) {
@@ -533,9 +531,9 @@ export function createCourier({
       return;
     }
     setStatus({ trouble: applied === "unreadable" || !prunable ? "unreadable" : undefined });
-  }
+  };
 
-  async function applyHere(file: File): Promise<LocalSaveResult> {
+  const applyHere = async (file: File): Promise<LocalSaveResult> => {
     // A store that can't show its lane is never applied to; the upload still goes.
     if (progressSyncing.syncLane?.kind !== "computer") {
       return "blocked";
@@ -545,25 +543,25 @@ export function createCourier({
     } catch {
       return "write-failed";
     }
-  }
+  };
 
   // -------------------------------------------------------------------------------------------
   // Uploading
 
   /** Reserves the next counter before it's used, so a crash can't send one twice with new bytes. */
-  function nextCounter(): number {
+  const nextCounter = (): number => {
     const ledger = readLedger();
     highestCounter = Math.max(highestCounter, ledger.counter) + 1;
     writeLedger({ ...ledger, counter: highestCounter });
     return highestCounter;
-  }
+  };
 
-  function clearRetry(): void {
+  const clearRetry = (): void => {
     clearTimeout(retryTimer);
     retryTimer = undefined;
-  }
+  };
 
-  function scheduleRetry(afterMs?: number): void {
+  const scheduleRetry = (afterMs?: number): void => {
     clearRetry();
     const epoch = retryEpoch;
     retryTimer = setTimeout(() => {
@@ -577,10 +575,10 @@ export function createCourier({
     if (afterMs === undefined) {
       retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS);
     }
-  }
+  };
 
   /** A relay that said no for now: what the player sees, & when to ask again. */
-  function waitOut(failure: RelayFailure): void {
+  const waitOut = (failure: RelayFailure): void => {
     log(`upload-${failure.kind}`);
     switch (failure.kind) {
       case "paused": {
@@ -605,10 +603,10 @@ export function createCourier({
         scheduleRetry();
       }
     }
-  }
+  };
 
   /** The relay's answer won't change on its own, so only a new save or “Try again” sends again. */
-  function giveUp(next: CourierStatus["upload"], outcome: UploadLogOutcome): void {
+  const giveUp = (next: CourierStatus["upload"], outcome: UploadLogOutcome): void => {
     pending = undefined;
     recheck = true;
     retryEpoch += 1;
@@ -616,19 +614,19 @@ export function createCourier({
     clearRetry();
     setStatus({ upload: next });
     log(outcome);
-  }
+  };
 
-  async function retryWaiting(): Promise<void> {
+  const retryWaiting = async (): Promise<void> => {
     if (pending) {
       await send(pending);
     } else if (recheck) {
       recheck = false;
       await readAndHandle("check");
     }
-  }
+  };
 
   /** Uploads this save if it's new to the mailbox. Resolves `false` only when it can't be pruned. */
-  async function uploadHere(read: SaveRead, look: boolean): Promise<boolean> {
+  const uploadHere = async (read: SaveRead, look: boolean): Promise<boolean> => {
     const current = generation;
     const code = sharedCode();
     if (!code || !isFollowKey(code.key)) {
@@ -698,9 +696,9 @@ export function createCourier({
     };
     await send(pending);
     return true;
-  }
+  };
 
-  async function mailboxWantsSave(mailboxId: MailboxId): Promise<boolean> {
+  const mailboxWantsSave = async (mailboxId: MailboxId): Promise<boolean> => {
     const current = generation;
     let answer: Awaited<ReturnType<RelayClient["read"]>>;
     try {
@@ -730,13 +728,12 @@ export function createCourier({
         return true;
       }
     }
-  }
+  };
 
-  function ownsUpload(upload: PendingUpload, current: number): boolean {
-    return leading && current === generation && pending === upload;
-  }
+  const ownsUpload = (upload: PendingUpload, current: number): boolean =>
+    leading && current === generation && pending === upload;
 
-  async function seal(upload: PendingUpload, current: number): Promise<boolean> {
+  const seal = async (upload: PendingUpload, current: number): Promise<boolean> => {
     const code = sharedCode();
     if (!code || !isFollowKey(code.key)) {
       return false;
@@ -757,9 +754,9 @@ export function createCourier({
     }
     upload.sealed = { counter, envelope, mailboxId: keys.mailboxId, token: code.token, version };
     return true;
-  }
+  };
 
-  async function send(upload: PendingUpload): Promise<void> {
+  const send = async (upload: PendingUpload): Promise<void> => {
     const current = generation;
     if (!ownsUpload(upload, current)) {
       return;
@@ -845,16 +842,16 @@ export function createCourier({
         giveUp("update", "upload-update-needed");
       }
     }
-  }
+  };
 
   /**
    * The mailbox is ahead of this device's counter, so stored data was lost. The clock's reading is
    * above any counter a mailbox could have reached by counting, even when its envelope has expired.
    */
-  async function recoverCounter(
+  const recoverCounter = async (
     upload: PendingUpload,
     sealed: NonNullable<PendingUpload["sealed"]>,
-  ): Promise<void> {
+  ): Promise<void> => {
     if (upload.conflicted) {
       waitOut({ kind: "unreachable" });
       return;
@@ -863,9 +860,9 @@ export function createCourier({
     highestCounter = Math.max(highestCounter, sealed.counter, Date.now());
     upload.sealed = undefined;
     await send(upload);
-  }
+  };
 
-  async function renewAndResend(upload: PendingUpload): Promise<void> {
+  const renewAndResend = async (upload: PendingUpload): Promise<void> => {
     const current = generation;
     // Only a store that can be written can hold a new code, so trying would just burn mailboxes.
     if (progressSyncing.syncLane?.kind !== "computer" || progressSyncing.syncBlocked) {
@@ -894,13 +891,13 @@ export function createCourier({
     codeKey = renewed.code.key;
     upload.sealed = undefined;
     await send(upload);
-  }
+  };
 
   /**
    * Says a new code was made whenever that lands, even after its wait timed out: storing the code
    * sends `update` to upload under it, whatever the attempt that asked for it is doing by then.
    */
-  async function noteRenewal(renewal: Promise<ShareResult>, current: number): Promise<void> {
+  const noteRenewal = async (renewal: Promise<ShareResult>, current: number): Promise<void> => {
     try {
       const renewed = await renewal;
       if (renewed.kind === "shared" && current === generation) {
@@ -910,19 +907,19 @@ export function createCourier({
     } catch {
       // The attempt that asked reports this one.
     }
-  }
+  };
 
   // -------------------------------------------------------------------------------------------
   // Leading
 
-  function sourceKind(): CourierStatus["source"] {
+  const sourceKind = (): CourierStatus["source"] => {
     if (source?.kind === "handle") {
       return "watched";
     }
     return source ? "file" : "none";
-  }
+  };
 
-  function endLead(): void {
+  const endLead = (): void => {
     generation += 1;
     leading = false;
     release = undefined;
@@ -933,14 +930,14 @@ export function createCourier({
     lastLogged = undefined;
     failedPolls = 0;
     fingerprint = undefined;
-  }
+  };
 
   /** A stored handle only fills an empty place: a save file dropped meanwhile is the newer one. */
-  function adoptStored(handle: SaveFileHandle): void {
+  const adoptStored = (handle: SaveFileHandle): void => {
     source ??= { handle, kind: "handle" };
-  }
+  };
 
-  function begin(): void {
+  const begin = (): void => {
     leading = true;
     seeking = false;
     abort = undefined;
@@ -966,10 +963,10 @@ export function createCourier({
     });
     leadArrived?.();
     leadArrived = undefined;
-  }
+  };
 
   /** Runs the lock request for one attempt, holding the lock until this window stops leading. */
-  async function requestLead(locks: LockManager, options: LockOptions): Promise<boolean> {
+  const requestLead = async (locks: LockManager, options: LockOptions): Promise<boolean> => {
     const attempt = attempts;
     let denied = false;
     await locks.request(COURIER_LOCK, options, (lock) => {
@@ -986,10 +983,10 @@ export function createCourier({
       });
     });
     return denied;
-  }
+  };
 
   /** Another window stole the lead, or the lock failed: this window waits its turn again. */
-  function lostLead(attempt: number): void {
+  const lostLead = (attempt: number): void => {
     if (attempt !== attempts) {
       return;
     }
@@ -1002,9 +999,9 @@ export function createCourier({
     if (started && inLane) {
       seek();
     }
-  }
+  };
 
-  function seek(): void {
+  const seek = (): void => {
     const locks = lockManager();
     // Without Web Locks nothing can coordinate windows, & extra uploads only spend a counter.
     if (!locks) {
@@ -1028,9 +1025,9 @@ export function createCourier({
         lostLead(attempt);
       }
     })();
-  }
+  };
 
-  function stealLead(): Promise<void> {
+  const stealLead = (): Promise<void> => {
     const locks = lockManager();
     if (!locks) {
       begin();
@@ -1054,16 +1051,16 @@ export function createCourier({
       }
     })();
     return arrived;
-  }
+  };
 
-  function letGo(): void {
+  const letGo = (): void => {
     attempts += 1;
     abort?.abort();
     abort = undefined;
     release?.();
     seeking = false;
     endLead();
-  }
+  };
 
   return {
     check() {
@@ -1190,4 +1187,4 @@ export function createCourier({
       }
     },
   };
-}
+};

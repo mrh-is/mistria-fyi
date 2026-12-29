@@ -15,13 +15,13 @@
   );
   let nothingLeft = $derived(count?.visible === 0);
 
-  function showFilteredRows(): void {
+  const showFilteredRows = (): void => {
     if (query) {
       toolbarState.searchShowsAll = true;
     } else {
       toolbarState.resetSourceFilters();
     }
-  }
+  };
 
   let announcement = $derived.by(() => {
     if (!count) {

@@ -8,7 +8,7 @@ import type { LocaleCode } from "#lib/types/locale.js";
 
 import PrivacyPage from "./+page.svelte";
 
-function renderPage(locale: LocaleCode = "en") {
+const renderPage = (locale: LocaleCode = "en") => {
   pageStub.data = { locale };
   overwriteGetLocale(() => locale);
   try {
@@ -17,7 +17,7 @@ function renderPage(locale: LocaleCode = "en") {
     overwriteGetLocale();
     pageStub.reset();
   }
-}
+};
 
 describe("privacy page sync sections", () => {
   it("splits into “Without sync” & “With sync”", () => {

@@ -5,17 +5,15 @@ import { extractMines as extractLocalizedMines } from "./mines.js";
 
 const localizer = stubLocalizer();
 
-function extractMines(fiddle: ReturnType<typeof makeFiddleBase>, _localizer = localizer) {
-  return extractLocalizedMines(fiddle, _localizer);
-}
+const extractMines = (fiddle: ReturnType<typeof makeFiddleBase>, _localizer = localizer) =>
+  extractLocalizedMines(fiddle, _localizer);
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     dungeons: { dungeons: { biomes: [] }, misc: { max_floors: 100 } },
     seals: {},
     ...overrides,
   });
-}
 
 describe("extractMines", () => {
   beforeEach(() => {

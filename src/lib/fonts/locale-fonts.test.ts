@@ -18,16 +18,16 @@ const BASE_FAMILIES = new Set([
   "Satoshi",
 ]);
 
-function declaredFamilies(locale: string): Set<string> {
+const declaredFamilies = (locale: string): Set<string> => {
   const css = readFileSync(
     resolve(repositoryRoot, `src/lib/fonts/locale-fonts-${locale}.css`),
     "utf8",
   );
   return new Set([...css.matchAll(/font-family:"([^"]+)"/gu)].map(([, family]) => family));
-}
+};
 
 /** Collects the `--font-*` declarations from every `html:lang(<locale>)` block that names the locale. */
-function localeFontRoles(locale: string): Map<string, string> {
+const localeFontRoles = (locale: string): Map<string, string> => {
   const roles = new Map<string, string>();
   const blocks = appCss.matchAll(/((?:html:lang\([\w-]+\),?\s*)+)\{([^}]*)\}/gu);
   for (const [, selectors, body] of blocks) {
@@ -39,7 +39,7 @@ function localeFontRoles(locale: string): Map<string, string> {
     }
   }
   return roles;
-}
+};
 
 describe("locale font stacks", () => {
   it.each(FONT_LOCALES)("%s overrides all five font roles", (locale) => {

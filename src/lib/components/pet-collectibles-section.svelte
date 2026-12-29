@@ -65,9 +65,8 @@
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
-  function matchesSearch({ name }: { name: string }): boolean {
-    return matchesName(name, nameFilter, locale);
-  }
+  const matchesSearch = ({ name }: { name: string }): boolean =>
+    matchesName(name, nameFilter, locale);
 
   let cosmeticProgress = $derived(countShelfRows(petCosmeticEntries));
   let skinProgress = $derived(countShelfRows(petSkinEntries));
@@ -90,12 +89,9 @@
     };
   });
 
-  function arePetsComplete(): boolean {
-    return (
-      petCosmeticEntries.every((e) => userState.state.progress.petCosmetics.has(e.id)) &&
-      petSkinEntries.every((e) => userState.state.progress.petSkins.has(e.id))
-    );
-  }
+  const arePetsComplete = (): boolean =>
+    petCosmeticEntries.every((e) => userState.state.progress.petCosmetics.has(e.id)) &&
+    petSkinEntries.every((e) => userState.state.progress.petSkins.has(e.id));
 </script>
 
 {#if collection === "cosmetics" && (!nameFilter || visibleCosmeticEntries.length > 0)}

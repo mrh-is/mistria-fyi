@@ -31,9 +31,9 @@ const gates = ["VITEST_RELAY_CHANGED", "VITEST_SCRIPTS_CHANGED"] as const;
  * Every test file Vitest's projects collect, as repo-relative paths with their project names. Each
  * gate in `unchanged` is set to "false"; the others are unset, whatever this run's environment says.
  */
-async function listProjectFiles(
+const listProjectFiles = async (
   unchanged: readonly (typeof gates)[number][],
-): Promise<ListedFile[]> {
+): Promise<ListedFile[]> => {
   const outputDirectory = mkdtempSync(join(tmpdir(), "vitest-projects-"));
   try {
     const outputFile = join(outputDirectory, "list.json");
@@ -59,7 +59,7 @@ async function listProjectFiles(
   } finally {
     rmSync(outputDirectory, { force: true, recursive: true });
   }
-}
+};
 
 const trackedTestFiles = () => trackedTestFilesIn(root);
 
@@ -67,7 +67,7 @@ const byFile = (a: ListedFile, b: ListedFile) => a.file.localeCompare(b.file);
 
 // Both listings load the full Vite config; running them together halves the probe's wall time.
 // Each extra listing costs about 3 s on CI's two cores, so one listing covers every gate.
-async function listProjects(): Promise<{ files: ListedFile[]; gated: ListedFile[] }> {
+const listProjects = async (): Promise<{ files: ListedFile[]; gated: ListedFile[] }> => {
   const [files, gated] = await Promise.all([listProjectFiles([]), listProjectFiles(gates)]);
   // Other suites write short-lived, untracked probe tests (such as lint-ownership's
   // `src/lib/sync/lint-probe-*/blocked.test.ts`) while these listings run. Only tracked files count.
@@ -76,16 +76,16 @@ async function listProjects(): Promise<{ files: ListedFile[]; gated: ListedFile[
     files: files.filter(({ file }) => tracked.has(file)),
     gated: gated.filter(({ file }) => tracked.has(file)),
   };
-}
+};
 
 describe("projects in Vitest", { timeout: 60_000 }, () => {
   let sharedListing: Promise<{ files: ListedFile[]; gated: ListedFile[] }> | undefined;
 
   /** The first test to ask pays for the listings; the rest share them. */
-  function getListing(): Promise<{ files: ListedFile[]; gated: ListedFile[] }> {
+  const getListing = (): Promise<{ files: ListedFile[]; gated: ListedFile[] }> => {
     sharedListing ??= listProjects();
     return sharedListing;
-  }
+  };
 
   it("run every tracked test file", async () => {
     const { files } = await getListing();

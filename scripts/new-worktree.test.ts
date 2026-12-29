@@ -22,11 +22,10 @@ afterEach(() => {
   }
 });
 
-function git(cwd: string, ...args: string[]) {
-  return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
-}
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
 
-function fixture(setupExitCode = 0) {
+const fixture = (setupExitCode = 0) => {
   const directory = mkdtempSync(join(tmpdir(), "mistria-worktree-"));
   temporaryDirectories.push(directory);
   const upstream = join(directory, "upstream");
@@ -59,21 +58,20 @@ function fixture(setupExitCode = 0) {
   git(upstream, "commit", "-m", "Initial fixture");
   execFileSync("git", ["clone", upstream, checkout], { stdio: "pipe" });
   return { checkout, upstream };
-}
+};
 
-function advance(upstream: string) {
+const advance = (upstream: string) => {
   writeFileSync(join(upstream, "new-file"), "New upstream commit\n");
   git(upstream, "add", ".");
   git(upstream, "commit", "-m", "Advance upstream");
   return git(upstream, "rev-parse", "HEAD");
-}
+};
 
-function create(checkout: string, ...args: string[]) {
-  return spawnSync(process.execPath, ["scripts/new-worktree.ts", ...args], {
+const create = (checkout: string, ...args: string[]) =>
+  spawnSync(process.execPath, ["scripts/new-worktree.ts", ...args], {
     cwd: checkout,
     encoding: "utf8",
   });
-}
 
 describe("new-worktree starting branch", () => {
   it("fetches new main commits without changing the shared checkout or its local edits", () => {

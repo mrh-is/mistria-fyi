@@ -45,7 +45,7 @@
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- See above.
   const settled = new Map<string, Shelf | undefined>();
 
-  function shelfOf(item: T): Shelf | undefined {
+  const shelfOf = (item: T): Shelf | undefined => {
     const key = getKey(item);
     if (isLeaving?.(item) && settled.has(key)) {
       return settled.get(key);
@@ -53,7 +53,7 @@
     const shelf = getShelf(item);
     settled.set(key, shelf);
     return shelf;
-  }
+  };
 
   let groups = $derived.by(() => {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- A scratch index, rebuilt per run.

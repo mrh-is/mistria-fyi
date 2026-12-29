@@ -68,10 +68,10 @@
 
   let stopOpen = $state(false);
 
-  async function confirmStop(): Promise<void> {
+  const confirmStop = async (): Promise<void> => {
     stopOpen = false;
     await stopSyncing();
-  }
+  };
 </script>
 
 {#if copy}

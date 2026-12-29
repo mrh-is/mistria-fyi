@@ -2,7 +2,7 @@
  * An in-memory `Storage` seeded with `entries`, for `vi.stubGlobal("localStorage", …)`. To simulate
  * a failing method, reassign it on the returned object.
  */
-export function memoryStorage(entries: Record<string, string> = {}): Storage {
+export const memoryStorage = (entries: Record<string, string> = {}): Storage => {
   const values = new Map(Object.entries(entries));
   return {
     clear: () => {
@@ -20,4 +20,4 @@ export function memoryStorage(entries: Record<string, string> = {}): Storage {
       values.set(key, value);
     },
   };
-}
+};

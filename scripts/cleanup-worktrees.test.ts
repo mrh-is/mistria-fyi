@@ -24,11 +24,10 @@ afterEach(() => {
   }
 });
 
-function gitIn(cwd: string, ...args: string[]) {
-  return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
-}
+const gitIn = (cwd: string, ...args: string[]) =>
+  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
 
-function commit(cwd: string, message: string, date = "") {
+const commit = (cwd: string, message: string, date = "") => {
   writeFileSync(join(cwd, "file"), message);
   gitIn(cwd, "add", ".");
   const env = date
@@ -51,10 +50,10 @@ function commit(cwd: string, message: string, date = "") {
     ],
     { env },
   );
-}
+};
 
 /** A primary checkout, plus a `gh` stub that answers `pr list --head <branch>` from `prs`. */
-function fixture() {
+const fixture = () => {
   const directory = realpathSync(mkdtempSync(join(tmpdir(), "mistria-cleanup-")));
   directories.push(directory);
   const primary = join(directory, "primary");
@@ -131,7 +130,7 @@ exit 0
     });
   const branches = () => gitIn(primary, "branch", "--format=%(refname:short)").split("\n");
   return { bin, branches, detachedWorktree, directory, origin, primary, prs, run, worktree };
-}
+};
 
 describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
   it("only previews without --apply", () => {

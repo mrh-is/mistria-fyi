@@ -9,13 +9,13 @@ import { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accum
 import { SourceAccumulator } from "../source-accumulator.js";
 import { collectRewardSources as collectRewardSourcesImpl } from "./rewards.js";
 
-function collectRewardSources(
+const collectRewardSources = (
   fiddle: Parameters<typeof collectRewardSourcesImpl>[0],
   items: SourceAccumulator<"items">,
   cosmetics = new SourceAccumulator("cosmetics"),
   animalCosmetics = new AnimalCosmeticSourceAccumulator(),
   petCosmetics = new SourceAccumulator("petCosmetics"),
-): void {
+): void => {
   collectRewardSourcesImpl(
     fiddle,
     items,
@@ -30,10 +30,10 @@ function collectRewardSources(
     },
     createRequirementContext(fiddle.requirements as Record<string, unknown> | undefined),
   );
-}
+};
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     cutscenes: {},
     dates: {},
     festivals: {},
@@ -43,7 +43,6 @@ function makeFiddle(overrides: Record<string, unknown> = {}) {
     renown: {},
     ...overrides,
   });
-}
 
 describe("collectRewardSources", () => {
   it.each([{ day: "2" }, { year: "1" }, { season: "monsoon" }, []])(

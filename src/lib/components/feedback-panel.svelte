@@ -102,7 +102,7 @@
   );
   let submitShake = $state(false);
 
-  function currentProgressAttachment(): Record<string, unknown> | undefined {
+  const currentProgressAttachment = (): Record<string, unknown> | undefined => {
     try {
       const exported = JSON.parse(userState.exportBackup()) as SerializedState;
       return progressAttachment(exported.progress);
@@ -110,26 +110,26 @@
       // Serialization failed; there's nothing to show or send.
       return undefined;
     }
-  }
+  };
 
   let progressPreview = $derived(
     previewOpen && preview === "progress" ? currentProgressAttachment() : undefined,
   );
 
-  function openPreview(next: Preview): void {
+  const openPreview = (next: Preview): void => {
     preview = next;
     previewOpen = true;
-  }
+  };
 
-  function setAttached(extra: Preview, attached: boolean): void {
+  const setAttached = (extra: Preview, attached: boolean): void => {
     if (extra === "progress") {
       includeSaveData = attached;
     } else {
       includeSyncLog = attached;
     }
-  }
+  };
 
-  function removeTurnstileWidget(): void {
+  const removeTurnstileWidget = (): void => {
     if (turnstileWidgetId !== undefined && globalThis.turnstile) {
       globalThis.turnstile.remove(turnstileWidgetId);
     }
@@ -138,9 +138,9 @@
     turnstileReady = false;
     turnstileError = false;
     turnstileInteractive = false;
-  }
+  };
 
-  function renderTurnstile(container: HTMLDivElement): void {
+  const renderTurnstile = (container: HTMLDivElement): void => {
     if (!globalThis.turnstile || !container.isConnected) {
       return;
     }
@@ -173,18 +173,18 @@
       sitekey: TURNSTILE_SITE_KEY,
       theme: "auto",
     });
-  }
+  };
 
-  function resetTurnstileWidget(): void {
+  const resetTurnstileWidget = (): void => {
     if (turnstileWidgetId !== undefined && globalThis.turnstile) {
       globalThis.turnstile.reset(turnstileWidgetId);
       turnstileToken = "";
       turnstileReady = false;
       turnstileInteractive = false;
     }
-  }
+  };
 
-  async function loadTurnstileWidget(container: HTMLDivElement, gen: number): Promise<void> {
+  const loadTurnstileWidget = async (container: HTMLDivElement, gen: number): Promise<void> => {
     try {
       await ensureTurnstileScript();
     } catch {
@@ -196,12 +196,12 @@
     if (gen === turnstileGeneration && container.isConnected) {
       renderTurnstile(container);
     }
-  }
+  };
 
-  async function afterTick(run: () => void): Promise<void> {
+  const afterTick = async (run: () => void): Promise<void> => {
     await tick();
     run();
-  }
+  };
 
   $effect(() => {
     if (visible && turnstileContainer) {
@@ -223,7 +223,7 @@
 
   let returningFromPicker = false;
 
-  function manageFocus(element: HTMLElement): () => void {
+  const manageFocus = (element: HTMLElement): (() => void) => {
     const generation = ++focusGeneration;
     opener ??= document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const returning = returningFromPicker;
@@ -253,7 +253,7 @@
         }
       });
     };
-  }
+  };
 
   onDestroy(() => {
     ++focusGeneration;
@@ -264,7 +264,7 @@
     feedbackContext.reset();
   });
 
-  async function copyMessage() {
+  const copyMessage = async () => {
     try {
       await navigator.clipboard.writeText(message);
       toast("Message copied to clipboard");
@@ -273,9 +273,9 @@
         "We couldn’t copy that for you. You’ll have to select the text and copy it yourself, sorry!",
       );
     }
-  }
+  };
 
-  async function handleSubmit() {
+  const handleSubmit = async () => {
     if (!message.trim() || submitting) {
       return;
     }
@@ -387,9 +387,9 @@
         activeController = null;
       }
     }
-  }
+  };
 
-  function handleSubmitClick() {
+  const handleSubmitClick = () => {
     if (canSubmit) {
       void handleSubmit();
       return;
@@ -410,9 +410,9 @@
     shakeTimer = setTimeout(() => {
       submitShake = false;
     }, 500);
-  }
+  };
 
-  function startPicking(): void {
+  const startPicking = (): void => {
     returningFromPicker = true;
     pickerActive = true;
     feedbackContext.startPicking(
@@ -424,7 +424,7 @@
         void afterTick(() => pickerButton?.focus());
       },
     );
-  }
+  };
   const emailPlaceholder = /* @wc-include */ "you@example.com";
 </script>
 

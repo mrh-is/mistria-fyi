@@ -79,58 +79,54 @@ describe("browser selection", () => {
   });
 });
 
-function runCommands(job: undefined | WorkflowJob): string[] {
-  return job?.steps?.flatMap((step) => (step.run === undefined ? [] : [step.run])) ?? [];
-}
+const runCommands = (job: undefined | WorkflowJob): string[] =>
+  job?.steps?.flatMap((step) => (step.run === undefined ? [] : [step.run])) ?? [];
 
 interface PlaywrightSuite {
   specs?: { id: string; tests: { projectName: string }[] }[];
   suites?: PlaywrightSuite[];
 }
 
-function listedTestIds(suite: PlaywrightSuite): string[] {
-  return [
-    ...(suite.specs ?? []).flatMap(({ id, tests }) =>
-      tests.map(({ projectName }) => JSON.stringify([projectName, id])),
-    ),
-    ...(suite.suites ?? []).flatMap((child) => listedTestIds(child)),
-  ];
-}
+const listedTestIds = (suite: PlaywrightSuite): string[] => [
+  ...(suite.specs ?? []).flatMap(({ id, tests }) =>
+    tests.map(({ projectName }) => JSON.stringify([projectName, id])),
+  ),
+  ...(suite.suites ?? []).flatMap((child) => listedTestIds(child)),
+];
 
-async function listAccessibilityTests(args: string[] = []): Promise<string[]> {
+const listAccessibilityTests = async (args: string[] = []): Promise<string[]> => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     [playwrightCli, "test", "--list", "--reporter=json", ...args],
     { encoding: "utf8", env: { ...process.env, CI: "true" } },
   );
   return listedTestIds(JSON.parse(stdout) as PlaywrightSuite);
-}
+};
 
 /** The `run` text of a job step that starts a verify step with no extra arguments. */
-function verifyCommand(name: string): string {
-  return `pnpm run verify -- --step=${name}`;
-}
+const verifyCommand = (name: string): string => `pnpm run verify -- --step=${name}`;
 
 /** The verify step names a job runs: `pnpm run verify -- --step=<name>` or the `node` form. */
-function verifySteps(job: undefined | WorkflowJob): string[] {
-  return runCommands(job).flatMap((command) =>
+const verifySteps = (job: undefined | WorkflowJob): string[] =>
+  runCommands(job).flatMap((command) =>
     [...command.matchAll(/(?:pnpm run verify --|node scripts\/verify\.ts) --step=([\w:-]+)/gu)].map(
       (match) => match[1],
     ),
   );
-}
 
 /** Runs the workflow's real change detector over `files`, returning its outputs. */
-function detectChanges(event: string, ...files: string[]): Record<string, string> {
-  return runDetector(event, files, HOUR_SECONDS);
-}
+const detectChanges = (event: string, ...files: string[]): Record<string, string> =>
+  runDetector(event, files, HOUR_SECONDS);
 
 /** Runs the change detector for a nightly run whose commit is `ageSeconds` old. */
-function detectNight(ageSeconds: number): Record<string, string> {
-  return runDetector("schedule", [], ageSeconds);
-}
+const detectNight = (ageSeconds: number): Record<string, string> =>
+  runDetector("schedule", [], ageSeconds);
 
-function runDetector(event: string, files: string[], ageSeconds: number): Record<string, string> {
+const runDetector = (
+  event: string,
+  files: string[],
+  ageSeconds: number,
+): Record<string, string> => {
   const directory = mkdtempSync(join(tmpdir(), "ci-filter-"));
   const output = join(directory, "output");
   try {
@@ -182,7 +178,7 @@ function runDetector(event: string, files: string[], ageSeconds: number): Record
   } finally {
     rmSync(directory, { force: true, recursive: true });
   }
-}
+};
 
 describe("workflow triggers", () => {
   // Losing one of these stops its checks without failing anything: the schedule runs the nightly

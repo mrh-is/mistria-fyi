@@ -5,26 +5,24 @@ import { assessAxeResults, formatAxeFailures, validateAxeExceptions } from "./ax
 
 const context = { route: "/villagers", state: "initial", theme: "light" } as const;
 
-function axeResults(violations: Result[]): AxeResults {
-  return {
-    inapplicable: [],
-    incomplete: [],
-    passes: [],
-    testEngine: { name: "axe-core", version: "4.13.0" },
-    testEnvironment: {
-      orientationAngle: 0,
-      orientationType: "landscape-primary",
-      userAgent: "test",
-      windowHeight: 720,
-      windowWidth: 1280,
-    },
-    testRunner: { name: "axe" },
-    timestamp: "2026-09-02T00:00:00.000Z",
-    toolOptions: {},
-    url: "http://localhost/villagers",
-    violations,
-  };
-}
+const axeResults = (violations: Result[]): AxeResults => ({
+  inapplicable: [],
+  incomplete: [],
+  passes: [],
+  testEngine: { name: "axe-core", version: "4.13.0" },
+  testEnvironment: {
+    orientationAngle: 0,
+    orientationType: "landscape-primary",
+    userAgent: "test",
+    windowHeight: 720,
+    windowWidth: 1280,
+  },
+  testRunner: { name: "axe" },
+  timestamp: "2026-09-02T00:00:00.000Z",
+  toolOptions: {},
+  url: "http://localhost/villagers",
+  violations,
+});
 
 const unnamedButton: Result = {
   description: "Ensure buttons have discernible text",

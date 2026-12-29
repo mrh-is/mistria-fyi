@@ -15,7 +15,10 @@ const TARGET_LANGUAGES = (Object.keys(GAME_LANGUAGE_TO_LOCALE) as GameLanguageCo
 );
 
 /** Searches the union of English source caches, then joins raw target strings by native key. */
-export function searchGameTerms(query: string, loadTable: TranslationTableSource): GameTermMatch[] {
+export const searchGameTerms = (
+  query: string,
+  loadTable: TranslationTableSource,
+): GameTermMatch[] => {
   const needle = query.trim().toLowerCase();
   if (!needle) {
     throw new Error("Pass an English word or phrase: pnpm run game-term -- cosmetic");
@@ -56,4 +59,4 @@ export function searchGameTerms(query: string, loadTable: TranslationTableSource
       }
       return { key, sourceDifferences, text };
     });
-}
+};

@@ -26,12 +26,12 @@ interface PendingLoad {
 }
 
 /** A `loadNames` whose every call stays open until the test settles it through `pending`. */
-function holdLoads(pending: PendingLoad[]): () => Promise<void> {
-  return () =>
+const holdLoads =
+  (pending: PendingLoad[]): (() => Promise<void>) =>
+  () =>
     new Promise<void>((resolve, reject) => {
       pending.push({ reject, resolve });
     });
-}
 
 describe("<SearchResults> chunk loading", () => {
   afterEach(() => {

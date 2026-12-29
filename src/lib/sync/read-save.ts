@@ -29,17 +29,16 @@ export interface ReadSave extends SyncedSave {
   names: { farm: string[]; player: string[] };
 }
 
-function strings(...values: unknown[]): string[] {
-  return values.filter((value) => typeof value === "string");
-}
+const strings = (...values: unknown[]): string[] =>
+  values.filter((value) => typeof value === "string");
 
-async function hashFile(file: File): Promise<string> {
+const hashFile = async (file: File): Promise<string> => {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return toBase64url(new Uint8Array(digest));
-}
+};
 
 /** Reads a `.sav` file. Throws `SavArchiveError` when it isn't one this build can read. */
-export async function readSaveFile(file: File, now = Date.now()): Promise<ReadSave> {
+export const readSaveFile = async (file: File, now = Date.now()): Promise<ReadSave> => {
   const bundle = await unpackSavFile(file);
   const extraction = extractSave(bundle);
   const { completed, day, playtime } = progressOfExtraction(extraction);
@@ -68,28 +67,26 @@ export async function readSaveFile(file: File, now = Date.now()): Promise<ReadSa
     },
     playtime,
   };
-}
+};
 
 /** Reads the save inside an opened envelope, under the file name it travelled with. */
-export function readSavePayload(
+export const readSavePayload = (
   { header, save }: SavePayload,
   now = Date.now(),
-): Promise<ReadSave> {
+): Promise<ReadSave> => {
   const file = new File([save], header.fileName, { lastModified: header.modified });
   return readSaveFile(file, now);
-}
+};
 
 /**
  * What applying `save` leaves in `local`. `envelope` is the mailbox & counter it came through; a
  * computer's own save has none.
  */
-export function stampOf(
+export const stampOf = (
   save: ReadSave,
   envelope?: Required<Pick<SyncReceipt, "counter" | "mailboxId">>,
-): SyncApplyStamp {
-  return {
-    gameDate: save.gameDate,
-    modified: save.modified,
-    receipt: { hash: save.hash, ...envelope },
-  };
-}
+): SyncApplyStamp => ({
+  gameDate: save.gameDate,
+  modified: save.modified,
+  receipt: { hash: save.hash, ...envelope },
+});

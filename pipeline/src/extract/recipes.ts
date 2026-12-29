@@ -27,10 +27,10 @@ interface RawRecipeEntry {
   recipeId: string;
 }
 
-export function deriveRecipeLocaleNames(
+export const deriveRecipeLocaleNames = (
   sources: Record<RecipeId, RecipeNameSource>,
   itemLocaleNames: Record<LocaleCode, Record<ItemId, string>>,
-): Record<LocaleCode, Record<RecipeId, string>> {
+): Record<LocaleCode, Record<RecipeId, string>> => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<RecipeId, string>
@@ -49,13 +49,13 @@ export function deriveRecipeLocaleNames(
     }
   }
   return localeNames;
-}
+};
 
 /**
  * Extracts recipe identity, names, & native defaults. In assembly, pass the shared accumulator
  * and collect acquisition after this function. Standalone callers use the same collectors here.
  */
-export function extractRecipes(
+export const extractRecipes = (
   fiddle: ParsedGameData,
   cutsceneMap: CutsceneQuestMap = {},
   sharedDiagnostics?: PipelineDiagnostics,
@@ -65,7 +65,7 @@ export function extractRecipes(
   recipeMemberItems: Map<RecipeId, ItemId[]>;
   recipeNameSources: Record<RecipeId, RecipeNameSource>;
   recipes: Record<RecipeId, SourceDraft<Omit<Recipe, "stationId">>>;
-} {
+} => {
   const diagnostics = sharedDiagnostics ?? new PipelineDiagnostics();
   const entries = collectRecipeEntries(fiddle);
   const menuProducts = craftingMenuProducts(fiddle);
@@ -141,9 +141,9 @@ export function extractRecipes(
     diagnostics.validate();
   }
   return { recipeIdByItemId, recipeMemberItems, recipeNameSources, recipes };
-}
+};
 
-function collectRecipeEntries(fiddle: ParsedGameData): RawRecipeEntry[] {
+const collectRecipeEntries = (fiddle: ParsedGameData): RawRecipeEntry[] => {
   const entries: RawRecipeEntry[] = [];
 
   forEachItem(fiddle, (itemId, item, _topCat, subCatKey) => {
@@ -173,9 +173,9 @@ function collectRecipeEntries(fiddle: ParsedGameData): RawRecipeEntry[] {
   });
 
   return entries;
-}
+};
 
-function deriveRecipeNameSource(recipeId: string, group: RawRecipeEntry[]): RecipeNameSource {
+const deriveRecipeNameSource = (recipeId: string, group: RawRecipeEntry[]): RecipeNameSource => {
   const uniqueNames = [...new Set(group.map((e) => e.name))].toSorted(compareStrings);
   if (uniqueNames.length === 1) {
     return {
@@ -203,13 +203,13 @@ function deriveRecipeNameSource(recipeId: string, group: RawRecipeEntry[]): Reci
   throw new Error(
     `Recipe "${recipeId}" has ${uniqueNames.length} distinct presentation names: ${uniqueNames.join(", ")}`,
   );
-}
+};
 
-function validateRecipeIdCollisions(
+const validateRecipeIdCollisions = (
   itemIdToRecipeId: Map<string, string>,
   grouped: Map<string, RawRecipeEntry[]>,
   diagnostics: PipelineDiagnostics,
-): void {
+): void => {
   for (const [itemId, recipeId] of itemIdToRecipeId) {
     if (itemId === recipeId) {
       continue;
@@ -223,4 +223,4 @@ function validateRecipeIdCollisions(
       });
     }
   }
-}
+};

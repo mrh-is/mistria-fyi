@@ -879,8 +879,8 @@ describe("validateAcquisitionSources", () => {
  * Completes a partial fixture with empty collections. Fixtures are deliberately loose: the
  * validator exists to reject payloads the `TrackerData` type cannot rule out at runtime.
  */
-function assembly(partial: Record<string, unknown>): AcquisitionSourceAssembly {
-  return {
+const assembly = (partial: Record<string, unknown>): AcquisitionSourceAssembly =>
+  ({
     almanac: {},
     animals: {},
     categoryVisibility: {},
@@ -895,13 +895,12 @@ function assembly(partial: Record<string, unknown>): AcquisitionSourceAssembly {
     stores: {},
     villagers: {},
     ...partial,
-  } as unknown as AcquisitionSourceAssembly;
-}
+  }) as unknown as AcquisitionSourceAssembly;
 
-function captureDiagnostics(
+const captureDiagnostics = (
   trackerData: Record<string, unknown>,
   references: AcquisitionReferenceIndex,
-): AcquisitionSourceValidationError["diagnostics"] {
+): AcquisitionSourceValidationError["diagnostics"] => {
   try {
     validateAcquisitionSources(assembly(trackerData), references);
 
@@ -910,7 +909,7 @@ function captureDiagnostics(
     assert.instanceOf(error, AcquisitionSourceValidationError);
     return error.diagnostics;
   }
-}
+};
 
 describe("validateAcquisitionSources on assembled tracker data", () => {
   const references = AcquisitionReferenceIndex.from({
@@ -1186,114 +1185,112 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
 });
 
 /** One of every collection the validator walks, in the shapes the extractors emit. */
-function realShapes(): Record<string, unknown> {
-  return {
-    almanac: {
-      cooking: { items: [{ itemIds: ["wild_berries"], recipeId: "berry_tart" }] },
-      forage: { items: [{ itemIds: ["honey"] }] },
+const realShapes = (): Record<string, unknown> => ({
+  almanac: {
+    cooking: { items: [{ itemIds: ["wild_berries"], recipeId: "berry_tart" }] },
+    forage: { items: [{ itemIds: ["honey"] }] },
+  },
+  animals: {
+    chicken: {
+      cosmetics: { egg_hat: { sources: [{ storeId: "darcy", type: "store" }] } },
+      visibility: { questId: "repair_the_bridge", type: "questCompleted" },
     },
-    animals: {
-      chicken: {
-        cosmetics: { egg_hat: { sources: [{ storeId: "darcy", type: "store" }] } },
-        visibility: { questId: "repair_the_bridge", type: "questCompleted" },
-      },
+  },
+  categoryVisibility: {
+    dates: { conditions: [{ level: 8, type: "heartLevel", villagerId: "balor" }], type: "or" },
+  },
+  items: {
+    honey: {
+      sources: [
+        {
+          storeId: "darcy",
+          type: "store",
+          visibility: { questId: "repair_the_bridge", type: "questAvailable" },
+        },
+      ],
+      visibility: { questId: "repair_the_bridge", type: "questCompleted" },
     },
-    categoryVisibility: {
-      dates: { conditions: [{ level: 8, type: "heartLevel", villagerId: "balor" }], type: "or" },
-    },
-    items: {
-      honey: {
+    wild_berries: { sources: [{ type: "default" }] },
+  },
+  mines: {
+    biomes: [],
+    spells: {
+      full_restore: { sources: [] },
+      summon_rain: {
         sources: [
           {
-            storeId: "darcy",
-            type: "store",
-            visibility: { questId: "repair_the_bridge", type: "questAvailable" },
+            questId: "the_water_tablet",
+            questType: "story",
+            trigger: "completion",
+            type: "quest",
           },
         ],
-        visibility: { questId: "repair_the_bridge", type: "questCompleted" },
+        visibility: { questId: "the_water_tablet", type: "questCompleted" },
       },
-      wild_berries: { sources: [{ type: "default" }] },
     },
-    mines: {
-      biomes: [],
-      spells: {
-        full_restore: { sources: [] },
-        summon_rain: {
-          sources: [
-            {
-              questId: "the_water_tablet",
-              questType: "story",
-              trigger: "completion",
-              type: "quest",
-            },
+  },
+  mount: {
+    appearances: {
+      mistmare: {
+        sources: [{ cost: 100, questId: "repair_the_bridge", type: "horse_statue" }],
+      },
+    },
+    perks: {
+      horsepower: {
+        sources: [{ cost: 200, mountAppearanceId: "mistmare", type: "horse_statue" }],
+      },
+    },
+  },
+  museum: { flora: { sets: { berries: { items: ["wild_berries"] } } } },
+  pets: {
+    cosmetics: { halo: { sources: [{ storeId: "darcy", type: "store" }] } },
+    skins: { sapling: { sources: [{ type: "default" }] } },
+  },
+  quests: {
+    cooking: { tart_quest: { recipeId: "berry_tart", sources: [] } },
+    fetch: {
+      berry_quest: {
+        itemId: "wild_berries",
+        rewardRecipeId: "berry_tart",
+        sources: [],
+        villager: "balor",
+      },
+    },
+    heart: {
+      date_quest: {
+        heartLevel: 2,
+        sources: [],
+        villager: "balor",
+        visibility: {
+          conditions: [
+            { type: "villagerKnown", villagerId: "balor" },
+            { perkId: "mist_sight", type: "perkUnlocked" },
+            { level: 5, skillId: "foraging", type: "skillLevel" },
           ],
-          visibility: { questId: "the_water_tablet", type: "questCompleted" },
+          type: "and",
         },
       },
     },
-    mount: {
-      appearances: {
-        mistmare: {
-          sources: [{ cost: 100, questId: "repair_the_bridge", type: "horse_statue" }],
-        },
-      },
-      perks: {
-        horsepower: {
-          sources: [{ cost: 200, mountAppearanceId: "mistmare", type: "horse_statue" }],
-        },
+    story: {
+      repair_the_bridge: {
+        heartLevelChanges: [{ level: 1, villagerId: "darcy" }],
+        sources: [],
       },
     },
-    museum: { flora: { sets: { berries: { items: ["wild_berries"] } } } },
-    pets: {
-      cosmetics: { halo: { sources: [{ storeId: "darcy", type: "store" }] } },
-      skins: { sapling: { sources: [{ type: "default" }] } },
-    },
-    quests: {
-      cooking: { tart_quest: { recipeId: "berry_tart", sources: [] } },
-      fetch: {
-        berry_quest: {
-          itemId: "wild_berries",
-          rewardRecipeId: "berry_tart",
-          sources: [],
-          villager: "balor",
-        },
-      },
-      heart: {
-        date_quest: {
-          heartLevel: 2,
-          sources: [],
-          villager: "balor",
-          visibility: {
-            conditions: [
-              { type: "villagerKnown", villagerId: "balor" },
-              { perkId: "mist_sight", type: "perkUnlocked" },
-              { level: 5, skillId: "foraging", type: "skillLevel" },
-            ],
-            type: "and",
-          },
-        },
-      },
-      story: {
-        repair_the_bridge: {
-          heartLevelChanges: [{ level: 1, villagerId: "darcy" }],
-          sources: [],
-        },
-      },
-    },
-    recipes: { berry_tart: { sources: [{ type: "default" }] } },
-    stores: { darcy: { visibility: { questId: "repair_the_bridge", type: "questCompleted" } } },
-    villagers: {
-      balor: {},
-      darcy: { visibility: { questId: "repair_the_bridge", type: "questCompleted" } },
-    },
-  };
-}
+  },
+  recipes: { berry_tart: { sources: [{ type: "default" }] } },
+  stores: { darcy: { visibility: { questId: "repair_the_bridge", type: "questCompleted" } } },
+  villagers: {
+    balor: {},
+    darcy: { visibility: { questId: "repair_the_bridge", type: "questCompleted" } },
+  },
+});
 
-function withPatch(
+const withPatch = (
   path: readonly string[],
   value: unknown,
   base: Record<string, unknown> = realShapes(),
-): Record<string, unknown> {
+): Record<string, unknown> => {
   let target = base;
   for (const key of path.slice(0, -1)) {
     target = target[key] as Record<string, unknown>;
@@ -1304,4 +1301,4 @@ function withPatch(
   }
   target[field] = value;
   return base;
-}
+};

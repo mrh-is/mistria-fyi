@@ -9,7 +9,7 @@
 
   import SyncQuestionDialog from "./sync-question-dialog.svelte";
 
-  function tell({ applied, kept, switchedFrom }: SyncTell): void {
+  const tell = ({ applied, kept, switchedFrom }: SyncTell): void => {
     if (switchedFrom) {
       const farm = switchedFrom.farmName;
       toast(
@@ -24,7 +24,7 @@
     if (kept) {
       toast("We kept a few things you checked off by hand that your save file sees differently.");
     }
-  }
+  };
 
   onMount(() => {
     const stopReceiver = syncReceiver.start(tell);

@@ -30,7 +30,7 @@ export interface DeviceTraits {
 
 const MOBILE_OS = /iPhone|iPad|iPod|Android/u;
 
-export function detectDevice(signals: DeviceSignals): DeviceTraits {
+export const detectDevice = (signals: DeviceSignals): DeviceTraits => {
   const { maxTouchPoints, userAgent } = signals;
   const ios = isIosDevice(signals);
   const standalone =
@@ -45,9 +45,9 @@ export function detectDevice(signals: DeviceSignals): DeviceTraits {
     iosBrowser: ios && !standalone,
     mac: userAgent.includes("Macintosh") && maxTouchPoints === 0,
   };
-}
+};
 
-function iosBrowserName(userAgent: string): string {
+const iosBrowserName = (userAgent: string): string => {
   if (userAgent.includes("CriOS")) {
     return "Chrome";
   }
@@ -58,10 +58,10 @@ function iosBrowserName(userAgent: string): string {
     return "Edge";
   }
   return "Safari";
-}
+};
 
 /** This browser's traits; a server render assumes a computer, which the page corrects on mount. */
-export function currentDevice(): DeviceTraits {
+export const currentDevice = (): DeviceTraits => {
   if (typeof navigator === "undefined" || !("matchMedia" in globalThis)) {
     return { browserName: "Safari", computer: true, iosBrowser: false, mac: false };
   }
@@ -77,4 +77,4 @@ export function currentDevice(): DeviceTraits {
     userAgent: nav.userAgent,
     userAgentData: nav.userAgentData,
   });
-}
+};

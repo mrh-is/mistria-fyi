@@ -11,11 +11,9 @@ import {
   relationshipPresentation,
 } from "./relationships.js";
 
-function rels(
+const rels = (
   obj: Record<string, VillagerRelationship>,
-): Partial<Record<VillagerId, VillagerRelationship>> {
-  return obj;
-}
+): Partial<Record<VillagerId, VillagerRelationship>> => obj;
 
 // ─── getSpouseId ────────────────────────────────────────────────
 

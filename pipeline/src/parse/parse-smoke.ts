@@ -6,7 +6,7 @@ const CANONICAL_PATHS = ["items.other.cooked_dishes", "npcs.holt", "dungeons.dun
  * Checks parser structure for any game version, with an optional profile for the canonical assets
  * (`CURRENT_GAME_VERSION`).
  */
-export function checkParseSmoke(parsed: ParsedGameDataResult, profile?: "canonical"): void {
+export const checkParseSmoke = (parsed: ParsedGameDataResult, profile?: "canonical"): void => {
   if (parsed.fileCount === 0) {
     throw new Error("No TOML files were parsed.");
   }
@@ -42,4 +42,4 @@ export function checkParseSmoke(parsed: ParsedGameDataResult, profile?: "canonic
       }
     }
   }
-}
+};

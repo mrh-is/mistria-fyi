@@ -60,10 +60,10 @@ export interface Finding {
 }
 
 /** Every vendored font or inlined font & image in the named tracked files. */
-export function findVendoredAssets(
+export const findVendoredAssets = (
   files: string[],
   read: (file: string) => string = (file) => readFileSync(file, "utf8"),
-): Finding[] {
+): Finding[] => {
   const findings: Finding[] = [];
   for (const file of files) {
     const posix = file.replaceAll("\\", "/");
@@ -104,7 +104,7 @@ export function findVendoredAssets(
     }
   }
   return findings;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2).filter((arg) => arg !== "--");

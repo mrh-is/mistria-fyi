@@ -10,7 +10,7 @@ export interface RenownProjection extends CategoryProjection {
 }
 
 /** Each renown level is one step. */
-export function projectRenown(ctx: ProgressContext): RenownProjection {
+export const projectRenown = (ctx: ProgressContext): RenownProjection => {
   const maxLevel = getMaxRenownLevel();
   const level = Math.max(0, Math.min(ctx.progress.renown, maxLevel));
   return {
@@ -18,4 +18,4 @@ export function projectRenown(ctx: ProgressContext): RenownProjection {
     maxLevel,
     totals: alwaysToDo(level, maxLevel),
   };
-}
+};

@@ -6,14 +6,13 @@ import { localizePath } from "./locale-path.js";
 import { PRERENDERED_ROUTES, PRERENDER_ENTRIES } from "./prerender-entries.js";
 
 /** Every page route on disk as its unprefixed path (`""` for the home page), groups dropped. */
-function pageRoutes(): string[] {
-  return Object.keys(import.meta.glob("/src/routes/**/+page.svelte")).map((file) =>
+const pageRoutes = (): string[] =>
+  Object.keys(import.meta.glob("/src/routes/**/+page.svelte")).map((file) =>
     file
       .replace(/^\/src\/routes/u, "")
       .replace(/\/\+page\.svelte$/u, "")
       .replaceAll(/\/\([^)]+\)/gu, ""),
   );
-}
 
 describe("prerender entries", () => {
   it("prerenders every page route except the development-only tools", () => {

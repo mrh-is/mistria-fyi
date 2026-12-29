@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 /** A temporary tree of files, keyed by `/`-separated relative path. */
-function tree(files: Record<string, string>): string {
+const tree = (files: Record<string, string>): string => {
   const directory = mkdtempSync(path.join(tmpdir(), "mistria-r2-upload-"));
   directories.push(directory);
   for (const [file, contents] of Object.entries(files)) {
@@ -38,11 +38,9 @@ function tree(files: Record<string, string>): string {
     writeFileSync(path.join(directory, file), contents);
   }
   return directory;
-}
+};
 
-function md5(contents: string): string {
-  return createHash("md5").update(contents).digest("hex");
-}
+const md5 = (contents: string): string => createHash("md5").update(contents).digest("hex");
 
 interface FakeIo extends R2UploadIo {
   errors: string[];
@@ -54,10 +52,10 @@ interface FakeIo extends R2UploadIo {
  * Remote objects by bare URL (any query string ignored), as HEAD responses; Wrangler results are
  * consumed in order.
  */
-function fakeIo(
+const fakeIo = (
   remote: Partial<Record<string, Response>> = {},
   results: WranglerResult[] = [],
-): FakeIo {
+): FakeIo => {
   const io: FakeIo = {
     errors: [],
     fetch: (input) => {
@@ -77,7 +75,7 @@ function fakeIo(
     retryDelay: () => Promise.resolve(),
   };
   return io;
-}
+};
 
 const options: R2UploadOptions = {
   bucket: "bucket",
@@ -88,16 +86,14 @@ const options: R2UploadOptions = {
   parallel: 2,
 };
 
-function sprites(dir: string): R2UploadTree {
-  return {
-    cacheControl: "public, max-age=86400",
-    contentType: "image/webp",
-    dir,
-    extension: ".webp",
-    keyPrefix: "sprites/",
-    skipMode: "etag",
-  };
-}
+const sprites = (dir: string): R2UploadTree => ({
+  cacheControl: "public, max-age=86400",
+  contentType: "image/webp",
+  dir,
+  extension: ".webp",
+  keyPrefix: "sprites/",
+  skipMode: "etag",
+});
 
 describe("wranglerEnv", () => {
   it("hands R2_UPLOAD_TOKEN to Wrangler as its CLOUDFLARE_API_TOKEN", () => {

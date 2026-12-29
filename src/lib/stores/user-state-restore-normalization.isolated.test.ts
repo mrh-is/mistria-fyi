@@ -10,11 +10,11 @@ import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 const UNKNOWN_ID = "removed_from_tracker_data";
 
-function firstAnimalEntry(): {
+const firstAnimalEntry = (): {
   animalId: string;
   cosmeticId: string;
   variantId: string;
-} {
+} => {
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     const [cosmeticId] = recordKeys(animal.cosmetics);
     const [variantId] = animal.variantTiers.flatMap(recordKeys);
@@ -23,9 +23,9 @@ function firstAnimalEntry(): {
     }
   }
   throw new Error("tracker data must contain an animal with cosmetics and variants");
-}
+};
 
-function firstMuseumItemId(): string {
+const firstMuseumItemId = (): string => {
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
       const [id] = set.items;
@@ -35,9 +35,9 @@ function firstMuseumItemId(): string {
     }
   }
   throw new Error("tracker data must contain a museum item");
-}
+};
 
-function firstPerkId(): string {
+const firstPerkId = (): string => {
   for (const skill of Object.values(trackerData.skills)) {
     for (const tier of skill.perkTiers) {
       const [id] = Object.keys(tier);
@@ -47,9 +47,9 @@ function firstPerkId(): string {
     }
   }
   throw new Error("tracker data must contain a perk");
-}
+};
 
-function firstQuestId(): string {
+const firstQuestId = (): string => {
   for (const quests of Object.values(trackerData.quests)) {
     const [id] = Object.keys(quests);
     if (id) {
@@ -57,15 +57,15 @@ function firstQuestId(): string {
     }
   }
   throw new Error("tracker data must contain a quest");
-}
+};
 
-function secondQuestId(): string {
+const secondQuestId = (): string => {
   const [, id] = Object.values(trackerData.quests).flatMap((quests) => Object.keys(quests));
   if (id) {
     return id;
   }
   throw new Error("tracker data must contain at least two quests");
-}
+};
 
 const known = {
   almanac: Object.values(trackerData.almanac)[0].items[0].itemIds[0],
@@ -91,9 +91,9 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-function buildStoredState(
+const buildStoredState = (
   options: { invalidDomains?: boolean; malformedNumericScalars?: boolean } = {},
-): string {
+): string => {
   const invalidDomains = options.invalidDomains ?? false;
   const malformedNumericScalars = options.malformedNumericScalars ?? false;
   let mineFloor: null | number = 0;
@@ -153,16 +153,16 @@ function buildStoredState(
       weather: invalidDomains ? "removed_weather" : "calm",
     },
   });
-}
+};
 
 /**
  * Unknown IDs stay out of progress, so counts ignore them, but are written back so a renamed or
  * newer ID survives until a migration or a newer build claims it.
  */
-function expectUnknownIdsRetained(store: {
+const expectUnknownIdsRetained = (store: {
   exportBackup: () => string;
   state: { progress: DeepReadonly<ProgressState> };
-}): void {
+}): void => {
   expectUnknownIdsOutOfProgress(store.state.progress);
   const written = JSON.parse(store.exportBackup()) as {
     progress: Record<string, Record<string, unknown> | unknown[]>;
@@ -202,9 +202,9 @@ function expectUnknownIdsRetained(store: {
     [knownAnimal.animalId],
     expect.arrayContaining([UNKNOWN_ID]),
   );
-}
+};
 
-function expectUnknownIdsOutOfProgress(completed: DeepReadonly<ProgressState>): void {
+const expectUnknownIdsOutOfProgress = (completed: DeepReadonly<ProgressState>): void => {
   expect(completed.almanac).not.toContain(UNKNOWN_ID);
   expect(completed.almanacRecipes).not.toContain(UNKNOWN_ID);
   expect(completed.cosmetics).not.toContain(UNKNOWN_ID);
@@ -226,11 +226,9 @@ function expectUnknownIdsOutOfProgress(completed: DeepReadonly<ProgressState>): 
   expect(completed.skillLevels).not.toHaveProperty(UNKNOWN_ID);
   expect(completed.heartLevels).not.toHaveProperty(UNKNOWN_ID);
   expect(completed.villagerRelationships).not.toHaveProperty(UNKNOWN_ID);
-}
+};
 
-function makeStorage(json: string): Storage {
-  return memoryStorage({ [PROGRESS_STORAGE_KEY]: json });
-}
+const makeStorage = (json: string): Storage => memoryStorage({ [PROGRESS_STORAGE_KEY]: json });
 
 afterEach(() => {
   vi.unstubAllGlobals();

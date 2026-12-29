@@ -68,11 +68,11 @@ type ManualImportPlan =
   | ManualFarmQuestion;
 
 /** Compares farms and builds the stored merge, plus any live edits made after confirmation. */
-export function planManualImport(
+export const planManualImport = (
   { base, before, fallbackClockBase, imported, options }: ManualImport,
   stored: null | string,
   edits?: ManualImportEdits,
-): ManualImportPlan {
+): ManualImportPlan => {
   const captured = readImportSnapshot(before);
   if (!captured) {
     throw new Error("Invalid captured progress write");
@@ -144,17 +144,17 @@ export function planManualImport(
   const liveClock = rebaseWorldDay(clock, laterBase, edits.clock);
   live.worldState = resolveImportDay(storedClock, liveClock, day, farmChanged);
   return { json, kind: "write", live, local: loaded.local, result };
-}
+};
 
 /**
  * A confirmation is valid only for the farms compared in this write. The captured progress can
  * also conflict with the stored farm when another tab changed farms without a storage event.
  */
-function manualFarmQuestion(
+const manualFarmQuestion = (
   captured: FarmIdentity | null,
   stored: FarmIdentity | null,
   incoming: FarmIdentity | null,
-): ManualFarmQuestion | undefined {
+): ManualFarmQuestion | undefined => {
   const different =
     manualFarmsDiffer(captured, stored) ||
     manualFarmsDiffer(captured, incoming) ||
@@ -178,9 +178,12 @@ function manualFarmQuestion(
     kind: "ask",
     reason: different ? "different" : "unnumbered",
   };
-}
+};
 
-function manualFarmsDiffer(tracked: FarmIdentity | null, incoming: FarmIdentity | null): boolean {
+const manualFarmsDiffer = (
+  tracked: FarmIdentity | null,
+  incoming: FarmIdentity | null,
+): boolean => {
   if (!tracked || !incoming) {
     return false;
   }
@@ -190,12 +193,12 @@ function manualFarmsDiffer(tracked: FarmIdentity | null, incoming: FarmIdentity 
     (match === "unidentified" &&
       creationVersionsDiffer(tracked.creationVersion, incoming.creationVersion))
   );
-}
+};
 
-function importMetadata(
+const importMetadata = (
   tracked: FarmIdentity | null,
   metadata: SaveImportMetadata,
-): SaveImportMetadata {
+): SaveImportMetadata => {
   const { identity } = metadata;
   if (identity.saveNumber === null && tracked?.saveNumber) {
     return { ...metadata, identity: tracked };
@@ -205,15 +208,15 @@ function importMetadata(
     identity:
       compareFarms(tracked, identity) === "same" ? mergeFarmIdentity(tracked, identity) : identity,
   };
-}
+};
 
 /** Reconciles the captured preview, including unsaved edits, with what another tab stored. */
-function mergeCapturedImport(
+const mergeCapturedImport = (
   stored: LoadedProgress,
   captured: LoadedProgress,
   baseHistory: ProgressHistory,
   importedSave: boolean,
-): LoadedProgress {
+): LoadedProgress => {
   const storedFacts = progressFacts(stored.progress);
   mergeProgress(stored.progress, captured.progress);
   mergeRetainedProgress(stored.retained, captured.retained);
@@ -242,10 +245,10 @@ function mergeCapturedImport(
     importedSave,
   );
   return stored;
-}
+};
 
 /** Retain unknown IDs from both sides of an additive import; opaque relationship conflicts keep storage. */
-function mergeRetainedProgress(target: RetainedProgress, imported: RetainedProgress): void {
+const mergeRetainedProgress = (target: RetainedProgress, imported: RetainedProgress): void => {
   for (const field of ["animalCosmetics", "animals", "lists"] as const) {
     const entries: Record<string, string[] | undefined> = target[field];
     for (const [id, values] of recordEntries(imported[field])) {
@@ -266,14 +269,14 @@ function mergeRetainedProgress(target: RetainedProgress, imported: RetainedProgr
     ...imported.villagerRelationships,
     ...target.villagerRelationships,
   };
-}
+};
 
 /** Rebase only edits made after confirmation; unchanged fields retain concurrent stored progress. */
-function rebaseProgressEdits(
+const rebaseProgressEdits = (
   target: ProgressState,
   before: ProgressState,
   after: ProgressState,
-): void {
+): void => {
   // The same objects, typed by field so the rebase can walk them by key.
   const targetFields: Record<ProgressField, unknown> = target;
   const beforeFields: Record<ProgressField, unknown> = before;
@@ -295,7 +298,7 @@ function rebaseProgressEdits(
   } else {
     applyEngagementCascade(target.villagerRelationships, target.breakUpsDisabled);
   }
-}
+};
 
 /**
  * Rebases history as {@link rebaseProgressEdits} rebases progress: each entry `after` added,
@@ -303,13 +306,13 @@ function rebaseProgressEdits(
  * Entries are whole, so a fact's source & playtime always come from the same recording. The last
  * save's baseline is whole too, and `appliedSave` says `after` applied a save.
  */
-function rebaseHistory(
+const rebaseHistory = (
   target: ProgressHistory,
   before: Readonly<ProgressHistory>,
   after: Readonly<ProgressHistory>,
   keepTarget?: (key: string, entry: FactProvenance) => boolean,
   appliedSave = false,
-): void {
+): void => {
   rebaseEntries(target.provenance, before.provenance, after.provenance, keepTarget);
   rebaseEntries(target.resolutions, before.resolutions, after.resolutions);
   // The baseline's two fields describe one save, so they move together. A save `after` applied
@@ -330,16 +333,16 @@ function rebaseHistory(
       target.lastSaveUnordered = after.lastSaveUnordered;
     }
   }
-}
+};
 
 /** Edits made after import confirmation carry the accepted save's playtime once it lands. */
-function rebaseImportEdits(
+const rebaseImportEdits = (
   target: ProgressHistory,
   before: ProgressHistory,
   after: ProgressHistory,
   changed: string[],
   playtime: number | undefined,
-): void {
+): void => {
   rebaseHistory(target, before, after);
   const previous = editPlaytime(before);
   for (const key of changed) {
@@ -356,15 +359,15 @@ function rebaseImportEdits(
       target.provenance[key] = rebased;
     }
   }
-}
+};
 
 /** As {@link rebaseHistory}, entry by entry; `keepTarget` keeps `target`'s for a changed entry. */
-function rebaseEntries<V>(
+const rebaseEntries = <V>(
   target: Record<string, V>,
   before: Readonly<Record<string, V>>,
   after: Readonly<Record<string, V>>,
   keepTarget?: (key: string, entry: V) => boolean,
-): void {
+): void => {
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
     if (JSON.stringify(before[key]) === JSON.stringify(after[key])) {
       continue;
@@ -378,20 +381,20 @@ function rebaseEntries<V>(
       Reflect.deleteProperty(target, key);
     }
   }
-}
+};
 
-function readImportSnapshot(json: null | string | undefined): LoadedProgress | undefined {
+const readImportSnapshot = (json: null | string | undefined): LoadedProgress | undefined => {
   const read = typeof json === "string" ? readProgressBlob(json, "repair") : undefined;
   return read?.kind === "ok" ? read.loaded : undefined;
-}
+};
 
 /** Apply the save & normalize once, after all clock edits have been combined. */
-function resolveImportDay(
+const resolveImportDay = (
   stored: WorldState,
   clock: WorldState,
   day: SaveDay | undefined,
   farmChanged: boolean,
-): WorldState {
+): WorldState => {
   if (
     !day &&
     !farmChanged &&
@@ -405,13 +408,13 @@ function resolveImportDay(
     farmChanged ? withoutRecordedDay(clock) : clock,
     day ?? { season: undefined, weather: undefined },
   );
-}
+};
 
-function rebaseFields(
+const rebaseFields = (
   target: Record<string, unknown>,
   before: Record<string, unknown>,
   after: Record<string, unknown>,
-): void {
+): void => {
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
     const previous = before[key];
     const current = after[key];
@@ -437,4 +440,4 @@ function rebaseFields(
       }
     }
   }
-}
+};

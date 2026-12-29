@@ -32,9 +32,9 @@ const files: Record<string, string> = {
   "package.json": '{"engines": {"node": ">=24.15.0 <27.0.0"}, "packageManager": "pnpm@11.28.2"}',
 };
 
-function machine(
+const machine = (
   overrides: { commands?: Partial<Record<string, string>> } & Partial<Environment> = {},
-) {
+) => {
   const { commands = {}, ...rest } = overrides;
   const environment: Environment = {
     env: {},
@@ -54,7 +54,7 @@ function machine(
     ...rest,
   };
   return environment;
-}
+};
 
 describe("parseVersion", () => {
   it("reads the first dotted triple", () => {
@@ -63,13 +63,11 @@ describe("parseVersion", () => {
   });
 });
 
-function readMalformedManifest(path: string): string | undefined {
-  return basename(path) === "package.json" ? "{" : files[basename(path)];
-}
+const readMalformedManifest = (path: string): string | undefined =>
+  basename(path) === "package.json" ? "{" : files[basename(path)];
 
-function readCaretEngines(path: string): string | undefined {
-  return basename(path) === "package.json" ? '{"engines": {"node": "^24"}}' : files[basename(path)];
-}
+const readCaretEngines = (path: string): string | undefined =>
+  basename(path) === "package.json" ? '{"engines": {"node": "^24"}}' : files[basename(path)];
 
 describe("checkNode", () => {
   it("passes any release within package.json engines, since pnpm runs the pinned one", () => {

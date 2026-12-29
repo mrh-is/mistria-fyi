@@ -12,7 +12,7 @@ const nonInvertible: VisibilityCondition = {
   villagerId: "adeline" as VillagerId,
 };
 
-function renderDialog(condition: VisibilityCondition, subject?: GuardSubject) {
+const renderDialog = (condition: VisibilityCondition, subject?: GuardSubject) => {
   const handlers = {
     onCancel: vi.fn(),
     onComplete: vi.fn(),
@@ -20,13 +20,12 @@ function renderDialog(condition: VisibilityCondition, subject?: GuardSubject) {
   };
   render(ConfirmSpoilerDialog, { condition, open: true, subject, ...handlers });
   return handlers;
-}
+};
 
-function buttonNames(dialog: HTMLElement): string[] {
-  return within(dialog)
+const buttonNames = (dialog: HTMLElement): string[] =>
+  within(dialog)
     .getAllByRole("button")
     .map((button) => button.textContent.trim());
-}
 
 describe("<ConfirmSpoilerDialog>", () => {
   it("teases a covered item & offers to update progress when the condition can be inverted", async () => {

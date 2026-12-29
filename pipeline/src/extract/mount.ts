@@ -29,12 +29,12 @@ const HORSE_STATUE_REQUIREMENT = "repaired_horse_statue";
  * `misc_local/<id>`, as `create_default_mount` resolves them. Throws on an unreviewed appearance,
  * since its unlock lives in GML the pipeline can't read.
  */
-export function extractMount(
+export const extractMount = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   requirementContext: RequirementContext,
   skillPerkIds: ReadonlySet<string>,
-): MountExtraction {
+): MountExtraction => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<MountAppearanceId, string>
@@ -101,7 +101,7 @@ export function extractMount(
     `  Mount: ${Object.keys(appearances).length} appearances, ${Object.keys(perks).length} perks`,
   );
   return { localeNames, mount: { appearances, perks }, perkLocaleNames };
-}
+};
 
 /** The mount menu's only tier: the Horse Statue sells every Mistmare perk from the start. */
 const MOUNT_PERK_TIER = "tier_1";
@@ -110,7 +110,7 @@ const MOUNT_PERK_TIER = "tier_1";
  * The appearance the Horse Statue grants. `obj_horse_statue.gml` offers its perk menu
  * (`ShrineMenuVariant.Horse`) only once `ARI.mount` is set, so every perk needs this mount first.
  */
-function horseStatueMount(appearances: Mount["appearances"]): MountAppearanceId {
+const horseStatueMount = (appearances: Mount["appearances"]): MountAppearanceId => {
   const mounts = Object.entries(appearances)
     .filter(([, { sources }]) => sources.some((source) => source.type === "horse_statue"))
     .map(([id]) => id as MountAppearanceId);
@@ -121,7 +121,7 @@ function horseStatueMount(appearances: Mount["appearances"]): MountAppearanceId 
     );
   }
   return mount;
-}
+};
 
 /**
  * The Mistmare's perks are the Horse Statue's menu, `ui/skill_menu/mount.toml`: one tier of perks,
@@ -130,12 +130,12 @@ function horseStatueMount(appearances: Mount["appearances"]): MountAppearanceId 
  * model, & on a perk listed twice or sharing its ID with a skill perk, since both share
  * `unlockedPerks` & the perks locale chunk.
  */
-function extractMountPerks(
+const extractMountPerks = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   mountAppearanceId: MountAppearanceId,
   skillPerkIds: ReadonlySet<string>,
-): { perks: Mount["perks"] } & Pick<MountExtraction, "perkLocaleNames"> {
+): { perks: Mount["perks"] } & Pick<MountExtraction, "perkLocaleNames"> => {
   const perkLocaleNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<PerkId, string>
@@ -196,13 +196,13 @@ function extractMountPerks(
     }
   }
   return { perkLocaleNames, perks };
-}
+};
 
 /**
  * The quest whose start repairs the Horse Statue. The statue's requirement is a cutscene, which
  * the cutscene-quest map resolves to the quest it leads into, so the source can name a quest.
  */
-function horseStatueQuest(context: RequirementContext): QuestId {
+const horseStatueQuest = (context: RequirementContext): QuestId => {
   const location = {
     fieldPath: HORSE_STATUE_REQUIREMENT,
     sourcePath: "fiddle/requirements.toml",
@@ -220,4 +220,4 @@ function horseStatueQuest(context: RequirementContext): QuestId {
     );
   }
   return availability.questId;
-}
+};

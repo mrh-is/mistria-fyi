@@ -17,28 +17,26 @@ const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 const REAL_MESSAGES = offlineCatalogMessages(read("src/lib/i18n/catalogs/offline.json"));
 
 /** `messages` for every locale, each one's own text overriding `en`'s. */
-function messagesFor(
+const messagesFor = (
   en: Record<string, unknown>,
   overrides: Partial<Record<(typeof LOCALE_CODES)[number], Record<string, unknown>>> = {},
-): LocaleMessages {
-  return Object.fromEntries(
+): LocaleMessages =>
+  Object.fromEntries(
     LOCALE_CODES.map((locale) => [locale, locale === "en" ? en : (overrides[locale] ?? {})]),
   ) as LocaleMessages;
-}
 
 const MESSAGES = messagesFor(
   { heading: "You’re offline", retry: "Try <again>" },
   { ja: { heading: "オフラインです" } },
 );
 
-function renderReal(): ReturnType<typeof renderOfflinePage> {
-  return renderOfflinePage(
+const renderReal = (): ReturnType<typeof renderOfflinePage> =>
+  renderOfflinePage(
     read("src/service-worker/offline.html"),
     read("src/app.css"),
     read("src/app.html"),
     REAL_MESSAGES,
   );
-}
 
 const APP_CSS = `@import "tailwindcss";
 
@@ -90,9 +88,8 @@ const TEMPLATE = `<html lang="%offline.lang%" dir="%offline.dir%"><head>${OFFLIN
 %offline.fonts%</head><body><h1>%copy.heading%</h1><a>%copy.retry%</a></body></html>`;
 
 /** `TEMPLATE` rendered in `locale`, from `appCss` & `appHtml`. */
-function render(appCss = APP_CSS, appHtml = APP_HTML, locale: "en" | "ja" = "en"): string {
-  return offlinePageHtml(renderOfflinePage(TEMPLATE, appCss, appHtml, MESSAGES), locale, undefined);
-}
+const render = (appCss = APP_CSS, appHtml = APP_HTML, locale: "en" | "ja" = "en"): string =>
+  offlinePageHtml(renderOfflinePage(TEMPLATE, appCss, appHtml, MESSAGES), locale, undefined);
 
 describe("renderOfflinePage", () => {
   it("fills the slot with app.css's fonts, theme tokens & locale font stacks and app.html's theme bootstrap", () => {

@@ -7,9 +7,9 @@ export interface StagedFile {
 }
 
 /** Writes staged text outputs to disk. Call only after every pipeline validation passes. */
-export function publishFiles(staged: readonly StagedFile[]): void {
+export const publishFiles = (staged: readonly StagedFile[]): void => {
   for (const { content, path } of staged) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
   }
-}
+};

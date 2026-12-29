@@ -11,16 +11,16 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 // `skills.toml` in v1.0.5 has no name fields. These are the exact English source-cache values, checked
 // against each locale's English baseline by expectedEnglishValue below.
 
-export function readSkillEntries(fiddle: ParsedGameData): [string, Record<string, unknown>][] {
+export const readSkillEntries = (fiddle: ParsedGameData): [string, Record<string, unknown>][] => {
   const skills = fiddle.skills as Record<string, Record<string, unknown>> | undefined;
   return Object.entries(skills ?? {}).filter(([id]) => id !== "default");
-}
+};
 
-export function skillNameInput(
+export const skillNameInput = (
   fiddle: ParsedGameData,
   id: string,
   skill: Record<string, unknown>,
-): LocalizeFieldInput {
+): LocalizeFieldInput => {
   const reviewedName = skill.name === undefined ? SKILL_ENGLISH_NAMES[id] : undefined;
   const name = expectNonEmptyString(skill.name ?? reviewedName, {
     entityId: `skills.${id}`,
@@ -36,13 +36,13 @@ export function skillNameInput(
     id,
     requireEnglishSource: reviewedName !== undefined,
   };
-}
+};
 
 /**
  * Skill display names are localized from `ui/skill_menu/<skill-id>/name`, e.g.
  * `ui/skill_menu/farming/name = "農業"` in the Japanese translation table.
  */
-export function extractSkills(
+export const extractSkills = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
@@ -50,7 +50,7 @@ export function extractSkills(
   perkLocaleNames: Record<LocaleCode, Record<PerkId, string>>;
   perkTierLevels: TrackerData["perkTierLevels"];
   skills: TrackerData["skills"];
-} {
+} => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<SkillId, string>
@@ -103,15 +103,15 @@ export function extractSkills(
   );
   console.log(`  Skills: ${Object.keys(skills).length}, ${totalPerks} perks`);
   return { localeNames, perkLocaleNames, perkTierLevels, skills };
-}
+};
 
-function buildPerkTiers(
+const buildPerkTiers = (
   skillId: string,
   skillMenus: Record<string, Record<string, unknown>> | undefined,
   perksData: Record<string, Record<string, unknown>> | undefined,
   localizer: Localizer,
   perkLocaleNames: Record<LocaleCode, Record<PerkId, string>>,
-): [PerkTier, PerkTier, PerkTier, PerkTier, PerkTier] {
+): [PerkTier, PerkTier, PerkTier, PerkTier, PerkTier] => {
   const tiers: [PerkTier, PerkTier, PerkTier, PerkTier, PerkTier] = [{}, {}, {}, {}, {}];
   const menu = skillMenus?.[skillId];
   if (!menu) {
@@ -152,4 +152,4 @@ function buildPerkTiers(
   }
 
   return tiers;
-}
+};

@@ -27,7 +27,7 @@ const NON_TEXT_INPUT_TYPES = new Set([
 export const SAFE_RELOAD_POLL_MS = 1000;
 
 /** Whether `element` is a field the player may be typing into. */
-export function isEditing(element: Element | null): boolean {
+export const isEditing = (element: Element | null): boolean => {
   if (!element) {
     return false;
   }
@@ -42,22 +42,20 @@ export function isEditing(element: Element | null): boolean {
     return false;
   }
   return !NON_TEXT_INPUT_TYPES.has((element.getAttribute("type") ?? "text").toLowerCase());
-}
+};
 
 /** Whether `root` shows a dialog or panel the player has open. */
-export function hasOpenDialog(root: ParentNode): boolean {
-  return [...root.querySelectorAll(OPEN_DIALOG)].some(
-    (element) => element.closest(NOT_SHOWN) === null,
-  );
-}
+export const hasOpenDialog = (root: ParentNode): boolean =>
+  [...root.querySelectorAll(OPEN_DIALOG)].some((element) => element.closest(NOT_SHOWN) === null);
 
 /**
  * Whether reloading now would interrupt the player: a task holds updates off, a dialog or panel is
  * open, or a text field has focus.
  */
-export function isPageBusy(doc: Document, holds: Pick<UpdateHolds, "held"> = updateHolds): boolean {
-  return holds.held || hasOpenDialog(doc) || isEditing(doc.activeElement);
-}
+export const isPageBusy = (
+  doc: Document,
+  holds: Pick<UpdateHolds, "held"> = updateHolds,
+): boolean => holds.held || hasOpenDialog(doc) || isEditing(doc.activeElement);
 
 /** How long a page waits to probe again after finding its own URL unreachable. */
 export const UNREACHABLE_RETRY_MS = 30_000;
@@ -68,7 +66,7 @@ export const UNREACHABLE_RETRY_MS = 30_000;
  * counts while one no cache holds doesn't. A deploy mid-way (a 5xx) or a dropped connection keeps
  * the page as it is rather than swapping it for an error or the offline page.
  */
-export async function pageIsReachable(): Promise<boolean> {
+export const pageIsReachable = async (): Promise<boolean> => {
   if (!navigator.onLine) {
     return false;
   }
@@ -79,7 +77,7 @@ export async function pageIsReachable(): Promise<boolean> {
   } catch {
     return false;
   }
-}
+};
 
 interface SafeReloadOptions {
   doc?: Document;
@@ -111,7 +109,7 @@ export interface SafeReload {
  * and every {@link SAFE_RELOAD_POLL_MS}, which catches dialogs closing. After an unreachable probe,
  * it waits {@link UNREACHABLE_RETRY_MS} before probing again, unless the browser comes online.
  */
-export function createSafeReload({
+export const createSafeReload = ({
   doc = document,
   events = globalThis,
   holds = updateHolds,
@@ -121,7 +119,7 @@ export function createSafeReload({
   reload = () => {
     location.reload();
   },
-}: SafeReloadOptions = {}): SafeReload {
+}: SafeReloadOptions = {}): SafeReload => {
   let pending = false;
   let reloading = false;
   let probing = false;
@@ -131,17 +129,16 @@ export function createSafeReload({
   let stopHoldWatch: (() => void) | undefined;
   let poll: ReturnType<typeof setInterval> | undefined;
 
-  function stopWatching(): void {
+  const stopWatching = (): void => {
     watchers.abort();
     stopHoldWatch?.();
     clearInterval(poll);
-  }
+  };
 
-  function ready(): boolean {
-    return pending && !watchers.signal.aborted && !reloading && !probing && !isPageBusy(doc, holds);
-  }
+  const ready = (): boolean =>
+    pending && !watchers.signal.aborted && !reloading && !probing && !isPageBusy(doc, holds);
 
-  async function attempt(retryNow = false): Promise<void> {
+  const attempt = async (retryNow = false): Promise<void> => {
     if (!ready()) {
       return;
     }
@@ -175,18 +172,18 @@ export function createSafeReload({
     reloading = true;
     stopWatching();
     reload();
-  }
+  };
 
-  function check(): void {
+  const check = (): void => {
     void attempt();
-  }
+  };
 
   // Deferred a task, so focus has settled and a released hold's component has finished its work.
-  function checkSoon(): void {
+  const checkSoon = (): void => {
     setTimeout(check, 0);
-  }
+  };
 
-  function request(): void {
+  const request = (): void => {
     if (pending || watchers.signal.aborted) {
       return;
     }
@@ -197,14 +194,14 @@ export function createSafeReload({
     events.addEventListener("online", () => void attempt(true), { signal: watchers.signal });
     poll = setInterval(check, pollMs);
     check();
-  }
+  };
 
-  function navigationCompleted(): void {
+  const navigationCompleted = (): void => {
     navigation += 1;
     lastUnreachable = -Infinity;
     // Let the destination's focus & component effects settle before checking whether it is busy.
     checkSoon();
-  }
+  };
 
   return {
     navigationCompleted,
@@ -214,4 +211,4 @@ export function createSafeReload({
     request,
     stop: stopWatching,
   };
-}
+};

@@ -61,7 +61,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function linkTo(href: string) {
+const linkTo = (href: string) => {
   const cancel = vi.fn();
   const event = {
     cancel,
@@ -73,14 +73,14 @@ function linkTo(href: string) {
     handler(event);
   }
   return cancel;
-}
+};
 
 /** Plays out the end of a client-side navigation of `type`. */
-function landed(type: AfterNavigate["type"]): void {
+const landed = (type: AfterNavigate["type"]): void => {
   for (const handler of navigation.after) {
     handler({ type } as AfterNavigate);
   }
-}
+};
 
 describe("app updater", () => {
   it("doesn't reload or redirect navigations without an update", async () => {

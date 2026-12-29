@@ -56,10 +56,9 @@ const VARIANT_MESSAGES = {
 /**
  * Brands a literal as a pet skin id.
  */
-function skin(id: string): PetSkinId {
+const skin = (id: string): PetSkinId =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- source-names.test.ts checks every ID used here against the `pets/skins` names
-  return id as PetSkinId;
-}
+  id as PetSkinId;
 
 /**
  * Each monster's family, named by the pet skin the game translates for it, plus the color or
@@ -120,20 +119,20 @@ export type NamedLocationId =
 export type NamedWaterType = keyof typeof WATER_MESSAGES;
 
 /** Farm animal names, keyed by animal id (`animals` chunk). */
-export function buildAnimalNames(locale: LocaleCode): Partial<Record<string, string>> {
+export const buildAnimalNames = (locale: LocaleCode): Partial<Record<string, string>> => {
   const table = getNameTable("animals", locale) as Partial<Record<string, string>>;
   return Object.fromEntries(
     Object.entries(table)
       .filter(([key]) => key.endsWith("/core"))
       .map(([key, name]) => [key.slice(0, -"/core".length), name]),
   );
-}
+};
 
 /**
  * Location names only appear mid-sentence (“Dig up at {locations}”). English game names lead with
  * a capitalized article (“The Beach”), so it's lowercased to read “Dig up at the Beach”.
  */
-export function buildLocationNames(locale: LocaleCode): Record<NamedLocationId, string> {
+export const buildLocationNames = (locale: LocaleCode): Record<NamedLocationId, string> => {
   const gameNames = recordFromKeys(GAME_NAMED_LOCATIONS, (id) => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own IDs; getName throws for one it doesn't name
     const name = getName("locations", id as LocationId, locale);
@@ -145,10 +144,10 @@ export function buildLocationNames(locale: LocaleCode): Record<NamedLocationId, 
     bell_tower_f2: gameNames.bell_tower_f1,
     ...inLocale(locale, () => recordMap(UNNAMED_LOCATION_MESSAGES, (message) => message())),
   };
-}
+};
 
 /** Monster names, composed from family & variant in every locale (see {@link MonsterFamily}). */
-export function buildMonsterNames(locale: LocaleCode): Record<NamedMonsterId, string> {
+export const buildMonsterNames = (locale: LocaleCode): Record<NamedMonsterId, string> => {
   const families: Record<NamedMonsterId, MonsterFamily> = MONSTER_FAMILIES;
   return inLocale(locale, () =>
     recordMap(families, ({ family, variant }) => {
@@ -156,8 +155,7 @@ export function buildMonsterNames(locale: LocaleCode): Record<NamedMonsterId, st
       return variant ? VARIANT_MESSAGES[variant](monster) : monster;
     }),
   );
-}
+};
 
-export function buildWaterNames(locale: LocaleCode): Record<NamedWaterType, string> {
-  return inLocale(locale, () => recordMap(WATER_MESSAGES, (message) => message()));
-}
+export const buildWaterNames = (locale: LocaleCode): Record<NamedWaterType, string> =>
+  inLocale(locale, () => recordMap(WATER_MESSAGES, (message) => message()));

@@ -9,13 +9,13 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 const VALID_SEASONS = new Set<string>(SEASONS);
 
-export function extractFestivals(
+export const extractFestivals = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
   festivals: TrackerData["festivals"];
   localeNames: Record<LocaleCode, Record<FestivalId, string>>;
-} {
+} => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<FestivalId, string>
@@ -72,4 +72,4 @@ export function extractFestivals(
 
   console.log(`  Festivals: ${Object.keys(result).length}`);
   return { festivals: result, localeNames };
-}
+};

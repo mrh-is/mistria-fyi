@@ -30,8 +30,8 @@ export interface TargetSizeViolation {
   width: number;
 }
 
-export async function collectVisibleElementBoxes(page: Page): Promise<ElementBox[]> {
-  return page.locator("body").evaluate(() => {
+export const collectVisibleElementBoxes = async (page: Page): Promise<ElementBox[]> =>
+  page.locator("body").evaluate(() => {
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs inside page.evaluate, so helpers must stay within the serialized callback
     const selectorFor = (element: Element): string => {
       if (element.id) {
@@ -87,10 +87,9 @@ export async function collectVisibleElementBoxes(page: Page): Promise<ElementBox
       ];
     });
   });
-}
 
-export async function collectVisibleTargets(page: Page): Promise<ElementBox[]> {
-  return page
+export const collectVisibleTargets = async (page: Page): Promise<ElementBox[]> =>
+  page
     .locator(
       'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="checkbox"], [role="link"], [role="radio"], [role="switch"], [tabindex]:not([tabindex="-1"])',
     )
@@ -127,10 +126,9 @@ export async function collectVisibleTargets(page: Page): Promise<ElementBox[]> {
         ];
       }),
     );
-}
 
-export function findOverflow(elements: ElementBox[], viewportWidth: number): OverflowViolation[] {
-  return elements.flatMap((element) => {
+export const findOverflow = (elements: ElementBox[], viewportWidth: number): OverflowViolation[] =>
+  elements.flatMap((element) => {
     if (element.left === undefined || element.right === undefined) {
       return [];
     }
@@ -147,13 +145,12 @@ export function findOverflow(elements: ElementBox[], viewportWidth: number): Ove
       },
     ];
   });
-}
 
-export function findTargetSizeViolations(
+export const findTargetSizeViolations = (
   targets: ElementBox[],
   fortyFourPixelSelectors: ReadonlySet<string> = new Set(),
-): TargetSizeViolation[] {
-  return targets.flatMap((target) => {
+): TargetSizeViolation[] =>
+  targets.flatMap((target) => {
     const height = target.height ?? 0;
     const width = target.width ?? 0;
     const minimum = fortyFourPixelSelectors.has(target.selector) ? 44 : 24;
@@ -165,9 +162,8 @@ export function findTargetSizeViolations(
     }
     return [{ height, label: target.label, minimum, selector: target.selector, width }];
   });
-}
 
-function hasRequiredSpacing(target: ElementBox, allTargets: ElementBox[]): boolean {
+const hasRequiredSpacing = (target: ElementBox, allTargets: ElementBox[]): boolean => {
   if (target.centerX === undefined || target.centerY === undefined) {
     return false;
   }
@@ -179,4 +175,4 @@ function hasRequiredSpacing(target: ElementBox, allTargets: ElementBox[]): boole
     }
     return Math.hypot(other.centerX - centerX, other.centerY - centerY) >= 24;
   });
-}
+};

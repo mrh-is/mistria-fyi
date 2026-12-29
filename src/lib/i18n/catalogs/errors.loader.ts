@@ -3,11 +3,10 @@ import type { CatalogModule, Runtime } from "wuchale/runtime";
 
 import { getLocale } from "../locale-runtime.js";
 
-export function getRuntime(catalogs: Record<string, CatalogModule>): Runtime {
+export const getRuntime = (catalogs: Record<string, CatalogModule>): Runtime => {
   const locale = getLocale();
   return toRuntime(catalogs[locale], locale);
-}
+};
 
-export function getRuntimeRx(catalogs: Record<string, CatalogModule>): Runtime {
-  return getRuntime(catalogs);
-}
+export const getRuntimeRx = (catalogs: Record<string, CatalogModule>): Runtime =>
+  getRuntime(catalogs);

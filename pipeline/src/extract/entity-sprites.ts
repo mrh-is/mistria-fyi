@@ -36,39 +36,37 @@ const COSMETIC_ICON_EXCEPTIONS: Readonly<Record<string, string>> = {
  * `spr_ui_item_<animal>_cosmetic_<id>`, and animal & mount looks use the ranching menu's
  * `spr_ui_icon_animal_<animal>_<ui_key>`.
  */
-export function extractEntitySpriteCandidates(
+export const extractEntitySpriteCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): EntitySpriteCandidates {
-  return {
-    "animal-cosmetics": animalCosmeticCandidates(trackerData),
-    "animal-variants": animalVariantCandidates(fiddle, trackerData),
-    cosmetics: Object.fromEntries(
-      Object.keys(trackerData.cosmetics).map((id) => [
-        id,
-        [
-          `spr_ui_item_wearable_${id}`,
-          `spr_ui_item_wearable_${id}_merged`,
-          ...(Object.hasOwn(COSMETIC_ICON_EXCEPTIONS, id) ? [COSMETIC_ICON_EXCEPTIONS[id]] : []),
-        ],
-      ]),
-    ),
-    "mount-appearances": mountAppearanceCandidates(fiddle, trackerData),
-    "mount-perks": mountPerkCandidates(fiddle, trackerData),
-    "pet-cosmetics": petCosmeticCandidates(fiddle, trackerData),
-    "pet-skins": petSkinCandidates(fiddle, trackerData),
-    spells: spellCandidates(fiddle, trackerData),
-  };
-}
+): EntitySpriteCandidates => ({
+  "animal-cosmetics": animalCosmeticCandidates(trackerData),
+  "animal-variants": animalVariantCandidates(fiddle, trackerData),
+  cosmetics: Object.fromEntries(
+    Object.keys(trackerData.cosmetics).map((id) => [
+      id,
+      [
+        `spr_ui_item_wearable_${id}`,
+        `spr_ui_item_wearable_${id}_merged`,
+        ...(Object.hasOwn(COSMETIC_ICON_EXCEPTIONS, id) ? [COSMETIC_ICON_EXCEPTIONS[id]] : []),
+      ],
+    ]),
+  ),
+  "mount-appearances": mountAppearanceCandidates(fiddle, trackerData),
+  "mount-perks": mountPerkCandidates(fiddle, trackerData),
+  "pet-cosmetics": petCosmeticCandidates(fiddle, trackerData),
+  "pet-skins": petSkinCandidates(fiddle, trackerData),
+  spells: spellCandidates(fiddle, trackerData),
+});
 
 /**
  * The `icon_sprite` of every item a Renown level awards, for the item sprite index. Most are also
  * almanac items; the rest (the Golden Treasure Box, for one) would otherwise have no sprite.
  */
-export function renownRewardItemSprites(
+export const renownRewardItemSprites = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, string> {
+): Record<string, string> => {
   const wanted = new Set(
     trackerData.renown.rewards.flatMap((reward) => (reward.type === "item" ? [reward.itemId] : [])),
   );
@@ -89,9 +87,9 @@ export function renownRewardItemSprites(
     }
   }
   return result;
-}
+};
 
-function animalCosmeticCandidates(trackerData: TrackerData): Record<string, readonly string[]> {
+const animalCosmeticCandidates = (trackerData: TrackerData): Record<string, readonly string[]> => {
   const result: Record<string, readonly string[]> = {};
   for (const [animalId, animal] of Object.entries(trackerData.animals)) {
     for (const cosmeticId of Object.keys(animal.cosmetics)) {
@@ -99,16 +97,16 @@ function animalCosmeticCandidates(trackerData: TrackerData): Record<string, read
     }
   }
   return result;
-}
+};
 
 /**
  * A variant with its own `male`/`female` look has its own ranching icon. A variant that only sets
  * a `lut_index` is the base animal recolored at runtime, which the game ships no picture of.
  */
-function animalVariantCandidates(
+const animalVariantCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
+): Record<string, readonly string[]> => {
   const result: Record<string, readonly string[]> = {};
   for (const [animalId, animal] of Object.entries(trackerData.animals)) {
     const variants = rawVariants(fiddle, animalId);
@@ -122,12 +120,12 @@ function animalVariantCandidates(
     }
   }
   return result;
-}
+};
 
-function mountAppearanceCandidates(
+const mountAppearanceCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
+): Record<string, readonly string[]> => {
   const variants = rawVariants(fiddle, "horse");
   const result: Record<string, readonly string[]> = {};
   for (const id of Object.keys(trackerData.mount.appearances)) {
@@ -138,12 +136,12 @@ function mountAppearanceCandidates(
     result[id] = [`spr_ui_icon_animal_horse_${uiKey}`];
   }
   return result;
-}
+};
 
-function mountPerkCandidates(
+const mountPerkCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
+): Record<string, readonly string[]> => {
   const sourcePath = sourceFileFor(fiddle, "ui.skill_menu.mount");
   const ui = expectRecord((fiddle.ui as Record<string, unknown> | undefined)?.skill_menu, {
     fieldPath: "skill_menu",
@@ -183,12 +181,12 @@ function mountPerkCandidates(
       return [id, [icon]];
     }),
   );
-}
+};
 
-function petCosmeticCandidates(
+const petCosmeticCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
+): Record<string, readonly string[]> => {
   if (Object.keys(trackerData.pets.cosmetics).length === 0) {
     return {};
   }
@@ -210,13 +208,13 @@ function petCosmeticCandidates(
       ];
     }),
   );
-}
+};
 
 /** A pet skin's picture is the icon of the item that unlocks it. */
-function petSkinCandidates(
+const petSkinCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
+): Record<string, readonly string[]> => {
   const result: Record<string, readonly string[]> = {};
   forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
     if (item.pet_skin_unlock === undefined) {
@@ -248,12 +246,12 @@ function petSkinCandidates(
     }
   }
   return result;
-}
+};
 
-function spellCandidates(
+const spellCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
+): Record<string, readonly string[]> => {
   if (Object.keys(trackerData.mines.spells).length === 0) {
     return {};
   }
@@ -271,12 +269,12 @@ function spellCandidates(
       return [id, [`${iconKey}_main`]];
     }),
   );
-}
+};
 
-function rawVariants(
+const rawVariants = (
   fiddle: ParsedGameData,
   animalId: string,
-): Record<string, Record<string, unknown>> {
+): Record<string, Record<string, unknown>> => {
   const sourcePath = sourceFileFor(fiddle, `ranching.animals.${animalId}`);
   const ranching = expectRecord(fiddle.ranching, { fieldPath: "ranching", sourcePath });
   const animals = expectRecord(ranching.animals, { fieldPath: "animals", sourcePath });
@@ -285,15 +283,15 @@ function rawVariants(
     string,
     Record<string, unknown>
   >;
-}
+};
 
 /** The female look's `ui_key` (or `key`), else the male's; undefined for a recolor-only variant. */
-function variantUiKey(
+const variantUiKey = (
   fiddle: ParsedGameData,
   animalId: string,
   variants: Record<string, Record<string, unknown>>,
   variantId: string,
-): string | undefined {
+): string | undefined => {
   const sourcePath = sourceFileFor(fiddle, `ranching.animals.${animalId}`);
   const variant = expectRecord(variants[variantId], {
     fieldPath: `variants.${variantId}`,
@@ -318,4 +316,4 @@ function variantUiKey(
     });
   }
   return undefined;
-}
+};

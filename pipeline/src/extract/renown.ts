@@ -13,10 +13,10 @@ export interface TownRankExtraction {
   townRanks: TrackerData["renown"]["townRanks"];
 }
 
-export function extractRenownRewards(
+export const extractRenownRewards = (
   fiddle: ParsedGameData,
   maxLevel: number,
-): TrackerData["renown"]["rewards"] {
+): TrackerData["renown"]["rewards"] => {
   const renown = fiddle.renown as Record<string, unknown> | undefined;
   if (!renown) {
     return [];
@@ -49,9 +49,12 @@ export function extractRenownRewards(
     }
     throw new Error(`Unrecognized renown reward at level ${level} in ${sourcePath}`);
   });
-}
+};
 
-export function extractTownRanks(fiddle: ParsedGameData, localizer: Localizer): TownRankExtraction {
+export const extractTownRanks = (
+  fiddle: ParsedGameData,
+  localizer: Localizer,
+): TownRankExtraction => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<string, string>
@@ -97,4 +100,4 @@ export function extractTownRanks(fiddle: ParsedGameData, localizer: Localizer): 
 
   console.log(`  Town ranks: ${townRanks.length} ranks, ${levelsPerRank} levels per rank`);
   return { localeNames, townRanks };
-}
+};

@@ -27,7 +27,7 @@ export interface SpoilerGuard {
   readonly subject: GuardSubject | undefined;
 }
 
-export function createSpoilerGuard(): SpoilerGuard {
+export const createSpoilerGuard = (): SpoilerGuard => {
   let open = $state(false);
   let condition = $state<null | VisibilityCondition>(null);
   // Kept after the dialog closes, so its wording doesn't change during the closing animation.
@@ -123,4 +123,4 @@ export function createSpoilerGuard(): SpoilerGuard {
       return subject;
     },
   };
-}
+};

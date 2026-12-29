@@ -33,11 +33,11 @@ for (const size of new Set(Object.values(spriteDimensions))) {
 export { expect } from "@playwright/test";
 
 /** Installs before any page opens, including pages created by the service-worker tests. */
-export async function isolateNetwork(
+export const isolateNetwork = async (
   context: BrowserContext,
   baseURL: string,
   allowTurnstile = true,
-): Promise<() => string[]> {
+): Promise<() => string[]> => {
   const { origin } = new URL(baseURL);
   const external = new Map<Request, string>();
   const sockets = new Set<string>();
@@ -114,7 +114,7 @@ export async function isolateNetwork(
     await socket.close();
   });
   return () => [...external.values(), ...sockets];
-}
+};
 
 export const test = base.extend<{ allowTurnstile: boolean; networkIsolation: undefined }>({
   allowTurnstile: [true, { option: true }],

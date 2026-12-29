@@ -235,12 +235,8 @@ export const DRAGON_FORGE_RULE = {
   reason: "Blacksmithing tag alone does not distinguish the dragon forge",
   value: "dragon_forge" as const,
 };
-export function isDragonForgedItem(id: string): boolean {
-  return id.startsWith(DRAGON_FORGE_RULE.id);
-}
-export function isPregnancyQuest(id: string): boolean {
-  return id.endsWith("_pregnancy_request");
-}
+export const isDragonForgedItem = (id: string): boolean => id.startsWith(DRAGON_FORGE_RULE.id);
+export const isPregnancyQuest = (id: string): boolean => id.endsWith("_pregnancy_request");
 
 export const CUTSCENE_QUEST_ENTRIES = entriesFromRecord(
   {

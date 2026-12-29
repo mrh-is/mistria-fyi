@@ -31,7 +31,7 @@
     "focus-visible:panel-segment-outline enabled:hover:panel-segment-outline";
 
   // Native radio-group keyboard model: arrows move selection (wrapping), Home & End jump.
-  function moveRadioFocus(event: { currentTarget: HTMLElement } & KeyboardEvent): void {
+  const moveRadioFocus = (event: { currentTarget: HTMLElement } & KeyboardEvent): void => {
     const step: Record<string, number> = {
       ArrowDown: 1,
       ArrowLeft: -1,
@@ -58,7 +58,7 @@
     event.preventDefault();
     radios[next]?.focus();
     radios[next]?.click();
-  }
+  };
 </script>
 
 {#if mode === "theme"}

@@ -48,27 +48,27 @@ const OUTPUT_FILE = "tracker-data.json";
 const SPRITES_OUTPUT_ROOT = resolve(PIPELINE_ROOT, "output", "sprites");
 
 /** Prints each line as an error and flags the run as failed; callers return right after. */
-function fail(...lines: string[]): void {
+const fail = (...lines: string[]): void => {
   for (const line of lines) {
     console.error(line);
   }
   process.exitCode = 1;
-}
+};
 
 /** Logs sprite extraction results for a given entity kind. */
-function logSpriteExtraction(label: string, result: SpriteExtractionResult): void {
+const logSpriteExtraction = (label: string, result: SpriteExtractionResult): void => {
   console.log(
     `  ${label}: extracted ${result.extracted} new, ${result.skipped} unchanged, ${result.total} total`,
   );
-}
+};
 
 /** The default Steam install's `assets.zip` folder, when the game is installed there. */
-function installedAssetsDir(): string | undefined {
+const installedAssetsDir = (): string | undefined => {
   const dir = defaultSteamAssetsDir();
   return dir !== undefined && existsSync(dir) ? dir : undefined;
-}
+};
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   let options: CliOptions;
   try {
     options = parseCliOptions(process.argv.slice(2));
@@ -278,13 +278,13 @@ async function main(): Promise<void> {
   );
 
   console.log("\n✅ Pipeline complete!");
-}
+};
 
 /**
  * Reports missing sprites and flags the process as failed. Returns true when the caller must abort
  * the pipeline.
  */
-function reportMissingSprites(missing: readonly string[]): boolean {
+const reportMissingSprites = (missing: readonly string[]): boolean => {
   if (missing.length === 0) {
     return false;
   }
@@ -294,7 +294,7 @@ function reportMissingSprites(missing: readonly string[]): boolean {
     "  Aborting before publish: no tracked output file was written.",
   );
   return true;
-}
+};
 
 /**
  * A lightweight pipeline mode for regenerating only villager sprites: `fiddle.npcs` plus
@@ -304,7 +304,7 @@ function reportMissingSprites(missing: readonly string[]): boolean {
  * install location with zero configuration. Invoke with
  * `pnpm run pipeline -- --villager-sprites-only` or `pnpm run sprites:villagers`.
  */
-async function runVillagerSpritesOnly(fiddle: ParsedGameData, assetsDir: string): Promise<void> {
+const runVillagerSpritesOnly = async (fiddle: ParsedGameData, assetsDir: string): Promise<void> => {
   console.log("Step 2: Extracting villager sprites...");
   const iconSpritesByVillagerId = extractVillagerIconSprites(fiddle);
   const result = await extractVillagerSprites(
@@ -320,14 +320,14 @@ async function runVillagerSpritesOnly(fiddle: ParsedGameData, assetsDir: string)
   publishSprites(result.staged);
   console.log(`  Published ${result.staged.length} villager sprites`);
   console.log("\n✅ Villager sprites regenerated. Run `pnpm run sprites:upload` to publish them.");
-}
+};
 
 /**
  * Stages one `src/lib/data/locales/<bcp47-tag>/<category>.json` chunk per locale. Chunks are
  * emitted for every locale including `en`, which is both a locale in its own right and the
  * fallback every other locale resolves through. Nothing is written until {@link publishFiles}.
  */
-function stageLocaleChunks(staged: StagedFile[], { byLocale, category }: LocaleChunk) {
+const stageLocaleChunks = (staged: StagedFile[], { byLocale, category }: LocaleChunk) => {
   let totalBytes = 0;
   for (const locale of LOCALE_CODES) {
     const directory = resolve(APP_DATA_DIR, "locales", locale);
@@ -340,6 +340,6 @@ function stageLocaleChunks(staged: StagedFile[], { byLocale, category }: LocaleC
     `  Staged: src/lib/data/locales/*/${category}.json ` +
       `(${LOCALE_CODES.length.toString()} locales, ${(totalBytes / 1024).toFixed(1)} KB total)`,
   );
-}
+};
 
 await main();

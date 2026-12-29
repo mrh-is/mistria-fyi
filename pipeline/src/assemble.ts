@@ -115,11 +115,11 @@ export interface AssembledTrackerData {
  * Throws when diagnostics or acquisition-source validation fail, so callers never stage invalid
  * output.
  */
-export function assembleTrackerData(
+export const assembleTrackerData = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   options: AssembleOptions,
-): AssembledTrackerData {
+): AssembledTrackerData => {
   const diagnostics = new PipelineDiagnostics(
     options.reviewedDiagnostics ?? REVIEWED_PIPELINE_DIAGNOSTICS,
   );
@@ -460,7 +460,7 @@ export function assembleTrackerData(
     ],
     trackerData,
   };
-}
+};
 
 /**
  * Builds the reference index from extracted registries, parsed game tables, and the explicit
@@ -468,11 +468,11 @@ export function assembleTrackerData(
  * that names a nonexistent quest, monster, or location fails validation instead of registering its
  * own typo.
  */
-function buildAcquisitionReferences(
+const buildAcquisitionReferences = (
   trackerData: TrackerData,
   fiddle: ParsedGameData,
-): AcquisitionReferenceIndex {
-  return AcquisitionReferenceIndex.from({
+): AcquisitionReferenceIndex =>
+  AcquisitionReferenceIndex.from({
     emitted: {
       cosmetics: trackerData.cosmetics,
       items: trackerData.items,
@@ -496,4 +496,3 @@ function buildAcquisitionReferences(
     },
     reviewed: { ...REVIEWED_NON_NATIVE_REFERENCES, stations: Object.keys(trackerData.stations) },
   });
-}

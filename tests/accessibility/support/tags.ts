@@ -6,6 +6,5 @@
 export const critical = { tag: "@critical" } as const;
 
 /** Tags a looped test only when `condition` holds, keeping the rest in the full suite. */
-export function criticalWhen(condition: boolean): { tag?: "@critical" } {
-  return condition ? critical : {};
-}
+export const criticalWhen = (condition: boolean): { tag?: "@critical" } =>
+  condition ? critical : {};

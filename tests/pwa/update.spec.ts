@@ -21,9 +21,7 @@ test.beforeEach(async ({ context }) => {
   await stopRestartedWorkers(context);
 });
 
-function cacheNames(page: Page): Promise<string[]> {
-  return page.evaluate(() => caches.keys());
-}
+const cacheNames = (page: Page): Promise<string[]> => page.evaluate(() => caches.keys());
 
 /**
  * Simulates a deploy by rewriting the built worker's version, which names its cache. The preview
@@ -34,7 +32,7 @@ function cacheNames(page: Page): Promise<string[]> {
  * page reloaded onto the new worker still reports the old version. {@link reportVersion} stands in
  * for a page built as the new version.
  */
-function deployNewVersion(version: string): { newVersion: string; restore: () => void } {
+const deployNewVersion = (version: string): { newVersion: string; restore: () => void } => {
   const original = readFileSync(WORKER_PATH, "utf8");
   const originalMetadata = readFileSync(VERSION_PATH, "utf8");
   const newVersion = version.replace(/\w(?=\W*$)/u, (last) => (last === "x" ? "y" : "x"));
@@ -51,46 +49,44 @@ function deployNewVersion(version: string): { newVersion: string; restore: () =>
       writeFileSync(VERSION_PATH, originalMetadata);
     },
   };
-}
+};
 
 /** The versions the worker has recorded for open pages, as the pages reported them. */
-function reportedVersions(page: Page): Promise<string[]> {
-  return page.evaluate(async () => {
+const reportedVersions = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
     const cache = await caches.open("client-versions-v1");
     const response = await cache.match("/__client-versions");
     const record = (await response?.json()) as Record<string, string> | undefined;
     return Object.values(record ?? {});
   });
-}
 
 /** Has `page` report `version` to the worker, as a page built as that version would. */
-async function reportVersion(page: Page, version: string): Promise<void> {
+const reportVersion = async (page: Page, version: string): Promise<void> => {
   await page.evaluate((reported) => {
     navigator.serviceWorker.controller?.postMessage({
       type: "mfg:client-version",
       version: reported,
     });
   }, version);
-}
+};
 
-function versionCacheOf(names: readonly string[]): string {
+const versionCacheOf = (names: readonly string[]): string => {
   const name = names.find((candidate) => candidate.startsWith("cache-"));
   if (!name) {
     throw new Error("The service worker has no versioned cache");
   }
   return name;
-}
+};
 
 /** Marks the document, so a reload (which replaces it) shows as the mark's absence. */
-async function markDocument(page: Page): Promise<void> {
+const markDocument = async (page: Page): Promise<void> => {
   await page.evaluate(() => {
     document.documentElement.dataset.beforeUpdate = "true";
   });
-}
+};
 
-function stillSameDocument(page: Page): Promise<boolean> {
-  return page.evaluate(() => document.documentElement.dataset.beforeUpdate === "true");
-}
+const stillSameDocument = (page: Page): Promise<boolean> =>
+  page.evaluate(() => document.documentElement.dataset.beforeUpdate === "true");
 
 test("keeps offline navigation to an unopened category working while an update waits", async ({
   context,
@@ -218,7 +214,7 @@ test("activates a new version on its own, reloading idle tabs at once & a busy o
 });
 
 /** A route node chunk in `cacheName` that `page` hasn't loaded yet, as a path. */
-async function unloadedNodeChunk(page: Page, cacheName: string): Promise<string> {
+const unloadedNodeChunk = async (page: Page, cacheName: string): Promise<string> => {
   const path = await page.evaluate(async (name) => {
     const loaded = new Set(
       performance.getEntriesByType("resource").map((entry) => new URL(entry.name).pathname),
@@ -234,7 +230,7 @@ async function unloadedNodeChunk(page: Page, cacheName: string): Promise<string>
     throw new Error(`No unloaded route chunk in ${cacheName}`);
   }
   return path;
-}
+};
 
 test("keeps serving an old page's lazy chunks from its version's cache after the update", async ({
   context,
@@ -294,9 +290,7 @@ test("keeps serving an old page's lazy chunks from its version's cache after the
   }
 });
 
-function isEnglishHome(url: URL): boolean {
-  return url.pathname === "/en";
-}
+const isEnglishHome = (url: URL): boolean => url.pathname === "/en";
 
 test("reloads an uncontrolled page from the network even with an old active worker", async ({
   context,
@@ -365,15 +359,14 @@ test("reloads an uncontrolled page from the network even with an old active work
   }
 });
 
-function cacheHolds(page: Page, cacheName: string, path: string): Promise<boolean> {
-  return page.evaluate(
+const cacheHolds = (page: Page, cacheName: string, path: string): Promise<boolean> =>
+  page.evaluate(
     async ([name, key]) => {
       const cache = await caches.open(name);
       return (await cache.match(key)) !== undefined;
     },
     [cacheName, path],
   );
-}
 
 /**
  * Waits for the new version to be the active one: the newest worker itself has activated, with no
@@ -381,7 +374,7 @@ function cacheHolds(page: Page, cacheName: string, path: string): Promise<boolea
  * going offline mid-install would fail it and leave the old version active. A worker restarting
  * mid-check just reads again.
  */
-async function waitForTakeover(context: BrowserContext, newCache: string): Promise<void> {
+const waitForTakeover = async (context: BrowserContext, newCache: string): Promise<void> => {
   await expect
     .poll(async () => {
       try {
@@ -407,14 +400,13 @@ async function waitForTakeover(context: BrowserContext, newCache: string): Promi
       }
     })
     .toBe(true);
-}
+};
 
-function lastLocale(page: Page): Promise<unknown> {
-  return page.evaluate(async () => {
+const lastLocale = (page: Page): Promise<unknown> =>
+  page.evaluate(async () => {
     const record = await caches.match("/__last-locale");
     return record?.json() as Promise<unknown>;
   });
-}
 
 // Timed for the instant Chromium stops the old worker, which restarts it to answer. The window is
 // narrow, so a late request misses it and the takeover simply proceeds; nothing asserts the restart.

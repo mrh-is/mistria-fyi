@@ -13,8 +13,8 @@ import { describe, expect, it } from "vitest";
 
 const root = join(import.meta.dirname, "..");
 
-function svelteFiles(directory: string): string[] {
-  return readdirSync(directory, { recursive: true, withFileTypes: true })
+const svelteFiles = (directory: string): string[] =>
+  readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter(
       (entry) =>
         entry.isFile() &&
@@ -22,7 +22,6 @@ function svelteFiles(directory: string): string[] {
         !entry.name.endsWith(".test-harness.svelte"),
     )
     .map((entry) => relative(root, join(entry.parentPath, entry.name)));
-}
 
 const files = [
   ...svelteFiles(join(root, "src/lib/components")),

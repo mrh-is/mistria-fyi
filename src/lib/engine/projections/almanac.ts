@@ -49,10 +49,10 @@ export interface AlmanacProjection extends CategoryProjection {
  * independently of spoilers and display filters; showing unobtainable rows reveals them without
  * counting them, in section totals as well. Completed entries remain applicable.
  */
-export function projectAlmanac(
+export const projectAlmanac = (
   ctx: ProgressContext,
   options: AlmanacProjectionOptions = {},
-): AlmanacProjection {
+): AlmanacProjection => {
   const sections = recordEntries(trackerData.almanac).map(([id, category]) => {
     const rows = category.items.map((entry): AlmanacRow => {
       const [canonicalId] = entry.itemIds;
@@ -106,4 +106,4 @@ export function projectAlmanac(
     ).values(),
   ];
   return { rows, sections: visibleSections, totals };
-}
+};

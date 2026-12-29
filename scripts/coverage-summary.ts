@@ -31,15 +31,13 @@ const AREAS = ["src/lib/engine/", "src/lib/stores/", "pipeline/src/"] as const;
 const METRICS = ["lines", "branches", "functions", "statements"] as const;
 const LOWEST_FILE_COUNT = 10;
 
-function percent(covered: number, total: number): string {
-  return `${total === 0 ? 100 : Number(((covered / total) * 100).toFixed(1))}%`;
-}
+const percent = (covered: number, total: number): string =>
+  `${total === 0 ? 100 : Number(((covered / total) * 100).toFixed(1))}%`;
 
-function cell({ covered, total }: Pick<Metric, "covered" | "total">): string {
-  return `${percent(covered, total)} (${covered}/${total})`;
-}
+const cell = ({ covered, total }: Pick<Metric, "covered" | "total">): string =>
+  `${percent(covered, total)} (${covered}/${total})`;
 
-function sumMetrics(files: FileCoverage[]): Record<(typeof METRICS)[number], Metric> {
+const sumMetrics = (files: FileCoverage[]): Record<(typeof METRICS)[number], Metric> => {
   const sum = (metric: (typeof METRICS)[number]) => {
     const covered = files.reduce((total, file) => total + file[metric].covered, 0);
     const total = files.reduce((count, file) => count + file[metric].total, 0);
@@ -51,13 +49,12 @@ function sumMetrics(files: FileCoverage[]): Record<(typeof METRICS)[number], Met
     lines: sum("lines"),
     statements: sum("statements"),
   };
-}
+};
 
-function row(label: string, coverage: Record<(typeof METRICS)[number], Metric>): string {
-  return `| ${label} | ${METRICS.map((metric) => cell(coverage[metric])).join(" | ")} |`;
-}
+const row = (label: string, coverage: Record<(typeof METRICS)[number], Metric>): string =>
+  `| ${label} | ${METRICS.map((metric) => cell(coverage[metric])).join(" | ")} |`;
 
-export function formatCoverageSummary(summary: CoverageSummary, root: string): string {
+export const formatCoverageSummary = (summary: CoverageSummary, root: string): string => {
   const files = Object.entries(summary)
     .filter(([path]) => path !== "total")
     // Areas are written with `/`, so normalize Windows separators before grouping.
@@ -96,7 +93,7 @@ export function formatCoverageSummary(summary: CoverageSummary, root: string): s
     "</details>",
     "",
   ].join("\n");
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = resolve(import.meta.dirname, "..");

@@ -22,7 +22,7 @@ import { composeDescriptorName } from "#lib/utils/format.js";
 /* oxlint-disable jsdoc/require-yields -- every provider shares the contract documented on CategoryDefinition.search */
 
 /** One result per collapsed row, by canonical ID; a row in several sections appears once. */
-export function* searchAlmanac({
+export const searchAlmanac = function* searchAlmanac({
   locale,
   progressionState,
   projectionContext,
@@ -54,10 +54,10 @@ export function* searchAlmanac({
         : {}),
     };
   }
-}
+};
 
 /** Animal variants, animal cosmetics (matched on the composed name), mounts, & pet collectibles. */
-export function* searchAnimals({
+export const searchAnimals = function* searchAnimals({
   locale,
   progressionState,
   projectionContext,
@@ -135,9 +135,9 @@ export function* searchAnimals({
       }
     }
   }
-}
+};
 
-export function* searchCosmetics({
+export const searchCosmetics = function* searchCosmetics({
   locale,
   progressionState,
   projectionContext,
@@ -148,13 +148,13 @@ export function* searchCosmetics({
     }
     yield simple("cosmetics", row.id, row.completed, locale);
   }
-}
+};
 
 /**
  * Museum results use raw item IDs, not almanac entries. An item in both the Almanac and the Museum
  * yields two results: the completion sets and toggle actions are independent.
  */
-export function* searchMuseum({
+export const searchMuseum = function* searchMuseum({
   locale,
   progressionState,
   projectionContext,
@@ -177,10 +177,10 @@ export function* searchMuseum({
       }),
     };
   }
-}
+};
 
 /** Pregnancy quests are surfaced through their villager, so only the projection's rows appear. */
-export function* searchQuests({
+export const searchQuests = function* searchQuests({
   locale,
   progressionState,
   projectionContext,
@@ -191,13 +191,13 @@ export function* searchQuests({
     }
     yield simple("quests", row.id, row.completed, locale);
   }
-}
+};
 
 /**
  * Recipes are gated by recipe visibility, not item visibility. Each is pictured with the item its
  * Recipes page row shows.
  */
-export function* searchRecipes({
+export const searchRecipes = function* searchRecipes({
   locale,
   progressionState,
   projectionContext,
@@ -208,9 +208,9 @@ export function* searchRecipes({
     }
     yield simple("recipes", row.id, row.completed, locale, recipeSprite(row.id));
   }
-}
+};
 
-export function* searchVillagers({
+export const searchVillagers = function* searchVillagers({
   locale,
   progressionState,
   projectionContext,
@@ -221,27 +221,27 @@ export function* searchVillagers({
     }
     yield simple("villagers", row.id, row.completed, locale);
   }
-}
+};
 /* oxlint-enable jsdoc/require-yields */
 
 /**
  * A pet or mount collectible (a Mistmare perk included): its name is also its full name, so ranking
  * reads it unqualified.
  */
-function collectible<Chunk extends "mount" | "perks" | "pets/cosmetic_sets" | "pets/skins">(
+const collectible = <Chunk extends "mount" | "perks" | "pets/cosmetic_sets" | "pets/skins">(
   completed: boolean,
   chunk: Chunk,
   nameId: LocalizedCategoryId[Chunk],
   id: string,
   locale: LocaleCode,
-): SearchCandidate {
+): SearchCandidate => {
   const name = getName(chunk, nameId, locale);
   return {
     englishName: getName(chunk, nameId, "en"),
     localizedName: name,
     result: () => ({ available: true, category: "animals", completed, fullName: name, id, name }),
   };
-}
+};
 
 let recipeSprites: ReadonlyMap<RecipeId, ItemId> | undefined;
 
@@ -249,12 +249,12 @@ let recipeSprites: ReadonlyMap<RecipeId, ItemId> | undefined;
  * The item the Recipes page pictures for `id`, from its first placement there. A recipe that page
  * doesn't list has no picture.
  */
-function recipeSprite(id: RecipeId): ItemId | undefined {
+const recipeSprite = (id: RecipeId): ItemId | undefined => {
   recipeSprites ??= buildRecipeSprites();
   return recipeSprites.get(id);
-}
+};
 
-function buildRecipeSprites(): ReadonlyMap<RecipeId, ItemId> {
+const buildRecipeSprites = (): ReadonlyMap<RecipeId, ItemId> => {
   const sprites = new Map<RecipeId, ItemId>();
   for (const { recipes } of recipePlacements()) {
     for (const { itemId, recipeId } of recipes) {
@@ -264,20 +264,20 @@ function buildRecipeSprites(): ReadonlyMap<RecipeId, ItemId> {
     }
   }
   return sprites;
-}
+};
 
 /** A row whose category shares its name chunk & needs no detail. */
-function simple<Category extends "cosmetics" | "quests" | "recipes" | "villagers">(
+const simple = <Category extends "cosmetics" | "quests" | "recipes" | "villagers">(
   category: Category,
   id: LocalizedCategoryId[Category],
   completed: boolean,
   locale: LocaleCode,
   sprite?: ItemId,
-): SearchCandidate {
+): SearchCandidate => {
   const name = getName(category, id, locale);
   return {
     englishName: getName(category, id, "en"),
     localizedName: name,
     result: () => ({ available: true, category, completed, id, name, sprite }),
   };
-}
+};

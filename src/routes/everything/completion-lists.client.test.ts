@@ -150,7 +150,7 @@ const expectFocusOnRenderedTrigger = () => {
   expect(active?.closest("[hidden]")).toBeNull();
 };
 
-async function renderWithLastSpellOpen() {
+const renderWithLastSpellOpen = async () => {
   // Reaching the mines' last floors unmasks every spell, so a toggle needs no spoiler confirmation.
   userState.setMineFloor(getMaxMineFloor() - 1);
   const spells = Object.keys(trackerData.mines.spells) as SpellId[];
@@ -170,7 +170,7 @@ async function renderWithLastSpellOpen() {
     name: `Check ${getName("spells", spells[0], "en")}`,
   });
   return { row, section, view };
-}
+};
 
 describe("while a section changes lists", () => {
   it("holds a finished section until its row leaves, then keeps focus on a visible trigger", async () => {
@@ -256,7 +256,7 @@ const section = (questType: QuestType, completed: boolean): QuestSection => ({
   ],
 });
 
-async function renderFinishedQuests() {
+const renderFinishedQuests = async () => {
   vi.spyOn(questSections, "buildQuestSections").mockReturnValue([
     section("fetch", true),
     section("crown", false),
@@ -268,7 +268,7 @@ async function renderFinishedQuests() {
   await fireEvent.click(finished);
   await tick();
   return { completed, finished, view };
-}
+};
 
 describe("locked quest sections", () => {
   it("moves a finished locked section to the completed list when it's revealed", async () => {

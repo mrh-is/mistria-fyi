@@ -11,15 +11,13 @@ import { PRODUCTION_ASSET_ORIGIN, resolveSpriteAssetBase } from "./asset-origin.
 
 const repositoryRoot = resolve(import.meta.dirname, "../..");
 
-function read(path: string): string {
-  return readFileSync(resolve(repositoryRoot, path), "utf8");
-}
+const read = (path: string): string => readFileSync(resolve(repositoryRoot, path), "utf8");
 
 /** Every absolute origin a stylesheet's `url(...)` references. */
-function stylesheetOrigins(css: string): Set<string> {
+const stylesheetOrigins = (css: string): Set<string> => {
   const urls = css.matchAll(/url\(\s*["']?(https?:\/\/[^"')\s]+)/gu);
   return new Set([...urls].map(([, url]) => new URL(url).origin));
-}
+};
 
 describe("resolveSpriteAssetBase", () => {
   it("defaults to the production origin", () => {

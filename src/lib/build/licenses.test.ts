@@ -32,11 +32,11 @@ afterEach(() => {
 });
 
 /** Writes a package under `<project>/node_modules/<name>` & returns its root. */
-function installPackage(
+const installPackage = (
   name: string,
   files: Record<string, string>,
   manifest: Record<string, unknown> = {},
-): string {
+): string => {
   const root = path.join(project, "node_modules", name);
   mkdirSync(root, { recursive: true });
   writeFileSync(
@@ -47,18 +47,22 @@ function installPackage(
     writeFileSync(path.join(root, file), text);
   }
   return root;
-}
+};
 
 /** A licenses plugin resolved against the temporary project. */
-function configured(options: Parameters<typeof licensesPlugin>[0]): Plugin {
+const configured = (options: Parameters<typeof licensesPlugin>[0]): Plugin => {
   const plugin = licensesPlugin(options);
   (plugin.configResolved as (config: { root: string }) => void)({ root: project });
   return plugin;
-}
+};
 
-function entry(overrides: Partial<LicenseEntry> = {}): LicenseEntry {
-  return { declared: "MIT", name: "left-pad", texts: ["MIT text"], version: "1.0.0", ...overrides };
-}
+const entry = (overrides: Partial<LicenseEntry> = {}): LicenseEntry => ({
+  declared: "MIT",
+  name: "left-pad",
+  texts: ["MIT text"],
+  version: "1.0.0",
+  ...overrides,
+});
 
 describe("packageRootOf", () => {
   it("finds the package inside a pnpm store path", () => {
@@ -250,7 +254,7 @@ describe("licensesPlugin", () => {
     bundle: Record<string, unknown>,
   ) => void;
 
-  function run(plugin: Plugin, environment: string, ids: string[]) {
+  const run = (plugin: Plugin, environment: string, ids: string[]) => {
     const emitted: { fileName: string; source: string }[] = [];
     const context = {
       emitFile: (file: { fileName: string; source: string; type: string }) => emitted.push(file),
@@ -267,7 +271,7 @@ describe("licensesPlugin", () => {
     };
     (plugin.generateBundle as GenerateBundle).call(context, {}, bundle);
     return emitted;
-  }
+  };
 
   it("emits licenses.txt for the packages a client chunk rendered", () => {
     const root = installPackage("bundled", { LICENSE: "Bundled license text" });

@@ -9,27 +9,25 @@ import type { QuestState } from "#lib/types/user-progress.js";
 
 const MAX_FLOOR = 100;
 
-function sealQuest(id: string): QuestId {
+const sealQuest = (id: string): QuestId => {
   const seal = trackerData.mines.seals.find((candidate) => candidate.id === id);
   if (!seal) {
     throw new Error(`No seal ${id}`);
   }
   return seal.questId;
-}
+};
 
-function floors(mineFloor: number, ...brokenSeals: string[]) {
+const floors = (mineFloor: number, ...brokenSeals: string[]) => {
   const questStates: Partial<Record<QuestId, QuestState>> = Object.fromEntries(
     brokenSeals.map((id) => [sealQuest(id), "completed"]),
   );
   return mineFloorProgress({ ...makeCompletedState(), mineFloor, questStates });
-}
+};
 
-function quest(id: string) {
-  return { questId: sealQuest(id), type: "questCompleted" };
-}
+const quest = (id: string) => ({ questId: sealQuest(id), type: "questCompleted" });
 
-function before(mineFloor: number, target: number, ...brokenSeals: string[]) {
-  return sealsBefore(
+const before = (mineFloor: number, target: number, ...brokenSeals: string[]) =>
+  sealsBefore(
     {
       ...makeCompletedState(),
       mineFloor,
@@ -37,7 +35,6 @@ function before(mineFloor: number, target: number, ...brokenSeals: string[]) {
     },
     target,
   );
-}
 
 describe("sealsBefore", () => {
   it("asks for the seal's quest when the next floor is past it", () => {

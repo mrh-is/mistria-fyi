@@ -37,10 +37,10 @@ describe("/everything page", () => {
     let sharedView: ReturnType<typeof renderToFragmentWithFeedback> | undefined;
 
     // The first test to ask renders it, after `beforeEach` has reset the state.
-    function defaultView(): ReturnType<typeof renderToFragmentWithFeedback> {
+    const defaultView = (): ReturnType<typeof renderToFragmentWithFeedback> => {
       sharedView ??= renderToFragmentWithFeedback(AllPage, { props });
       return sharedView;
-    }
+    };
 
     it("renders a section for every category, including recipes", () => {
       for (const key of CATEGORY_KEYS) {

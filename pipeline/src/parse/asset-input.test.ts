@@ -45,13 +45,13 @@ describe("defaultGameAssetsInput", () => {
   });
 });
 
-function gameFilesRoot(): string {
+const gameFilesRoot = (): string => {
   const root = mkdtempSync(join(tmpdir(), "mistria-game-files-"));
   directories.push(root);
   mkdirSync(join(root, "v1.0.6", "assets", "fiddle"), { recursive: true });
   mkdirSync(join(root, "archive"));
   return root;
-}
+};
 
 describe("resolveVersionedAssetsDir", () => {
   it("picks the requested version's assets folder", () => {

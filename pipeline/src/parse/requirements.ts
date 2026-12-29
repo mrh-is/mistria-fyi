@@ -40,9 +40,9 @@ interface RequirementResolutionContext {
   resolutionStateByName: Map<string, ResolutionState>;
 }
 
-export function buildRequirementDefinitions(
+export const buildRequirementDefinitions = (
   requirementsData: Record<string, unknown>,
-): RequirementDefinitions {
+): RequirementDefinitions => {
   const primitivePredicates = new Set<string>();
   const namedRequirements: NamedRequirementDefinitions = {};
 
@@ -59,21 +59,19 @@ export function buildRequirementDefinitions(
   }
 
   return { namedRequirements, primitivePredicates };
-}
+};
 
-export function createRequirementContext(
+export const createRequirementContext = (
   requirementsData: Record<string, unknown> | undefined,
   cutsceneMap: CutsceneQuestMap = {},
-): RequirementContext {
-  return { ...buildRequirementDefinitions(requirementsData ?? {}), cutsceneMap };
-}
+): RequirementContext => ({ ...buildRequirementDefinitions(requirementsData ?? {}), cutsceneMap });
 
-export function parseRequirements(
+export const parseRequirements = (
   value: unknown,
   namedRequirements: NamedRequirementDefinitions,
   primitivePredicates: Set<string>,
   context: SourceFieldLocation,
-): RequirementExpression {
+): RequirementExpression => {
   if (value === undefined || value === null) {
     return { all: [] };
   }
@@ -92,14 +90,14 @@ export function parseRequirements(
   };
 
   return parseRequirementObject(obj, requirementResolutionContext, context, []);
-}
+};
 
-function parseInvert(
+const parseInvert = (
   val: unknown,
   requirementResolutionContext: RequirementResolutionContext,
   context: SourceFieldLocation,
   namedRequirementStack: string[],
-): RequirementExpression {
+): RequirementExpression => {
   if (typeof val !== "object" || val === null || Array.isArray(val)) {
     throw new Error(`Expected object for "invert" in ${context.sourcePath}, got ${typeof val}`);
   }
@@ -110,14 +108,14 @@ function parseInvert(
     namedRequirementStack,
   );
   return { not: inner };
-}
+};
 
-function parseOr(
+const parseOr = (
   val: unknown,
   requirementResolutionContext: RequirementResolutionContext,
   context: SourceFieldLocation,
   namedRequirementStack: string[],
-): RequirementExpression {
+): RequirementExpression => {
   if (Array.isArray(val)) {
     const alternatives: RequirementExpression[] = val.map((entry) => {
       if (typeof entry === "object" && entry !== null && !Array.isArray(entry)) {
@@ -142,19 +140,19 @@ function parseOr(
     );
   }
   throw new Error(`Expected array or object for "or" in ${context.sourcePath}, got ${typeof val}`);
-}
+};
 
 /**
  * Named references must be literal `true`, are expanded recursively, are memoized, and report
  * cycles. Unknown keys deliberately remain predicate leaves for forward compatibility; this
  * layer does not schema-validate primitive payloads.
  */
-function parseRequirementObject(
+const parseRequirementObject = (
   obj: Record<string, unknown>,
   requirementResolutionContext: RequirementResolutionContext,
   context: SourceFieldLocation,
   namedRequirementStack: string[],
-): RequirementExpression {
+): RequirementExpression => {
   const entries = Object.entries(obj);
   if (entries.length === 0) {
     return { all: [] };
@@ -189,14 +187,14 @@ function parseRequirementObject(
   }
 
   return conjuncts.length === 1 ? conjuncts[0] : { all: conjuncts };
-}
+};
 
-function resolveNamed(
+const resolveNamed = (
   name: string,
   requirementResolutionContext: RequirementResolutionContext,
   context: SourceFieldLocation,
   namedRequirementStack: string[],
-): RequirementExpression {
+): RequirementExpression => {
   const cached = requirementResolutionContext.cache.get(name);
   if (cached) {
     return cached;
@@ -221,4 +219,4 @@ function resolveNamed(
   requirementResolutionContext.resolutionStateByName.set(name, "resolved");
   requirementResolutionContext.cache.set(name, resolved);
   return resolved;
-}
+};

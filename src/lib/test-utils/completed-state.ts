@@ -7,6 +7,7 @@ import { recordKeys } from "#lib/utils/record.js";
  * An empty `ProgressState`, shaped like a fresh store's: every animal has its (empty) variant &
  * cosmetic sets. Pass overrides for the fields a test cares about.
  */
-export function makeCompletedState(overrides: Partial<ProgressState> = {}): ProgressState {
-  return { ...createDefaultProgress(Set, recordKeys(trackerData.animals)), ...overrides };
-}
+export const makeCompletedState = (overrides: Partial<ProgressState> = {}): ProgressState => ({
+  ...createDefaultProgress(Set, recordKeys(trackerData.animals)),
+  ...overrides,
+});

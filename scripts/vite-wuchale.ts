@@ -11,7 +11,7 @@ const viteQueryParams = new Set(["v", "t", "sentry-auto-wrap", "tsr-split"]);
 const routeCatalogsModule = "virtual:mistria-route-catalogs";
 const routeCatalogPrefix = `${routeCatalogsModule}/`;
 
-export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] {
+export const wuchaleForVite = (configPath: string, snapshot: boolean): Plugin[] => {
   const root = path.dirname(configPath);
   const modules = new Map<string, string>();
   let config: Awaited<ReturnType<typeof getConfig>>;
@@ -145,4 +145,4 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
     },
   };
   return [routeCatalogs, compiler];
-}
+};

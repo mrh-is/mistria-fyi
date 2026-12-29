@@ -24,9 +24,9 @@
     syncComputer = currentDevice().computer;
   });
 
-  function startManually(): void {
+  const startManually = (): void => {
     void trackingReminders.chooseHandTracking();
-  }
+  };
 </script>
 
 <section class={["welcome-card", { "welcome-card--framed": framed }]} aria-label="Getting started">

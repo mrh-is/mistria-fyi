@@ -9,9 +9,9 @@ import { isAlmanacEntryObtainable, isItemObtainable } from "./applicability.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────
 
-function findItemWithSource(
+const findItemWithSource = (
   sourceType: string,
-): { itemId: ItemId; villagerId: VillagerId } | undefined {
+): { itemId: ItemId; villagerId: VillagerId } | undefined => {
   for (const [itemId, item] of Object.entries(trackerData.items)) {
     for (const source of item.sources) {
       if (source.type === sourceType && "villagerId" in source) {
@@ -20,7 +20,7 @@ function findItemWithSource(
     }
   }
   return undefined;
-}
+};
 
 // ─── isItemObtainable ─────────────────────────────────────────────
 

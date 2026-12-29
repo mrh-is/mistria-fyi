@@ -20,21 +20,17 @@ import type { SearchContext } from "./search.js";
 
 const worldState = { season: "spring", weather: "calm" } as const;
 
-function progressContext(): ProgressContext {
-  return {
-    progress: makeCompletedState(),
-    progressionState: deriveProgressionState(makeCompletedState(), trackerData, false),
-    worldState,
-  };
-}
+const progressContext = (): ProgressContext => ({
+  progress: makeCompletedState(),
+  progressionState: deriveProgressionState(makeCompletedState(), trackerData, false),
+  worldState,
+});
 
-function searchContext(progress: ProgressState, showSpoilers: boolean): SearchContext {
-  return {
-    locale: "en",
-    progressionState: deriveProgressionState(progress, trackerData, showSpoilers),
-    projectionContext: { ...progressContext(), progress },
-  };
-}
+const searchContext = (progress: ProgressState, showSpoilers: boolean): SearchContext => ({
+  locale: "en",
+  progressionState: deriveProgressionState(progress, trackerData, showSpoilers),
+  projectionContext: { ...progressContext(), progress },
+});
 
 describe("category registry", () => {
   it("lists every category once, in key order", () => {

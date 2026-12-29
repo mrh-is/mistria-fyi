@@ -46,7 +46,7 @@
       : `Backup of your last farm, from ${date}`;
   });
 
-  function restoreFarmBackup(): void {
+  const restoreFarmBackup = (): void => {
     farmBackupOpen = false;
     restoreError = "";
     const result = progressBackup.restoreFarmSwitchBackup();
@@ -56,20 +56,20 @@
       restoreStatus = "";
       restoreError = ERROR_MESSAGES[result.error];
     }
-  }
+  };
 
-  function handleExport() {
+  const handleExport = () => {
     downloadProgressBackup();
-  }
+  };
 
-  function handleDownloadUnreadable() {
+  const handleDownloadUnreadable = () => {
     const data = progressBackup.unreadableData;
     if (data !== null) {
       downloadJson(data, "mistria-field-guide-unreadable");
     }
-  }
+  };
 
-  function handleImportBackup() {
+  const handleImportBackup = () => {
     const input = document.createElement("input");
     input.type = "file";
     input.name = "backup-file";
@@ -107,7 +107,7 @@
     });
     document.body.append(input);
     input.click();
-  }
+  };
 </script>
 
 <DataCard bind:open title="Backup & restore" summary="Export or restore all your field guide data.">

@@ -21,7 +21,7 @@ const PIPELINE_SRC = fileURLToPath(new URL("..", import.meta.url));
 const OUTPUT_ROOT = fileURLToPath(new URL("../../output", import.meta.url));
 const DEFAULT_OUT_DIR = join(OUTPUT_ROOT, "asset-atlas");
 
-function main(options: AtlasCliOptions): void {
+const main = (options: AtlasCliOptions): void => {
   const root = options.assetsDir === undefined ? INPUT_ROOT : resolveCallerPath(options.assetsDir);
   const outDir =
     options.outDir === undefined
@@ -49,14 +49,14 @@ function main(options: AtlasCliOptions): void {
     `  ${diff.files.added.length} files added, ${diff.files.removed.length} removed; ` +
       `${diff.fiddle.changed.length} fiddle roots with changed keys`,
   );
-}
+};
 
-function writeAtlas(
+const writeAtlas = (
   root: string,
   version: string,
   references: Parameters<typeof buildAtlas>[2],
   outDir: string,
-): AssetAtlas {
+): AssetAtlas => {
   const atlas = buildAtlas(resolveVersionedAssetsDir(root, version), version, references);
   writeFileSync(join(outDir, `v${version}.json`), `${JSON.stringify(atlas, null, 2)}\n`);
   writeFileSync(join(outDir, `v${version}.md`), renderAtlas(atlas));
@@ -64,6 +64,6 @@ function writeAtlas(
   console.log(`Wrote ${join(outDir, `v${version}.md`)}`);
   console.log(`  ${atlas.fiddle.length} fiddle roots, ${claimed} claimed by the pipeline`);
   return atlas;
-}
+};
 
 main(parseAtlasCliOptions(process.argv.slice(2)));

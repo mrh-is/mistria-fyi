@@ -57,7 +57,7 @@ export interface SourceSection<Row extends SourceGroupRow> extends SourceInstanc
  * Instances ignore stock facets, costs, & gates. A multi-location source is narrowed to one
  * location in each placement; facets of the same instance are reunited before checking availability.
  */
-export function sourceInstances(source: Source): SourceInstance[] {
+export const sourceInstances = (source: Source): SourceInstance[] => {
   const instance = (
     id: string,
     group: SourceTypeGroup,
@@ -120,16 +120,16 @@ export function sourceInstances(source: Source): SourceInstance[] {
       return String(value);
     });
   return [instance([source.type, ...identity].join("-"), filter.id)];
-}
+};
 
 /** Project all placements before display filtering, so a hidden row cannot finish a source. */
-export function projectSourceGroups<Row extends SourceGroupRow>(
+export const projectSourceGroups = <Row extends SourceGroupRow>(
   entries: readonly Row[],
   ctx: DayContext,
   matchesSources: (sources: Source[]) => boolean = () => true,
   /** What decides a spoiler mask. Unlike availability, this can know about "Show spoilers". */
   spoilerState: UserProgressionState = ctx.progressionState,
-): SourceSection<Row>[] {
+): SourceSection<Row>[] => {
   const sections = new Map<
     string,
     { placements: Map<string, { entry: Row; sources: Source[] }> } & SourceInstance
@@ -186,4 +186,4 @@ export function projectSourceGroups<Row extends SourceGroupRow>(
       },
     ];
   });
-}
+};

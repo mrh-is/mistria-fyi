@@ -28,12 +28,10 @@ export interface HookInput {
   tool_use_id?: string;
 }
 
-export function readHookInput(): HookInput {
-  return JSON.parse(readFileSync(0, "utf8")) as HookInput;
-}
+export const readHookInput = (): HookInput => JSON.parse(readFileSync(0, "utf8")) as HookInput;
 
 /** Resolve existing symlinks, including the parent of a file that hasn't been created yet. */
-export function canonicalPath(cwd: string, target: string): string {
+export const canonicalPath = (cwd: string, target: string): string => {
   const absolute = resolve(cwd, target);
   if (existsSync(absolute)) {
     return realpathSync(absolute);
@@ -42,10 +40,10 @@ export function canonicalPath(cwd: string, target: string): string {
   return parent === absolute
     ? absolute
     : resolve(canonicalPath(cwd, parent), relative(parent, absolute));
-}
+};
 
 /** File tools & the path headers of Codex's patch format; never inspect patch content. */
-export function editPaths(input: HookInput): string[] {
+export const editPaths = (input: HookInput): string[] => {
   const tool = input.tool_input;
   if (typeof tool === "string" || input.tool_name === "apply_patch") {
     const patch = typeof tool === "string" ? tool : tool?.command;
@@ -58,7 +56,7 @@ export function editPaths(input: HookInput): string[] {
   return [tool?.file_path, tool?.notebook_path, tool?.path].filter(
     (value): value is string => typeof value === "string" && value !== "",
   );
-}
+};
 
 export interface CommandResult {
   output: string;
@@ -67,7 +65,7 @@ export interface CommandResult {
 
 export type RunCommand = (args: string[], cwd: string) => CommandResult;
 
-export function runPnpm(args: string[], cwd: string): CommandResult {
+export const runPnpm = (args: string[], cwd: string): CommandResult => {
   const command = pnpmCommand(args);
   const result = spawnSync(command.command, command.args, {
     cwd,
@@ -80,9 +78,9 @@ export function runPnpm(args: string[], cwd: string): CommandResult {
     output: result.error?.message ?? [result.stdout, result.stderr].join(""),
     status: result.status ?? 1,
   };
-}
+};
 
-export function repositoryRoot(cwd: string): string {
+export const repositoryRoot = (cwd: string): string => {
   const result = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8" });
   if (result.status !== 0) {
     throw new Error(
@@ -90,24 +88,24 @@ export function repositoryRoot(cwd: string): string {
     );
   }
   return canonicalPath(cwd, result.stdout.trim());
-}
+};
 
-function commonDirOf(directory: string): string | undefined {
+const commonDirOf = (directory: string): string | undefined => {
   const result = spawnSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
     cwd: directory,
     encoding: "utf8",
   });
   return result.status === 0 ? realpathSync(result.stdout.trim()) : undefined;
-}
+};
 
 /** Whether `directory` is a checkout (main or linked) of the repository holding `origin`. */
-export function sameRepository(origin: string, directory: string): boolean {
+export const sameRepository = (origin: string, directory: string): boolean => {
   const target = commonDirOf(directory);
   return target !== undefined && target === commonDirOf(origin);
-}
+};
 
 /** Hooks apply only to the event checkout & linked worktrees of the configured project. */
-export function hookRepositoryRoot(cwd: string): string | undefined {
+export const hookRepositoryRoot = (cwd: string): string | undefined => {
   const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
     cwd,
     encoding: "utf8",
@@ -142,13 +140,13 @@ export function hookRepositoryRoot(cwd: string): string | undefined {
     }
   }
   return root;
-}
+};
 
 /**
  * Paths with unresolved index stages, relative to the repository root. Index state, not conflict
  * markers, is the boundary: Git's alternate conflict styles & marker sizes defeat a text check.
  */
-export function unmergedFiles(cwd: string): Set<string> {
+export const unmergedFiles = (cwd: string): Set<string> => {
   const result = spawnSync("git", ["diff", "--name-only", "--diff-filter=U", "-z"], {
     cwd: repositoryRoot(cwd),
     encoding: "utf8",
@@ -159,4 +157,4 @@ export function unmergedFiles(cwd: string): Set<string> {
     );
   }
   return new Set(result.stdout.split("\0").filter(Boolean));
-}
+};

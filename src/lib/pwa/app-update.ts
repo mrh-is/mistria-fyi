@@ -29,13 +29,13 @@ type UpdateContainer = Pick<
  * pages still running them, so no tab has to consent. Detection belongs to SvelteKit; browser
  * events only retry an unsuccessful install.
  */
-export function watchForAppUpdate({
+export const watchForAppUpdate = ({
   container = "serviceWorker" in navigator ? navigator.serviceWorker : undefined,
   events = globalThis,
   now = Date.now,
   onUpdateReady,
   visibility = document,
-}: AppUpdateOptions): { newVersionDetected: () => void; stop: () => void } {
+}: AppUpdateOptions): { newVersionDetected: () => void; stop: () => void } => {
   const controller = new AbortController();
   const { signal } = controller;
 
@@ -47,20 +47,20 @@ export function watchForAppUpdate({
   let retryNeeded = false;
   let retryTimer: ReturnType<typeof setInterval> | undefined;
 
-  function stopRetries(): void {
+  const stopRetries = (): void => {
     retryNeeded = false;
     clearInterval(retryTimer);
     retryTimer = undefined;
-  }
+  };
 
-  function announce(): void {
+  const announce = (): void => {
     if (signal.aborted || announced) {
       return;
     }
     announced = true;
     stopRetries();
     onUpdateReady();
-  }
+  };
 
   // Only a replaced controller means a new version. The first install claiming a page that loaded
   // without one isn't an update: that page is already on the newest version.
@@ -78,11 +78,9 @@ export function watchForAppUpdate({
   );
 
   /** Whether a new version is on its way in, so no retry is needed. */
-  function installing(): boolean {
-    return Boolean(registration?.installing ?? registration?.waiting);
-  }
+  const installing = (): boolean => Boolean(registration?.installing ?? registration?.waiting);
 
-  async function install(): Promise<void> {
+  const install = async (): Promise<void> => {
     if (signal.aborted || !registration || checking || announced) {
       return;
     }
@@ -105,16 +103,16 @@ export function watchForAppUpdate({
         retryNeeded = !installing();
       }
     }
-  }
+  };
 
-  function retry(): void {
+  const retry = (): void => {
     if (!retryNeeded || now() - lastCheck < UPDATE_CHECK_INTERVAL_MS) {
       return;
     }
     void install();
-  }
+  };
 
-  function newVersionDetected(): void {
+  const newVersionDetected = (): void => {
     if (signal.aborted || detected) {
       return;
     }
@@ -126,7 +124,7 @@ export function watchForAppUpdate({
     }
     retryTimer = setInterval(retry, UPDATE_RETRY_INTERVAL_MS);
     void install();
-  }
+  };
 
   const watchRegistration = async (): Promise<void> => {
     if (!container) {
@@ -136,7 +134,7 @@ export function watchForAppUpdate({
     if (signal.aborted) {
       return;
     }
-    function track(worker: null | ServiceWorker): void {
+    const track = (worker: null | ServiceWorker): void => {
       worker?.addEventListener(
         "statechange",
         () => {
@@ -146,7 +144,7 @@ export function watchForAppUpdate({
         },
         { signal },
       );
-    }
+    };
 
     track(registration.installing);
     registration.addEventListener(
@@ -181,17 +179,17 @@ export function watchForAppUpdate({
       stopRetries();
     },
   };
-}
+};
 
 /**
  * Tells the active service worker which version this page runs. The worker keeps that version's
  * cache until no open page reports it, so the page can keep importing its own chunks after a newer
  * version takes over.
  */
-export function reportClientVersion(
+export const reportClientVersion = (
   version: string,
   container?: Pick<ServiceWorkerContainer, "ready">,
-): void {
+): void => {
   // The DOM types promise a container, but browsers omit it outside secure contexts.
   const target = container ?? ("serviceWorker" in navigator ? navigator.serviceWorker : undefined);
   if (!target) {
@@ -202,4 +200,4 @@ export function reportClientVersion(
     const registration = await target.ready;
     registration.active?.postMessage(message);
   })();
-}
+};

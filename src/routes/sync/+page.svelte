@@ -62,25 +62,25 @@
 
   const lane = $derived(userState.syncLane);
 
-  function announce(message: string): void {
+  const announce = (message: string): void => {
     announcement = message;
-  }
+  };
 
-  function startComputer(): void {
+  const startComputer = (): void => {
     view = "computer";
     chromeTipOpen = !browserGivesHandles();
-  }
+  };
 
-  async function copyPageLink(): Promise<void> {
+  const copyPageLink = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(page.url.href);
     } catch {
       // Leave the tip open so the player can retry or copy the address by hand.
     }
-  }
+  };
 
   /** Runs `next` once the iOS question & the fresh-start warning, where they apply, are settled. */
-  function throughGates(next: () => void, ios: boolean): void {
+  const throughGates = (next: () => void, ios: boolean): void => {
     afterGates = next;
     if (ios && device.iosBrowser && !iosAnswered) {
       iosOpen = true;
@@ -92,16 +92,16 @@
     }
     afterGates = undefined;
     next();
-  }
+  };
 
-  function continueGates(): void {
+  const continueGates = (): void => {
     const next = afterGates;
     if (next) {
       throughGates(next, view === "follow");
     }
-  }
+  };
 
-  async function follow(): Promise<void> {
+  const follow = async (): Promise<void> => {
     const following = key;
     if (!following) {
       return;
@@ -116,18 +116,18 @@
     }
     pending = false;
     settle(result, () => void follow());
-  }
+  };
 
   /** Leaves the follow flow: forgets the key, stops checking, & orphans any request in flight. */
-  function cancelFollow(): void {
+  const cancelFollow = (): void => {
     followGeneration++;
     key = undefined;
     outcome = undefined;
     pending = false;
     stopPolling();
-  }
+  };
 
-  function settle(result: FollowOutcome, retry: () => void): void {
+  const settle = (result: FollowOutcome, retry: () => void): void => {
     outcome = result;
     if (result.kind === "applied") {
       stopPolling();
@@ -141,9 +141,9 @@
     } else {
       stopPolling();
     }
-  }
+  };
 
-  function startPolling(): void {
+  const startPolling = (): void => {
     if (poll !== undefined) {
       return;
     }
@@ -152,17 +152,17 @@
         retryPoll?.();
       }
     }, WAITING_POLL_MS);
-  }
+  };
 
-  function stopPolling(): void {
+  const stopPolling = (): void => {
     if (poll !== undefined) {
       clearInterval(poll);
     }
     poll = undefined;
     retryPoll = undefined;
-  }
+  };
 
-  function handleKey(next: FollowKey): void {
+  const handleKey = (next: FollowKey): void => {
     const current = userState.syncLane;
     if (current?.kind === "computer") {
       alreadyHere = true;
@@ -181,9 +181,9 @@
     outcome = undefined;
     view = "follow";
     throughGates(() => void follow(), true);
-  }
+  };
 
-  async function switchFollow(following: FollowKey, generation: number): Promise<void> {
+  const switchFollow = async (following: FollowKey, generation: number): Promise<void> => {
     const current = () => !destroyed && generation === followGeneration;
     pending = true;
     const result = await switchCode(following, current);
@@ -192,9 +192,9 @@
     }
     pending = false;
     settle(result, () => void switchFollow(following, generation));
-  }
+  };
 
-  async function confirmSwitch(): Promise<void> {
+  const confirmSwitch = async (): Promise<void> => {
     switchOpen = false;
     if (!switchKey) {
       return;
@@ -203,25 +203,25 @@
     stopPolling();
     const generation = ++followGeneration;
     await switchFollow(switchKey, generation);
-  }
+  };
 
-  async function stop(): Promise<void> {
+  const stop = async (): Promise<void> => {
     await stopSyncing();
     void goto(localizedHref("data"));
-  }
+  };
 
-  function backup(): void {
+  const backup = (): void => {
     downloadProgressBackup();
-  }
+  };
 
-  async function trackByHand(): Promise<void> {
+  const trackByHand = async (): Promise<void> => {
     cancelFollow();
     if (await trackingReminders.chooseHandTracking()) {
       void goto(localizedHref(""));
     }
-  }
+  };
 
-  function init(): void {
+  const init = (): void => {
     device = currentDevice();
     // Opening a code strips its fragment, so the key never lingers in the address bar or history.
     const fromLink = parseFollowLink(page.url.href);
@@ -241,7 +241,7 @@
     } else if (view === "follow" && current === undefined) {
       throughGates(() => {}, true);
     }
-  }
+  };
 
   onMount(() => {
     // The root layout loads stored progress in its own `onMount`, which runs after this one.

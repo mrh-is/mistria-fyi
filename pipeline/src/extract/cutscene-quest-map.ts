@@ -12,7 +12,7 @@ export interface CutsceneQuestEntry {
 
 export type CutsceneQuestMap = Record<string, CutsceneQuestEntry>;
 
-export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap {
+export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap => {
   const map: CutsceneQuestMap = {};
 
   // Collect all known quest IDs (skip "default" placeholder entries)
@@ -171,17 +171,17 @@ export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap 
 
   console.log(`  Cutscene-quest map: ${Object.keys(map).length} cutscenes mapped`);
   return map;
-}
+};
 
 /**
  * A cutscene that starts several quests starts them together, so seeing it is equivalent to the
  * first one becoming available.
  */
-function questToStartId(
+const questToStartId = (
   fiddle: ParsedGameData,
   cutsceneId: string,
   value: unknown,
-): QuestId | undefined {
+): QuestId | undefined => {
   if (value === undefined) {
     return undefined;
   }
@@ -198,14 +198,14 @@ function questToStartId(
     throw new Error(`Expected at least one quest for ${cutsceneId}.quest_to_start`);
   }
   return first as QuestId;
-}
+};
 
 /**
  * Maps each `seals.toml` cutscene to its seal's quest. The seal tablet advances its quest once after
  * the scene, so the scene completes the quest only when the seal names its final stage; anything
  * else throws. Seals without a cutscene (the priestess quarters) are skipped.
  */
-export function extractSealCutsceneQuests(fiddle: ParsedGameData): CutsceneQuestMap {
+export const extractSealCutsceneQuests = (fiddle: ParsedGameData): CutsceneQuestMap => {
   if (fiddle.seals === undefined) {
     return {};
   }
@@ -240,10 +240,10 @@ export function extractSealCutsceneQuests(fiddle: ParsedGameData): CutsceneQuest
     map[cutsceneId] = { phase: "completed", questId: questId as QuestId };
   }
   return map;
-}
+};
 
 /** Counts each quest's stages, keyed by quest ID; quests without a stage list are omitted. */
-function questStageCounts(fiddle: ParsedGameData): Map<string, number> {
+const questStageCounts = (fiddle: ParsedGameData): Map<string, number> => {
   const counts = new Map<string, number>();
   const groups = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
   for (const group of Object.values(groups ?? {})) {
@@ -261,4 +261,4 @@ function questStageCounts(fiddle: ParsedGameData): Map<string, number> {
     }
   }
   return counts;
-}
+};

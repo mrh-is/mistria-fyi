@@ -7,8 +7,8 @@ export const R2_UPLOAD_REFERENCES = {
   R2_UPLOAD_TOKEN: "op://Agent secrets/Mistria R2 upload token/credential",
 } as const;
 
-export async function readOpSecret(reference: string): Promise<string> {
-  return new Promise((resolve, reject) => {
+export const readOpSecret = async (reference: string): Promise<string> =>
+  new Promise((resolve, reject) => {
     const child = spawn("op-agent", ["read", reference], {
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -37,17 +37,16 @@ export async function readOpSecret(reference: string): Promise<string> {
       }
     });
   });
-}
 
-export async function loadOpSecrets(
+export const loadOpSecrets = async (
   values: Readonly<Record<string, string>>,
   env: NodeJS.ProcessEnv = process.env,
   read: OpAgentRead = readOpSecret,
-): Promise<void> {
+): Promise<void> => {
   await Promise.all(
     Object.entries(values).map(async ([name, reference]) => {
       // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- Empty shell values are unset in this project.
       env[name] ||= await read(reference);
     }),
   );
-}
+};

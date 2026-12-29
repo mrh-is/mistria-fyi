@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { Hub, getConfig } from "wuchale";
 import type { Config, FS } from "wuchale";
 
-export async function checkCatalogs(config: Config, root: string): Promise<string[]> {
+export const checkCatalogs = async (config: Config, root: string): Promise<string[]> => {
   // Wuchale's check uses an in-memory extraction pass. Supply no-op writes so CI never
   // changes the translator files, even when the source and catalogs disagree.
   const fs: FS = {
@@ -64,7 +64,7 @@ export async function checkCatalogs(config: Config, root: string): Promise<strin
     errors.push(`Invalid ${locale} translation structure: ${String(source)}`);
   }
   return errors;
-}
+};
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const configPath = path.resolve(process.argv[2] ?? "wuchale.config.ts");

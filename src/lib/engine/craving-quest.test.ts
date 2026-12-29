@@ -9,9 +9,9 @@ import { PREGNANCY_QUEST_IDS, getCravingQuest } from "./craving-quest.js";
 
 const adelinePregnancy = "adeline_pregnancy_request" as QuestId;
 
-function married(villager: string): Partial<Record<VillagerId, VillagerRelationship>> {
-  return { [villager as VillagerId]: "married" };
-}
+const married = (villager: string): Partial<Record<VillagerId, VillagerRelationship>> => ({
+  [villager as VillagerId]: "married",
+});
 
 describe("pregnancy quest IDs", () => {
   it("holds every mapped pregnancy quest", () => {

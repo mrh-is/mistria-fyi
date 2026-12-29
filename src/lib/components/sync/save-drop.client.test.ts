@@ -10,35 +10,35 @@ import SaveDrop from "./save-drop.svelte";
 const FILE = new File(["save"], "game-1-autosave.sav");
 
 /** A clipboard or drag payload, as a browser hands it over during the event. */
-function transfer({ handle, kind = "file" }: { handle?: object; kind?: string } = {}) {
+const transfer = ({ handle, kind = "file" }: { handle?: object; kind?: string } = {}) => {
   const item = {
     getAsFile: () => (kind === "file" ? FILE : null),
     kind,
     ...(handle ? { getAsFileSystemHandle: () => Promise.resolve(handle) } : {}),
   };
   return { files: kind === "file" ? [FILE] : [], items: [item] };
-}
+};
 
-function paste(payload: unknown, target: EventTarget = document.body): boolean {
+const paste = (payload: unknown, target: EventTarget = document.body): boolean => {
   const event = new Event("paste", { bubbles: true, cancelable: true });
   Object.defineProperty(event, "clipboardData", { value: payload });
   return target.dispatchEvent(event);
-}
+};
 
 /** Makes this browser one with file handles, or one without, like Firefox. */
-function givesHandles(gives: boolean): void {
+const givesHandles = (gives: boolean): void => {
   vi.stubGlobal("DataTransferItem", {
     prototype: gives ? { getAsFileSystemHandle: vi.fn() } : {},
   });
-}
+};
 
-function renderDrop(
+const renderDrop = (
   options: { platform?: "linux" | "mac" | "windows" } = {},
   onsource = vi.fn<(source: SaveSource) => Promise<void>>(() => Promise.resolve()),
-) {
+) => {
   render(SaveDrop, { label: "Drop it here", onsource, platform: "windows", ...options });
   return onsource;
-}
+};
 
 describe("dropping", () => {
   it("hands over a real handle when the browser gives one", async () => {

@@ -231,7 +231,7 @@ describe("<SearchResults> completion dispatch", () => {
 });
 
 /** A quest whose name finds its own search row. */
-function questFixture(): { id: QuestId; name: string } {
+const questFixture = (): { id: QuestId; name: string } => {
   for (const byType of Object.values(trackerData.quests)) {
     for (const id of Object.keys(byType) as QuestId[]) {
       const name = getName("quests", id, "en");
@@ -248,9 +248,9 @@ function questFixture(): { id: QuestId; name: string } {
     }
   }
   throw new Error("Expected tracker data to contain a searchable quest");
-}
+};
 
-function museumOnlyFixture(): { id: ItemId; name: string } {
+const museumOnlyFixture = (): { id: ItemId; name: string } => {
   const canonicalIds = new Set(trackerIndex.almanacEntries.map((entry) => entry.itemIds[0]));
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
@@ -273,10 +273,10 @@ function museumOnlyFixture(): { id: ItemId; name: string } {
     }
   }
   throw new Error("Expected tracker data to contain a searchable museum-only item");
-}
+};
 
 /** An item that is both a canonical almanac entry and a museum set member. */
-function overlappingFixture(): { id: ItemId; name: string } {
+const overlappingFixture = (): { id: ItemId; name: string } => {
   const canonicalIds = new Set(trackerIndex.almanacEntries.map((entry) => entry.itemIds[0]));
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
@@ -299,15 +299,14 @@ function overlappingFixture(): { id: ItemId; name: string } {
     }
   }
   throw new Error("Expected tracker data to contain an item in both the almanac and the museum");
-}
+};
 
 /** The toggle button in the search row whose category badge reads `category`. */
-function rowToggle(category: string, name: string): HTMLElement {
-  return within(resultRow(category, name)).getByRole("button", { name: `Check ${name}` });
-}
+const rowToggle = (category: string, name: string): HTMLElement =>
+  within(resultRow(category, name)).getByRole("button", { name: `Check ${name}` });
 
 /** The search row for `name` whose category badge reads `category`. */
-function resultRow(category: string, name: string): HTMLElement {
+const resultRow = (category: string, name: string): HTMLElement => {
   const toggleName = `Check ${name}`;
   for (const badge of screen.getAllByText(category, {
     selector: ".search-result__category-name",
@@ -318,9 +317,9 @@ function resultRow(category: string, name: string): HTMLElement {
     }
   }
   throw new Error(`Expected a ${category} search row with a "${toggleName}" toggle`);
-}
+};
 
-function undoLastToggle(): void {
+const undoLastToggle = (): void => {
   expect(showUndoToast).toHaveBeenCalledTimes(1);
 
   const undo = showUndoToast.mock.calls[0]?.[2] as (() => void) | undefined;
@@ -328,4 +327,4 @@ function undoLastToggle(): void {
   expect(undo).toBeTypeOf("function");
 
   undo?.();
-}
+};

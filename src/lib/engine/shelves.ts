@@ -31,7 +31,7 @@ export interface ShelfRow {
 export type FilteredCounts = Record<Shelf, number>;
 
 /** Sums `parts`, such as a section's sets. */
-export function addProgress(parts: readonly CategoryProgress[]): CategoryProgress {
+export const addProgress = (parts: readonly CategoryProgress[]): CategoryProgress => {
   const sum = emptyProgress();
   for (const part of parts) {
     sum.completed += part.completed;
@@ -41,21 +41,19 @@ export function addProgress(parts: readonly CategoryProgress[]): CategoryProgres
     sum.waiting += part.waiting;
   }
   return sum;
-}
+};
 
 /** Progress for steps with no sources or season, which are To do until they're finished. */
-export function alwaysToDo(completed: number, total: number): CategoryProgress {
-  return {
-    ...emptyProgress(),
-    completed,
-    completedShown: completed,
-    todo: total - completed,
-    total,
-  };
-}
+export const alwaysToDo = (completed: number, total: number): CategoryProgress => ({
+  ...emptyProgress(),
+  completed,
+  completedShown: completed,
+  todo: total - completed,
+  total,
+});
 
 /** Each row is one step of `total`, whatever the filters show. */
-export function countShelfRows(rows: readonly ShelfRow[]): CategoryProgress {
+export const countShelfRows = (rows: readonly ShelfRow[]): CategoryProgress => {
   const progress = emptyProgress();
   for (const row of rows) {
     progress.total++;
@@ -71,14 +69,18 @@ export function countShelfRows(rows: readonly ShelfRow[]): CategoryProgress {
     }
   }
   return progress;
-}
+};
 
-export function emptyProgress(): CategoryProgress {
-  return { completed: 0, completedShown: 0, todo: 0, total: 0, waiting: 0 };
-}
+export const emptyProgress = (): CategoryProgress => ({
+  completed: 0,
+  completedShown: 0,
+  todo: 0,
+  total: 0,
+  waiting: 0,
+});
 
 /** What the filters took from each shelf: a row with no shelf, or a lower one than it could have. */
-export function filteredCounts(rows: readonly ShelfRow[]): FilteredCounts {
+export const filteredCounts = (rows: readonly ShelfRow[]): FilteredCounts => {
   const counts: FilteredCounts = { completed: 0, notNow: 0, todo: 0 };
   for (const row of rows) {
     if (row.completed) {
@@ -94,10 +96,10 @@ export function filteredCounts(rows: readonly ShelfRow[]): FilteredCounts {
     }
   }
   return counts;
-}
+};
 
 /** The shelf of a group of rows; `undefined` when the group leaves the page. */
-export function progressShelf(progress: CategoryProgress): Shelf | undefined {
+export const progressShelf = (progress: CategoryProgress): Shelf | undefined => {
   if (progress.todo > 0) {
     return "todo";
   }
@@ -108,10 +110,10 @@ export function progressShelf(progress: CategoryProgress): Shelf | undefined {
     return "completed";
   }
   return undefined;
-}
+};
 
 /** The shelf of one row; `undefined` when the filters take it off the page. */
-export function rowShelf(row: ShelfRow): Shelf | undefined {
+export const rowShelf = (row: ShelfRow): Shelf | undefined => {
   if (!row.shown) {
     return undefined;
   }
@@ -119,15 +121,15 @@ export function rowShelf(row: ShelfRow): Shelf | undefined {
     return "completed";
   }
   return row.doable ? "todo" : "notNow";
-}
+};
 
 /** A row's shelf facts. A finished row skips the availability checks, since it can't need them. */
-export function shelfFacts(
+export const shelfFacts = (
   row: AvailabilityRow,
   completed: boolean,
   ctx: DayContext,
   showsSource?: ShowsSource,
-): ShelfRow {
+): ShelfRow => {
   const shown = isRowShown(row.sources, showsSource);
   const sourceDisclosure = getSourceDisclosure(row.sources, ctx.progressionState);
   if (completed) {
@@ -141,4 +143,4 @@ export function shelfFacts(
     shown,
     sourceDisclosure,
   };
-}
+};

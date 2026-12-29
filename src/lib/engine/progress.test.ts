@@ -36,33 +36,31 @@ import { isSkillComplete, perksOfSkill } from "./projections/skills.js";
 
 const defaultWorld = { season: "spring" as Season, weather: "calm" as Weather };
 
-function ctx(
+const ctx = (
   overrides: Partial<{
     completed: Partial<ProgressState>;
     worldState: { season: Season; weather: Weather };
   }> = {},
-) {
+) => {
   const progress = makeCompletedState(overrides.completed ?? {});
   return {
     progress,
     progressionState: deriveProgressionState(progress, trackerData, false),
     worldState: overrides.worldState ?? defaultWorld,
   };
-}
+};
 
-function firstKey<K extends string>(record: Record<K, unknown>): K {
-  return recordKeys(record)[0];
-}
+const firstKey = <K extends string>(record: Record<K, unknown>): K => recordKeys(record)[0];
 
-function rel(
+const rel = (
   villager: string,
   relationship: VillagerRelationship,
-): Partial<Record<VillagerId, VillagerRelationship>> {
-  return { [villager as VillagerId]: relationship };
-}
+): Partial<Record<VillagerId, VillagerRelationship>> => ({
+  [villager as VillagerId]: relationship,
+});
 
 /** Every category at 100%: married to Adeline with a child, every other dateable Villager platonic. */
-function fullyCompletedState(): ProgressState {
+const fullyCompletedState = (): ProgressState => {
   const animals: ProgressState["animals"] = {};
   const animalCosmetics: ProgressState["animalCosmetics"] = {};
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
@@ -113,7 +111,7 @@ function fullyCompletedState(): ProgressState {
     unlockedPerks: new Set(trackedPerkIds(trackerData)),
     villagerRelationships,
   });
-}
+};
 
 // ─── clampRenownLevel ──────────────────────────────────────────────
 

@@ -7,26 +7,26 @@ import type { RowReveal } from "./row-reveal.svelte.js";
 let queuedFrames: FrameRequestCallback[];
 
 /** Runs the animation frames queued so far, once each. */
-function runQueuedFrames(): void {
+const runQueuedFrames = (): void => {
   const frames = queuedFrames;
   queuedFrames = [];
   for (const onFrame of frames) {
     onFrame(0);
   }
-}
+};
 
 /** Lets the current task finish, which refills the shared rows-at-once budget. */
-async function nextTask(): Promise<void> {
+const nextTask = async (): Promise<void> => {
   await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
-}
+};
 
 /** Two reveal steps per frame: the deadline check sees 0, then 5, then 10 ms. */
-function stepsPerFrame(): void {
+const stepsPerFrame = (): void => {
   let now = -5;
   vi.spyOn(performance, "now").mockImplementation(() => (now += 5));
-}
+};
 
 describe("createRowReveal", () => {
   const cleanups: (() => void)[] = [];

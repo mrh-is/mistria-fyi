@@ -9,16 +9,14 @@ import {
 } from "./support/application-state.js";
 import { requireBox } from "./support/boxes.js";
 
-function readFeedback(element: Element): string {
+const readFeedback = (element: Element): string => {
   const style = getComputedStyle(element);
   return [style.backgroundColor, style.outlineColor, style.outlineWidth, style.transform].join(";");
-}
+};
 
-function feedback(target: Locator): Promise<string> {
-  return target.evaluate(readFeedback);
-}
+const feedback = (target: Locator): Promise<string> => target.evaluate(readFeedback);
 
-async function scrollFromControl(page: Page, target: Locator, paint = target): Promise<void> {
+const scrollFromControl = async (page: Page, target: Locator, paint = target): Promise<void> => {
   await target.scrollIntoViewIfNeeded();
   await waitForRendering(page);
   const stableTarget = await target.elementHandle();
@@ -71,7 +69,7 @@ async function scrollFromControl(page: Page, target: Locator, paint = target): P
     originalProgress,
   );
   await client.detach();
-}
+};
 
 test.describe("touch feedback", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { height: 800, width: 390 } });

@@ -74,11 +74,9 @@
 
   registerSourceFilters("recipes", () => trackerIndex.categorySourceTypes.recipes);
 
-  function isAllComplete(): boolean {
-    return isCategoryComplete("recipes", userState.progressContext);
-  }
+  const isAllComplete = (): boolean => isCategoryComplete("recipes", userState.progressContext);
 
-  function matchesFilter(entry: RecipeEntry): boolean {
+  const matchesFilter = (entry: RecipeEntry): boolean => {
     if (!nameFilter) {
       return true;
     }
@@ -86,11 +84,10 @@
       return false;
     }
     return matchesName(entry.name, nameFilter, locale);
-  }
+  };
 
-  function isRecipeCompleted(id: RecipeId): boolean {
-    return userState.state.progress.almanacRecipes.has(id);
-  }
+  const isRecipeCompleted = (id: RecipeId): boolean =>
+    userState.state.progress.almanacRecipes.has(id);
 
   /** Each group's rows: `namedEntries` match the search, & `filteredEntries` also pass the filters. */
   let groupViews = $derived(

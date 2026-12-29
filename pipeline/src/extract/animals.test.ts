@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFiddle as makeFiddleBase, stubLocalizer } from "../test-helpers.js";
 import { extractAnimals as extractLocalizedAnimals } from "./animals.js";
 
-function extractAnimals(fiddle: ReturnType<typeof makeFiddleBase>) {
+const extractAnimals = (fiddle: ReturnType<typeof makeFiddleBase>) => {
   const { animals, localeNames } = extractLocalizedAnimals(fiddle, stubLocalizer());
   return Object.fromEntries(
     Object.entries(animals).map(([animalId, animal]) => [
@@ -28,11 +28,10 @@ function extractAnimals(fiddle: ReturnType<typeof makeFiddleBase>) {
       },
     ]),
   );
-}
+};
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ ranching: { animals: {} }, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ ranching: { animals: {} }, ...overrides });
 
 describe("extractAnimals", () => {
   beforeEach(() => {

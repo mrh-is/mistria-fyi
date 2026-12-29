@@ -10,11 +10,11 @@ import { userState } from "#lib/stores/user-state.svelte.js";
  * two never overlap. Undo callbacks call the store directly, so undoing an untick stays quiet.
  * Returns the action's result.
  */
-export function celebrateProgress<Result>(
+export const celebrateProgress = <Result>(
   category: CategoryKey,
   action: () => Result,
   sections: readonly (() => boolean)[] = [],
-): Result {
+): Result => {
   const categoryWasComplete = isCategoryComplete(category, userState.progressContext);
   const sectionsWereComplete = sections.map((isComplete) => isComplete());
   const result = action();
@@ -26,4 +26,4 @@ export function celebrateProgress<Result>(
     void trackingReminders.checkInstall("milestone");
   }
   return result;
-}
+};

@@ -78,9 +78,9 @@ const SOURCE_TYPES: Record<Source["type"], true> = {
   wishing_well: true,
 };
 
-function collectGamePredicates(
+const collectGamePredicates = (
   condition: AvailabilityCondition | undefined,
-): { predicate: string }[] {
+): { predicate: string }[] => {
   if (!condition) {
     return [];
   }
@@ -113,9 +113,9 @@ function collectGamePredicates(
       return collectGamePredicates(condition.condition);
     }
   }
-}
+};
 
-function collectSourcedEntities(value: unknown, path = "trackerData"): SourcedEntity[] {
+const collectSourcedEntities = (value: unknown, path = "trackerData"): SourcedEntity[] => {
   if (Array.isArray(value)) {
     return value.flatMap((child, index) =>
       collectSourcedEntities(child, `${path}[${String(index)}]`),
@@ -139,27 +139,23 @@ function collectSourcedEntities(value: unknown, path = "trackerData"): SourcedEn
   return Object.entries(value).flatMap(([key, child]) =>
     collectSourcedEntities(child, `${path}.${key}`),
   );
-}
+};
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-function isSource(value: unknown): value is Source {
-  return (
-    isRecord(value) && typeof value.type === "string" && Object.hasOwn(SOURCE_TYPES, value.type)
-  );
-}
+const isSource = (value: unknown): value is Source =>
+  isRecord(value) && typeof value.type === "string" && Object.hasOwn(SOURCE_TYPES, value.type);
 
-function pathIdentity(path: string): { entityId: string; entityKind: string } {
+const pathIdentity = (path: string): { entityId: string; entityKind: string } => {
   const parts = path.split(".");
   return {
     entityId: parts.at(-1) ?? path,
     entityKind: parts.slice(1, -1).join("."),
   };
-}
+};
 
-function segmentProblems(segments: SourceSegment[]): string[] {
+const segmentProblems = (segments: SourceSegment[]): string[] => {
   const problems: string[] = [];
   if (segments.length === 0) {
     problems.push("empty segment list");
@@ -180,21 +176,21 @@ function segmentProblems(segments: SourceSegment[]): string[] {
     }
   }
   return problems;
-}
+};
 
 /** What's wrong with a source's segments, including an error that stops them being built. */
-function renderProblems(source: Source, lookups: SegmentLookups): string[] {
+const renderProblems = (source: Source, lookups: SegmentLookups): string[] => {
   try {
     return segmentProblems(buildSourceSegments(source, lookups));
   } catch (error) {
     return [String(error)];
   }
-}
+};
 
-function lookupProblems(
+const lookupProblems = (
   source: Source,
   baseLookups: ReturnType<typeof buildBaseSegmentLookups>,
-): string[] {
+): string[] => {
   const problems: string[] = [];
   if (
     (source.type === "mine" || source.type === "mines_chest" || source.type === "mines_dig_site") &&
@@ -215,7 +211,7 @@ function lookupProblems(
     problems.push(`unknown store ${source.storeId}`);
   }
   return problems;
-}
+};
 
 describe("generated source rendering contract", () => {
   const sourcedEntities = collectSourcedEntities(trackerData);

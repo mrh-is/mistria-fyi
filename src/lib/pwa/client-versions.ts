@@ -24,7 +24,7 @@ const MAX_VERSION_LENGTH = 100;
 type ClientVersionsCache = Pick<Cache, "match" | "put">;
 
 /** The version a client-version message reports, or `undefined` for any other message. */
-export function parseClientVersionMessage(data: unknown): string | undefined {
+export const parseClientVersionMessage = (data: unknown): string | undefined => {
   if (typeof data !== "object" || data === null) {
     return undefined;
   }
@@ -33,12 +33,12 @@ export function parseClientVersionMessage(data: unknown): string | undefined {
     return undefined;
   }
   return version !== "" && version.length <= MAX_VERSION_LENGTH ? version : undefined;
-}
+};
 
 /** The recorded client versions; a missing or corrupt record reads as none. */
-export async function readClientVersions(
+export const readClientVersions = async (
   cache: Pick<Cache, "match">,
-): Promise<Record<string, string>> {
+): Promise<Record<string, string>> => {
   try {
     const response = await cache.match(CLIENT_VERSIONS_KEY);
     const record: unknown = await response?.json();
@@ -53,23 +53,23 @@ export async function readClientVersions(
   } catch {
     return {};
   }
-}
+};
 
 /**
  * Records that `clientId` runs `version`, dropping clients that are no longer open so the record
  * stays as small as the set of open pages.
  */
-export async function rememberClientVersion(
+export const rememberClientVersion = async (
   cache: ClientVersionsCache,
   clientId: string,
   version: string,
   openClientIds: ReadonlySet<string>,
-): Promise<void> {
+): Promise<void> => {
   const record = await readClientVersions(cache);
   const kept = Object.fromEntries(Object.entries(record).filter(([id]) => openClientIds.has(id)));
   kept[clientId] = version;
   await cache.put(CLIENT_VERSIONS_KEY, Response.json(kept));
-}
+};
 
 export interface VersionsInUse {
   /**
@@ -81,10 +81,10 @@ export interface VersionsInUse {
 }
 
 /** The versions the open pages run, from the recorded reports. */
-export function versionsInUse(
+export const versionsInUse = (
   record: Readonly<Record<string, string>>,
   openClientIds: Iterable<string>,
-): VersionsInUse {
+): VersionsInUse => {
   const versions = new Set<string>();
   let unknown = false;
   for (const id of openClientIds) {
@@ -95,21 +95,21 @@ export function versionsInUse(
     }
   }
   return { unknown, versions };
-}
+};
 
 /**
  * Which of the `older` caches no open page needs: all of them when every open page runs a version
  * whose cache isn't among them, and none while any page's version is unknown. `cacheName` maps a
  * version to its cache's name.
  */
-export function cachesNoPageNeeds(
+export const cachesNoPageNeeds = (
   older: readonly string[],
   inUse: VersionsInUse,
   cacheName: (version: string) => string,
-): string[] {
+): string[] => {
   if (inUse.unknown) {
     return [];
   }
   const needed = new Set([...inUse.versions].map((version) => cacheName(version)));
   return older.filter((name) => !needed.has(name));
-}
+};

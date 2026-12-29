@@ -20,40 +20,38 @@ import type { ReadSave } from "./read-save.js";
 const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8" as FollowKey;
 const TOKEN = "HxwbGhkYFxYVFBMSERAPDg0MCwoJCAcGBQQDAgEAAAA";
 
-async function fixture(): Promise<ReadSave> {
-  return {
-    completed: {},
-    day: { season: undefined, weather: undefined },
-    extraction: extractSave({
-      player: {
-        items_acquired: [
-          "unknown_turnip_v2",
-          "SecretFarmer",
-          "SecretFarm",
-          KEY,
-          TOKEN,
-          await mailboxIdFor(KEY),
-          "1315159680",
-          buildFollowLink(KEY),
-          String.raw`C:\Users\SecretFarmer\save.sav`,
-        ],
-      },
-    }),
-    fileName: "game-1315159680-autosave.sav",
-    gameDate: undefined,
-    gameVersion: "1.0.8",
-    hash: "private-file-hash",
-    metadata: {
-      farmName: "SecretFarm",
-      identity: { creationVersion: null, saveNumber: "1315159680" },
-      importedAt: 100,
-      playerName: "SecretFarmer",
+const fixture = async (): Promise<ReadSave> => ({
+  completed: {},
+  day: { season: undefined, weather: undefined },
+  extraction: extractSave({
+    player: {
+      items_acquired: [
+        "unknown_turnip_v2",
+        "SecretFarmer",
+        "SecretFarm",
+        KEY,
+        TOKEN,
+        await mailboxIdFor(KEY),
+        "1315159680",
+        buildFollowLink(KEY),
+        String.raw`C:\Users\SecretFarmer\save.sav`,
+      ],
     },
-    modified: 100,
-    names: { farm: ["SecretFarm"], player: ["SecretFarmer"] },
-    playtime: 123,
-  };
-}
+  }),
+  fileName: "game-1315159680-autosave.sav",
+  gameDate: undefined,
+  gameVersion: "1.0.8",
+  hash: "private-file-hash",
+  metadata: {
+    farmName: "SecretFarm",
+    identity: { creationVersion: null, saveNumber: "1315159680" },
+    importedAt: 100,
+    playerName: "SecretFarmer",
+  },
+  modified: 100,
+  names: { farm: ["SecretFarm"], player: ["SecretFarmer"] },
+  playtime: 123,
+});
 
 const NOTHING_PRIVATE = { credentials: [], farmNames: [], farmNumbers: [], playerNames: [] };
 
@@ -102,11 +100,11 @@ test.each([
 });
 
 /** The IDs a log publishes for a save holding `ids` & these names. */
-async function publishedIds(
+const publishedIds = async (
   ids: string[],
   names: ReadSave["names"],
   privateValues: PrivateValues = NOTHING_PRIVATE,
-): Promise<string[] | undefined> {
+): Promise<string[] | undefined> => {
   const log = createSyncDiagnostics();
   const save = {
     ...(await fixture()),
@@ -123,7 +121,7 @@ async function publishedIds(
   return log
     .snapshot("build", "manual")
     .events[0].unknownFields.find(({ field }) => field === "almanac")?.ids;
-}
+};
 
 const ASK: SyncApplyOutcome = {
   kind: "ask",

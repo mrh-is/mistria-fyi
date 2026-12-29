@@ -14,9 +14,9 @@ import { pathToFileURL } from "node:url";
 import { loadR2UploadSecrets, r2UploadOptionsFromEnv, runWrangler } from "#scripts/lib/r2-upload";
 import type { WranglerResult } from "#scripts/lib/r2-upload";
 
-export async function checkR2Upload(
+export const checkR2Upload = async (
   run: (args: string[]) => Promise<WranglerResult> = runWrangler,
-): Promise<number> {
+): Promise<number> => {
   const options = r2UploadOptionsFromEnv();
   if (!options.hasUploadToken) {
     console.error(
@@ -48,7 +48,7 @@ export async function checkR2Upload(
   } finally {
     await rm(dir, { force: true, recursive: true });
   }
-}
+};
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   await loadR2UploadSecrets();

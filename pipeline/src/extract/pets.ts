@@ -12,13 +12,13 @@ import { forEachItem, titleCase } from "../extractor-helpers.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export function extractPetCosmetics(
+export const extractPetCosmetics = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
   cosmetics: Record<PetCosmeticSetId, SourceDraft<PetCosmeticSet>>;
   localeNames: Record<LocaleCode, Record<PetCosmeticSetId, string>>;
-} {
+} => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<PetCosmeticSetId, string>
@@ -47,7 +47,7 @@ export function extractPetCosmetics(
 
   console.log(`  Pet cosmetic sets: ${Object.keys(result).length}`);
   return { cosmetics: result, localeNames };
-}
+};
 
 /**
  * Every locale names a pet skin item “<Pet Skin>: <name>”, with its own translation of the label
@@ -55,13 +55,13 @@ export function extractPetCosmetics(
  */
 const PET_SKIN_ITEM_PREFIX = /^[^:：]+[:：]\s*/u;
 
-export function extractPetSkins(
+export const extractPetSkins = (
   fiddle: ParsedGameData,
   itemLocaleNames: Record<LocaleCode, Record<string, string>>,
 ): {
   localeNames: Record<LocaleCode, Record<PetSkinId, string>>;
   skins: Record<PetSkinId, SourceDraft<PetSkin>>;
-} {
+} => {
   const result = {} as Record<PetSkinId, SourceDraft<PetSkin>>;
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
@@ -93,4 +93,4 @@ export function extractPetSkins(
 
   console.log(`  Pet skins: ${Object.keys(result).length}`);
   return { localeNames, skins: result };
-}
+};

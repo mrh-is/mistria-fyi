@@ -46,16 +46,16 @@ export interface SourceDisclosure {
 }
 
 /** Separate visible sources from spoiler-gated ones without consulting date or availability. */
-export function getSourceDisclosure(
+export const getSourceDisclosure = (
   sources: readonly Source[],
   state: UserProgressionState,
-): SourceDisclosure {
+): SourceDisclosure => {
   const visibleSources = sources.filter((source) => isSourceVisible(source, state));
   return { hiddenCount: sources.length - visibleSources.length, visibleSources };
-}
+};
 
 /** Whether all spoiler gates attached to a source and its related entities have opened. */
-export function isSourceVisible(source: Source, state: UserProgressionState): boolean {
+export const isSourceVisible = (source: Source, state: UserProgressionState): boolean => {
   if ("visibility" in source && !isConditionVisible(source.visibility, state)) {
     return false;
   }
@@ -85,18 +85,18 @@ export function isSourceVisible(source: Source, state: UserProgressionState): bo
     }
   }
   return true;
-}
+};
 
 /**
  * Whether the player can act on a row today. A locked row never can. A row without sources always
  * can; any other row needs a visible, doable source among those the filters show (#501), so a
  * hidden shop can't keep a spring insect doable in summer.
  */
-export function isDoableToday(
+export const isDoableToday = (
   row: AvailabilityRow,
   ctx: DayContext,
   showsSource: ShowsSource = () => true,
-): boolean {
+): boolean => {
   if (!isConditionVisible(row.visibility, ctx.progressionState)) {
     return false;
   }
@@ -104,22 +104,20 @@ export function isDoableToday(
     return true;
   }
   return row.sources.some((source) => showsSource(source) && isSourceDoable(source, ctx));
-}
+};
 
 /** Whether a row stays on the page under the filters. A row without sources always does. */
-export function isRowShown(
+export const isRowShown = (
   sources: readonly Source[],
   showsSource: ShowsSource = () => true,
-): boolean {
-  return sources.length === 0 || sources.some((source) => showsSource(source));
-}
+): boolean => sources.length === 0 || sources.some((source) => showsSource(source));
 
 /**
  * Whether one source works today. It doesn't while it's locked, while a progress gate the app
  * records is unmet, or out of the current season or weather. Gates the app can't evaluate (game
  * predicates, date unlocks) count as met, & time of day never counts against it.
  */
-export function isSourceDoable(source: Source, ctx: DayContext): boolean {
+export const isSourceDoable = (source: Source, ctx: DayContext): boolean => {
   if (!isSourceVisible(source, ctx.progressionState)) {
     return false;
   }
@@ -151,9 +149,9 @@ export function isSourceDoable(source: Source, ctx: DayContext): boolean {
     }
   }
   return isAvailabilityDoable(getAvailabilityCondition(source), ctx);
-}
+};
 
-function sourceMineFloor(source: Source, mines: DayContext["mines"]): number | undefined {
+const sourceMineFloor = (source: Source, mines: DayContext["mines"]): number | undefined => {
   if (!mines) {
     return undefined;
   }
@@ -179,28 +177,28 @@ function sourceMineFloor(source: Source, mines: DayContext["mines"]): number | u
       : biomes.find(({ id }) => id === source.biomeId)?.floors.start;
   }
   return undefined;
-}
+};
 
 /** Evaluate row-level requirements with the same day policy as acquisition sources. */
-export function isAvailabilityDoable(
+export const isAvailabilityDoable = (
   condition: AvailabilityCondition | undefined,
   ctx: DayContext,
   facts: Pick<AvailabilityContext, "acquiredItems"> = {},
-): boolean {
+): boolean => {
   if (!condition) {
     return true;
   }
   const availability = assumeIgnoredLeavesMet(condition, false);
   const day = { ...progressContext(ctx.progressionState), ...ctx.worldState, ...facts };
   return evaluateAvailabilityCondition(availability, day) !== false;
-}
+};
 
 // ─── Source-level availability ──────────────────────────────────────
 
 /**
  * Get a merged, deduplicated set of display badges from a list of sources.
  */
-export function getDisplayBadges(sources: Source[]): DisplayBadges {
+export const getDisplayBadges = (sources: Source[]): DisplayBadges => {
   const merged: DisplayBadges = {};
   for (const source of sources) {
     const availability = getAvailabilityCondition(source);
@@ -219,16 +217,16 @@ export function getDisplayBadges(sources: Source[]): DisplayBadges {
     }
   }
   return merged;
-}
+};
 
 /**
  * Rewrites the leaves the row rule ignores (time of day, & gates the app can't evaluate) so they
  * read as met: "always" where they appear plainly, & "never" under an odd number of negations.
  */
-function assumeIgnoredLeavesMet(
+const assumeIgnoredLeavesMet = (
   condition: AvailabilityCondition,
   negated: boolean,
-): AvailabilityCondition {
+): AvailabilityCondition => {
   switch (condition.type) {
     case "all":
     case "any": {
@@ -263,30 +261,27 @@ function assumeIgnoredLeavesMet(
       return { condition: assumeIgnoredLeavesMet(condition.condition, !negated), type: "not" };
     }
   }
-}
+};
 
 /**
  * Source variants that carry no `SourceDetails` (e.g. `{ type: "default" }`) have no
  * `availability` field at all, so it can't be accessed directly on the union type.
  */
-function getAvailabilityCondition(source: Source): AvailabilityCondition | undefined {
-  return "availability" in source ? source.availability : undefined;
-}
+const getAvailabilityCondition = (source: Source): AvailabilityCondition | undefined =>
+  "availability" in source ? source.availability : undefined;
 
 /**
  * The progress facts the app records, as evaluator lookups. Unrecorded levels are zero & quests
  * outside the player's reach are "unavailable", so neither reads as an unknown, met gate.
  */
-function progressContext(state: UserProgressionState): AvailabilityContext {
-  return {
-    hasUpperFloor: state.hasUpperFloor,
-    heartLevels: { get: (villagerId) => state.heartLevels[villagerId] ?? 0 },
-    isDating: state.isDating,
-    mineFloor: state.mineFloor,
-    questStates: { get: (questId) => state.questVisibility[questId] },
-    reachedSeason: state.reachedSeason,
-    renown: state.renown,
-    skillLevels: { get: (skillId) => state.skillLevels[skillId] ?? 0 },
-    unlockedPerks: state.unlockedPerks,
-  };
-}
+const progressContext = (state: UserProgressionState): AvailabilityContext => ({
+  hasUpperFloor: state.hasUpperFloor,
+  heartLevels: { get: (villagerId) => state.heartLevels[villagerId] ?? 0 },
+  isDating: state.isDating,
+  mineFloor: state.mineFloor,
+  questStates: { get: (questId) => state.questVisibility[questId] },
+  reachedSeason: state.reachedSeason,
+  renown: state.renown,
+  skillLevels: { get: (skillId) => state.skillLevels[skillId] ?? 0 },
+  unlockedPerks: state.unlockedPerks,
+});

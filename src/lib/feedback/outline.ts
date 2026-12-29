@@ -24,11 +24,10 @@ const EMPTY = "—";
 
 type Scalar = boolean | null | number | string;
 
-function isScalar(value: unknown): value is Scalar | undefined {
-  return value === null || typeof value !== "object";
-}
+const isScalar = (value: unknown): value is Scalar | undefined =>
+  value === null || typeof value !== "object";
 
-function isEmpty(value: unknown): boolean {
+const isEmpty = (value: unknown): boolean => {
   if (value === undefined) {
     return true;
   }
@@ -39,17 +38,17 @@ function isEmpty(value: unknown): boolean {
     return Object.keys(value).length === 0;
   }
   return value === "";
-}
+};
 
 /** A value that takes lines of its own: a non-empty object, or a list holding one. */
-function isNested(value: unknown): value is object {
+const isNested = (value: unknown): value is object => {
   if (isScalar(value) || isEmpty(value)) {
     return false;
   }
   return !Array.isArray(value) || !value.every((item) => isScalar(item));
-}
+};
 
-function scalarKind(value: unknown): OutlineValueKind {
+const scalarKind = (value: unknown): OutlineValueKind => {
   if (isEmpty(value)) {
     return "empty";
   }
@@ -63,9 +62,9 @@ function scalarKind(value: unknown): OutlineValueKind {
     return "boolean";
   }
   return value === REDACTED ? "redacted" : "text";
-}
+};
 
-function scalarText(value: unknown): string {
+const scalarText = (value: unknown): string => {
   if (isEmpty(value)) {
     return EMPTY;
   }
@@ -80,10 +79,10 @@ function scalarText(value: unknown): string {
     return String(value);
   }
   return JSON.stringify(value);
-}
+};
 
 /** A plain value, or a list of plain values joined on one line. */
-function shownValue(value: unknown): NonNullable<OutlineLine["value"]> {
+const shownValue = (value: unknown): NonNullable<OutlineLine["value"]> => {
   if (Array.isArray(value) && value.length > 0) {
     const kinds = new Set(value.map((item) => scalarKind(item)));
     return {
@@ -92,13 +91,11 @@ function shownValue(value: unknown): NonNullable<OutlineLine["value"]> {
     };
   }
   return { kind: scalarKind(value), text: scalarText(value) };
-}
+};
 
-function entriesOf(value: object): [string, unknown][] {
-  return Object.entries(value);
-}
+const entriesOf = (value: object): [string, unknown][] => Object.entries(value);
 
-function pushEntry(out: OutlineLine[], lead: number, key: string, value: unknown, dash = false) {
+const pushEntry = (out: OutlineLine[], lead: number, key: string, value: unknown, dash = false) => {
   const keyStart = lead + (dash ? 2 : 0);
   const hang = keyStart + key.length + 2;
   if (isNested(value)) {
@@ -108,9 +105,9 @@ function pushEntry(out: OutlineLine[], lead: number, key: string, value: unknown
   } else {
     out.push({ dash, hang, key, lead, value: shownValue(value) });
   }
-}
+};
 
-function pushItem(out: OutlineLine[], lead: number, item: unknown) {
+const pushItem = (out: OutlineLine[], lead: number, item: unknown) => {
   if (isScalar(item) || isEmpty(item)) {
     out.push({ dash: true, hang: lead + 2, lead, value: shownValue(item) });
   } else if (Array.isArray(item)) {
@@ -123,9 +120,9 @@ function pushItem(out: OutlineLine[], lead: number, item: unknown) {
       pushEntry(out, lead + 2, key, value);
     }
   }
-}
+};
 
-function pushChildren(out: OutlineLine[], lead: number, value: object) {
+const pushChildren = (out: OutlineLine[], lead: number, value: object) => {
   if (Array.isArray(value)) {
     for (const item of value) {
       pushItem(out, lead, item);
@@ -135,9 +132,9 @@ function pushChildren(out: OutlineLine[], lead: number, value: object) {
       pushEntry(out, lead, key, child);
     }
   }
-}
+};
 
-export function outlineLines(data: unknown): OutlineLine[] {
+export const outlineLines = (data: unknown): OutlineLine[] => {
   // Outline what the payload carries: JSON drops undefined values & turns them to null in lists.
   // oxlint-disable-next-line unicorn/prefer-structured-clone -- JSON's rules are the point; structuredClone keeps undefined
   const value: unknown = data === undefined ? undefined : JSON.parse(JSON.stringify(data));
@@ -147,11 +144,11 @@ export function outlineLines(data: unknown): OutlineLine[] {
   const out: OutlineLine[] = [];
   pushChildren(out, 0, value);
   return out;
-}
+};
 
 /** The outline as plain text, one line each, as a reader would copy it. */
-export function outlineText(value: unknown): string {
-  return outlineLines(value)
+export const outlineText = (value: unknown): string =>
+  outlineLines(value)
     .map((line) => {
       const dash = line.dash ? "- " : "";
       const key = line.key === undefined ? "" : `${line.key}:`;
@@ -160,4 +157,3 @@ export function outlineText(value: unknown): string {
       return `${" ".repeat(line.lead)}${dash}${key}${gap}${shown}`;
     })
     .join("\n");
-}

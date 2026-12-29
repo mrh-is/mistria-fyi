@@ -12,7 +12,7 @@ const metadata: ReportTarget = {
   page: "/recipes",
 };
 
-function registerVisibleElement(context: FeedbackContext): HTMLElement {
+const registerVisibleElement = (context: FeedbackContext): HTMLElement => {
   const element = document.createElement("div");
   element.getBoundingClientRect = () =>
     ({
@@ -28,7 +28,7 @@ function registerVisibleElement(context: FeedbackContext): HTMLElement {
   document.body.append(element);
   context.reportableAttachment(metadata)(element);
   return element;
-}
+};
 
 describe("<FeedbackPicker>", () => {
   beforeEach(() => {

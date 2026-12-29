@@ -38,10 +38,10 @@
     },
   });
 
-  function isSpellSpoilered(spellId: SpellId): boolean {
+  const isSpellSpoilered = (spellId: SpellId): boolean => {
     const { visibility } = trackerData.mines.spells[spellId];
     return !isConditionVisible(visibility, userState.progressionState);
-  }
+  };
 
   let {
     compact = false,
@@ -56,11 +56,10 @@
   const { biomes } = trackerData.mines;
   const maxFloors = getMaxMineFloor();
 
-  function allSpellsComplete(): boolean {
-    return Object.keys(trackerData.mines.spells).every((id) =>
+  const allSpellsComplete = (): boolean =>
+    Object.keys(trackerData.mines.spells).every((id) =>
       userState.state.progress.spells.has(id as SpellId),
     );
-  }
 
   let currentBiome = $derived.by(() => {
     const floor = userState.state.progress.mineFloor;
@@ -73,7 +72,7 @@
     return biome;
   });
 
-  function setFloorWithCelebration(floor: number): void {
+  const setFloorWithCelebration = (floor: number): void => {
     sectionGrouping.hold("floors");
     celebrateProgress(
       "mines",
@@ -82,9 +81,9 @@
       },
       [() => userState.state.progress.mineFloor >= maxFloors],
     );
-  }
+  };
 
-  function requestFloor(floor: number): void {
+  const requestFloor = (floor: number): void => {
     const seals = sealsBefore(userState.state.progress, floor);
     if (seals) {
       spoilerGuard.requestGuardedAction(
@@ -97,7 +96,7 @@
     } else {
       setFloorWithCelebration(floor);
     }
-  }
+  };
 
   let spells = $derived(
     Object.entries(trackerData.mines.spells)

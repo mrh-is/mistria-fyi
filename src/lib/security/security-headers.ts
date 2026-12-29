@@ -31,25 +31,23 @@ const QUOTED_KEYWORDS = new Set([
   "wasm-unsafe-eval",
 ]);
 
-function serializeSource(source: string): string {
-  return QUOTED_KEYWORDS.has(source) || /^(?:nonce|sha256|sha384|sha512)-/u.test(source)
+const serializeSource = (source: string): string =>
+  QUOTED_KEYWORDS.has(source) || /^(?:nonce|sha256|sha384|sha512)-/u.test(source)
     ? `'${source}'`
     : source;
-}
 
 /** Serializes directives into a `Content-Security-Policy` header value. */
-export function serializeCsp(directives: CspDirectives): string {
-  return Object.entries(directives)
+export const serializeCsp = (directives: CspDirectives): string =>
+  Object.entries(directives)
     .filter((entry): entry is [string, string[]] => Array.isArray(entry[1]))
     .map(([name, sources]) => [name, ...sources.map((source) => serializeSource(source))].join(" "))
     .join("; ");
-}
 
 /**
  * Adds any security header the response doesn't already set. Some responses (`Response.redirect`,
  * a proxied `fetch`) have immutable headers; those are copied into a mutable response first.
  */
-export function withSecurityHeaders(response: Response): Response {
+export const withSecurityHeaders = (response: Response): Response => {
   const missing = Object.entries(SECURITY_HEADERS).filter(([name]) => !response.headers.has(name));
   if (missing.length === 0) {
     return response;
@@ -66,4 +64,4 @@ export function withSecurityHeaders(response: Response): Response {
     }
   }
   return target;
-}
+};

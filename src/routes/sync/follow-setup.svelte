@@ -45,7 +45,7 @@
     ),
   );
 
-  function submit(text: string): void {
+  const submit = (text: string): void => {
     const key = parseFollowLink(text);
     pasteError = key === undefined;
     if (key) {
@@ -53,13 +53,13 @@
     } else {
       pasteField?.focus();
     }
-  }
+  };
 
-  function handleScan(data: string): void {
+  const handleScan = (data: string): void => {
     scanning = false;
     pasted = data;
     submit(data);
-  }
+  };
 
   onDestroy(() => {
     scanning = false;

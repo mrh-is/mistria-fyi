@@ -26,7 +26,7 @@ export interface ReviewedOverrides {
 }
 
 /** The reviewed overrides for the installed game version. */
-export function getReviewedOverrides(fiddle: ParsedGameData): ReviewedOverrides {
+export const getReviewedOverrides = (fiddle: ParsedGameData): ReviewedOverrides => {
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   const well = misc?.wishing_well as Record<string, unknown> | undefined;
   const price = well?.low_price;
@@ -38,15 +38,15 @@ export function getReviewedOverrides(fiddle: ParsedGameData): ReviewedOverrides 
     itemReplacements: ITEM_SOURCE_REPLACEMENTS,
     items: getItemOverrides(price),
   };
-}
+};
 
-export function applyReviewedOverrides(
+export const applyReviewedOverrides = (
   items: Readonly<Record<string, unknown>>,
   cosmetics: Readonly<Record<string, unknown>>,
   itemAccumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   overrides: ReviewedOverrides,
-): OverrideDiagnostic[] {
+): OverrideDiagnostic[] => {
   const diagnostics: OverrideDiagnostic[] = [];
 
   for (const [targetId, sources] of recordEntries(overrides.items)) {
@@ -142,14 +142,14 @@ export function applyReviewedOverrides(
   }
 
   return diagnostics;
-}
+};
 
 const DEFAULT_SOURCE: Source = { type: "default" };
 
-export function collectDefaultCosmeticSources(
+export const collectDefaultCosmeticSources = (
   cosmetics: Readonly<Record<CosmeticId, { readonly sources: readonly Source[] }>>,
   accumulator: SourceAccumulator<"cosmetics">,
-): void {
+): void => {
   for (const [id, cosmetic] of recordEntries(cosmetics)) {
     if (cosmetic.sources.some((src) => src.type === "default")) {
       accumulator.add(id, DEFAULT_SOURCE, {
@@ -158,15 +158,15 @@ export function collectDefaultCosmeticSources(
       });
     }
   }
-}
+};
 
 // `misc.ari_stats.starting_inventory` and misc.ari_stats.starting_armor provide evidence that
 // these items are available from the start of the game.
-export function collectDefaultItemSources(
+export const collectDefaultItemSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   items: Readonly<Record<string, unknown>>,
-): void {
+): void => {
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   const ariStats = misc?.ari_stats as Record<string, unknown> | undefined;
 
@@ -193,7 +193,7 @@ export function collectDefaultItemSources(
       }
     }
   }
-}
+};
 
 export {
   COSMETIC_OVERRIDES,

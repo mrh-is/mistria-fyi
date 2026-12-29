@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { imageError } from "#lib/attachments/image-error.js";
 
-function imageInState(state: { complete: boolean; naturalWidth: number }): HTMLImageElement {
+const imageInState = (state: { complete: boolean; naturalWidth: number }): HTMLImageElement => {
   const image = document.createElement("img");
   Object.defineProperty(image, "complete", { value: state.complete });
   Object.defineProperty(image, "naturalWidth", { value: state.naturalWidth });
   return image;
-}
+};
 
 describe("imageError", () => {
   it("reports an image that failed before it attached", () => {

@@ -23,7 +23,7 @@
   let scanner: ClosableScanner | null = null;
   let closed = false;
 
-  async function start(): Promise<void> {
+  const start = async (): Promise<void> => {
     if (!video || !overlay) {
       onerror(
         "Hmm, we couldn’t start your camera. If another app is using it, close that app and try again, or paste the link below instead.",
@@ -54,7 +54,7 @@
     }
     scanner = started;
     closeButton?.focus();
-  }
+  };
 
   onMount(() => {
     void start();

@@ -64,12 +64,12 @@ interface SourceVisibilityContext {
   storeVisibility: Record<StoreId, VisibilityCondition>;
 }
 
-export function assignEntityVisibility(
+export const assignEntityVisibility = (
   trackerData: TrackerData,
   cutsceneMap: CutsceneQuestMap,
   fiddle: ParsedGameData,
   questChains: QuestChainData,
-): void {
+): void => {
   const ctx: SourceVisibilityContext = {
     biomeFloor: (biomeId) => trackerData.mines.biomes.find((b) => b.id === biomeId)?.floors.start,
     perkTierLevels: trackerData.perkTierLevels,
@@ -94,45 +94,43 @@ export function assignEntityVisibility(
   assignSpellVisibility(trackerData, ctx);
   assignQuestVisibility(trackerData, cutsceneMap, questChains);
   stripAllAlwaysVisibility(trackerData);
-}
+};
 
 /** Hardcoded category visibility gates (see pipeline/README.md, reviewed game facts). */
-export function extractCategoryVisibility(): Record<string, VisibilityCondition> {
-  return {
-    cooking: { type: "villagerKnown", villagerId: "taliferro" as VillagerId },
-    crown: { level: CROWN_QUEST_RENOWN_LEVEL, type: "renownLevel" },
-    fetch: ALWAYS_VISIBLE,
-    heart: ALWAYS_VISIBLE,
-    mission: { type: "villagerKnown", villagerId: "stillwell" as VillagerId },
-    story: ALWAYS_VISIBLE,
-  };
-}
+export const extractCategoryVisibility = (): Record<string, VisibilityCondition> => ({
+  cooking: { type: "villagerKnown", villagerId: "taliferro" as VillagerId },
+  crown: { level: CROWN_QUEST_RENOWN_LEVEL, type: "renownLevel" },
+  fetch: ALWAYS_VISIBLE,
+  heart: ALWAYS_VISIBLE,
+  mission: { type: "villagerKnown", villagerId: "stillwell" as VillagerId },
+  story: ALWAYS_VISIBLE,
+});
 
 /**
  * Resolves the request board's raw `RequirementExpression` fetch-quest requirements (
  * `questChains.fetch`, already extracted by the caller) into `VisibilityCondition`s via the requirement
  * resolver.
  */
-export function extractFetchQuestVisibility(
+export const extractFetchQuestVisibility = (
   fetchRequirements: Record<QuestId, RequirementExpression>,
   cutsceneMap: CutsceneQuestMap,
-): Record<QuestId, VisibilityCondition> {
+): Record<QuestId, VisibilityCondition> => {
   const result: Record<QuestId, VisibilityCondition> = {};
   for (const [questId, expression] of Object.entries(fetchRequirements)) {
     result[questId as QuestId] = simplifyCondition(resolveToVisibility(expression, cutsceneMap));
   }
   return result;
-}
+};
 
 /**
  * Walks `cutscenes.toml` entries for `heart_level_changes` fields, grouping the resulting villager
  * heart-level bumps by the quest that triggers the cutscene (via the cutscene-quest map,
  * passed in by the caller rather than rebuilt here).
  */
-export function extractHeartLevelChanges(
+export const extractHeartLevelChanges = (
   fiddle: ParsedGameData,
   cutsceneMap: CutsceneQuestMap,
-): Record<QuestId, { level: number; villagerId: VillagerId }[]> {
+): Record<QuestId, { level: number; villagerId: VillagerId }[]> => {
   const cutscenes = getCutsceneRecords(fiddle);
   const result: Record<QuestId, { level: number; villagerId: VillagerId }[]> = {};
 
@@ -172,35 +170,35 @@ export function extractHeartLevelChanges(
   }
 
   return result;
-}
+};
 
 /**
  * Stamps hardcoded store visibility (see pipeline/README.md, reviewed game facts) directly onto trackerData.stores.
  * Taliferro and Stillwell have no store entry; their gates are handled by `stampVillagerVisibility`.
  */
-export function stampStoreVisibility(trackerData: TrackerData): void {
+export const stampStoreVisibility = (trackerData: TrackerData): void => {
   for (const [storeId, store] of Object.entries(trackerData.stores)) {
     const questId = STORE_UNLOCK_QUESTS[storeId];
     if (questId) {
       store.visibility = { questId, type: "questCompleted" };
     }
   }
-}
+};
 
 /** Stamps hardcoded villager visibility (see pipeline/README.md, reviewed game facts) directly onto trackerData.villagers. */
-export function stampVillagerVisibility(trackerData: TrackerData): void {
+export const stampVillagerVisibility = (trackerData: TrackerData): void => {
   for (const [villagerId, villager] of Object.entries(trackerData.villagers)) {
     const gate = VILLAGER_GATES[villagerId];
     if (gate) {
       villager.visibility = gate;
     }
   }
-}
+};
 
-function acquisitionSourceCondition(
+const acquisitionSourceCondition = (
   source: AcquisitionSource,
   ctx: SourceVisibilityContext,
-): VisibilityCondition {
+): VisibilityCondition => {
   switch (source.type) {
     case "animal_product":
     case "artifact_dig":
@@ -299,9 +297,9 @@ function acquisitionSourceCondition(
       return storeGateCondition(source.storeId, ctx.storeVisibility);
     }
   }
-}
+};
 
-function andSimplify(conditions: VisibilityCondition[]): VisibilityCondition {
+const andSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => {
   if (conditions.length === 0) {
     return ALWAYS_VISIBLE;
   }
@@ -312,9 +310,9 @@ function andSimplify(conditions: VisibilityCondition[]): VisibilityCondition {
     conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
     type: "and",
   });
-}
+};
 
-function assignAnimalVisibility(trackerData: TrackerData, fiddle: ParsedGameData): void {
+const assignAnimalVisibility = (trackerData: TrackerData, fiddle: ParsedGameData): void => {
   const ranching = fiddle.ranching as Record<string, unknown> | undefined;
   const animals = ranching?.animals as Record<string, Record<string, unknown>> | undefined;
 
@@ -326,30 +324,29 @@ function assignAnimalVisibility(trackerData: TrackerData, fiddle: ParsedGameData
       ? { questId: HAYDENS_BARN_UNLOCK_QUEST, type: "questCompleted" }
       : ALWAYS_VISIBLE;
   }
-}
+};
 
-function assignCosmeticVisibility(trackerData: TrackerData, ctx: SourceVisibilityContext): void {
+const assignCosmeticVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
   for (const [, cosmetic] of Object.entries(trackerData.cosmetics)) {
     assignSourcedEntityVisibility(cosmetic, ctx);
   }
-}
+};
 
-function assignItemVisibility(trackerData: TrackerData, ctx: SourceVisibilityContext): void {
+const assignItemVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
   for (const [, item] of Object.entries(trackerData.items)) {
     assignSourcedEntityVisibility(item, ctx);
   }
-}
+};
 
 /** The appearance that is the mount itself, as opposed to a skin for it. */
-function isMount(appearance: SourcedEntity): boolean {
-  return appearance.sources.some((source) => source.type === "horse_statue" && "questId" in source);
-}
+const isMount = (appearance: SourcedEntity): boolean =>
+  appearance.sources.some((source) => source.type === "horse_statue" && "questId" in source);
 
 /**
  * Every other appearance is a skin for the Mistmare, so it stays hidden until the Mistmare itself
  * (the appearance the Horse Statue grants) is revealed, whatever its own source says.
  */
-function assignMountVisibility(trackerData: TrackerData, ctx: SourceVisibilityContext): void {
+const assignMountVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
   const appearances = Object.values(trackerData.mount.appearances);
   for (const appearance of appearances) {
     assignSourcedEntityVisibility(appearance, ctx);
@@ -375,13 +372,13 @@ function assignMountVisibility(trackerData: TrackerData, ctx: SourceVisibilityCo
     );
     perk.visibility = andSimplify([perk.visibility ?? ALWAYS_VISIBLE, ...mountGates]);
   }
-}
+};
 
-function assignOrderedChain(
+const assignOrderedChain = (
   questGroup: Record<QuestId, { visibility?: VisibilityCondition }> | undefined,
   order: QuestId[],
   baseCondition: VisibilityCondition,
-): void {
+): void => {
   if (!questGroup) {
     return;
   }
@@ -395,13 +392,13 @@ function assignOrderedChain(
         ? baseCondition
         : andSimplify([baseCondition, { questId: order[i - 1], type: "questCompleted" }]);
   }
-}
+};
 
-function assignQuestVisibility(
+const assignQuestVisibility = (
   trackerData: TrackerData,
   cutsceneMap: CutsceneQuestMap,
   chains: QuestChainData,
-): void {
+): void => {
   const categoryVisibility = extractCategoryVisibility();
 
   for (const [questId, quest] of Object.entries(trackerData.quests.story)) {
@@ -449,9 +446,9 @@ function assignQuestVisibility(
   assignOrderedChain(trackerData.quests.crown, chains.crown, categoryVisibility.crown);
   assignOrderedChain(trackerData.quests.mission, chains.mission, categoryVisibility.mission);
   assignOrderedChain(trackerData.quests.cooking, chains.cooking, categoryVisibility.cooking);
-}
+};
 
-function assignRecipeVisibility(trackerData: TrackerData, ctx: SourceVisibilityContext): void {
+const assignRecipeVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
   for (const recipe of Object.values(trackerData.recipes)) {
     assignSourcedEntityVisibility(recipe, ctx);
     if (ctx.stations[recipe.stationId]?.unlockQuestId) {
@@ -461,12 +458,12 @@ function assignRecipeVisibility(trackerData: TrackerData, ctx: SourceVisibilityC
       ]);
     }
   }
-}
+};
 
-function acquisitionSourceConditions(
+const acquisitionSourceConditions = (
   source: AcquisitionSource,
   ctx: SourceVisibilityContext,
-): { entity: VisibilityCondition; source: VisibilityCondition } {
+): { entity: VisibilityCondition; source: VisibilityCondition } => {
   const entity = acquisitionSourceCondition(source, ctx);
 
   switch (source.type) {
@@ -566,9 +563,12 @@ function acquisitionSourceConditions(
       };
     }
   }
-}
+};
 
-function assignSourcedEntityVisibility(entity: SourcedEntity, ctx: SourceVisibilityContext): void {
+const assignSourcedEntityVisibility = (
+  entity: SourcedEntity,
+  ctx: SourceVisibilityContext,
+): void => {
   const computed = mapNonEmpty(entity.sources, (source) => ({
     conditions: computeSourceConditions(source, ctx),
     source,
@@ -579,9 +579,9 @@ function assignSourcedEntityVisibility(entity: SourcedEntity, ctx: SourceVisibil
     return { ...publicSource, visibility: conditions.source };
   });
   entity.visibility = orSimplify(computed.map(({ conditions }) => conditions.entity));
-}
+};
 
-function assignSpellVisibility(trackerData: TrackerData, ctx: SourceVisibilityContext): void {
+const assignSpellVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
   for (const [spellId, spell] of Object.entries(trackerData.mines.spells)) {
     const floor = SPELL_MINE_FLOORS[spellId];
     if (floor !== undefined) {
@@ -598,9 +598,9 @@ function assignSpellVisibility(trackerData: TrackerData, ctx: SourceVisibilityCo
       spell.sources = [{ questId, questType: "story", trigger: "completion", type: "quest" }];
     }
   }
-}
+};
 
-function buildFlatPerks(skills: TrackerData["skills"]): Record<string, FlatPerkInfo> {
+const buildFlatPerks = (skills: TrackerData["skills"]): Record<string, FlatPerkInfo> => {
   const result: Record<string, FlatPerkInfo> = {};
   for (const [skillId, skill] of Object.entries(skills)) {
     for (const [tierIdx, tier] of skill.perkTiers.entries()) {
@@ -610,11 +610,11 @@ function buildFlatPerks(skills: TrackerData["skills"]): Record<string, FlatPerkI
     }
   }
   return result;
-}
+};
 
-function buildStoreVisibilityMap(
+const buildStoreVisibilityMap = (
   stores: TrackerData["stores"],
-): Record<StoreId, VisibilityCondition> {
+): Record<StoreId, VisibilityCondition> => {
   const result: Record<StoreId, VisibilityCondition> = {};
   for (const [storeId, store] of Object.entries(stores)) {
     if (store.visibility) {
@@ -622,12 +622,12 @@ function buildStoreVisibilityMap(
     }
   }
   return result;
-}
+};
 
-function computeSourceConditions(
+const computeSourceConditions = (
   source: AcquisitionSource,
   ctx: SourceVisibilityContext,
-): { entity: VisibilityCondition; source: VisibilityCondition } {
+): { entity: VisibilityCondition; source: VisibilityCondition } => {
   const variant = acquisitionSourceConditions(source, ctx);
   const availabilityEntity = availabilityToVisibility(
     "availability" in source ? source.availability : undefined,
@@ -638,13 +638,12 @@ function computeSourceConditions(
     entity: andSimplify([variant.entity, availabilityEntity]),
     source: andSimplify([variant.source, availabilitySource]),
   };
-}
+};
 
-function isAlwaysVisible(v: undefined | VisibilityCondition): boolean {
-  return v === undefined || v.type === "always";
-}
+const isAlwaysVisible = (v: undefined | VisibilityCondition): boolean =>
+  v === undefined || v.type === "always";
 
-function orSimplify(conditions: VisibilityCondition[]): VisibilityCondition {
+const orSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => {
   if (conditions.length === 0) {
     return ALWAYS_VISIBLE;
   }
@@ -655,16 +654,14 @@ function orSimplify(conditions: VisibilityCondition[]): VisibilityCondition {
     conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
     type: "or",
   });
-}
+};
 
-function storeGateCondition(
+const storeGateCondition = (
   storeId: StoreId,
   storeVisibility: Record<StoreId, VisibilityCondition>,
-): VisibilityCondition {
-  return storeVisibility[storeId] ?? ALWAYS_VISIBLE;
-}
+): VisibilityCondition => storeVisibility[storeId] ?? ALWAYS_VISIBLE;
 
-function stripAllAlwaysVisibility(trackerData: TrackerData): void {
+const stripAllAlwaysVisibility = (trackerData: TrackerData): void => {
   for (const item of Object.values(trackerData.items)) {
     if (isAlwaysVisible(item.visibility)) {
       delete item.visibility;
@@ -727,4 +724,4 @@ function stripAllAlwaysVisibility(trackerData: TrackerData): void {
     }
   }
   trackerData.categoryVisibility = filtered;
-}
+};

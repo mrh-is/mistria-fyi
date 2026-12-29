@@ -15,14 +15,13 @@ export const SAVE_FOLDERS: Readonly<Record<SaveFolderInstall, string>> = {
 };
 
 /** The platform an install's instructions are for. */
-export function platformOf(install: SaveFolderInstall): SaveFolderPlatform {
-  return install === "crossover" ? "mac" : install;
-}
+export const platformOf = (install: SaveFolderInstall): SaveFolderPlatform =>
+  install === "crossover" ? "mac" : install;
 
 /** The platform whose copy a surface with no platform picker of its own shows. */
-export function guessPlatform(
+export const guessPlatform = (
   userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent,
-): SaveFolderPlatform {
+): SaveFolderPlatform => {
   if (userAgent.includes("Macintosh")) {
     return "mac";
   }
@@ -30,7 +29,7 @@ export function guessPlatform(
     return "linux";
   }
   return "windows";
-}
+};
 
 /** An example file name, shown as the folder's contents. */
 export const AUTOSAVE_EXAMPLE = "game-[numbers]-autosave.sav";
@@ -39,10 +38,10 @@ export const AUTOSAVE_EXAMPLE = "game-[numbers]-autosave.sav";
  * Whether a `copy` event copied the folder path: the selection sits inside `path`. A manual copy
  * lifts the drop box's gate the same way the button does.
  */
-export function copiedFromPath(selection: null | Selection, path: Node): boolean {
+export const copiedFromPath = (selection: null | Selection, path: Node): boolean => {
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
     return false;
   }
   const range = selection.getRangeAt(0);
   return path.contains(range.commonAncestorContainer);
-}
+};

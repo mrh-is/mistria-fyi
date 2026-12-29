@@ -12,7 +12,7 @@ export const PRODUCTION_ASSET_ORIGIN = "https://assets.mistria.fyi";
  * The override may carry a path (a local file server rooted at `pipeline/output/`, say), but not a
  * query or fragment, since sprite paths are appended to it.
  */
-export function resolveSpriteAssetBase(override: string | undefined): string {
+export const resolveSpriteAssetBase = (override: string | undefined): string => {
   const trimmed = override?.trim();
   if (trimmed === undefined || trimmed === "") {
     return PRODUCTION_ASSET_ORIGIN;
@@ -30,4 +30,4 @@ export function resolveSpriteAssetBase(override: string | undefined): string {
     throw new Error(`PUBLIC_ASSET_ORIGIN must not include a query or fragment; got "${trimmed}".`);
   }
   return `${url.origin}${url.pathname}`.replace(/\/+$/u, "");
-}
+};

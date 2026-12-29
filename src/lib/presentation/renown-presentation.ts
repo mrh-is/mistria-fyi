@@ -3,7 +3,7 @@ import { townRankColor } from "#lib/utils/palette.js";
 
 export type RankState = "completed" | "current" | "upcoming";
 
-export function getRankState(level: number, rank: TownRank): RankState {
+export const getRankState = (level: number, rank: TownRank): RankState => {
   if (level < rank.levels.start) {
     return "upcoming";
   }
@@ -11,7 +11,7 @@ export function getRankState(level: number, rank: TownRank): RankState {
     return "completed";
   }
   return "current";
-}
+};
 
 export interface RenownPresentation {
   currentRank: TownRank;
@@ -27,7 +27,7 @@ export interface RenownPresentation {
   rankPercent: number;
 }
 
-export function getRenownPresentation(level: number, ranks: TownRank[]): RenownPresentation {
+export const getRenownPresentation = (level: number, ranks: TownRank[]): RenownPresentation => {
   const maxLevel = ranks.at(-1)?.levels.end ?? 0;
   const currentRankIndex = Math.max(
     ranks.findLastIndex((rank) => getRankState(level, rank) === "current"),
@@ -48,4 +48,4 @@ export function getRenownPresentation(level: number, ranks: TownRank[]): RenownP
     rankLevelSpan,
     rankPercent: Math.min((levelsIntoRank / rankLevelSpan) * 100, 100),
   };
-}
+};

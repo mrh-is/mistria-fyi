@@ -18,17 +18,16 @@
   import { matchesName } from "#lib/utils/name-match.js";
   import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
-  function hasCompletedCosmetic(animalId: AnimalId, cosmeticId: CosmeticId): boolean {
-    return userState.state.progress.animalCosmetics[animalId]?.has(cosmeticId) ?? false;
-  }
+  const hasCompletedCosmetic = (animalId: AnimalId, cosmeticId: CosmeticId): boolean =>
+    userState.state.progress.animalCosmetics[animalId]?.has(cosmeticId) ?? false;
 
-  function hasDisplayableCosmetic(animalId: AnimalId): boolean {
+  const hasDisplayableCosmetic = (animalId: AnimalId): boolean => {
     const cosmeticIds = Object.keys(trackerData.animals[animalId].cosmetics) as CosmeticId[];
     return cosmeticIds.some((cid) => isCosmeticVisible(animalId, cid));
-  }
+  };
 
   /** A cosmetic matches through its own name or its animal's, so “cow” finds every cow's. */
-  function matchesSearch(animalId: AnimalId, cosmeticId: CosmeticId): boolean {
+  const matchesSearch = (animalId: AnimalId, cosmeticId: CosmeticId): boolean => {
     const query = toolbarState.searchQuery;
     if (!query) {
       return true;
@@ -39,24 +38,21 @@
     return [animalNameId(animalId, "core"), animalNameId(animalId, "cosmetics", cosmeticId)].some(
       (nameId) => matchesName(getName("animals", nameId, locale), query, locale),
     );
-  }
+  };
 
-  function isCosmeticVisible(animalId: AnimalId, cosmeticId: CosmeticId): boolean {
-    return (
-      matchesSearch(animalId, cosmeticId) &&
-      toolbarState.matchesSourceFilters(trackerData.animals[animalId].cosmetics[cosmeticId].sources)
-    );
-  }
+  const isCosmeticVisible = (animalId: AnimalId, cosmeticId: CosmeticId): boolean =>
+    matchesSearch(animalId, cosmeticId) &&
+    toolbarState.matchesSourceFilters(trackerData.animals[animalId].cosmetics[cosmeticId].sources);
 
-  function cosmeticFacts(animalId: AnimalId, cosmeticId: CosmeticId): ShelfRow {
+  const cosmeticFacts = (animalId: AnimalId, cosmeticId: CosmeticId): ShelfRow => {
     const animal = trackerData.animals[animalId];
     return pageShelfFacts(
       { sources: animal.cosmetics[cosmeticId].sources, visibility: animal.visibility },
       hasCompletedCosmetic(animalId, cosmeticId),
     );
-  }
+  };
 
-  function sectionConfig(animalId: AnimalId): AnimalSubcategorySectionConfig<CosmeticId> {
+  const sectionConfig = (animalId: AnimalId): AnimalSubcategorySectionConfig<CosmeticId> => {
     const animal = trackerData.animals[animalId];
     const cosmeticIds = recordEntries(animal.cosmetics).map(([id]) => id);
     const visibleItems = cosmeticIds
@@ -78,7 +74,7 @@
       progress: countShelfRows(cosmeticIds.map((id) => cosmeticFacts(animalId, id))),
       visibleItems,
     };
-  }
+  };
 
   let spoileredStoreIds = $derived(computeSpoileredStoreIds(userState.progressionState));
 

@@ -86,101 +86,99 @@ interface SyncFacade extends LaneOperations {
   readonly trackingLaneNeeded: boolean;
 }
 
-export function createSyncFacade(
+export const createSyncFacade = (
   repository: Pick<ProgressRepository, "clockBase" | "enableAfterReplace" | "write" | "writeLocal">,
   shell: SyncShell,
-): SyncFacade {
-  return {
-    ...syncLaneOperations(repository.writeLocal),
-    async applySyncedSave(request: SyncApplyRequest): Promise<SyncApplyOutcome> {
-      const settled: { outcome: SyncApplyOutcome } = { outcome: { kind: "blocked" } };
-      await repository.write({
-        kind: "sync",
-        request,
-        settle: (outcome) => {
-          settled.outcome = outcome;
-        },
-      });
-      return settled.outcome;
-    },
-    get canStartTrackingByHand(): boolean {
-      return shell.canStartTrackingByHand;
-    },
-    cancelLaneChoice(): void {
-      shell.takePendingHandEdit();
-    },
-    chooseSyncTracking: shell.chooseSync,
-    async startSyncLane(
-      lane: SyncLane,
-      save: SyncedSave,
-      stillWanted: () => boolean = () => true,
-      stamp?: SyncApplyStamp,
-    ): Promise<boolean> {
-      // Built aside from live state, which stays untouched until the write lands, so a lane start
-      // that's cancelled or can't be stored never erases anything, even in a later save.
-      const staged = shell.emptyProgress();
-      staged.worldState = $state.snapshot(shell.worldState);
-      stageSyncSave(staged, { ...save, metadata: $state.snapshot(save.metadata) });
-      repository.enableAfterReplace();
-      const written = await repository.write({
-        clockBase: repository.clockBase,
-        clockFarm: $state.snapshot(shell.clockFarm),
-        day: { ...save.day },
-        guard: stillWanted,
-        kind: "staged",
-        lane: $state.snapshot(lane),
-        ...(stamp ? { stamp } : {}),
-        staged,
-      });
-      const pending = shell.takePendingHandEdit();
-      if (written) {
-        pending?.();
-      }
-      return written;
-    },
-    async startTrackingByHand(): Promise<boolean> {
-      const generation = shell.resetGeneration;
-      const pending = shell.takePendingHandEdit();
-      if (shell.ready) {
-        const written = await repository.writeLocal((stored) => {
-          if (generation !== shell.resetGeneration) {
-            return;
-          }
-          return {
-            ...copyDeviceLocal(stored),
-            trackingLane: stored.syncLane ? "sync" : "manual",
-          };
-        });
-        if (!written || generation !== shell.resetGeneration) {
-          return false;
-        }
-      }
+): SyncFacade => ({
+  ...syncLaneOperations(repository.writeLocal),
+  async applySyncedSave(request: SyncApplyRequest): Promise<SyncApplyOutcome> {
+    const settled: { outcome: SyncApplyOutcome } = { outcome: { kind: "blocked" } };
+    await repository.write({
+      kind: "sync",
+      request,
+      settle: (outcome) => {
+        settled.outcome = outcome;
+      },
+    });
+    return settled.outcome;
+  },
+  get canStartTrackingByHand(): boolean {
+    return shell.canStartTrackingByHand;
+  },
+  cancelLaneChoice(): void {
+    shell.takePendingHandEdit();
+  },
+  chooseSyncTracking: shell.chooseSync,
+  async startSyncLane(
+    lane: SyncLane,
+    save: SyncedSave,
+    stillWanted: () => boolean = () => true,
+    stamp?: SyncApplyStamp,
+  ): Promise<boolean> {
+    // Built aside from live state, which stays untouched until the write lands, so a lane start
+    // that's cancelled or can't be stored never erases anything, even in a later save.
+    const staged = shell.emptyProgress();
+    staged.worldState = $state.snapshot(shell.worldState);
+    stageSyncSave(staged, { ...save, metadata: $state.snapshot(save.metadata) });
+    repository.enableAfterReplace();
+    const written = await repository.write({
+      clockBase: repository.clockBase,
+      clockFarm: $state.snapshot(shell.clockFarm),
+      day: { ...save.day },
+      guard: stillWanted,
+      kind: "staged",
+      lane: $state.snapshot(lane),
+      ...(stamp ? { stamp } : {}),
+      staged,
+    });
+    const pending = shell.takePendingHandEdit();
+    if (written) {
       pending?.();
-      return true;
-    },
-    get syncBlocked(): boolean {
-      return !shell.ready;
-    },
-    get syncFreshness(): DeepReadonly<SyncFreshness> | undefined {
-      return shell.local.syncFreshness;
-    },
-    get syncLane(): DeepReadonly<SyncLane> | undefined {
-      return shell.local.syncLane;
-    },
-    get syncPendingRetires(): readonly DeepReadonly<PendingRetire>[] {
-      return shell.local.syncPendingRetires ?? [];
-    },
-    get syncReceipt(): DeepReadonly<SyncReceipt> | undefined {
-      return shell.local.syncReceipt;
-    },
-    get trackingLane(): TrackingLane | undefined {
-      if (shell.local.syncLane) {
-        return "sync";
+    }
+    return written;
+  },
+  async startTrackingByHand(): Promise<boolean> {
+    const generation = shell.resetGeneration;
+    const pending = shell.takePendingHandEdit();
+    if (shell.ready) {
+      const written = await repository.writeLocal((stored) => {
+        if (generation !== shell.resetGeneration) {
+          return;
+        }
+        return {
+          ...copyDeviceLocal(stored),
+          trackingLane: stored.syncLane ? "sync" : "manual",
+        };
+      });
+      if (!written || generation !== shell.resetGeneration) {
+        return false;
       }
-      return shell.local.trackingLane === undefined ? undefined : "manual";
-    },
-    get trackingLaneNeeded(): boolean {
-      return shell.laneChoiceNeeded;
-    },
-  };
-}
+    }
+    pending?.();
+    return true;
+  },
+  get syncBlocked(): boolean {
+    return !shell.ready;
+  },
+  get syncFreshness(): DeepReadonly<SyncFreshness> | undefined {
+    return shell.local.syncFreshness;
+  },
+  get syncLane(): DeepReadonly<SyncLane> | undefined {
+    return shell.local.syncLane;
+  },
+  get syncPendingRetires(): readonly DeepReadonly<PendingRetire>[] {
+    return shell.local.syncPendingRetires ?? [];
+  },
+  get syncReceipt(): DeepReadonly<SyncReceipt> | undefined {
+    return shell.local.syncReceipt;
+  },
+  get trackingLane(): TrackingLane | undefined {
+    if (shell.local.syncLane) {
+      return "sync";
+    }
+    return shell.local.trackingLane === undefined ? undefined : "manual";
+  },
+  get trackingLaneNeeded(): boolean {
+    return shell.laneChoiceNeeded;
+  },
+});

@@ -9,29 +9,26 @@ const row = createRawSnippet<[string]>((item) => ({
   render: () => `<div data-tracker-row data-source-state="none">${item()}</div>`,
 }));
 
-function names(count: number): string[] {
-  return Array.from({ length: count }, (_, index) => `Row ${index}`);
-}
+const names = (count: number): string[] =>
+  Array.from({ length: count }, (_, index) => `Row ${index}`);
 
-function renderList(props: { items: string[]; showEmpty?: boolean }) {
-  return render(TrackerRowList<string>, { getKey: (item: string) => item, row, ...props });
-}
+const renderList = (props: { items: string[]; showEmpty?: boolean }) =>
+  render(TrackerRowList<string>, { getKey: (item: string) => item, row, ...props });
 
-function rowCount(container: Element): number {
-  return container.querySelectorAll("[data-tracker-row]").length;
-}
+const rowCount = (container: Element): number =>
+  container.querySelectorAll("[data-tracker-row]").length;
 
 let queuedFrames: FrameRequestCallback[];
 
 /** Lets the current task finish, which refills the shared rows-at-once budget. */
-async function nextTask(): Promise<void> {
+const nextTask = async (): Promise<void> => {
   await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
-}
+};
 
 /** Runs queued animation frames, including those they queue, until none remain. */
-async function runFrames(): Promise<void> {
+const runFrames = async (): Promise<void> => {
   while (queuedFrames.length > 0) {
     const frames = queuedFrames;
     queuedFrames = [];
@@ -41,7 +38,7 @@ async function runFrames(): Promise<void> {
     // oxlint-disable-next-line no-await-in-loop -- each frame must flush before the next runs
     await tick();
   }
-}
+};
 
 describe("<TrackerRowList>", () => {
   beforeEach(() => {

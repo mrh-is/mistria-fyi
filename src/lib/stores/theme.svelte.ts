@@ -5,11 +5,10 @@ import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
 
 export type Theme = "dark" | "light" | "system";
 
-function isTheme(value: null | string): value is Theme {
-  return value === "dark" || value === "light" || value === "system";
-}
+const isTheme = (value: null | string): value is Theme =>
+  value === "dark" || value === "light" || value === "system";
 
-function applyTheme(resolved: "dark" | "light") {
+const applyTheme = (resolved: "dark" | "light") => {
   if (typeof document === "undefined") {
     return;
   }
@@ -19,16 +18,16 @@ function applyTheme(resolved: "dark" | "light") {
   if (meta) {
     meta.setAttribute("content", THEME_COLORS[resolved]);
   }
-}
+};
 
-function resolveTheme(preference: Theme, prefersDark: boolean): "dark" | "light" {
+const resolveTheme = (preference: Theme, prefersDark: boolean): "dark" | "light" => {
   if (preference !== "system") {
     return preference;
   }
   return prefersDark ? "dark" : "light";
-}
+};
 
-function createThemeStore() {
+const createThemeStore = () => {
   let preference = $state<Theme>("system");
   // Reactive, so "system" follows the OS theme as it changes.
   const prefersDark = new MediaQuery("(prefers-color-scheme: dark)");
@@ -67,6 +66,6 @@ function createThemeStore() {
       preference = theme;
     },
   };
-}
+};
 
 export const theme = createThemeStore();

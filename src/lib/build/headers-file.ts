@@ -38,22 +38,22 @@ const LOCALIZED_PATH = /^\/([^/]+)(\/.+)$/u;
  * rule cap. A locale's home (`/en`) keeps its literal path, since `/:locale` would also match
  * every top-level static file.
  */
-function routePattern(pagePath: string): string {
+const routePattern = (pagePath: string): string => {
   const match = LOCALIZED_PATH.exec(pagePath);
   return match?.[1] !== undefined && LOCALE_SET.has(match[1]) ? `/:locale${match[2]}` : pagePath;
-}
+};
 
 /** `directives`, also allowing inline scripts with these hashes. */
-function withScriptHashes(
+const withScriptHashes = (
   directives: CspDirectives,
   hashes: Iterable<CspScriptHash>,
-): CspDirectives {
+): CspDirectives => {
   const scriptSrc = directives["script-src"] ?? [];
   return {
     ...directives,
     "script-src": [...new Set([...scriptSrc, ...hashes])],
   };
-}
+};
 
 /**
  * A rule per prerendered route, replacing the `/*` rule's CSP with one that also allows the
@@ -64,10 +64,10 @@ function withScriptHashes(
  * would join both values with a comma, which browsers read as two policies. The adapter's own
  * `/_app/immutable/*` rule detaches & resets `Cache-Control` the same way.
  */
-function prerenderedCspRules(
+const prerenderedCspRules = (
   directives: CspDirectives,
   pages: readonly PrerenderedPage[],
-): string[] {
+): string[] => {
   const hashesByPattern = new Map<string, Set<CspScriptHash>>();
   for (const page of pages) {
     const pattern = routePattern(page.path);
@@ -83,7 +83,7 @@ function prerenderedCspRules(
       const policy = serializeCsp(withScriptHashes(directives, hashes));
       return ["", pattern, "  ! Content-Security-Policy", `  Content-Security-Policy: ${policy}`];
     });
-}
+};
 
 /**
  * Renders the `_headers` file: the CSP & every security header on `/*`, and a script-hash CSP for
@@ -95,10 +95,10 @@ function prerenderedCspRules(
  * The `/*` policy allows the root page's script hashes itself instead. Every other pattern sorts
  * after `/*`.
  */
-export function renderHeadersFile(
+export const renderHeadersFile = (
   directives: CspDirectives,
   prerenderedPages: readonly PrerenderedPage[] = [],
-): string {
+): string => {
   const rootHashes = prerenderedPages
     .filter((page) => page.path === "/")
     .flatMap((page) => inlineScriptHashes(page.html));
@@ -130,10 +130,10 @@ export function renderHeadersFile(
     );
   }
   return lines.join("\n");
-}
+};
 
 /** Every page SvelteKit prerendered, read through the builder's public API. */
-function readPrerenderedPages(builder: Builder): PrerenderedPage[] {
+const readPrerenderedPages = (builder: Builder): PrerenderedPage[] => {
   const scratch = mkdtempSync(path.join(tmpdir(), "mfg-prerendered-"));
   try {
     builder.writePrerendered(scratch);
@@ -144,7 +144,7 @@ function readPrerenderedPages(builder: Builder): PrerenderedPage[] {
   } finally {
     rmSync(scratch, { force: true, recursive: true });
   }
-}
+};
 
 /**
  * Wraps `adapter` so Cloudflare's `_headers` file is written just before it adapts the
@@ -153,17 +153,15 @@ function readPrerenderedPages(builder: Builder): PrerenderedPage[] {
  * static-file CSP and the rendered-page CSP one source; the file is gitignored so a hand edit
  * can't drift from it.
  */
-export function withHeadersFile(
+export const withHeadersFile = (
   adapter: Adapter,
   directives: CspDirectives,
   directory = process.cwd(),
-): Adapter {
-  return {
-    ...adapter,
-    async adapt(builder) {
-      const content = renderHeadersFile(directives, readPrerenderedPages(builder));
-      writeFileSync(path.join(directory, "_headers"), content);
-      await adapter.adapt(builder);
-    },
-  };
-}
+): Adapter => ({
+  ...adapter,
+  async adapt(builder) {
+    const content = renderHeadersFile(directives, readPrerenderedPages(builder));
+    writeFileSync(path.join(directory, "_headers"), content);
+    await adapter.adapt(builder);
+  },
+});

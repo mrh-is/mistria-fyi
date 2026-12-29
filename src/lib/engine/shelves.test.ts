@@ -39,9 +39,8 @@ const hiddenTodo: ShelfRow = { ...doableElsewhere, shown: false };
 const hiddenWaiting: ShelfRow = { ...waiting, shown: false };
 const hiddenDone: ShelfRow = { ...done, shown: false };
 
-function shelf(...rows: ShelfRow[]): ReturnType<typeof progressShelf> {
-  return progressShelf(countShelfRows(rows));
-}
+const shelf = (...rows: ShelfRow[]): ReturnType<typeof progressShelf> =>
+  progressShelf(countShelfRows(rows));
 
 describe("rowShelf", () => {
   it.each([

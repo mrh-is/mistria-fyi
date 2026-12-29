@@ -27,10 +27,10 @@ export interface QuestsProjection extends CategoryProjection {
   rows: QuestRow[];
 }
 
-export function projectQuests(
+export const projectQuests = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
-): QuestsProjection {
+): QuestsProjection => {
   const rows: QuestRow[] = [];
   for (const [questType, byType] of recordEntries(trackerData.quests)) {
     const typeOpen = isConditionVisible(
@@ -67,18 +67,18 @@ export function projectQuests(
   const craving = getCravingQuest(ctx.progress);
   const counted = craving.applicable ? [...rows, cravingFacts(craving, ctx)] : rows;
   return { craving, rows, totals: countShelfRows(counted) };
-}
+};
 
 /** Before marriage the craving row stands in for a quest that doesn't exist yet, so it waits. */
-export function cravingFacts(
+export const cravingFacts = (
   { completed, questId }: Pick<CravingQuest, "completed" | "questId">,
   ctx: ProgressContext,
-): ShelfRow {
+): ShelfRow => {
   const facts = shelfFacts({ sources: [] }, completed, ctx);
   return questId ? facts : { ...facts, doable: false, doableAnywhere: false };
-}
+};
 
-export function questSources(questType: QuestType, questId: QuestId): Source[] {
+export const questSources = (questType: QuestType, questId: QuestId): Source[] => {
   if (questType === "fetch") {
     const { itemId } = trackerData.quests.fetch[questId];
     return [...trackerData.items[itemId].sources];
@@ -91,4 +91,4 @@ export function questSources(questType: QuestType, questId: QuestId): Source[] {
     }
   }
   return [];
-}
+};

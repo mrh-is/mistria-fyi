@@ -4,7 +4,7 @@ const COMMIT_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 const COMMIT_PATTERN = /^[0-9a-f]{40}$/iu;
 const SHORT_COMMIT_LENGTH = 8;
 
-export function formatAppVersion(commitDate: string, commit: string): string {
+export const formatAppVersion = (commitDate: string, commit: string): string => {
   const normalizedDate = commitDate.trim();
   const normalizedCommit = commit.trim();
 
@@ -13,16 +13,14 @@ export function formatAppVersion(commitDate: string, commit: string): string {
   }
 
   return `${normalizedDate.replaceAll("-", ".")} (${normalizedCommit.slice(0, SHORT_COMMIT_LENGTH)})`;
-}
+};
 
-function readGit(args: string[]): string {
-  return execFileSync("git", args, { encoding: "utf8" });
-}
+const readGit = (args: string[]): string => execFileSync("git", args, { encoding: "utf8" });
 
-export function getAppVersion(
+export const getAppVersion = (
   environment: string | undefined = process.env.NODE_ENV,
   readGitValue: (args: string[]) => string = readGit,
-): string {
+): string => {
   if (environment !== "production") {
     return "dev";
   }
@@ -31,4 +29,4 @@ export function getAppVersion(
   const commit = readGitValue(["rev-parse", "HEAD"]);
 
   return formatAppVersion(commitDate, commit);
-}
+};

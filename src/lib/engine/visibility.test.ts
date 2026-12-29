@@ -25,25 +25,23 @@ import {
 } from "./visibility.js";
 import type { UserProgressionState } from "./visibility.js";
 
-function makeState(overrides: Partial<UserProgressionState> = {}): UserProgressionState {
-  return {
-    hasUpperFloor: false,
-    heartLevels: {},
-    isDating: false,
-    knownVillagers: new Set(),
-    marriedVillager: null,
-    mineFloor: 0,
-    questVisibility: {},
-    reachedSeason: "spring" as const,
-    renown: 0,
-    showSpoilers: false,
-    skillLevels: {},
-    unlockedPerks: new Set(),
-    ...overrides,
-  };
-}
+const makeState = (overrides: Partial<UserProgressionState> = {}): UserProgressionState => ({
+  hasUpperFloor: false,
+  heartLevels: {},
+  isDating: false,
+  knownVillagers: new Set(),
+  marriedVillager: null,
+  mineFloor: 0,
+  questVisibility: {},
+  reachedSeason: "spring" as const,
+  renown: 0,
+  showSpoilers: false,
+  skillLevels: {},
+  unlockedPerks: new Set(),
+  ...overrides,
+});
 
-function makeTrackerData(overrides: DeepPartial<TrackerData> = {}): TrackerData {
+const makeTrackerData = (overrides: DeepPartial<TrackerData> = {}): TrackerData => {
   const defaults: TrackerData = {
     almanac: {},
     animals: {},
@@ -85,7 +83,7 @@ function makeTrackerData(overrides: DeepPartial<TrackerData> = {}): TrackerData 
     villagers: {},
   };
   return deepMerge(defaults, overrides);
-}
+};
 
 describe("isConditionVisible", () => {
   it.each([
@@ -619,10 +617,10 @@ describe("deriveProgressionState", () => {
     ];
     const missionQuests: [QuestId, Partial<StoryQuest>][] = [[summitStairs, {}]];
 
-    function makeOrderedTrackerData(
+    const makeOrderedTrackerData = (
       questTypeOrder: QuestType[],
       storyEntries: typeof storyQuests,
-    ): TrackerData {
+    ): TrackerData => {
       const trackerData = makeTrackerData();
       const byType: Partial<Record<QuestType, typeof storyQuests>> = {
         [mission]: missionQuests,
@@ -632,7 +630,7 @@ describe("deriveProgressionState", () => {
         questTypeOrder.map((questType) => [questType, Object.fromEntries(byType[questType] ?? [])]),
       ) as TrackerData["quests"];
       return { ...trackerData, quests };
-    }
+    };
 
     const allTypes = recordKeys(makeTrackerData().quests);
 
@@ -688,11 +686,11 @@ describe("deriveProgressionState", () => {
   });
 });
 
-function planConditionMutations(
+const planConditionMutations = (
   condition: VisibilityCondition,
   completed: ProgressState,
   data: TrackerData,
-): void {
+): void => {
   for (const mutation of planCondition(condition, completed, data)) {
     switch (mutation.type) {
       case "hasUpperFloor": {
@@ -733,7 +731,7 @@ function planConditionMutations(
       }
     }
   }
-}
+};
 
 describe("planConditionMutations", () => {
   it("returns mutations without changing nested records or sets", () => {

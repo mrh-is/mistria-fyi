@@ -14,9 +14,8 @@ import {
 } from "./extractor-helpers.js";
 import { makeFiddle as makeFiddleBase } from "./test-helpers.js";
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ items: {}, quests: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ items: {}, quests: {}, ...overrides });
 
 describe("forEachItem", () => {
   beforeEach(() => {
@@ -307,9 +306,9 @@ describe("appendToMultimap", () => {
   });
 });
 
-function questRequiring(...hasItems: unknown[]) {
-  return { stages: hasItems.map((has_item) => ({ requirements: { has_item } })) };
-}
+const questRequiring = (...hasItems: unknown[]) => ({
+  stages: hasItems.map((has_item) => ({ requirements: { has_item } })),
+});
 
 describe("firstRequiredItemId", () => {
   it.each([

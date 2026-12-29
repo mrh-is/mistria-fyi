@@ -41,7 +41,7 @@ const PENCIL_WEIGHT = 0.75;
 type Random = () => number;
 
 /** A seeded generator (FNV-1a into mulberry32). */
-function randomFrom(key: string): Random {
+const randomFrom = (key: string): Random => {
   let a = 2_166_136_261;
   for (const char of key) {
     a = Math.imul(a ^ (char.codePointAt(0) ?? 0), 16_777_619);
@@ -53,31 +53,28 @@ function randomFrom(key: string): Random {
     t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
     return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
-}
+};
 
-function between(random: Random, low: number, high: number): number {
-  return low + random() * (high - low);
-}
+const between = (random: Random, low: number, high: number): number =>
+  low + random() * (high - low);
 
-function fixed(value: number, digits = 1): string {
-  return value.toFixed(digits);
-}
+const fixed = (value: number, digits = 1): string => value.toFixed(digits);
 
-function pickFilter(random: Random, tool: "pen" | "pencil" | "ribbon" | "stamp"): string {
+const pickFilter = (random: Random, tool: "pen" | "pencil" | "ribbon" | "stamp"): string => {
   const seed = MARK_FILTER_SEEDS[Math.floor(random() * MARK_FILTER_SEEDS.length)];
   return `url(#mark-${tool}-${String(seed)})`;
-}
+};
 
 /** Where a later stroke lands, a little out of register with the first. */
-function misregister(random: Random): string {
+const misregister = (random: Random): string => {
   const x = fixed(between(random, -0.9, 0.9), 2);
   const y = fixed(between(random, -0.7, 0.7), 2);
   const angle = fixed(between(random, -3, 3));
   return `translate(${x} ${y}) rotate(${angle} ${String(BOX_CENTER)} ${String(BOX_CENTER)})`;
-}
+};
 
 /** A fade in a random direction, by 0 to about 45%. About a fifth don't fade at all. */
-function pressure(random: Random): MarkPressure {
+const pressure = (random: Random): MarkPressure => {
   const angle = between(random, 0, 2 * Math.PI);
   const fade = Math.max(0, between(random, -0.1, 0.45));
   const dx = Math.cos(angle) * 8;
@@ -89,7 +86,7 @@ function pressure(random: Random): MarkPressure {
     y1: fixed(BOX_CENTER - dy, 2),
     y2: fixed(BOX_CENTER + dy, 2),
   };
-}
+};
 
 /** The moments of one tool's mark, each a layer or two. */
 interface ToolMark {
@@ -103,7 +100,7 @@ interface ToolMark {
 }
 
 /** Today's X, loosened: each stroke's ends, bow, & weight vary, and a nib blot starts it. */
-function pen(random: Random): ToolMark {
+const pen = (random: Random): ToolMark => {
   const filter = pickFilter(random, "pen");
   const later = misregister(random);
   const hand = (
@@ -147,10 +144,10 @@ function pen(random: Random): ToolMark {
     slash: () => [slash],
     x: () => [slash, cross],
   };
-}
+};
 
 /** Square-ended bars, set a few degrees off, with specks the ink missed & a pressure fade. */
-function stamp(random: Random): ToolMark {
+const stamp = (random: Random): ToolMark => {
   const filter = pickFilter(random, "stamp");
   const first = `rotate(${fixed(between(random, -5, 5))} ${String(BOX_CENTER)} ${String(BOX_CENTER)})`;
   const firstPressure = pressure(random);
@@ -178,10 +175,10 @@ function stamp(random: Random): ToolMark {
     slash: () => [slash],
     x: () => [{ ...slash, elements: [bar(-45), bar(45)] }],
   };
-}
+};
 
 /** Two light, grainy passes per stroke, inside the box. */
-function pencil(random: Random): ToolMark {
+const pencil = (random: Random): ToolMark => {
   const filter = pickFilter(random, "pencil");
   const later = misregister(random);
   const stroke = (d: string, d2: string): MarkLayer => ({
@@ -208,7 +205,7 @@ function pencil(random: Random): ToolMark {
     slash: () => [slash],
     x: () => [slash, cross],
   };
-}
+};
 
 const TYPED_SLASH: readonly MarkElement[] = [
   { d: "M17.5 10.4 L10.7 18.4", kind: "stroke", width: "1.75" },
@@ -220,7 +217,7 @@ const TYPED_BACKSLASH: readonly MarkElement[] = [
 ];
 
 /** A small serifed x, struck a hair off level. A quest types `/`, then `\` a little further on. */
-function typewriter(random: Random): ToolMark {
+const typewriter = (random: Random): ToolMark => {
   const filter = pickFilter(random, "ribbon");
   const x = fixed(between(random, -0.4, 0.4), 2);
   const y = fixed(between(random, -0.3, 0.5), 2);
@@ -235,7 +232,7 @@ function typewriter(random: Random): ToolMark {
     slash: () => [slash],
     x: () => [{ ...slash, elements: [...TYPED_SLASH, ...TYPED_BACKSLASH] }],
   };
-}
+};
 
 const TOOLS: Readonly<Record<ProvenanceSource, (random: Random) => ToolMark>> = {
   inferred: pencil,
@@ -256,13 +253,13 @@ export interface MarkInput {
 }
 
 /** The layers of a checked box's mark, in paint order. */
-export function provenanceMark({
+export const provenanceMark = ({
   fact,
   obtainedSource,
   source,
   state,
   twoMoments,
-}: MarkInput): MarkLayer[] {
+}: MarkInput): MarkLayer[] => {
   const random = randomFrom(fact);
   if (obtainedSource !== undefined && obtainedSource !== source && state === "checked") {
     // Each moment keeps its own tool, and the slash is the one this quest drew when obtained.
@@ -274,4 +271,4 @@ export function provenanceMark({
     return tool.slash();
   }
   return twoMoments ? tool.quest() : tool.x();
-}
+};

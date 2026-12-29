@@ -17,6 +17,5 @@ const LOCALE_FONT_STYLESHEETS: Partial<Record<LocaleCode, string>> = {
 };
 
 /** Returns the stylesheet URL for locales whose fonts are not covered by the base Latin faces. */
-export function localeFontStylesheet(locale: LocaleCode): string | undefined {
-  return LOCALE_FONT_STYLESHEETS[locale];
-}
+export const localeFontStylesheet = (locale: LocaleCode): string | undefined =>
+  LOCALE_FONT_STYLESHEETS[locale];

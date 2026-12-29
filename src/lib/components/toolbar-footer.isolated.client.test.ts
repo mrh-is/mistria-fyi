@@ -18,11 +18,9 @@ vi.mock("$app/navigation", () => navigation);
 
 vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
 
-function overlayState() {
-  return screen.getByTestId("overlay-state").textContent;
-}
+const overlayState = () => screen.getByTestId("overlay-state").textContent;
 
-function renderToolbar(toolbar?: PageMetadataInput["toolbar"]) {
+const renderToolbar = (toolbar?: PageMetadataInput["toolbar"]) => {
   const resolvedToolbar = toolbar ?? { clock: true, filter: true, search: true };
   const feedbackContext = new FeedbackContext();
   const view = render(ToolbarFooterHarness, {
@@ -30,19 +28,13 @@ function renderToolbar(toolbar?: PageMetadataInput["toolbar"]) {
     metadata: { description: "Test page.", title: "Test", toolbar: resolvedToolbar },
   });
   return { ...view, feedbackContext };
-}
+};
 
-function toolbarNav() {
-  return screen.getByRole("navigation", { hidden: true });
-}
+const toolbarNav = () => screen.getByRole("navigation", { hidden: true });
 
-function settingsButton() {
-  return screen.getByRole("button", { name: "Quick settings" });
-}
+const settingsButton = () => screen.getByRole("button", { name: "Quick settings" });
 
-function visibilityButton() {
-  return screen.getByRole("button", { name: "Visibility filters" });
-}
+const visibilityButton = () => screen.getByRole("button", { name: "Visibility filters" });
 
 beforeEach(() => {
   pageStub.reset();
@@ -398,9 +390,7 @@ describe("<ToolbarFooter> filters", () => {
   });
 });
 
-function clockButton() {
-  return screen.getByRole("button", { name: /^Season & weather/u });
-}
+const clockButton = () => screen.getByRole("button", { name: /^Season & weather/u });
 
 describe("<ToolbarFooter> clock", () => {
   it("puts search, filter, & clock in that order, so the tab sits at the screen edge", () => {

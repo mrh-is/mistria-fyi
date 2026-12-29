@@ -23,7 +23,7 @@ import {
 
 export const SPRITE_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
 
-export async function uploadSprites(spritesDir: string): Promise<number> {
+export const uploadSprites = async (spritesDir: string): Promise<number> => {
   if (!existsSync(spritesDir)) {
     console.error(
       `No staged sprites in ${spritesDir}; run pnpm run pipeline -- <path> --sprites first.`,
@@ -53,7 +53,7 @@ export async function uploadSprites(spritesDir: string): Promise<number> {
     r2UploadOptionsFromEnv(),
   );
   return uploaded ? 0 : 1;
-}
+};
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const defaultDir = path.join(import.meta.dirname, "../../pipeline/output/sprites");

@@ -26,9 +26,7 @@
 
   let { locale }: { locale: LocaleCode } = $props();
 
-  function isItemCompleted(itemId: ItemId): boolean {
-    return userState.state.progress.almanac.has(itemId);
-  }
+  const isItemCompleted = (itemId: ItemId): boolean => userState.state.progress.almanac.has(itemId);
 
   let spoileredStoreIds = $derived(computeSpoileredStoreIds(userState.progressionState));
 
@@ -44,22 +42,20 @@
     },
   });
 
-  function isAlmanacComplete(): boolean {
-    return isCategoryComplete("almanac", userState.progressContext);
-  }
+  const isAlmanacComplete = (): boolean => isCategoryComplete("almanac", userState.progressContext);
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
   registerSourceFilters("almanac", () => trackerIndex.categorySourceTypes.almanac);
 
-  function matchesEntry(entry: AlmanacEntry): boolean {
+  const matchesEntry = (entry: AlmanacEntry): boolean => {
     const names = getAlmanacEntryNames(entry, locale);
     const variant = getAlmanacEntryVariant(entry, locale);
     return (
       names.some((name) => matchesName(name, nameFilter, locale)) ||
       matchesTerms(names, variant ? [variant] : [], nameFilter, locale)
     );
-  }
+  };
 
   let projection = $derived(
     projectAlmanac(userState.progressContext, {

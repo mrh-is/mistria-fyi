@@ -15,11 +15,11 @@ interface MainRun {
 }
 
 /** A job name match is context for an investigation, never evidence that a PR is safe. */
-export async function summarizeFailureContext(options: {
+export const summarizeFailureContext = async (options: {
   repository: string;
   run?: CommandRunner;
   runId: string;
-}): Promise<string> {
+}): Promise<string> => {
   const { repository, runId } = options;
   const run = options.run ?? defaultCommandRunner;
   try {
@@ -92,7 +92,7 @@ export async function summarizeFailureContext(options: {
     console.warn("Couldn’t compare CI failures with main:", error);
     return "";
   }
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Reporting must never interfere with the aggregate result, including when summary writes fail.

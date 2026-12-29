@@ -11,13 +11,12 @@ const mainRuns = [
   { conclusion: "failure", databaseId: 99 },
 ];
 
-function runner(pr = jobs("Test"), main = jobs("Test"), runs = mainRuns) {
-  return vi
+const runner = (pr = jobs("Test"), main = jobs("Test"), runs = mainRuns) =>
+  vi
     .fn()
     .mockResolvedValueOnce(JSON.stringify(pr))
     .mockResolvedValueOnce(JSON.stringify(runs))
     .mockResolvedValueOnce(JSON.stringify(main));
-}
 
 const options = { repository: "mrh-is/mistria-fyi", runId: "200" };
 

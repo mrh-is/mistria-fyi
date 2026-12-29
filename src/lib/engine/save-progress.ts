@@ -16,7 +16,7 @@ import type { FactProvenance, ProgressHistory, ProvenanceSource } from "./proven
 import { mergeHousehold } from "./relationships.js";
 
 /** A fact value's place in its field's order; `undefined` is the default. */
-export function factRank(field: ProgressField, value: string | undefined): number {
+export const factRank = (field: ProgressField, value: string | undefined): number => {
   const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
   if (spec.shape === "level" || spec.shape === "levels") {
     return Number(value ?? 0);
@@ -25,10 +25,14 @@ export function factRank(field: ProgressField, value: string | undefined): numbe
     return spec.rank(value ?? spec.default);
   }
   return Number(value !== undefined);
-}
+};
 
 /** Sets one fact to a `progressFacts` value, or to its default for `undefined`. */
-export function writeFact(progress: ProgressState, key: string, value: string | undefined): void {
+export const writeFact = (
+  progress: ProgressState,
+  key: string,
+  value: string | undefined,
+): void => {
   const parts: readonly (string | undefined)[] = key.split("/");
   const [field = "", id = "", member = ""] = parts;
   if (!hasKey(PROGRESS_FIELD_SPECS, field)) {
@@ -84,37 +88,40 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
       }
     }
   }
-}
+};
 
-export function appliedFact(
+export const appliedFact = (
   previous: FactProvenance | undefined,
   source: ProvenanceSource,
   playtime: number | undefined,
   before: string | undefined,
   after: string | undefined,
-): FactProvenance {
+): FactProvenance => {
   const obtainedSource = obtainedSourceOf(previous, source, before, after);
   return {
     ...(obtainedSource === undefined ? {} : { obtainedSource }),
     ...(playtime === undefined ? {} : { playtime }),
     source,
   };
-}
+};
 
-export function recordSavePlaytime(history: ProgressHistory, playtime: number | undefined): void {
+export const recordSavePlaytime = (
+  history: ProgressHistory,
+  playtime: number | undefined,
+): void => {
   if (playtime === undefined) {
     history.lastSaveUnordered = true;
   } else {
     history.lastSavePlaytime = playtime;
     delete history.lastSaveUnordered;
   }
-}
+};
 
 /** The additive policy, used for the import preview and again when reconciling storage. */
-export function mergeProgress(
+export const mergeProgress = (
   progress: ProgressState,
   imported: Partial<ProgressState>,
-): MergeResult {
+): MergeResult => {
   const counts = emptyMergeCounts();
   const before = progressFacts(progress);
   for (const [key, raw] of progressFacts(imported)) {
@@ -142,15 +149,15 @@ export function mergeProgress(
   progress.breakUpsDisabled = household.breakUpsDisabled;
   progress.childChoice = household.childChoice;
   return { conflicts: household.conflicts, counts: { ...counts, ...household.counts } };
-}
+};
 
 /** Apply a save additively, stamping changed facts & facts that confirm a guess. */
-export function applyAdditiveSave(
+export const applyAdditiveSave = (
   progress: ProgressState,
   history: ProgressHistory,
   imported: Partial<ProgressState>,
   playtime: number | undefined,
-): MergeResult {
+): MergeResult => {
   recordSavePlaytime(history, playtime);
   const before = progressFacts(progress);
   const result = mergeProgress(progress, imported);
@@ -171,4 +178,4 @@ export function applyAdditiveSave(
     }
   }
   return result;
-}
+};

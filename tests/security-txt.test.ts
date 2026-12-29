@@ -5,9 +5,8 @@ import { describe, expect, it } from "vitest";
 const file = readFileSync(new URL("../static/.well-known/security.txt", import.meta.url), "utf8");
 const securityPolicy = readFileSync(new URL("../SECURITY.md", import.meta.url), "utf8");
 
-function field(name: string): string | undefined {
-  return new RegExp(`^${name}: (.+)$`, "mu").exec(file)?.[1];
-}
+const field = (name: string): string | undefined =>
+  new RegExp(`^${name}: (.+)$`, "mu").exec(file)?.[1];
 
 describe("security.txt (RFC 9116)", () => {
   it("has the required Contact, Expires, & Canonical fields", () => {

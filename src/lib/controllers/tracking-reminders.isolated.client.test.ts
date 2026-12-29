@@ -10,7 +10,7 @@ vi.mock("svelte-sonner", () => ({
 
 const persist = vi.fn(() => Promise.resolve(false));
 
-async function open(ios = true) {
+const open = async (ios = true) => {
   vi.stubGlobal("navigator", {
     maxTouchPoints: ios ? 5 : 0,
     platform: ios ? "iPhone" : "Linux",
@@ -23,7 +23,7 @@ async function open(ios = true) {
   const { trackingReminders } = await import("./tracking-reminders.svelte.js");
   userState.loadFromStorage();
   return { controller: trackingReminders, store: userState };
-}
+};
 
 beforeEach(() => {
   vi.useFakeTimers();

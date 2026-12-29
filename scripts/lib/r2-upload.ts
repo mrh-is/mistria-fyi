@@ -66,7 +66,7 @@ export interface R2UploadIo {
   retryDelay: (attempt: number) => Promise<void>;
 }
 
-export function r2UploadOptionsFromEnv(env: NodeJS.ProcessEnv = process.env): R2UploadOptions {
+export const r2UploadOptionsFromEnv = (env: NodeJS.ProcessEnv = process.env): R2UploadOptions => {
   const parallel = Number(env.PARALLEL ?? "8");
   return {
     bucket: env.R2_BUCKET ?? DEFAULT_BUCKET,
@@ -76,10 +76,10 @@ export function r2UploadOptionsFromEnv(env: NodeJS.ProcessEnv = process.env): R2
     origin: env.ASSET_ORIGIN ?? DEFAULT_ASSET_ORIGIN,
     parallel: Number.isInteger(parallel) && parallel > 0 ? parallel : 8,
   };
-}
+};
 
 /** Lists every file under `dir`, as sorted `/`-separated paths relative to it. */
-export async function listFiles(dir: string): Promise<string[]> {
+export const listFiles = async (dir: string): Promise<string[]> => {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
   return entries
     .filter((entry) => entry.isFile())
@@ -87,18 +87,18 @@ export async function listFiles(dir: string): Promise<string[]> {
       path.relative(dir, path.join(entry.parentPath, entry.name)).replaceAll("\\", "/"),
     )
     .toSorted();
-}
+};
 
 /** The repository root, so `pnpm exec` finds the workspace's Wrangler from any working directory. */
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 
 /** Fills upload credentials from 1Password. A nonempty shell value wins. */
-export async function loadR2UploadSecrets(
+export const loadR2UploadSecrets = async (
   env: NodeJS.ProcessEnv = process.env,
   read?: OpAgentRead,
-): Promise<void> {
+): Promise<void> => {
   await loadOpSecrets(R2_UPLOAD_REFERENCES, env, read);
-}
+};
 
 /**
  * Wrangler's environment: `R2_UPLOAD_TOKEN` becomes its `CLOUDFLARE_API_TOKEN`, for this child
@@ -111,20 +111,20 @@ export async function loadR2UploadSecrets(
  * empty value can't block it, because Wrangler's `.env` loader treats an empty process value as
  * unset.
  */
-export function wranglerEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+export const wranglerEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => {
   const { CLOUDFLARE_API_TOKEN: _inherited, ...rest } = env;
   return env.R2_UPLOAD_TOKEN ? { ...rest, CLOUDFLARE_API_TOKEN: env.R2_UPLOAD_TOKEN } : rest;
-}
+};
 
 /**
  * Runs the workspace's own Wrangler (a direct dependency, whose native
  * deps `allowBuilds` in pnpm-workspace.yaml already approves) through pnpm's own executable, so no
  * shell shim is involved. `pnpx` would install a separate copy that ignores that approval.
  */
-export function runWrangler(
+export const runWrangler = (
   args: string[],
   env: NodeJS.ProcessEnv = wranglerEnv(),
-): Promise<WranglerResult> {
+): Promise<WranglerResult> => {
   const pnpm = pnpmCommand(["exec", "wrangler", ...args]);
   return new Promise((resolve) => {
     const child = spawn(pnpm.command, pnpm.args, {
@@ -143,7 +143,7 @@ export function runWrangler(
       resolve({ ok: code === 0, output });
     });
   });
-}
+};
 
 const defaultIo: R2UploadIo = {
   fetch: (input, init) => fetch(input, init),
@@ -167,12 +167,12 @@ const CHECK_TIMEOUT_MS = 30_000;
  */
 export type RemoteStatus = "changed" | "current" | "missing" | "unreachable";
 
-async function remoteStatus(
+const remoteStatus = async (
   url: string,
   file: string,
   skipMode: SkipMode,
   io: R2UploadIo,
-): Promise<RemoteStatus> {
+): Promise<RemoteStatus> => {
   let response: Response;
   try {
     // A unique query string misses the edge cache, which can hold a superseded copy of the bare URL
@@ -202,24 +202,22 @@ async function remoteStatus(
     .update(await readFile(file))
     .digest("hex");
   return etag === md5 ? "current" : "changed";
-}
+};
 
 /** An unreachable check counts as not current, so an upload still happens. */
-async function isCurrent(
+const isCurrent = async (
   url: string,
   file: string,
   skipMode: SkipMode,
   io: R2UploadIo,
-): Promise<boolean> {
-  return (await remoteStatus(url, file, skipMode, io)) === "current";
-}
+): Promise<boolean> => (await remoteStatus(url, file, skipMode, io)) === "current";
 
 /** Runs `task` on each of `files`, at most `parallel` at a time. */
-async function forEachPooled(
+const forEachPooled = async (
   files: readonly string[],
   parallel: number,
   task: (file: string) => Promise<void>,
-): Promise<void> {
+): Promise<void> => {
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < files.length) {
@@ -230,7 +228,7 @@ async function forEachPooled(
     }
   };
   await Promise.all(Array.from({ length: Math.min(parallel, files.length) }, worker));
-}
+};
 
 /** A file whose public object is absent, differs, or could not be checked. */
 export interface PendingUpload {
@@ -243,11 +241,11 @@ export interface PendingUpload {
  * current, in sorted key order. The same check `r2UploadTree` makes before each put, so a dry run &
  * this agree.
  */
-export async function findPendingUploads(
+export const findPendingUploads = async (
   tree: R2UploadTree,
   options: R2UploadOptions,
   io: R2UploadIo = defaultIo,
-): Promise<PendingUpload[]> {
+): Promise<PendingUpload[]> => {
   const allFiles = await listFiles(tree.dir);
   const files = allFiles.filter((file) => file.endsWith(tree.extension));
   const pending: PendingUpload[] = [];
@@ -269,14 +267,14 @@ export async function findPendingUploads(
     }
     return a.key > b.key ? 1 : 0;
   });
-}
+};
 
-async function uploadOne(
+const uploadOne = async (
   relativePath: string,
   tree: R2UploadTree,
   options: R2UploadOptions,
   io: R2UploadIo,
-): Promise<boolean> {
+): Promise<boolean> => {
   const key = `${tree.keyPrefix}${relativePath}`;
   const file = path.join(tree.dir, relativePath);
   if (!options.force && (await isCurrent(`${options.origin}/${key}`, file, tree.skipMode, io))) {
@@ -319,18 +317,18 @@ async function uploadOne(
     io.logError(`  wrangler: ${line}`);
   }
   return false;
-}
+};
 
 /**
  * Uploads every `tree.extension` file under `tree.dir`, keyed as `keyPrefix` + its relative path,
  * up to `options.parallel` at a time. Resolves to whether every upload succeeded; a real upload
  * without `R2_UPLOAD_TOKEN` fails before checking or putting anything.
  */
-export async function r2UploadTree(
+export const r2UploadTree = async (
   tree: R2UploadTree,
   options: R2UploadOptions,
   io: R2UploadIo = defaultIo,
-): Promise<boolean> {
+): Promise<boolean> => {
   // Without the token, Wrangler would fall back to an account-wide stored login (#115).
   if (!options.dryRun && !options.hasUploadToken) {
     io.logError(
@@ -352,4 +350,4 @@ export async function r2UploadTree(
   }
   io.log(`Done: ${files.length} objects staged for ${options.bucket}`);
   return true;
-}
+};

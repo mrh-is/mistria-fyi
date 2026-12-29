@@ -8,49 +8,47 @@ export interface SourceFieldLocation {
   sourcePath: string;
 }
 
-function location(context: SourceFieldLocation): string {
-  return `${context.entityId ? `${context.entityId}.` : ""}${context.fieldPath} in ${context.sourcePath}`;
-}
+const location = (context: SourceFieldLocation): string =>
+  `${context.entityId ? `${context.entityId}.` : ""}${context.fieldPath} in ${context.sourcePath}`;
 
-export function expectString(value: unknown, context: SourceFieldLocation): string {
+export const expectString = (value: unknown, context: SourceFieldLocation): string => {
   if (typeof value !== "string") {
     throw new TypeError(`Expected string for ${location(context)}, got ${typeof value}`);
   }
   return value;
-}
+};
 
-export function expectNumber(value: unknown, context: SourceFieldLocation): number {
+export const expectNumber = (value: unknown, context: SourceFieldLocation): number => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TypeError(`Expected finite number for ${location(context)}, got ${String(value)}`);
   }
   return value;
-}
+};
 
-export function expectRecord(
+export const expectRecord = (
   value: unknown,
   context: SourceFieldLocation,
-): Record<string, unknown> {
+): Record<string, unknown> => {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new TypeError(`Expected record for ${location(context)}, got ${typeof value}`);
   }
   return value as Record<string, unknown>;
-}
+};
 
-export function expectNumberArray(value: unknown, context: SourceFieldLocation): number[] {
-  return expectArray<unknown>(value, context).map((entry, index) =>
+export const expectNumberArray = (value: unknown, context: SourceFieldLocation): number[] =>
+  expectArray<unknown>(value, context).map((entry, index) =>
     expectNumber(entry, { ...context, fieldPath: `${context.fieldPath}[${index}]` }),
   );
-}
 
-export function expectArray<T>(value: unknown, context: SourceFieldLocation): T[] {
+export const expectArray = <T>(value: unknown, context: SourceFieldLocation): T[] => {
   if (!Array.isArray(value)) {
     const loc = context.entityId ? `${context.entityId}.${context.fieldPath}` : context.fieldPath;
     throw new Error(`Expected array for ${loc} in ${context.sourcePath}, got ${typeof value}`);
   }
   return value as T[];
-}
+};
 
-export function expectStringArray(value: unknown, context: SourceFieldLocation): string[] {
+export const expectStringArray = (value: unknown, context: SourceFieldLocation): string[] => {
   const arr = expectArray<unknown>(value, context);
   for (let i = 0; i < arr.length; i++) {
     if (typeof arr[i] !== "string") {
@@ -61,12 +59,12 @@ export function expectStringArray(value: unknown, context: SourceFieldLocation):
     }
   }
   return arr as string[];
-}
+};
 
-export function expectNonEmptyString(value: unknown, context: SourceFieldLocation): string {
+export const expectNonEmptyString = (value: unknown, context: SourceFieldLocation): string => {
   if (typeof value !== "string" || value.trim().length === 0) {
     const loc = context.entityId ? `${context.entityId}.${context.fieldPath}` : context.fieldPath;
     throw new Error(`Expected nonempty string for ${loc} in ${context.sourcePath}`);
   }
   return value;
-}
+};

@@ -50,40 +50,34 @@ export interface ProgressShell {
 
 const ANIMAL_IDS = recordKeys(trackerData.animals);
 
-function emptyProgress(): Omit<LoadedProgress, "local"> {
-  return {
-    history: emptyProgressHistory(),
-    lastImport: null,
-    progress: createDefaultProgress(SvelteSet, ANIMAL_IDS),
-    retained: emptyRetainedProgress(),
-    worldState: createDefaultWorldState(),
-  };
-}
+const emptyProgress = (): Omit<LoadedProgress, "local"> => ({
+  history: emptyProgressHistory(),
+  lastImport: null,
+  progress: createDefaultProgress(SvelteSet, ANIMAL_IDS),
+  retained: emptyRetainedProgress(),
+  worldState: createDefaultWorldState(),
+});
 
-function createDefaultState(): UserState {
-  return {
-    ...createDefaultPreferences(),
-    lastImport: null,
-    progress: createDefaultProgress(SvelteSet, ANIMAL_IDS),
-    worldState: createDefaultWorldState(),
-  };
-}
+const createDefaultState = (): UserState => ({
+  ...createDefaultPreferences(),
+  lastImport: null,
+  progress: createDefaultProgress(SvelteSet, ANIMAL_IDS),
+  worldState: createDefaultWorldState(),
+});
 
-export function createProgressShell(): ProgressShell {
+export const createProgressShell = (): ProgressShell => {
   let state = $state<UserState>(createDefaultState());
   let retained = $state.raw<RetainedProgress>(emptyRetainedProgress());
   let local = $state.raw<DeviceLocalState>({});
   let history = $state<ProgressHistory>(emptyProgressHistory());
 
-  function snapshot(): Omit<LoadedProgress, "local"> {
-    return {
-      history,
-      lastImport: state.lastImport,
-      progress: state.progress,
-      retained,
-      worldState: state.worldState,
-    };
-  }
+  const snapshot = (): Omit<LoadedProgress, "local"> => ({
+    history,
+    lastImport: state.lastImport,
+    progress: state.progress,
+    retained,
+    worldState: state.worldState,
+  });
 
   const persistence = $state<PersistenceStatus>({
     failureGeneration: 0,
@@ -198,4 +192,4 @@ export function createProgressShell(): ProgressShell {
       return state;
     },
   };
-}
+};

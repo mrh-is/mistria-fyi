@@ -4,9 +4,8 @@ import { createLocalizer } from "../localize/localize.js";
 import { makeFiddle as makeFiddleBase, stubLocalizer } from "../test-helpers.js";
 import { extractSkills } from "./skills.js";
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ perks: {}, skills: {}, ui: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ perks: {}, skills: {}, ui: {}, ...overrides });
 
 describe("extractSkills", () => {
   const localizer = stubLocalizer((input, locale) =>

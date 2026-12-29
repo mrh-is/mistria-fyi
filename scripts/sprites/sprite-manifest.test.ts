@@ -10,7 +10,7 @@ import { buildSpriteManifest, missingFixtureSizes, spriteKeys } from "./sprite-m
 const FIXTURE_DIR = fileURLToPath(new URL("../../tests/browser/fixtures/", import.meta.url));
 const directories: string[] = [];
 
-function stagedSprites(files: Record<string, string>): string {
+const stagedSprites = (files: Record<string, string>): string => {
   const root = mkdtempSync(join(tmpdir(), "sprite-manifest-"));
   directories.push(root);
   for (const kind of ["items", "villagers"]) {
@@ -20,7 +20,7 @@ function stagedSprites(files: Record<string, string>): string {
     copyFileSync(join(FIXTURE_DIR, `${size}.webp`), join(root, `${key}.webp`));
   }
   return root;
-}
+};
 
 afterEach(() => {
   for (const directory of directories.splice(0)) {

@@ -14,10 +14,10 @@ const testSourceLocation: SourceFieldLocation = {
   sourcePath: "test.toml",
 };
 
-function makeRequirementDefinitions(
+const makeRequirementDefinitions = (
   namedRequirements: NamedRequirementDefinitions,
   extraPrimitives: string[] = [],
-) {
+) => {
   const primitivePredicates = new Set([
     "has_perk",
     "has_upper_floor",
@@ -36,7 +36,7 @@ function makeRequirementDefinitions(
     ...extraPrimitives,
   ]);
   return { namedRequirements, primitivePredicates };
-}
+};
 
 describe("parseRequirements", () => {
   it("resolves a primitive predicate", () => {

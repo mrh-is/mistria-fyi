@@ -8,6 +8,4 @@ import { twMerge } from "tailwind-merge";
 export type WithElementRef<T, U extends HTMLElement = HTMLElement> = { ref?: null | U } & T;
 
 export type WithoutChildrenOrChild<T> = Omit<T, "child" | "children">;
-export function cn(...inputs: ClassValue[]): string {
-  return twMerge(clsx(inputs));
-}
+export const cn = (...inputs: ClassValue[]): string => twMerge(clsx(inputs));

@@ -8,10 +8,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function quiet() {
+const quiet = () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   return vi.spyOn(console, "error").mockImplementation(() => {});
-}
+};
 
 describe("checkR2Upload", () => {
   it("puts then deletes one probe object in the bucket", async () => {

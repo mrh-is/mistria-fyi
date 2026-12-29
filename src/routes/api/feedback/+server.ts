@@ -61,15 +61,14 @@ const GITHUB_APP_VARIABLES = [
 const GITHUB_UNAVAILABLE_MESSAGE =
   "Feedback service temporarily unavailable. Please try again later or copy your message.";
 
-function fitsIssueBody(body: string): boolean {
-  return new TextEncoder().encode(body).byteLength <= MAX_ISSUE_BODY_BYTES;
-}
+const fitsIssueBody = (body: string): boolean =>
+  new TextEncoder().encode(body).byteLength <= MAX_ISSUE_BODY_BYTES;
 
 /**
  * Pretty-prints attachments when they fit GitHub's body limit, or compacts them when they don't.
  * Past that, the sync log gives up its oldest events: a report is worth more than its whole log.
  */
-function buildIssueBody(payload: FeedbackPayload): string {
+const buildIssueBody = (payload: FeedbackPayload): string => {
   const pretty = composeIssueBody(payload, 2);
   if (fitsIssueBody(pretty)) {
     return pretty;
@@ -81,9 +80,9 @@ function buildIssueBody(payload: FeedbackPayload): string {
     body = composeIssueBody({ ...payload, syncLog }, undefined, omitted);
   }
   return body;
-}
+};
 
-function composeIssueBody(payload: FeedbackPayload, indent?: number, omittedEvents = 0): string {
+const composeIssueBody = (payload: FeedbackPayload, indent?: number, omittedEvents = 0): string => {
   const lines: string[] = [
     escapeMentions(payload.message),
     "",
@@ -152,9 +151,9 @@ function composeIssueBody(payload: FeedbackPayload, indent?: number, omittedEven
   lines.push("", "*Submitted via in-app feedback*");
 
   return lines.join("\n");
-}
+};
 
-function deriveTitle(payload: FeedbackPayload): string {
+const deriveTitle = (payload: FeedbackPayload): string => {
   if (payload.selectedElement) {
     const title = `[Feedback] ${sanitizeTitlePart(payload.selectedElement.category)}: ${sanitizeTitlePart(payload.selectedElement.displayName)}`;
     return truncateTitle(title, 256);
@@ -167,25 +166,23 @@ function deriveTitle(payload: FeedbackPayload): string {
   }
   const truncated = sanitized.slice(0, 80).replace(/\s+\S*$/u, "");
   return `[Feedback] ${truncated}…`;
-}
+};
 
-function escapeMarkdown(value: string): string {
-  return value.replaceAll(/([*_`<>[\]\\|~#@])/gu, String.raw`\$1`);
-}
+const escapeMarkdown = (value: string): string =>
+  value.replaceAll(/([*_`<>[\]\\|~#@])/gu, String.raw`\$1`);
 
 /**
  * Backslash-escapes `@` so user-written text can't @-mention (and notify) GitHub users or teams.
  * The rest of the message stays Markdown, since reporters format it on purpose.
  */
-function escapeMentions(value: string): string {
-  return value.replaceAll("@", String.raw`\@`);
-}
+const escapeMentions = (value: string): string => value.replaceAll("@", String.raw`\@`);
 
-function formatBodyValue(value: string): string {
-  return escapeMarkdown(value.replaceAll(/[\r\n]+/gu, " ").trim());
-}
+const formatBodyValue = (value: string): string =>
+  escapeMarkdown(value.replaceAll(/[\r\n]+/gu, " ").trim());
 
-async function getGitHubFailureDiagnostics(response: Response): Promise<GitHubFailureDiagnostics> {
+const getGitHubFailureDiagnostics = async (
+  response: Response,
+): Promise<GitHubFailureDiagnostics> => {
   let message: string | undefined;
 
   try {
@@ -206,13 +203,13 @@ async function getGitHubFailureDiagnostics(response: Response): Promise<GitHubFa
     requestId: response.headers.get("x-github-request-id"),
     status: response.status,
   };
-}
+};
 
 /**
  * Exchanges App credentials for an installation token. Logs only fixed messages, statuses, & request
  * IDs: never key material, JWTs, or tokens.
  */
-async function getGitHubToken(credentials: GitHubAppCredentials): Promise<string> {
+const getGitHubToken = async (credentials: GitHubAppCredentials): Promise<string> => {
   try {
     return await installationTokens.getToken(credentials);
   } catch (error) {
@@ -229,10 +226,10 @@ async function getGitHubToken(credentials: GitHubAppCredentials): Promise<string
     }
     httpError(503, GITHUB_UNAVAILABLE_MESSAGE);
   }
-}
+};
 
 /** Requires all three GitHub App settings; logs only missing variable names. */
-function resolveGitHubCredentials(): GitHubAppCredentials {
+const resolveGitHubCredentials = (): GitHubAppCredentials => {
   const appId = env.GITHUB_APP_ID?.trim();
   const installationId = env.GITHUB_APP_INSTALLATION_ID?.trim();
   const privateKeyPem = env.GITHUB_APP_PRIVATE_KEY?.trim();
@@ -243,14 +240,13 @@ function resolveGitHubCredentials(): GitHubAppCredentials {
   const missingAppVariables = GITHUB_APP_VARIABLES.filter((name) => !env[name]?.trim());
   console.error(`GitHub credentials are not configured: missing ${missingAppVariables.join(", ")}`);
   httpError(503, "Feedback service temporarily unavailable");
-}
+};
 
-function sanitizeTitlePart(value: string): string {
+const sanitizeTitlePart = (value: string): string =>
   // eslint-disable-next-line no-control-regex -- stripping control characters from user input for issue title
-  return value.replaceAll(/[\n\r\u0000-\u001F]/gu, " ").trim();
-}
+  value.replaceAll(/[\n\r\u0000-\u001F]/gu, " ").trim();
 
-function truncateTitle(value: string, maxLength: number): string {
+const truncateTitle = (value: string, maxLength: number): string => {
   if (value.length <= maxLength) {
     return value;
   }
@@ -259,9 +255,9 @@ function truncateTitle(value: string, maxLength: number): string {
     .replace(/\s+\S*$/u, "")
     .trimEnd();
   return `${truncated}…`;
-}
+};
 
-function validateElementString(value: unknown): string {
+const validateElementString = (value: unknown): string => {
   if (
     typeof value !== "string" ||
     value.trim().length === 0 ||
@@ -270,9 +266,9 @@ function validateElementString(value: unknown): string {
     httpError(400, "Invalid selected element");
   }
   return value;
-}
+};
 
-function validatePayload(body: unknown): FeedbackPayload {
+const validatePayload = (body: unknown): FeedbackPayload => {
   if (!isRecord(body)) {
     httpError(400, "Invalid request body");
   }
@@ -355,9 +351,9 @@ function validatePayload(body: unknown): FeedbackPayload {
     selectedElement: validateSelectedElement(selectedElement),
     syncLog,
   };
-}
+};
 
-function validateSelectedElement(value: unknown): ReportTarget | undefined {
+const validateSelectedElement = (value: unknown): ReportTarget | undefined => {
   if (value === undefined || value === null) {
     return undefined;
   }
@@ -409,9 +405,9 @@ function validateSelectedElement(value: unknown): ReportTarget | undefined {
   }
 
   return { category, displayName, entityId, extra, page };
-}
+};
 
-async function verifyTurnstile(token: string, secretKey: string): Promise<void> {
+const verifyTurnstile = async (token: string, secretKey: string): Promise<void> => {
   const controller = new AbortController();
   const timeout = setTimeout(() => {
     controller.abort();
@@ -446,7 +442,7 @@ async function verifyTurnstile(token: string, secretKey: string): Promise<void> 
   } finally {
     clearTimeout(timeout);
   }
-}
+};
 
 export const OPTIONS: RequestHandler = ({ request, url }) => {
   const origin = request.headers.get("origin") ?? "";
@@ -597,24 +593,22 @@ export const POST: RequestHandler = async ({ request, url }) => {
   return Response.json({ emailSaved, issueUrl }, { headers: corsHeaders(allowedOrigin) });
 };
 
-function corsHeaders(allowedOrigin: string): Record<string, string> {
-  return {
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Origin": allowedOrigin,
-    "Access-Control-Max-Age": "86400",
-  };
-}
+const corsHeaders = (allowedOrigin: string): Record<string, string> => ({
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Origin": allowedOrigin,
+  "Access-Control-Max-Age": "86400",
+});
 
-async function cancelQuietly(reader: ReadableStreamDefaultReader<Uint8Array>): Promise<void> {
+const cancelQuietly = async (reader: ReadableStreamDefaultReader<Uint8Array>): Promise<void> => {
   try {
     await reader.cancel();
   } catch {
     // The body is already being rejected; a failed cancel changes nothing.
   }
-}
+};
 
-function concatChunks(chunks: Uint8Array[]): Uint8Array {
+const concatChunks = (chunks: Uint8Array[]): Uint8Array => {
   let totalLength = 0;
   for (const chunk of chunks) {
     totalLength += chunk.byteLength;
@@ -626,9 +620,9 @@ function concatChunks(chunks: Uint8Array[]): Uint8Array {
     offset += chunk.byteLength;
   }
   return merged;
-}
+};
 
-async function readBodyWithLimit(request: Request, maxBytes: number): Promise<string> {
+const readBodyWithLimit = async (request: Request, maxBytes: number): Promise<string> => {
   const reader = request.body?.getReader();
   if (!reader) {
     httpError(400, "Request body is required");
@@ -653,4 +647,4 @@ async function readBodyWithLimit(request: Request, maxBytes: number): Promise<st
   }
 
   return new TextDecoder().decode(chunks.length === 1 ? chunks[0] : concatChunks(chunks));
-}
+};

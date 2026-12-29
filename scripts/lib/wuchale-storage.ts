@@ -5,15 +5,12 @@ import type { Item, StorageFactory } from "wuchale";
 
 type Row = { translations: Record<string, string | string[]> } & Omit<Item, "translations">;
 
-function compare(left: string, right: string): number {
-  return left < right ? -1 : Number(left !== right);
-}
+const compare = (left: string, right: string): number =>
+  left < right ? -1 : Number(left !== right);
 
-export function partitionedStorage(
-  shards: string[],
-  shardFor: (item: Item) => string,
-): StorageFactory {
-  return ({ fs, localesDir, root, sourceLocale }) => {
+export const partitionedStorage =
+  (shards: string[], shardFor: (item: Item) => string): StorageFactory =>
+  ({ fs, localesDir, root, sourceLocale }) => {
     const directory = path.resolve(root, localesDir);
     const files = shards.map((shard) => path.join(directory, `${shard}.json`));
     const identity = (item: Item) => {
@@ -68,4 +65,3 @@ export function partitionedStorage(
       },
     };
   };
-}

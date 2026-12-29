@@ -8,13 +8,13 @@ import {
   sourceFilterMembersLabel,
 } from "#lib/data/source-filters.js";
 
-function filter(id: string) {
+const filter = (id: string) => {
   const match = SOURCE_FILTERS.find((candidate) => candidate.id === id);
   if (!match) {
     throw new Error(`Missing source filter: ${id}`);
   }
   return match;
-}
+};
 
 describe("source filters", () => {
   it("covers every source type exactly once", () => {

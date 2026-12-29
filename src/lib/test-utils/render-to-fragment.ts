@@ -13,7 +13,7 @@ import { render } from "svelte/server";
  * Keep raw `body`/`head` substring checks only where the serialized HTML is the point (for
  * example `<head>` metadata, which has no accessible roles).
  */
-export function renderToFragment<Props extends Record<string, unknown>>(
+export const renderToFragment = <Props extends Record<string, unknown>>(
   component: Component<Props>,
   options: { props?: Props } = {},
 ): {
@@ -25,7 +25,7 @@ export function renderToFragment<Props extends Record<string, unknown>>(
   queries: BoundFunctions<typeof queries>;
   /** Visible text with whitespace runs collapsed, for assertions on rendered copy & counters. */
   text: string;
-} {
+} => {
   const { body } = render(component, options as never);
   const window = new Window();
   const container = window.document.createElement("div");
@@ -36,4 +36,4 @@ export function renderToFragment<Props extends Record<string, unknown>>(
     queries: within(container as unknown as HTMLElement),
     text: container.textContent.replaceAll(/\s+/gu, " ").trim(),
   };
-}
+};

@@ -14,32 +14,30 @@ import {
 } from "./provenance.js";
 import type { FactProvenance } from "./provenance.js";
 
-function progress(overrides: Partial<ProgressState> = {}): ProgressState {
-  return {
-    almanac: new Set(),
-    almanacRecipes: new Set(),
-    animalCosmetics: {},
-    animals: {},
-    breakUpsDisabled: false,
-    childChoice: "undeclared",
-    cosmetics: new Set(),
-    hasUpperFloor: false,
-    heartLevels: {},
-    mineFloor: 0,
-    mountAppearances: new Set(),
-    museum: new Set(),
-    petCosmetics: new Set(),
-    petSkins: new Set(),
-    questStates: {},
-    reachedSeason: "spring",
-    renown: 0,
-    skillLevels: {},
-    spells: new Set(),
-    unlockedPerks: new Set(),
-    villagerRelationships: {},
-    ...overrides,
-  };
-}
+const progress = (overrides: Partial<ProgressState> = {}): ProgressState => ({
+  almanac: new Set(),
+  almanacRecipes: new Set(),
+  animalCosmetics: {},
+  animals: {},
+  breakUpsDisabled: false,
+  childChoice: "undeclared",
+  cosmetics: new Set(),
+  hasUpperFloor: false,
+  heartLevels: {},
+  mineFloor: 0,
+  mountAppearances: new Set(),
+  museum: new Set(),
+  petCosmetics: new Set(),
+  petSkins: new Set(),
+  questStates: {},
+  reachedSeason: "spring",
+  renown: 0,
+  skillLevels: {},
+  spells: new Set(),
+  unlockedPerks: new Set(),
+  villagerRelationships: {},
+  ...overrides,
+});
 
 describe("factKey", () => {
   it("joins the field & the IDs that locate the fact", () => {

@@ -95,7 +95,7 @@
     return `${getName("ui", date.season, page.data.locale)} ${String(date.day)}, Year ${String(date.year)}`;
   });
 
-  async function confirmNewCode(): Promise<void> {
+  const confirmNewCode = async (): Promise<void> => {
     newCodeOpen = false;
     working = true;
     const result = await makeNewCode();
@@ -104,13 +104,13 @@
     if (!newCodeFailed) {
       showCode = true;
     }
-  }
+  };
 
-  async function confirmStop(): Promise<void> {
+  const confirmStop = async (): Promise<void> => {
     stopOpen = false;
     showCode = false;
     await stopSyncing();
-  }
+  };
 </script>
 
 <!-- Always here, so a screen reader announces each change to it. -->

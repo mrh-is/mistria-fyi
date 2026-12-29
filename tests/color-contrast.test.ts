@@ -6,28 +6,28 @@ const css = readFileSync(new URL("../src/app.css", import.meta.url), "utf8");
 
 type Rgb = [number, number, number];
 
-function contrast(first: Rgb, second: Rgb): number {
+const contrast = (first: Rgb, second: Rgb): number => {
   const [dark, light] = [luminance(first), luminance(second)].toSorted((a, b) => a - b);
   return (light + 0.05) / (dark + 0.05);
-}
+};
 
-function hexToRgb(hex: string): Rgb {
+const hexToRgb = (hex: string): Rgb => {
   const h = hex.replace("#", "");
   return [
     Number.parseInt(h.slice(0, 2), 16) / 255,
     Number.parseInt(h.slice(2, 4), 16) / 255,
     Number.parseInt(h.slice(4, 6), 16) / 255,
   ];
-}
+};
 
-function luminance(rgb: Rgb): number {
+const luminance = (rgb: Rgb): number => {
   const linear = rgb.map((channel) =>
     channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
   ) as Rgb;
   return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-}
+};
 
-function parseBlock(selector: string): Record<string, string> {
+const parseBlock = (selector: string): Record<string, string> => {
   const block = new RegExp(`${selector}\\s*\\{([\\s\\S]*?)\\n\\}`, "u").exec(css)?.[1];
   if (!block) {
     throw new Error(`Theme not found: ${selector}`);
@@ -40,9 +40,9 @@ function parseBlock(selector: string): Record<string, string> {
     tokens[name] = value;
   }
   return tokens;
-}
+};
 
-function resolveColor(tokens: Record<string, string>, name: string): Rgb {
+const resolveColor = (tokens: Record<string, string>, name: string): Rgb => {
   let value = tokens[name];
   if (!value) {
     throw new Error(`Token not found: ${name}`);
@@ -62,7 +62,7 @@ function resolveColor(tokens: Record<string, string>, name: string): Rgb {
   }
 
   return hexToRgb(value);
-}
+};
 
 describe("theme contrast tokens", () => {
   const lightTokens = parseBlock(":root");

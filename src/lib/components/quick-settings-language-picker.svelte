@@ -21,12 +21,12 @@
   // Named in the reader's own language ("Japanese", not "日本語"), since it sits inside a sentence.
   let languageNames = $derived(new Intl.DisplayNames([currentLocale], { type: "language" }));
 
-  async function select(locale: LocaleCode): Promise<void> {
+  const select = async (locale: LocaleCode): Promise<void> => {
     unavailableLocale = null;
     if (!(await localePreference.select(locale))) {
       unavailableLocale = locale;
     }
-  }
+  };
 </script>
 
 <div class="language-setting">

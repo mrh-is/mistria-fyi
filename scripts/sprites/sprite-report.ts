@@ -25,11 +25,11 @@ const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const REMOTE_CONCURRENCY = 16;
 
 /** The report's Markdown: placeholder rows & gaps by category, then the Renown rewards. */
-export function formatSpriteReport(
+export const formatSpriteReport = (
   rows: readonly EverythingSpriteRow[],
   renown: readonly { id: string; level: number; sprite?: { id: string; kind: string } }[],
   missingKeys: readonly string[] = [],
-): string {
+): string => {
   const lines = ["# Sprite coverage", ""];
   const withArt = rows.filter(({ art }) => art?.kind === "sprite").length;
   lines.push(`${String(withArt)} of ${String(rows.length)} Everything rows have a sprite.`, "");
@@ -74,16 +74,15 @@ export function formatSpriteReport(
     lines.push("");
   }
   return lines.join("\n");
-}
+};
 
-function missingStaged(keys: readonly string[], spritesDir: string): string[] {
-  return keys.filter((key) => !existsSync(join(spritesDir, `${key}.webp`)));
-}
+const missingStaged = (keys: readonly string[], spritesDir: string): string[] =>
+  keys.filter((key) => !existsSync(join(spritesDir, `${key}.webp`)));
 
-async function missingRemote(keys: readonly string[]): Promise<string[]> {
+const missingRemote = async (keys: readonly string[]): Promise<string[]> => {
   const missing: string[] = [];
   const queue = [...keys];
-  async function worker(): Promise<void> {
+  const worker = async (): Promise<void> => {
     for (let key = queue.shift(); key !== undefined; key = queue.shift()) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- each worker checks its keys in turn
       const response = await fetch(`${PRODUCTION_ASSET_ORIGIN}/sprites/${key}.webp`, {
@@ -93,12 +92,12 @@ async function missingRemote(keys: readonly string[]): Promise<string[]> {
         missing.push(`${key} (HTTP ${String(response.status)})`);
       }
     }
-  }
+  };
   await Promise.all(Array.from({ length: REMOTE_CONCURRENCY }, worker));
   return missing.toSorted();
-}
+};
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const args = new Set(process.argv.slice(2));
   const rows = everythingSpriteRows();
   const keys = everythingSpriteKeys();
@@ -112,7 +111,7 @@ async function main(): Promise<void> {
   if (rows.some(({ art }) => !art) || missing.length > 0) {
     process.exitCode = 1;
   }
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();

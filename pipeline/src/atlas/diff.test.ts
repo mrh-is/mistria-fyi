@@ -4,13 +4,18 @@ import { diffAtlases } from "./diff.js";
 import type { AssetAtlas, FiddleFileInventory } from "./inventory.js";
 import { renderDiff, shapeDelta } from "./render.js";
 
-function fiddleFile(rootPath: string, keys: Record<string, string>): FiddleFileInventory {
-  return { claims: [], keys, rootPath, sourceFile: `${rootPath}.toml` };
-}
+const fiddleFile = (rootPath: string, keys: Record<string, string>): FiddleFileInventory => ({
+  claims: [],
+  keys,
+  rootPath,
+  sourceFile: `${rootPath}.toml`,
+});
 
-function atlas(version: string, files: string[], fiddle: FiddleFileInventory[]): AssetAtlas {
-  return { fiddle, folders: [{ extensions: {}, files, name: "fiddle" }], version };
-}
+const atlas = (version: string, files: string[], fiddle: FiddleFileInventory[]): AssetAtlas => ({
+  fiddle,
+  folders: [{ extensions: {}, files, name: "fiddle" }],
+  version,
+});
 
 const before = atlas(
   "1.0.0",

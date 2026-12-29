@@ -19,10 +19,10 @@ export interface CosmeticsProjection extends CategoryProjection {
 }
 
 /** Every cosmetic is one step. */
-export function projectCosmetics(
+export const projectCosmetics = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
-): CosmeticsProjection {
+): CosmeticsProjection => {
   const rows = recordEntries(trackerData.cosmetics).map(([id, cosmetic]): CosmeticRow =>
     Object.assign(shelfFacts(cosmetic, ctx.progress.cosmetics.has(id), ctx, options.showsSource), {
       id,
@@ -30,4 +30,4 @@ export function projectCosmetics(
     }),
   );
   return { rows, totals: countShelfRows(rows) };
-}
+};

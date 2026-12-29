@@ -12,13 +12,13 @@ beforeEach(async () => {
   await userState.startTrackingByHand();
 });
 
-async function mergeFromSave(...args: Parameters<typeof userState.mergeFromSave>) {
+const mergeFromSave = async (...args: Parameters<typeof userState.mergeFromSave>) => {
   const outcome = await userState.mergeFromSave(...args);
   if (outcome.kind !== "applied") {
     throw new Error(`Import returned ${outcome.kind}`);
   }
   return outcome.result;
-}
+};
 
 describe("mergeFromSave household policy", () => {
   it("records the setting as manual and its engagement cascade as inferred", () => {

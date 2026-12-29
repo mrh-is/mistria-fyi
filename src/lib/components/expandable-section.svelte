@@ -112,9 +112,9 @@
     };
   });
 
-  function toggleExpanded(): void {
+  const toggleExpanded = (): void => {
     expanded = !expanded;
-  }
+  };
 </script>
 
 <div

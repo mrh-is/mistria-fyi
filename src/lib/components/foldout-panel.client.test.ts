@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import FoldoutPanelHarness from "#lib/components/foldout-panel.test-harness.svelte";
 
-function renderPanel(props: { isModal?: boolean; withHeaderAction?: boolean } = {}) {
+const renderPanel = (props: { isModal?: boolean; withHeaderAction?: boolean } = {}) => {
   const onClose = vi.fn();
   render(FoldoutPanelHarness, { onClose, ...props });
   return onClose;
-}
+};
 
 describe("<FoldoutPanel>", () => {
   it("exposes itself as a labelled modal dialog with a close control", async () => {

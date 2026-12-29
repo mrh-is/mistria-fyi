@@ -10,14 +10,14 @@ import Harness from "./feedback-context.test-harness.svelte";
  * Renders `component` under the feedback context the root layout provides in the app. Pass a
  * `feedbackContext` to inspect its registrations or picker state; `rerender` keeps the wrapper.
  */
-export function renderWithFeedback<Props extends Record<string, unknown>>(
+export const renderWithFeedback = <Props extends Record<string, unknown>>(
   component: Component<Props>,
   props?: Props,
   feedbackContext = new FeedbackContext(),
 ): Omit<RenderResult<typeof Harness>, "rerender"> & {
   feedbackContext: FeedbackContext;
   rerender: (next: Partial<Props>) => Promise<void>;
-} {
+} => {
   let current: Record<string, unknown> = props ?? {};
   const view = render(Harness, { component, feedbackContext, innerProps: current } as never);
   return {
@@ -28,4 +28,4 @@ export function renderWithFeedback<Props extends Record<string, unknown>>(
       return view.rerender({ component, feedbackContext, innerProps: current } as never);
     },
   };
-}
+};

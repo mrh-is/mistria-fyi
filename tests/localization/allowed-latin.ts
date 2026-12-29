@@ -37,10 +37,10 @@ const allowedLatin: readonly AllowedLatin[] = [
 const latinLetter = String.raw`[\p{Script=Latin}&&\p{Letter}]`;
 const latinRun = new RegExp(`${latinLetter}{2,}`, "v");
 
-export function findUnexpectedLatin(
+export const findUnexpectedLatin = (
   path: string,
   buildVersion?: string,
-): (text: string) => boolean {
+): ((text: string) => boolean) => {
   const allowed = allowedLatin.filter(({ paths }) => paths === undefined || paths.includes(path));
   if (buildVersion !== undefined && (path === "/ja/data" || path === "/ru/data")) {
     allowed.push({
@@ -56,4 +56,4 @@ export function findUnexpectedLatin(
     .join("|");
   const literal = new RegExp(`(?<!${latinLetter})(?:${alternatives})(?!${latinLetter})`, "gv");
   return (text) => latinRun.test(text.replaceAll(literal, " "));
-}
+};

@@ -27,18 +27,15 @@
     label: string;
   }
 
-  function buildWeatherSlots(season: Season): Record<Weather, WeatherSlot> {
-    return Object.fromEntries(
+  const buildWeatherSlots = (season: Season): Record<Weather, WeatherSlot> =>
+    Object.fromEntries(
       allWeathers.map((weather) => [
         weather,
         { icon: weatherIcon(weather, season), label: weatherLabel(weather, season) },
       ]),
     ) as Record<Weather, WeatherSlot>;
-  }
 
-  function transitionDuration(): number {
-    return prefersReducedMotion.current ? 0 : TRANSITION_MS;
-  }
+  const transitionDuration = (): number => (prefersReducedMotion.current ? 0 : TRANSITION_MS);
 
   let weatherSlotDisplay = $state(buildWeatherSlots(userState.state.worldState.season));
   const weatherSlotFading = $state(

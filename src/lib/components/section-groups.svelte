@@ -37,12 +37,12 @@
   });
 
   // Everything's two copies drop the page-level headings, except Not now in the outstanding copy.
-  function hasHeading(shelf: Shelf): boolean {
+  const hasHeading = (shelf: Shelf): boolean => {
     if (!completionScope) {
       return true;
     }
     return !completionScope.completed && shelf === "notNow";
-  }
+  };
 
   // One keyed list, not several, so a section changing shelves is moved rather than remounted and
   // keeps its expansion & rendered rows.

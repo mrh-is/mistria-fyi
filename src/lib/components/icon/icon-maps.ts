@@ -154,7 +154,7 @@ export const SEASON_ICON: Record<Season, Icon> = {
 
 // ── Weather ─────────────────────────────────────────────────────────────────
 
-export function restrictionWeatherIcon(weather: Weather, seasons: Season[]): Icon {
+export const restrictionWeatherIcon = (weather: Weather, seasons: Season[]): Icon => {
   if (weather === "calm") {
     return IconSunLow;
   }
@@ -168,9 +168,9 @@ export function restrictionWeatherIcon(weather: Weather, seasons: Season[]): Ico
     return IconCloudSnow;
   }
   return IconCloudRain;
-}
+};
 
-export function weatherIcon(weather: Weather, season: Season): Icon {
+export const weatherIcon = (weather: Weather, season: Season): Icon => {
   if (weather === "calm") {
     return IconSunLow;
   }
@@ -184,7 +184,7 @@ export function weatherIcon(weather: Weather, season: Season): Icon {
     return IconCloudSnow;
   }
   return IconCloudRain;
-}
+};
 
 // ── Category ────────────────────────────────────────────────────────────────
 

@@ -13,7 +13,7 @@ import {
 import type { HookInput, RunCommand } from "#scripts/lib/agent-hook";
 
 /** Formatting a file mid-conflict rewrites its markers, so those wait until they're staged. */
-function formatFiles(cwd: string, targets: string[]): string[] {
+const formatFiles = (cwd: string, targets: string[]): string[] => {
   const root = canonicalPath(cwd, ".");
   const unmerged = unmergedFiles(cwd);
   return [...new Set(targets)].filter((file) => {
@@ -31,9 +31,9 @@ function formatFiles(cwd: string, targets: string[]): string[] {
       )
     );
   });
-}
+};
 
-export function formatEdit(input: HookInput, run: RunCommand = runPnpm): string | undefined {
+export const formatEdit = (input: HookInput, run: RunCommand = runPnpm): string | undefined => {
   const eventCwd = input.cwd ?? process.cwd();
   // Tool paths are relative to the event cwd; formatter arguments are relative to the repo root.
   const targets = editPaths(input).map((file) => canonicalPath(eventCwd, file));
@@ -52,7 +52,7 @@ export function formatEdit(input: HookInput, run: RunCommand = runPnpm): string 
   return result.output.includes("ERR_PNPM_VERIFY_DEPS_BEFORE_RUN")
     ? "Dependencies are missing or stale, so this edit wasn’t formatted. In a linked worktree, run `node scripts/setup-worktree.ts`. Elsewhere, run `pnpm install --frozen-lockfile`. After a deliberate dependency edit, follow Package commands in docs/agent-reference.md instead."
     : `Formatting failed. Report the failure before proceeding.\n${result.output}`;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {

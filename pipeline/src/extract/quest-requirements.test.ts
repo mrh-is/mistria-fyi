@@ -5,16 +5,15 @@ import type { QuestId, TrackerData } from "#lib/types/tracker-data.js";
 import { makeFiddle } from "../test-helpers.js";
 import { assignQuestRequirements } from "./quest-requirements.js";
 
-function questRegistry(): TrackerData["quests"] {
-  return {
+const questRegistry = (): TrackerData["quests"] =>
+  ({
     cooking: {},
     crown: {},
     fetch: {},
     heart: {},
     mission: {},
     story: { example: { sources: [] } },
-  } as TrackerData["quests"];
-}
+  }) as TrackerData["quests"];
 
 describe("quest requirements", () => {
   it("projects acquired-item history & every member of a completed-quest array", () => {

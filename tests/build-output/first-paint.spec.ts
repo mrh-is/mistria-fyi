@@ -14,10 +14,10 @@ import type { PreviewServer } from "vite";
  */
 
 /** What keeps `link` from blocking the first paint, or `undefined` when it blocks. */
-function nonBlockingReason(link: {
+const nonBlockingReason = (link: {
   getAttribute: (name: string) => null | string;
   hasAttribute: (name: string) => boolean;
-}): string | undefined {
+}): string | undefined => {
   const media = link.getAttribute("media");
   if (media !== null && !["", "all", "screen"].includes(media.trim())) {
     return "has a media attribute";
@@ -29,10 +29,10 @@ function nonBlockingReason(link: {
     return "is not render-blocking";
   }
   return undefined;
-}
+};
 
 /** Why the page’s first paint can precede its CSS, one message per problem. */
-function firstPaintProblems(html: string): { hrefs: string[]; problems: string[] } {
+const firstPaintProblems = (html: string): { hrefs: string[]; problems: string[] } => {
   const window = new Window({
     settings: { disableJavaScriptFileLoading: true, enableJavaScriptEvaluation: false },
   });
@@ -60,7 +60,7 @@ function firstPaintProblems(html: string): { hrefs: string[]; problems: string[]
   } finally {
     void window.happyDOM.close();
   }
-}
+};
 
 const htmlPage = (head: string, body = "<p>hi</p>"): string =>
   `<!doctype html><html><head>${head}</head><body>${body}</body></html>`;

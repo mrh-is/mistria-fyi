@@ -43,7 +43,7 @@ export interface GameLanguageMeta {
  * know how to map, or if the map has stale entries the game no longer ships — guards against the
  * game silently adding (or removing) a language this pipeline hasn't been updated for.
  */
-export function assertGameLanguageMapExhaustive(assetsDir: string): void {
+export const assertGameLanguageMapExhaustive = (assetsDir: string): void => {
   const actual = new Set(Object.keys(readGameLanguages(assetsDir)));
   const known = new Set(Object.keys(GAME_LANGUAGE_TO_LOCALE));
 
@@ -68,13 +68,15 @@ export function assertGameLanguageMapExhaustive(assetsDir: string): void {
       `LOCALE_CODES has locale(s) no game language maps to: ${missingLocales.join(", ")}`,
     );
   }
-}
+};
 
 /**
  * Reads `l10n.meta.toml`'s `display_name`, `infusion_order`, and `infusion_space` fields,
  * keyed by game language code.
  */
-export function readGameLanguages(assetsDir: string): Record<GameLanguageCode, GameLanguageMeta> {
+export const readGameLanguages = (
+  assetsDir: string,
+): Record<GameLanguageCode, GameLanguageMeta> => {
   const path = join(assetsDir, "localization", "l10n.meta.toml");
   const toml = parse(readFileSync(path, "utf8")) as {
     asset_properties: {
@@ -98,4 +100,4 @@ export function readGameLanguages(assetsDir: string): Record<GameLanguageCode, G
     };
   }
   return result;
-}
+};

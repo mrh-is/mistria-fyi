@@ -78,7 +78,7 @@ class MemoryCache {
 }
 
 /** Runtime dependencies whose deferred cache writes a test can await with `settled()`. */
-function dependencies(cache: MemoryCache, fetcher: (request: Request) => Promise<Response>) {
+const dependencies = (cache: MemoryCache, fetcher: (request: Request) => Promise<Response>) => {
   const pending: Promise<unknown>[] = [];
   const lastMemoryCache = new MemoryCache();
   return {
@@ -95,24 +95,24 @@ function dependencies(cache: MemoryCache, fetcher: (request: Request) => Promise
       pending.push(promise);
     },
   };
-}
+};
 
-function navigation(path: string): Request {
+const navigation = (path: string): Request => {
   const request = new Request(`${ORIGIN}${path}`);
   Object.defineProperty(request, "mode", { value: "navigate" });
   return request;
-}
+};
 
 /** A response that followed a redirect to `location` (a path or URL), as `fetch` reports it. */
-function redirectedResponse(body: string, location: string): Response {
+const redirectedResponse = (body: string, location: string): Response => {
   const response = new Response(body, { status: 200 });
   Object.defineProperty(response, "redirected", { value: true });
   Object.defineProperty(response, "url", { value: new URL(location, ORIGIN).href });
   return response;
-}
+};
 
 /** Fails `/ja` as a dropped connection & redirects `/fr`; answers every other page. */
-function unreliableFetcher(request: Request): Promise<Response> {
+const unreliableFetcher = (request: Request): Promise<Response> => {
   const { pathname } = new URL(request.url);
   if (pathname === "/ja") {
     return Promise.reject(new TypeError("offline"));
@@ -121,17 +121,20 @@ function unreliableFetcher(request: Request): Promise<Response> {
     return Promise.resolve(redirectedResponse("moved", "/en"));
   }
   return Promise.resolve(new Response(`page ${pathname}`));
-}
+};
 
-function requestUrl(request: RequestInfo | URL): string {
+const requestUrl = (request: RequestInfo | URL): string => {
   if (request instanceof Request) {
     return request.url;
   }
   return new URL(request.toString(), ORIGIN).href;
-}
+};
 
 /** Sprite dependencies whose deferred cache writes a test can await with `settled()`. */
-function spriteDependencies(cache: MemoryCache, fetcher: (request: Request) => Promise<Response>) {
+const spriteDependencies = (
+  cache: MemoryCache,
+  fetcher: (request: Request) => Promise<Response>,
+) => {
   const pending: Promise<unknown>[] = [];
   return {
     cache,
@@ -141,18 +144,18 @@ function spriteDependencies(cache: MemoryCache, fetcher: (request: Request) => P
       pending.push(promise);
     },
   };
-}
+};
 
 /** The body text of a cached request, or `undefined` when nothing is cached for it. */
-async function cachedText(cache: MemoryCache, request: Request): Promise<string | undefined> {
+const cachedText = async (cache: MemoryCache, request: Request): Promise<string | undefined> => {
   const response = await cache.match(request);
   return response?.text();
-}
+};
 
-function spriteUrl(name: string, generation: null | number = 1): string {
+const spriteUrl = (name: string, generation: null | number = 1): string => {
   const url = `https://assets.mistria.fyi/sprites/items/${name}.webp`;
   return generation === null ? url : `${url}?g=${String(generation)}`;
-}
+};
 
 describe("service-worker runtime cache eligibility", () => {
   it("accepts same-origin non-API requests and approved external assets", () => {
@@ -388,9 +391,7 @@ describe("service-worker runtime request path", () => {
 });
 
 /** A fetcher that fails as `fetch` does without a network. */
-function offline() {
-  return vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
-}
+const offline = () => vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
 
 describe("service-worker offline page locale", () => {
   it.each([
@@ -748,7 +749,7 @@ describe("service-worker page precache", () => {
 });
 
 /** Named caches holding the given paths, as `CacheStorage` opens them. */
-function storage(contents: Record<string, string[]>) {
+const storage = (contents: Record<string, string[]>) => {
   const named = new Map<string, MemoryCache>();
   for (const [name, paths] of Object.entries(contents)) {
     const cache = new MemoryCache();
@@ -758,7 +759,7 @@ function storage(contents: Record<string, string[]>) {
     named.set(name, cache);
   }
   return { open: (name: string) => Promise.resolve(named.get(name) ?? new MemoryCache()) };
-}
+};
 
 describe("service-worker obsolete caches", () => {
   const OLDER = ["cache-old", "cache-older"];

@@ -10,19 +10,18 @@ import { dirname, join, posix, resolve } from "node:path";
 export const DEFAULT_WINDOWS_STEAM_ASSETS_DIR = String.raw`C:\Program Files (x86)\Steam\steamapps\common\Fields of Mistria`;
 
 /** The folder inside the default Steam install's app bundle that holds `assets.zip` on macOS. */
-export function defaultMacSteamAssetsDir(home = homedir()): string {
-  return posix.join(
+export const defaultMacSteamAssetsDir = (home = homedir()): string =>
+  posix.join(
     home,
     "Library/Application Support/Steam/steamapps/common/Fields of Mistria",
     "Fields of Mistria.app/Contents/Resources",
   );
-}
 
 /** The default Steam install's `assets.zip` folder on Windows & macOS, the platforms the game ships on. */
-export function defaultSteamAssetsDir(
+export const defaultSteamAssetsDir = (
   platform: NodeJS.Platform = process.platform,
   home = homedir(),
-): string | undefined {
+): string | undefined => {
   if (platform === "win32") {
     return DEFAULT_WINDOWS_STEAM_ASSETS_DIR;
   }
@@ -30,26 +29,26 @@ export function defaultSteamAssetsDir(
     return defaultMacSteamAssetsDir(home);
   }
   return undefined;
-}
+};
 
 const SEMVER = /^\d+\.\d+\.\d+$/u;
 
 /** Reads `CFBundleShortVersionString` from an XML property list, the Mac build's game version. */
-export function readBundleVersion(plist: string): string | undefined {
+export const readBundleVersion = (plist: string): string | undefined => {
   const version = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]*)<\/string>/u.exec(
     plist,
   )?.[1];
   return version !== undefined && SEMVER.test(version) ? version : undefined;
-}
+};
 
 /**
  * Reads the installed game's version without opening or extracting `assets.zip`: the Windows
  * executable's Product Version, or the Mac app bundle's `Info.plist`.
  */
-export function readInstalledGameVersion(
+export const readInstalledGameVersion = (
   assetsZipPath: string | undefined,
   platform: NodeJS.Platform = process.platform,
-): string | undefined {
+): string | undefined => {
   if (!assetsZipPath) {
     return undefined;
   }
@@ -79,7 +78,7 @@ export function readInstalledGameVersion(
     { encoding: "utf8" },
   ).trim();
   return SEMVER.test(version) ? version : undefined;
-}
+};
 
 /**
  * Finds `assets.zip` alongside or one level above `assetsDir`, the two shapes callers pass: the
@@ -87,17 +86,20 @@ export function readInstalledGameVersion(
  * Returns `undefined` when neither location has the file, e.g. when the caller already has an
  * extracted `fiddle/` on disk instead.
  */
-export function resolveAssetsZipPath(assetsDir: string): string | undefined {
+export const resolveAssetsZipPath = (assetsDir: string): string | undefined => {
   const candidates = [resolve(assetsDir, "assets.zip"), resolve(assetsDir, "..", "assets.zip")];
   return candidates.find((p) => existsSync(p));
-}
+};
 
 /**
  * The archive to read sprite PNGs from: one beside `assetsDir`, else the default Steam install's
  * when it is the same game version, so an extracted copy (such as the shared Drive folder) can still
  * emit sprites on a machine with the game installed. A different installed version is never mixed in.
  */
-export function resolveSpriteArchivePath(assetsDir: string, version: string): string | undefined {
+export const resolveSpriteArchivePath = (
+  assetsDir: string,
+  version: string,
+): string | undefined => {
   const beside = resolveAssetsZipPath(assetsDir);
   if (beside) {
     return beside;
@@ -110,4 +112,4 @@ export function resolveSpriteArchivePath(assetsDir: string, version: string): st
   return existsSync(installed) && readInstalledGameVersion(installed) === version
     ? installed
     : undefined;
-}
+};

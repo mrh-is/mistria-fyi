@@ -76,22 +76,22 @@ export type MergeCountKey = keyof typeof MERGE_COUNT_LABELS;
  * Format a single merge-count entry for display.
  * Returns `null` when the count is zero.
  */
-export function formatMergeCount(
+export const formatMergeCount = (
   key: MergeCountKey,
   count: number,
   locale: LocaleCode,
-): null | string {
+): null | string => {
   if (count === 0) {
     return null;
   }
   return inLocale(locale, () => MERGE_COUNT_LABELS[key].format(count, formatNumber(count, locale)));
-}
+};
 
 /** Sum all values in a `MergeCounts` object. */
-export function totalMergeCounts(counts: MergeCounts): number {
+export const totalMergeCounts = (counts: MergeCounts): number => {
   let total = 0;
   for (const key of recordKeys(MERGE_COUNT_LABELS)) {
     total += counts[key];
   }
   return total;
-}
+};

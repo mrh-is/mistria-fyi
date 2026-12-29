@@ -8,7 +8,7 @@ afterEach(() => {
   dispose?.();
 });
 
-function mount() {
+const mount = () => {
   const panel = document.createElement("section");
   panel.innerHTML =
     '<button>First</button><button disabled>Disabled</button><input tabindex="-1"><a href="/">Link</a><select><option>Choice</option></select><div tabindex="0">Last</div>';
@@ -16,23 +16,22 @@ function mount() {
   const onClose = vi.fn();
   dispose = trapFocus(onClose)(panel) ?? undefined;
   return { onClose, panel };
-}
+};
 
-function required(panel: HTMLElement, selector: string): HTMLElement {
+const required = (panel: HTMLElement, selector: string): HTMLElement => {
   const element = panel.querySelector<HTMLElement>(selector);
   if (!element) {
     throw new Error(`Missing fixture ${selector}`);
   }
   return element;
-}
+};
 
-function escape() {
-  return document.dispatchEvent(
+const escape = () =>
+  document.dispatchEvent(
     new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Escape" }),
   );
-}
 
-function tab(shiftKey = false) {
+const tab = (shiftKey = false) => {
   const event = new KeyboardEvent("keydown", {
     bubbles: true,
     cancelable: true,
@@ -41,7 +40,7 @@ function tab(shiftKey = false) {
   });
   document.dispatchEvent(event);
   return event;
-}
+};
 
 describe("trapFocus", () => {
   it("wraps across links, selects, and custom tab stops while skipping negative tab stops", () => {

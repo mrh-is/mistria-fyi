@@ -18,7 +18,7 @@ afterEach(() => {
   }
 });
 
-function launch(source: string) {
+const launch = (source: string) => {
   const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
   directories.push(checkout);
   const child = runPreview({
@@ -36,7 +36,7 @@ function launch(source: string) {
     child,
     read: () => readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8"),
   };
-}
+};
 
 test("captures subprocess output, readiness transitions, & exit status", async () => {
   const fetch = vi
@@ -120,7 +120,7 @@ test("records a failed build & does not start preview", () => {
   expect(process.exitCode).toBe(9);
 });
 
-function cliFixture(source: string) {
+const cliFixture = (source: string) => {
   const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
   directories.push(checkout);
   writeFileSync(join(checkout, "child.cjs"), source);
@@ -146,7 +146,7 @@ function cliFixture(source: string) {
     },
     read: () => readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8"),
   };
-}
+};
 
 // Windows has no POSIX signals or process groups: `process.kill` there terminates without a
 // signal to relay, and a negative PID names no group.

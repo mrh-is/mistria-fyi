@@ -22,11 +22,11 @@ afterEach(() => {
   }
 });
 
-function makeTempDir(): string {
+const makeTempDir = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "mistria-fyi-sprites-"));
   temporaryDirectories.push(dir);
   return dir;
-}
+};
 
 // Minimal valid 1x1 RGBA PNG (sharp needs a real PNG to convert)
 const TINY_PNG = Buffer.from(
@@ -351,21 +351,19 @@ describe("extractVillagerSprites", () => {
   });
 });
 
-function candidates(overrides: Partial<EntitySpriteCandidates> = {}): EntitySpriteCandidates {
-  return {
-    "animal-cosmetics": {},
-    "animal-variants": {},
-    cosmetics: {},
-    "mount-appearances": {},
-    "mount-perks": {},
-    "pet-cosmetics": {},
-    "pet-skins": {},
-    spells: {},
-    ...overrides,
-  };
-}
+const candidates = (overrides: Partial<EntitySpriteCandidates> = {}): EntitySpriteCandidates => ({
+  "animal-cosmetics": {},
+  "animal-variants": {},
+  cosmetics: {},
+  "mount-appearances": {},
+  "mount-perks": {},
+  "pet-cosmetics": {},
+  "pet-skins": {},
+  spells: {},
+  ...overrides,
+});
 
-function assetsWith(files: Record<string, Buffer>): string {
+const assetsWith = (files: Record<string, Buffer>): string => {
   const assetsDir = makeTempDir();
   for (const [path, data] of Object.entries(files)) {
     const full = join(assetsDir, "animations", path);
@@ -373,7 +371,7 @@ function assetsWith(files: Record<string, Buffer>): string {
     writeFileSync(full, data);
   }
   return assetsDir;
-}
+};
 
 describe("extractEntitySprites", () => {
   it("stages each entity's first available candidate under its kind, nesting slashed IDs", async () => {

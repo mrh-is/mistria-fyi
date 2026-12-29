@@ -26,9 +26,9 @@ export type ItemVariantProposal =
  * that more than one row shares. Sets & their IDs come back sorted, so errors read the same on
  * every run.
  */
-export function findSameNameRowSets(
+export const findSameNameRowSets = (
   rows: readonly { id: string; name: string }[],
-): SameNameRowSet[] {
+): SameNameRowSet[] => {
   const byName = new Map<string, string[]>();
   for (const { id, name } of rows) {
     byName.set(name, [...(byName.get(name) ?? []), id]);
@@ -37,7 +37,7 @@ export function findSameNameRowSets(
     .filter(([, ids]) => ids.length > 1)
     .map(([name, ids]) => ({ ids: ids.toSorted(compareStrings), name }))
     .toSorted((a, b) => compareStrings(a.name, b.name));
-}
+};
 
 /**
  * Checks every same-name set against the reviewed table and returns each named row’s variant. It
@@ -45,11 +45,11 @@ export function findSameNameRowSets(
  * when a set’s variants don’t tell its rows apart, & when a reviewed set no longer occurs. A new
  * game version therefore forces review instead of shipping unnamed or stale rows.
  */
-export function resolveItemVariants(
+export const resolveItemVariants = (
   sets: readonly SameNameRowSet[],
   descriptions: Readonly<Record<string, string | undefined>>,
   reviewed: readonly ItemVariantSet[],
-): Map<ItemId, ItemVariant> {
+): Map<ItemId, ItemVariant> => {
   const reviewByKey = new Map(reviewed.map((set) => [setKey(Object.keys(set.named)), set]));
   const unmatched = new Set(reviewByKey.keys());
   const variants = new Map<ItemId, ItemVariant>();
@@ -98,7 +98,7 @@ export function resolveItemVariants(
     throw new Error(`Item variant review is out of date:\n  - ${errors.join("\n  - ")}`);
   }
   return variants;
-}
+};
 
 /**
  * Applies the mechanical review rules to one set: description first, ID second. Each row’s
@@ -107,10 +107,10 @@ export function resolveItemVariants(
  * whose IDs differ only by a bare version number (`_v1`, `_v2`) needs manual naming. So does one
  * where some rows have no differentiator, which a reviewer may name with a counterpart word (“Plain”).
  */
-export function proposeItemVariants(
+export const proposeItemVariants = (
   set: SameNameRowSet,
   descriptions: Readonly<Record<string, string | undefined>>,
-): ItemVariantProposal {
+): ItemVariantProposal => {
   const texts = set.ids.map((id) => descriptions[id] ?? "");
   if (new Set(texts).size === texts.length) {
     const diffs = differingTokens(texts.map((text) => text.match(/[\w'-]+|[^\w\s]/gu) ?? []));
@@ -139,14 +139,12 @@ export function proposeItemVariants(
     };
   }
   return { kind: "unnamed", reason: "Identical descriptions, and the IDs name no difference." };
-}
+};
 
-function setKey(ids: readonly string[]): string {
-  return ids.toSorted(compareStrings).join(", ");
-}
+const setKey = (ids: readonly string[]): string => ids.toSorted(compareStrings).join(", ");
 
 /** Strips the tokens every sequence shares at its start & end, leaving each one’s difference. */
-function differingTokens(sequences: readonly string[][]): string[][] {
+const differingTokens = (sequences: readonly string[][]): string[][] => {
   const shortest = Math.min(...sequences.map((tokens) => tokens.length));
   const sharedAt = (index: (tokens: string[]) => string): boolean =>
     new Set(sequences.map((tokens) => index(tokens).toLowerCase())).size === 1;
@@ -159,18 +157,18 @@ function differingTokens(sequences: readonly string[][]): string[][] {
     end++;
   }
   return sequences.map((tokens) => tokens.slice(start, tokens.length - end));
-}
+};
 
 /** Whether a token occurs inside every difference, splitting each into more than one phrase. */
-function sharesInnerToken(diffs: readonly string[][]): boolean {
+const sharesInnerToken = (diffs: readonly string[][]): boolean => {
   const [first, ...rest] = diffs.map(
     (tokens) => new Set(tokens.map((token) => token.toLowerCase())),
   );
   return [...first].some((token) => rest.every((tokens) => tokens.has(token)));
-}
+};
 
 /** Drops leading articles & trailing punctuation: “An orange” → “orange”. */
-function toPhrase(tokens: readonly string[]): string {
+const toPhrase = (tokens: readonly string[]): string => {
   const words = [...tokens];
   while (words.length > 0 && /^(a|an)$/iu.test(words[0])) {
     words.shift();
@@ -179,8 +177,7 @@ function toPhrase(tokens: readonly string[]): string {
     words.pop();
   }
   return words.join(" ").toLowerCase();
-}
+};
 
-function zip(ids: readonly string[], phrases: readonly string[]): Record<string, string> {
-  return Object.fromEntries(ids.map((id, index) => [id, phrases[index]]));
-}
+const zip = (ids: readonly string[], phrases: readonly string[]): Record<string, string> =>
+  Object.fromEntries(ids.map((id, index) => [id, phrases[index]]));

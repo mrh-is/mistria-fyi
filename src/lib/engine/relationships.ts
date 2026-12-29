@@ -50,21 +50,21 @@ interface RelationshipPresentationInput {
   villagerId: VillagerId;
 }
 
-export function getSpouseId(
+export const getSpouseId = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
-): null | VillagerId {
+): null | VillagerId => {
   for (const [villagerId, rel] of recordEntries(villagerRelationships)) {
     if (rel === "married") {
       return villagerId;
     }
   }
   return null;
-}
+};
 
 /** A spouse takes precedence over an engagement left in inconsistent input. */
-export function getPartnerId(
+export const getPartnerId = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
-): null | VillagerId {
+): null | VillagerId => {
   const spouse = getSpouseId(villagerRelationships);
   if (spouse !== null) {
     return spouse;
@@ -75,15 +75,15 @@ export function getPartnerId(
     }
   }
   return null;
-}
+};
 
-export function isRomantic(
+export const isRomantic = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
   villagerId: VillagerId,
-): boolean {
+): boolean => {
   const rel = villagerRelationships[villagerId];
   return rel === "romantic" || rel === "proposed" || rel === "married";
-}
+};
 
 /**
  * Merges an imported household into the local one without mutating either. The policy:
@@ -100,10 +100,10 @@ export function isRomantic(
  * - Child choice applies only against a settled household, and conflicts when both sides declared
  *   different choices.
  */
-export function mergeHousehold(
+export const mergeHousehold = (
   local: Readonly<Household>,
   incoming: Partial<Household>,
-): HouseholdMergeResult {
+): HouseholdMergeResult => {
   const conflicts: MergeConflict[] = [];
   const breakUpsDisabled = incoming.breakUpsDisabled ?? local.breakUpsDisabled;
   const correctOldCascade =
@@ -211,13 +211,13 @@ export function mergeHousehold(
 
   applyEngagementCascade(villagerRelationships, breakUpsDisabled);
   return { breakUpsDisabled, childChoice, conflicts, counts, villagerRelationships };
-}
+};
 
 /** Ends existing romances when a partner exists and break-ups are enabled. Mutates in place. */
-export function applyEngagementCascade(
+export const applyEngagementCascade = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
   breakUpsDisabled: boolean,
-): void {
+): void => {
   if (breakUpsDisabled) {
     return;
   }
@@ -230,16 +230,16 @@ export function applyEngagementCascade(
       villagerRelationships[villagerId] = "platonic";
     }
   }
-}
+};
 
 /**
  * Which branch of the relationship tree `rel` belongs to: `undecided` splits into a `platonic`
  * branch and a `romantic` branch (romantic → proposed → married). Used to tell a lateral move
  * (a household merge conflict) from a forward move up a branch (silent).
  */
-export function relationshipBranch(
+export const relationshipBranch = (
   rel: VillagerRelationship,
-): "platonic" | "romantic" | "undecided" {
+): "platonic" | "romantic" | "undecided" => {
   if (rel === "platonic") {
     return "platonic";
   }
@@ -247,16 +247,16 @@ export function relationshipBranch(
     return "undecided";
   }
   return "romantic";
-}
+};
 
-export function relationshipPresentation({
+export const relationshipPresentation = ({
   breakUpsDisabled,
   childChoice,
   level,
   partnerVillager,
   relationship,
   villagerId,
-}: RelationshipPresentationInput): RelationshipPresentation {
+}: RelationshipPresentationInput): RelationshipPresentation => {
   const hasOtherPartner = partnerVillager !== null && partnerVillager !== villagerId;
 
   if (relationship === "undecided") {
@@ -303,10 +303,10 @@ export function relationshipPresentation({
     actions: [],
     status: childChoice === "yes" ? "married_kids" : "married_child_free",
   };
-}
+};
 
 /** Progress within a relationship branch; only meaningful when comparing two values on the same branch. */
-export function relationshipRank(rel: VillagerRelationship): number {
+export const relationshipRank = (rel: VillagerRelationship): number => {
   switch (rel) {
     case "married": {
       return 3;
@@ -322,4 +322,4 @@ export function relationshipRank(rel: VillagerRelationship): number {
       return 0;
     }
   }
-}
+};

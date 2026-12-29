@@ -11,7 +11,7 @@ import { INPUT_ROOT, versionedAssetsDir } from "./parse/asset-input.js";
  * The newest shared release, no newer than the supported one, that ships the English source caches
  * this search reads. From 1.0.9 the game ships none, so the search uses the last release that did.
  */
-function newestVersionWithSourceCaches(): string {
+const newestVersionWithSourceCaches = (): string => {
   const candidates = readdirSync(INPUT_ROOT)
     .map((name) => /^v(\d+)\.(\d+)\.(\d+)$/u.exec(name))
     .filter((match) => match !== null)
@@ -26,9 +26,9 @@ function newestVersionWithSourceCaches(): string {
     throw new Error(`No release in ${INPUT_ROOT} has localization/source_caches/.`);
   }
   return newest.version;
-}
+};
 
-function compareParts(a: readonly number[], b: readonly number[]): number {
+const compareParts = (a: readonly number[], b: readonly number[]): number => {
   for (let index = 0; index < 3; index++) {
     const difference = (a[index] ?? 0) - (b[index] ?? 0);
     if (difference !== 0) {
@@ -36,7 +36,7 @@ function compareParts(a: readonly number[], b: readonly number[]): number {
     }
   }
   return 0;
-}
+};
 
 try {
   const query = process.argv
