@@ -19,7 +19,7 @@
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { progressAttachment } from "#lib/feedback/progress-attachment.js";
   import type { ReportTarget } from "#lib/feedback/types.js";
-  import type { SerializedState } from "#lib/stores/progress-storage.js";
+  import type { SerializedState } from "#lib/stores/progress-storage/schemas.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncDiagnostics } from "#lib/sync/diagnostics.svelte.js";
   import { ensureTurnstileScript } from "#lib/turnstile.js";

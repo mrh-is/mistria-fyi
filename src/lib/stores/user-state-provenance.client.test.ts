@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { resolutionHolds } from "#lib/engine/provenance.js";
 import type { FactProvenance } from "#lib/engine/provenance.js";
-import type { SerializedState } from "#lib/stores/progress-storage.js";
+import type { SerializedState } from "#lib/stores/progress-storage/schemas.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import type { QuestCompletion } from "#lib/stores/user-state.svelte.js";
 import type { ItemId, PerkId, QuestId, RecipeId, VillagerId } from "#lib/types/tracker-data.js";

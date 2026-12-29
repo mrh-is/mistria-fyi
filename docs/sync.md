@@ -546,10 +546,10 @@ plus `info.creation_version`, parsed tolerantly (#128).
   `compareFarms` (`src/lib/engine/save-identity.ts`) decides same, different, or unidentified; a
   creation version only one side could read doesn’t make farms differ. `applySyncBundle` returns the
   outgoing state as `farmSwitch.backup` & starts the new farm from the receiver’s fresh state.
-  `serializeFarmSwitch` (`src/lib/stores/progress-storage.ts`) writes the new farm & the backup into
-  one stored document, the backup under `local.farmSwitchBackup` as `{ backup, farmName, savedAt }`
-  in the restorable backup format, replacing any earlier one; it returns `null` when the backup
-  wouldn’t restore, & the switch doesn’t happen.
+  `serializeFarmSwitch` (`src/lib/stores/progress-storage/farm-switch-backup.ts`) writes the new
+  farm & the backup into one stored document, the backup under `local.farmSwitchBackup` as
+  `{ backup, farmName, savedAt }` in the restorable backup format, replacing any earlier one; it
+  returns `null` when the backup wouldn’t restore, & the switch doesn’t happen.
 - A switch that would replace an existing backup says so first (`sync_replace_*`), offering to save
   the old one; nothing changes until it’s answered. A switch whose backup can’t be written leaves
   everything as it was, keeps the receipt where it was, & says why (`sync_switch_failed_*`).

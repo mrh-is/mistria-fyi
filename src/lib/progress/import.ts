@@ -1,4 +1,4 @@
-import type { ProgressRepository } from "#lib/stores/progress-repository.js";
+import type { ProgressRepository } from "#lib/stores/progress-repository/contract.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 

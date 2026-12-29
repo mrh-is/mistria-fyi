@@ -1,15 +1,10 @@
-import type { ProgressRepository } from "#lib/stores/progress-repository.js";
-import {
-  readFarmSwitchBackup,
-  readProgressBlob,
-  serializeProgress,
-  withoutDeviceLocal,
-} from "#lib/stores/progress-storage.js";
-import type {
-  FarmSwitchBackup,
-  LoadedProgress,
-  ProgressSnapshot,
-} from "#lib/stores/progress-storage.js";
+import type { ProgressRepository } from "#lib/stores/progress-repository/contract.js";
+import { readProgressBlob } from "#lib/stores/progress-storage.js";
+import { readFarmSwitchBackup } from "#lib/stores/progress-storage/farm-switch-backup.js";
+import type { FarmSwitchBackup } from "#lib/stores/progress-storage/farm-switch-backup.js";
+import type { LoadedProgress } from "#lib/stores/progress-storage/loaded-progress.js";
+import { serializeProgress, withoutDeviceLocal } from "#lib/stores/progress-storage/serialize.js";
+import type { ProgressSnapshot } from "#lib/stores/progress-storage/serialize.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 
 /**

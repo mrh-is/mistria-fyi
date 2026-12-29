@@ -6,19 +6,17 @@ import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
-import {
-  PERSIST_DEBOUNCE_MS,
-  createDefaultPreferences,
-  createProgressRepository,
-} from "./progress-repository.js";
-import type { ProgressRepositoryEnvironment } from "./progress-repository.js";
+import { createProgressRepository } from "./progress-repository.js";
+import type { ProgressRepositoryEnvironment } from "./progress-repository/contract.js";
+import { createDefaultPreferences } from "./progress-repository/preferences.js";
+import { PERSIST_DEBOUNCE_MS } from "./progress-repository/save-timer.js";
+import { readProgressBlob } from "./progress-storage.js";
 import {
   createDefaultWorldState,
   emptyProgressHistory,
   emptyRetainedProgress,
-  readProgressBlob,
-} from "./progress-storage.js";
-import type { LoadedProgress } from "./progress-storage.js";
+} from "./progress-storage/loaded-progress.js";
+import type { LoadedProgress } from "./progress-storage/loaded-progress.js";
 import {
   PREFERENCES_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,

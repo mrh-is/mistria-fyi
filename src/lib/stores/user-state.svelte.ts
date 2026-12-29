@@ -9,11 +9,11 @@ import type { TrackingReminders } from "#lib/sync/lane-state.js";
 import type { JsonValue, Season, Weather } from "#lib/types/tracker-data.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
+import type { UserState } from "./progress-default-state.js";
 import { createHandEdits } from "./progress-hand-edits.svelte.js";
-import type { PersistenceFailureKind } from "./progress-repository.js";
+import type { PersistenceFailureKind } from "./progress-repository/contract.js";
 import { createProgressShell } from "./progress-shell.svelte.js";
-import type { UserState } from "./progress-shell.svelte.js";
-import type { LoadedProgress } from "./progress-storage.js";
+import type { LoadedProgress } from "./progress-storage/loaded-progress.js";
 
 const shell = createProgressShell();
 const { persistence, repository } = shell;
@@ -171,9 +171,12 @@ const userState = Object.defineProperties(core, {
   ...Object.getOwnPropertyDescriptors(progressSyncing),
 }) as typeof core & typeof hand.actions & typeof progressBackup & typeof progressSyncing;
 
-export { PERSIST_DEBOUNCE_MS } from "./progress-repository.js";
-export type { PersistenceFailureKind, SerializedPreferences } from "./progress-repository.js";
-export type { UserState } from "./progress-shell.svelte.js";
+export type { UserState } from "./progress-default-state.js";
+export type {
+  PersistenceFailureKind,
+  SerializedPreferences,
+} from "./progress-repository/contract.js";
+export { PERSIST_DEBOUNCE_MS } from "./progress-repository/save-timer.js";
 export type { QuestCompletion } from "#lib/engine/progress-edits.js";
 export type { BackupRestoreErrorKind, BackupRestoreResult } from "#lib/progress/backup.js";
 export type {

@@ -110,13 +110,20 @@ shell supplies live snapshots, device-local state, & a plain history snapshot fo
 Repository status updates change individual reactive fields, so reporting a failed write cannot
 schedule another auto-save by itself.
 
+Its parts are in `progress-repository/`, and each owns its own state:
+
+- `persistence-state.ts` knows whether progress can be saved, & handles quarantine.
+- `stored-progress.ts` holds the stored value this tab last knew, & the save timer.
+- `progress-writes.ts` makes every write of progress, with `import-writes.ts` & `sync-writes.ts`.
+- `stored-preferences.ts` handles the preferences.
+
 The repository receives storage access, a lock manager, & an event source through an environment
 adapter. It owns the debounce timer, compare-before-write, quarantine, & newer-data block. It also
 handles `storage`, `pagehide`, & back/forward-cache recovery events. For example, an auto-save that
 finds another tab’s readable write adopts it without writing stale progress over it. Tests exercise
 these paths with fake storage & locks, without `window` or Svelte runes.
 
-`progress-storage.ts` owns serialization & migration. `progress-writer.ts` &
+`progress-storage.ts` & its folder own serialization & migration. `progress-writer.ts` &
 `progress-import-write.ts` plan writes without accessing browser storage.
 
 ### Feature facades
@@ -194,10 +201,10 @@ The store writes two blobs, under the keys in `src/lib/stores/storage-keys.ts`:
   never exported, so restoring a backup or resetting progress keeps them, and a missing or invalid
   field falls back to its default rather than blocking anything.
 
-`src/lib/stores/progress-storage.ts` owns the blob. Storage hydration & backup restore both read it
-the same way: parse it, dispatch on `version`, run the numbered `MIGRATIONS` that bring it up to
-this build's version, validate it with Valibot, then normalize it against tracker data. Each path
-keeps its own policy above that validation:
+`src/lib/stores/progress-storage.ts` & its folder own the blob. Storage hydration & backup restore
+both read it the same way: parse it, dispatch on `version`, run the numbered `MIGRATIONS` that bring
+it up to this build's version, validate it with Valibot, then normalize it against tracker data.
+Each path keeps its own policy above that validation:
 
 | Ingress           | Policy  | A malformed value                                  |
 | ----------------- | ------- | -------------------------------------------------- |
@@ -236,10 +243,10 @@ remain undecided.
 The serializer writes exactly the fields `SerializedState` declares, plus those retained entries;
 unrecognized fields in a loaded blob are dropped. The ephemeral UI-only `showCompleted` field is not
 persisted. A shape change adds a migration: bump `CURRENT_SERIALIZATION_VERSION`, add the
-`MIGRATIONS` step that produces the new version from the previous one, and add that version's
-fixture under `src/lib/stores/progress-storage-fixtures/`. `progress-storage.test.ts` fails until
-all three exist. `user-state-golden.test.ts` pins the launch shape, what it migrates to, & the
-storage keys. See the
+`MIGRATIONS` step (`progress-storage/migrations.ts`) that produces the new version from the previous
+one, and add that version's fixture under `src/lib/stores/progress-storage-fixtures/`.
+`progress-storage.test.ts` fails until all three exist. `user-state-golden.test.ts` pins the launch
+shape, what it migrates to, & the storage keys. See the
 [decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-20-storage-migrations-valibot.md).
 
 ### One write path
