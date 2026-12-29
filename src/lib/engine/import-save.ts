@@ -441,9 +441,11 @@ const readCosmetics = (player: SectionReader, collector: Collector) => {
     ),
     ...(knownIdSet<CosmeticId>(
       player.stringList("cosmetic_unlocks", ["cosmetics"]),
-      "player.cosmetic_unlocks",
-      "cosmetics",
-      (id) => hasKey(trackerData.cosmetics, id),
+      {
+        field: "cosmetics",
+        isTracked: (id) => hasKey(trackerData.cosmetics, id),
+        path: "player.cosmetic_unlocks",
+      },
       collector,
     ) ?? []),
   ]);
@@ -469,10 +471,12 @@ const readMistmare = (
   // Unlike absence from an uncatalogued scene list, the explicit 0/1 fact establishes a removal.
   const revealed = readScalar(
     facts?.cutscene_seen_reveal_mistmare,
-    "gamedata.t2_world_facts.cutscene_seen_reveal_mistmare",
-    "mountAppearances",
-    (value): value is boolean | number =>
-      value === true || value === false || value === 0 || value === 1,
+    {
+      field: "mountAppearances",
+      isValid: (value): value is boolean | number =>
+        value === true || value === false || value === 0 || value === 1,
+      path: "gamedata.t2_world_facts.cutscene_seen_reveal_mistmare",
+    },
     collector,
   );
   const sceneHistory =
@@ -551,7 +555,11 @@ const readAnimals = (
     animals[animalId] = readAnimalVariants(animalId, { byAnimal, mountAppearances }, collector);
   }
   if (byAnimal) {
-    reportUnknownAnimals(byAnimal, "player.animal_variant_unlocks", collector, variantFields);
+    reportUnknownAnimals(
+      byAnimal,
+      { fields: variantFields, path: "player.animal_variant_unlocks" },
+      collector,
+    );
   }
   return { animals, byAnimal };
 };
@@ -565,7 +573,11 @@ const readAnimalCosmetics = (player: SectionReader, collector: Collector) => {
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     animalCosmetics[animalId] = readCosmeticsForAnimal({ animal, animalId, byAnimal }, collector);
   }
-  reportUnknownAnimals(byAnimal, "player.animal_cosmetic_unlocks", collector, ["animalCosmetics"]);
+  reportUnknownAnimals(
+    byAnimal,
+    { fields: ["animalCosmetics"], path: "player.animal_cosmetic_unlocks" },
+    collector,
+  );
   return animalCosmetics;
 };
 
@@ -588,9 +600,7 @@ const readCosmeticsForAnimal = (
   return (
     knownIdSet<CosmeticId>(
       byAnimal[animalId] ?? [],
-      path,
-      "animalCosmetics",
-      (id) => hasKey(animal.cosmetics, id),
+      { field: "animalCosmetics", isTracked: (id) => hasKey(animal.cosmetics, id), path },
       collector,
     ) ?? new Set()
   );
@@ -600,31 +610,35 @@ const readPlayerUnlocks = (player: SectionReader, collector: Collector) => {
   // ── Pet cosmetic sets, pet skins, spells, & perks ──
   const petCosmetics = knownIdSet<PetCosmeticSetId>(
     player.stringList("pet_cosmetic_sets_unlocked", ["petCosmetics"]),
-    "player.pet_cosmetic_sets_unlocked",
-    "petCosmetics",
-    (id) => hasKey(trackerData.pets.cosmetics, id),
+    {
+      field: "petCosmetics",
+      isTracked: (id) => hasKey(trackerData.pets.cosmetics, id),
+      path: "player.pet_cosmetic_sets_unlocked",
+    },
     collector,
   );
   const petSkins = knownIdSet<PetSkinId>(
     player.stringList("pet_skin_unlocks", ["petSkins"]),
-    "player.pet_skin_unlocks",
-    "petSkins",
-    (id) => hasKey(trackerData.pets.skins, id),
+    {
+      field: "petSkins",
+      isTracked: (id) => hasKey(trackerData.pets.skins, id),
+      path: "player.pet_skin_unlocks",
+    },
     collector,
   );
   const spells = knownIdSet<SpellId>(
     player.stringList("spells_learned", ["spells"]),
-    "player.spells_learned",
-    "spells",
-    (id) => hasKey(trackerData.mines.spells, id),
+    {
+      field: "spells",
+      isTracked: (id) => hasKey(trackerData.mines.spells, id),
+      path: "player.spells_learned",
+    },
     collector,
   );
   const validPerks = new Set(trackedPerkIds(trackerData));
   const unlockedPerks = knownIdSet<PerkId>(
     player.stringList("perks", ["unlockedPerks"]),
-    "player.perks",
-    "unlockedPerks",
-    (id) => hasMember(validPerks, id),
+    { field: "unlockedPerks", isTracked: (id) => hasMember(validPerks, id), path: "player.perks" },
     collector,
   );
   return { petCosmetics, petSkins, spells, unlockedPerks };
@@ -639,11 +653,13 @@ const readMuseum = (gamedata: SectionReader, collector: Collector) => {
   );
   const museum = knownIdSet<ItemId>(
     gamedata.stringList("museum_progress", ["museum"]),
-    "gamedata.museum_progress",
-    "museum",
-    (id) => hasMember(validMuseum, id),
+    {
+      field: "museum",
+      isTracked: (id) => hasMember(validMuseum, id),
+      isUntracked: isKnownItemId,
+      path: "gamedata.museum_progress",
+    },
     collector,
-    isKnownItemId,
   );
   return museum;
 };
@@ -760,9 +776,11 @@ const readCalendar = (gamedata: SectionReader, collector: Collector) => {
   // ── Reached season (from gamedata.json → date timestamp) ──
   const date = readScalar(
     gamedata.value("date"),
-    "gamedata.date",
-    "reachedSeason",
-    (raw): raw is number => typeof raw === "number" && Number.isFinite(raw) && raw >= 0,
+    {
+      field: "reachedSeason",
+      isValid: (raw): raw is number => typeof raw === "number" && Number.isFinite(raw) && raw >= 0,
+      path: "gamedata.date",
+    },
     collector,
   );
   const reachedSeason = date === undefined ? undefined : deriveReachedSeason(date);
@@ -1049,9 +1067,11 @@ const readHousehold = (
   const villagerRelationships = readRelationships(facts, pregnancyVillagerId, collector);
   const breakUpsDisabled = readScalar(
     player.value("disable_break_ups"),
-    "player.disable_break_ups",
-    "breakUpsDisabled",
-    (value): value is boolean => typeof value === "boolean",
+    {
+      field: "breakUpsDisabled",
+      isValid: (value): value is boolean => typeof value === "boolean",
+      path: "player.disable_break_ups",
+    },
     collector,
   );
   // ── Child choice (children, a pending child or stork visit, or a pregnancy quest) ──
@@ -1073,16 +1093,16 @@ const readIdentity = (bundle: SaveBundle, collector: Collector) => {
     bundle.info && Object.hasOwn(bundle.info, "creation_version")
       ? bundle.info.creation_version
       : undefined,
-    "info.creation_version",
-    "creationVersion",
-    isGameVersion,
+    { field: "creationVersion", isValid: isGameVersion, path: "info.creation_version" },
     collector,
   );
   const playtime = readScalar(
     bundle.header && Object.hasOwn(bundle.header, "playtime") ? bundle.header.playtime : undefined,
-    "header.playtime",
-    "playtime",
-    (raw): raw is number => typeof raw === "number" && Number.isFinite(raw) && raw >= 0,
+    {
+      field: "playtime",
+      isValid: (raw): raw is number => typeof raw === "number" && Number.isFinite(raw) && raw >= 0,
+      path: "header.playtime",
+    },
     collector,
   );
   return { creationVersion, playtime };
@@ -1126,9 +1146,11 @@ const readWorldProgress = (
   // ── Has upper floor (from player.json → upper_floor) ──
   const hasUpperFloor = readScalar(
     player.value("upper_floor"),
-    "player.upper_floor",
-    "hasUpperFloor",
-    (raw): raw is boolean => typeof raw === "boolean",
+    {
+      field: "hasUpperFloor",
+      isValid: (raw): raw is boolean => typeof raw === "boolean",
+      path: "player.upper_floor",
+    },
     collector,
   );
   const { reachedSeason, today, weather } = readCalendar(gamedata, collector);
@@ -1248,17 +1270,21 @@ const reportUnreadableEntries = (
   }
 };
 
+interface IdListSpec<Value extends string> {
+  field: FieldKey;
+  isTracked: (id: string) => id is Value;
+  isUntracked?: (id: string) => boolean;
+  path: DiagnosticIdSource;
+}
+
 /**
  * The tracked IDs in `ids`, or `undefined` when the list couldn't be read. Every other ID is
  * untracked when `isUntracked` knows it, and otherwise reported as unrecognized.
  */
 const knownIdSet = <Value extends string>(
   ids: string[] | undefined,
-  path: DiagnosticIdSource,
-  field: FieldKey,
-  isTracked: (id: string) => id is Value,
+  { field, isTracked, path, isUntracked = () => false }: IdListSpec<Value>,
   collector: Collector,
-  isUntracked: (id: string) => boolean = () => false,
 ): Set<Value> | undefined => {
   if (!ids) {
     return undefined;
@@ -1279,9 +1305,8 @@ const knownIdSet = <Value extends string>(
 /** Reports each animal a per-animal record names that the tracker doesn't know. */
 const reportUnknownAnimals = (
   byAnimal: Record<string, string[]>,
-  path: DiagnosticIdSource,
+  { fields, path }: { fields: readonly FieldKey[]; path: DiagnosticIdSource },
   collector: Collector,
-  fields: readonly FieldKey[],
 ): void => {
   for (const animalId of Object.keys(byAnimal)) {
     if (!Object.hasOwn(trackerData.animals, animalId)) {
@@ -1290,12 +1315,16 @@ const reportUnknownAnimals = (
   }
 };
 
+interface ScalarSpec<Value> {
+  field: FieldKey;
+  isValid: (raw: unknown) => raw is Value;
+  path: string;
+}
+
 /** A scalar fact, or `undefined` with an `absent` or `invalid-value` diagnostic. */
 const readScalar = <Value>(
   raw: unknown,
-  path: string,
-  field: FieldKey,
-  isValid: (raw: unknown) => raw is Value,
+  { field, isValid, path }: ScalarSpec<Value>,
   collector: Collector,
 ): undefined | Value => {
   if (raw === undefined) {

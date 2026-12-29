@@ -107,24 +107,34 @@ describe(changedFacts, () => {
 
 describe(obtainedSourceOf, () => {
   it.each(["inferred", "unknown"] as const)("lets a save's finish replace a %s slash", (source) => {
-    expect(obtainedSourceOf({ source }, "save", "obtained", "completed")).toBeUndefined();
+    expect(
+      obtainedSourceOf({ source }, "save", { after: "completed", before: "obtained" }),
+    ).toBeUndefined();
   });
 
   it("lets a save's finish replace the slash of a quest with no record", () => {
-    expect(obtainedSourceOf(undefined, "save", "obtained", "completed")).toBeUndefined();
+    expect(
+      obtainedSourceOf(undefined, "save", { after: "completed", before: "obtained" }),
+    ).toBeUndefined();
   });
 
   it("keeps a manual slash under a save's finish", () => {
     const previous: FactProvenance = { source: "manual" };
 
-    expect(obtainedSourceOf(previous, "save", "obtained", "completed")).toBe("manual");
+    expect(obtainedSourceOf(previous, "save", { after: "completed", before: "obtained" })).toBe(
+      "manual",
+    );
   });
 
   it("keeps a guessed slash under a finish that isn't a save's", () => {
     const previous: FactProvenance = { source: "inferred" };
 
-    expect(obtainedSourceOf(previous, "manual", "obtained", "completed")).toBe("inferred");
-    expect(obtainedSourceOf(undefined, "manual", "obtained", "completed")).toBe("unknown");
+    expect(obtainedSourceOf(previous, "manual", { after: "completed", before: "obtained" })).toBe(
+      "inferred",
+    );
+    expect(obtainedSourceOf(undefined, "manual", { after: "completed", before: "obtained" })).toBe(
+      "unknown",
+    );
   });
 });
 

@@ -54,6 +54,6 @@ const registerPageSearch = (count: () => PageSearchCount): void => {
 
 /** A row's shelf facts under the page's filters. */
 const pageShelfFacts = (row: AvailabilityRow, completed: boolean): ShelfRow =>
-  shelfFacts(row, completed, userState.progressContext, toolbarState.showsSource);
+  shelfFacts(row, userState.progressContext, { completed, showsSource: toolbarState.showsSource });
 
 export { createSearchGroup, pageShelfFacts, registerPageSearch };

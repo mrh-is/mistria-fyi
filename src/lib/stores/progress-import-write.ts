@@ -139,7 +139,11 @@ const mergeManualImport = (
   const farmChanged =
     manualFarmsDiffer(farms.captured, farms.incoming) ||
     manualFarmsDiffer(farms.stored, farms.incoming);
-  const result = applyAdditiveSave(captured.progress, captured.history, request.imported, playtime);
+  const result = applyAdditiveSave(
+    { history: captured.history, progress: captured.progress },
+    request.imported,
+    playtime,
+  );
   if (metadata) {
     captured.lastImport = importMetadata(farms.stored ?? farms.captured, metadata);
   }

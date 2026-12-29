@@ -87,12 +87,10 @@ const almanacRow = (
   const sources = trackerIndex.getAggregatedAlmanacSources(canonicalId);
   const completed = ctx.progress.almanac.has(canonicalId);
   const obtainable = isAlmanacEntryObtainable(entry.itemIds, ctx.progress);
-  const facts = shelfFacts(
-    { sources, visibility: item.visibility },
+  const facts = shelfFacts({ sources, visibility: item.visibility }, ctx, {
     completed,
-    ctx,
-    options.showsSource,
-  );
+    showsSource: options.showsSource,
+  });
   const spoilered = isSpoilered(item.visibility, options.progressionState);
   const matchesSearch =
     (obtainable || options.showUnobtainable === true) &&

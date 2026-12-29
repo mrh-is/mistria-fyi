@@ -54,14 +54,24 @@ interface SearchContext {
   projectionContext: ProgressContext;
 }
 
+interface SearchInputs {
+  /** What decides availability, which never knows about "Show spoilers". */
+  availabilityState?: UserProgressionState;
+  completed: DeepReadonly<ProgressState>;
+  locale: LocaleCode;
+  progressionState: UserProgressionState;
+  worldState: WorldDay;
+}
+
 const searchAllCategories = (
   query: string,
-  completed: DeepReadonly<ProgressState>,
-  worldState: WorldDay,
-  progressionState: UserProgressionState,
-  locale: LocaleCode,
-  /** What decides availability, which never knows about "Show spoilers". */
-  availabilityState: UserProgressionState = progressionState,
+  {
+    completed,
+    locale,
+    progressionState,
+    worldState,
+    availabilityState = progressionState,
+  }: SearchInputs,
 ): SearchResult[] => {
   const foldedQuery = matchKey(query, locale);
   const englishQ = matchKey(query, "en");
@@ -82,7 +92,7 @@ const searchAllCategories = (
     locale,
     query,
   });
-  return rankResults(results, termMatches, foldedQuery, locale);
+  return rankResults(results, termMatches, { foldedQuery, locale });
 };
 
 interface MatchQuery {
@@ -134,8 +144,8 @@ const candidateMatch = (
     return "name";
   }
   return candidate.terms &&
-    (matchesTerms(localizedNames, candidate.terms.localized, query, locale) ||
-      matchesTerms(englishNames, candidate.terms.english, query, "en"))
+    (matchesTerms(localizedNames, candidate.terms.localized, { locale, query }) ||
+      matchesTerms(englishNames, candidate.terms.english, { locale: "en", query }))
     ? "terms"
     : undefined;
 };
@@ -147,8 +157,7 @@ const candidateMatch = (
 const rankResults = (
   results: SearchResult[],
   termMatches: ReadonlySet<SearchResult>,
-  foldedQuery: string,
-  locale: LocaleCode,
+  { foldedQuery, locale }: Pick<MatchQuery, "foldedQuery" | "locale">,
 ): SearchResult[] => {
   const collator = nameCollator(locale);
   const ranked = results.map((result) => {

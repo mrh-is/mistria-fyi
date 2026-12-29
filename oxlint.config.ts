@@ -185,9 +185,9 @@ export default defineConfig({
   options: { typeAware: true },
   overrides: [
     {
-      // Backlog: #811 tracks these limits for pipeline & engine production code.
+      // Backlog: #811 tracks these limits for the pipeline outside its tests.
       excludeFiles: ["**/*.test.ts"],
-      files: ["pipeline/**", "src/lib/engine/**", "src/lib/utils/name-match.ts"],
+      files: ["pipeline/**"],
       rules: { "eslint/max-depth": "off", "eslint/max-params": "off" },
     },
     {

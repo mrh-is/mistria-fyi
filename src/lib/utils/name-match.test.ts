@@ -79,25 +79,27 @@ describe(matchesTerms, () => {
   const name = ["Animated Clouds Window"];
 
   it("matches a spaced name with a query word written as one", () => {
-    expect(matchesTerms(["Blue Gill"], ["White"], "white bluegill", "en")).toBe(true);
+    expect(matchesTerms(["Blue Gill"], ["White"], { locale: "en", query: "white bluegill" })).toBe(
+      true,
+    );
   });
 
   it("splits query words on hyphens as well as spaces", () => {
-    expect(matchesTerms(name, ["White"], "white-window", "en")).toBe(true);
+    expect(matchesTerms(name, ["White"], { locale: "en", query: "white-window" })).toBe(true);
   });
 
   it("matches query words split across the name & a term", () => {
-    expect(matchesTerms(name, ["White"], "white window", "en")).toBe(true);
-    expect(matchesTerms(name, ["White"], "WHITE", "en")).toBe(true);
+    expect(matchesTerms(name, ["White"], { locale: "en", query: "white window" })).toBe(true);
+    expect(matchesTerms(name, ["White"], { locale: "en", query: "WHITE" })).toBe(true);
   });
 
   it("needs every word, & at least one of them in a term", () => {
-    expect(matchesTerms(name, ["White"], "white door", "en")).toBe(false);
-    expect(matchesTerms(name, ["White"], "window clouds", "en")).toBe(false);
-    expect(matchesTerms(name, [], "window", "en")).toBe(false);
+    expect(matchesTerms(name, ["White"], { locale: "en", query: "white door" })).toBe(false);
+    expect(matchesTerms(name, ["White"], { locale: "en", query: "window clouds" })).toBe(false);
+    expect(matchesTerms(name, [], { locale: "en", query: "window" })).toBe(false);
   });
 
   it("folds terms like names", () => {
-    expect(matchesTerms(["ドア"], ["オーク材"], "おーく", "ja")).toBe(true);
+    expect(matchesTerms(["ドア"], ["オーク材"], { locale: "ja", query: "おーく" })).toBe(true);
   });
 });

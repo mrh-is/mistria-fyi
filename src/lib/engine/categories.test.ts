@@ -84,13 +84,12 @@ describe("search capability", () => {
 
   it("returns results only for categories that declare search", () => {
     const progressionState = deriveProgressionState(makeCompletedState(), trackerData, true);
-    const results = searchAllCategories(
-      "a",
-      makeCompletedState(),
-      worldState,
+    const results = searchAllCategories("a", {
+      completed: makeCompletedState(),
+      locale: "en",
       progressionState,
-      "en",
-    );
+      worldState,
+    });
 
     expect(results.length).toBeGreaterThan(0);
 

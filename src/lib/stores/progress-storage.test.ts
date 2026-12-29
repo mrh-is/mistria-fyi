@@ -110,7 +110,11 @@ describe("every progress field", () => {
 
     const imported = blank();
     const { completed, playtime } = progressOfExtraction(extraction);
-    const merge = applyAdditiveSave(imported.progress, imported.history, completed, playtime);
+    const merge = applyAdditiveSave(
+      { history: imported.history, progress: imported.progress },
+      completed,
+      playtime,
+    );
 
     expect(merge.conflicts).toStrictEqual([]);
     expect(imported.progress).toStrictEqual(incoming);

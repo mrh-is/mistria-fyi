@@ -13,8 +13,10 @@ const getVariantSeason = (variant: AnimalVariant): Season | undefined => {
 const isAnimalVariantSpoilered = (
   animalId: AnimalId,
   variantId: AnimalVariantId,
-  completedVariants: ReadonlySet<AnimalVariantId> | undefined,
-  showSpoilers: boolean,
+  {
+    completedVariants,
+    showSpoilers,
+  }: { completedVariants: ReadonlySet<AnimalVariantId> | undefined; showSpoilers: boolean },
 ): boolean => {
   if (showSpoilers || completedVariants?.has(variantId) === true) {
     return false;

@@ -120,7 +120,10 @@ const createEditTracker = (shell: HandEditShell): EditTracker => {
       const playtime = editPlaytime(shell.history);
       const result = runTracked(run);
       const { facts, history } = shell;
-      recordProvenance(history, edits.editProvenance(history, before, facts, primary, playtime));
+      recordProvenance(
+        history,
+        edits.editProvenance(history, { after: facts, before }, { playtime, primary }),
+      );
       return result;
     },
     get tracking() {
@@ -236,13 +239,13 @@ const createAnimalActions = (shell: HandEditShell, manual: ManualEdit) =>
     toggleAnimalCosmetic(animalId, cosmeticId) {
       const wanted = shell.state.progress.animalCosmetics[animalId]?.has(cosmeticId) !== true;
       manual(factKey("animalCosmetics", animalId, cosmeticId), (progress) =>
-        edits.setAnimalCosmetic(progress, animalId, cosmeticId, wanted),
+        edits.setAnimalCosmetic(progress, animalId, { cosmetic: cosmeticId, included: wanted }),
       );
     },
     toggleAnimalVariant(animalId, variantId) {
       const wanted = shell.state.progress.animals[animalId]?.has(variantId) !== true;
       manual(factKey("animals", animalId, variantId), (progress) =>
-        edits.setAnimalVariant(progress, animalId, variantId, wanted),
+        edits.setAnimalVariant(progress, animalId, { included: wanted, variant: variantId }),
       );
     },
   }) satisfies Partial<HandEditActions>;
@@ -255,7 +258,7 @@ const createCollectionActions = (shell: HandEditShell, manual: ManualEdit) => {
       const items: ReadonlySet<string> = shell.state.progress[field];
       const wanted = !items.has(id);
       manual(factKey(field, id), (progress) =>
-        edits.setCollectionMember(progress, field, id, wanted),
+        edits.setCollectionMember(progress, field, { id, included: wanted }),
       );
     };
   return {

@@ -108,13 +108,35 @@ const animalCandidates: {
     };
   },
   mountAppearance: (row, locale) =>
-    collectible(row.completed, "mount", row.id, `mount-appearance:${row.id}`, locale),
+    collectible(
+      {
+        chunk: "mount",
+        completed: row.completed,
+        id: `mount-appearance:${row.id}`,
+        nameId: row.id,
+      },
+      locale,
+    ),
   mountPerk: (row, locale) =>
-    collectible(row.completed, "perks", row.id, `mount-perk:${row.id}`, locale),
+    collectible(
+      { chunk: "perks", completed: row.completed, id: `mount-perk:${row.id}`, nameId: row.id },
+      locale,
+    ),
   petCosmetic: (row, locale) =>
-    collectible(row.completed, "pets/cosmetic_sets", row.id, `pet-cosmetic:${row.id}`, locale),
+    collectible(
+      {
+        chunk: "pets/cosmetic_sets",
+        completed: row.completed,
+        id: `pet-cosmetic:${row.id}`,
+        nameId: row.id,
+      },
+      locale,
+    ),
   petSkin: (row, locale) =>
-    collectible(row.completed, "pets/skins", row.id, `pet-skin:${row.id}`, locale),
+    collectible(
+      { chunk: "pets/skins", completed: row.completed, id: `pet-skin:${row.id}`, nameId: row.id },
+      locale,
+    ),
   variant: (row, locale) => {
     const nameId = animalNameId(row.animalId, "variants", row.variantId);
     const name = getName("animals", nameId, locale);
@@ -142,7 +164,7 @@ const searchCosmetics = function* searchCosmetics({
     (row) => !row.spoilered,
   );
   for (const row of searchableRows) {
-    yield simple("cosmetics", row.id, row.completed, locale);
+    yield simple({ category: "cosmetics", completed: row.completed, id: row.id }, locale);
   }
 };
 
@@ -185,7 +207,7 @@ const searchQuests = function* searchQuests({
     (row) => !row.spoilered,
   );
   for (const row of searchableRows) {
-    yield simple("quests", row.id, row.completed, locale);
+    yield simple({ category: "quests", completed: row.completed, id: row.id }, locale);
   }
 };
 
@@ -202,7 +224,10 @@ const searchRecipes = function* searchRecipes({
     (row) => !row.spoilered,
   );
   for (const row of searchableRows) {
-    yield simple("recipes", row.id, row.completed, locale, recipeSprite(row.id));
+    yield simple(
+      { category: "recipes", completed: row.completed, id: row.id, sprite: recipeSprite(row.id) },
+      locale,
+    );
   }
 };
 
@@ -215,7 +240,7 @@ const searchVillagers = function* searchVillagers({
     (row) => !row.spoilered,
   );
   for (const row of searchableRows) {
-    yield simple("villagers", row.id, row.completed, locale);
+    yield simple({ category: "villagers", completed: row.completed, id: row.id }, locale);
   }
 };
 
@@ -224,10 +249,12 @@ const searchVillagers = function* searchVillagers({
  * reads it unqualified.
  */
 const collectible = <Chunk extends "mount" | "perks" | "pets/cosmetic_sets" | "pets/skins">(
-  completed: boolean,
-  chunk: Chunk,
-  nameId: LocalizedCategoryId[Chunk],
-  id: string,
+  {
+    chunk,
+    completed,
+    id,
+    nameId,
+  }: { chunk: Chunk; completed: boolean; id: string; nameId: LocalizedCategoryId[Chunk] },
   locale: LocaleCode,
 ): SearchCandidate => {
   const name = getName(chunk, nameId, locale);
@@ -263,11 +290,13 @@ const buildRecipeSprites = (): ReadonlyMap<RecipeId, ItemId> => {
 
 /** A row whose category shares its name chunk & needs no detail. */
 const simple = <Category extends "cosmetics" | "quests" | "recipes" | "villagers">(
-  category: Category,
-  id: LocalizedCategoryId[Category],
-  completed: boolean,
+  {
+    category,
+    completed,
+    id,
+    sprite,
+  }: { category: Category; completed: boolean; id: LocalizedCategoryId[Category]; sprite?: ItemId },
   locale: LocaleCode,
-  sprite?: ItemId,
 ): SearchCandidate => {
   const name = getName(category, id, locale);
   return {

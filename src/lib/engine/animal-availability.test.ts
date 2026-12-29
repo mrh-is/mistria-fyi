@@ -64,20 +64,38 @@ describe(isAnimalVariantSpoilered, () => {
 
   it("opens the first tier before anything is collected", () => {
     for (const variantId of tierIds[0]) {
-      expect(isAnimalVariantSpoilered(animalId, variantId, undefined, false)).toBe(false);
+      expect(
+        isAnimalVariantSpoilered(animalId, variantId, {
+          completedVariants: undefined,
+          showSpoilers: false,
+        }),
+      ).toBe(false);
     }
   });
 
   it("keeps the second tier closed until the first has a find", () => {
-    expect(isAnimalVariantSpoilered(animalId, tierIds[1][0], undefined, false)).toBe(true);
-    expect(isAnimalVariantSpoilered(animalId, tierIds[1][0], new Set([tierIds[0][0]]), false)).toBe(
-      false,
-    );
+    expect(
+      isAnimalVariantSpoilered(animalId, tierIds[1][0], {
+        completedVariants: undefined,
+        showSpoilers: false,
+      }),
+    ).toBe(true);
+    expect(
+      isAnimalVariantSpoilered(animalId, tierIds[1][0], {
+        completedVariants: new Set([tierIds[0][0]]),
+        showSpoilers: false,
+      }),
+    ).toBe(false);
   });
 
   it("reveals everything with spoilers on", () => {
     for (const variantId of tierIds.flat()) {
-      expect(isAnimalVariantSpoilered(animalId, variantId, undefined, true)).toBe(false);
+      expect(
+        isAnimalVariantSpoilered(animalId, variantId, {
+          completedVariants: undefined,
+          showSpoilers: true,
+        }),
+      ).toBe(false);
     }
   });
 });

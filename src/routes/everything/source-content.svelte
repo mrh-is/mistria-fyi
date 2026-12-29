@@ -115,7 +115,7 @@
     const query = toolbarState.searchQuery;
     return (
       names.some((name) => matchesName(name, query, locale)) ||
-      matchesTerms(names, entry.searchTerms ?? [], query, locale)
+      matchesTerms(names, entry.searchTerms ?? [], { locale, query })
     );
   };
 

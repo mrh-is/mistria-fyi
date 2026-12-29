@@ -12,7 +12,12 @@ import {
   obtainedSourceOf,
   progressFacts,
 } from "./provenance.js";
-import type { FactProvenance, ProgressHistory, ProvenanceSource } from "./provenance.js";
+import type {
+  FactChange,
+  FactProvenance,
+  ProgressHistory,
+  ProvenanceSource,
+} from "./provenance.js";
 import { mergeHousehold } from "./relationships.js";
 
 /** A fact value's place in its field's order; `undefined` is the default. */
@@ -110,11 +115,9 @@ const factWriters: {
 const appliedFact = (
   previous: FactProvenance | undefined,
   source: ProvenanceSource,
-  playtime: number | undefined,
-  before: string | undefined,
-  after: string | undefined,
+  { after, before, playtime }: { playtime: number | undefined } & FactChange,
 ): FactProvenance => {
-  const obtainedSource = obtainedSourceOf(previous, source, before, after);
+  const obtainedSource = obtainedSourceOf(previous, source, { after, before });
   return {
     ...(obtainedSource === undefined ? {} : { obtainedSource }),
     ...(playtime === undefined ? {} : { playtime }),
@@ -182,8 +185,7 @@ const mergeProgressHousehold = (
 
 /** Apply a save additively, stamping changed facts & facts that confirm a guess. */
 const applyAdditiveSave = (
-  progress: ProgressState,
-  history: ProgressHistory,
+  { history, progress }: { history: ProgressHistory; progress: ProgressState },
   imported: Partial<ProgressState>,
   playtime: number | undefined,
 ): MergeResult => {
@@ -192,13 +194,11 @@ const applyAdditiveSave = (
   const result = mergeProgress(progress, imported);
   const after = progressFacts(progress);
   for (const key of changedFacts(before, after)) {
-    history.provenance[key] = appliedFact(
-      history.provenance[key],
-      "save",
+    history.provenance[key] = appliedFact(history.provenance[key], "save", {
+      after: after.get(key),
+      before: before.get(key),
       playtime,
-      before.get(key),
-      after.get(key),
-    );
+    });
   }
   confirmImportedGuesses(history, { after, imported }, playtime);
   return result;

@@ -94,9 +94,12 @@ describe(projectAlmanac, () => {
     const ctx = context();
     const progressionState = deriveProgressionState(ctx.progress, trackerData, true);
     const search = () =>
-      searchAllCategories("Turnip", ctx.progress, worldState, progressionState, "en").filter(
-        (result) => result.category === "almanac" && result.id === "turnip",
-      );
+      searchAllCategories("Turnip", {
+        completed: ctx.progress,
+        locale: "en",
+        progressionState,
+        worldState,
+      }).filter((result) => result.category === "almanac" && result.id === "turnip");
 
     expect(search()).toHaveLength(0);
 

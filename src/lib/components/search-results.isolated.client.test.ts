@@ -247,13 +247,12 @@ const questFixture = (): { id: QuestId; name: string } => {
   for (const byType of Object.values(trackerData.quests)) {
     for (const id of Object.keys(byType) as QuestId[]) {
       const name = getName("quests", id, "en");
-      const results = searchAllCategories(
-        name,
-        userState.state.progress,
-        userState.state.worldState,
-        userState.progressionState,
-        "en",
-      );
+      const results = searchAllCategories(name, {
+        completed: userState.state.progress,
+        locale: "en",
+        progressionState: userState.progressionState,
+        worldState: userState.state.worldState,
+      });
       if (results.some((result) => result.category === "quests" && result.id === id)) {
         return { id, name };
       }
@@ -269,13 +268,12 @@ const museumOnlyFixture = (): { id: ItemId; name: string } => {
       const otherIds = set.items.filter((id) => !canonicalIds.has(id));
       for (const id of otherIds) {
         const name = getName("items", id, "en");
-        const results = searchAllCategories(
-          name,
-          userState.state.progress,
-          userState.state.worldState,
-          userState.progressionState,
-          "en",
-        );
+        const results = searchAllCategories(name, {
+          completed: userState.state.progress,
+          locale: "en",
+          progressionState: userState.progressionState,
+          worldState: userState.state.worldState,
+        });
         if (results.some((result) => result.category === "museum" && result.id === id)) {
           return { id, name };
         }
@@ -293,13 +291,12 @@ const overlappingFixture = (): { id: ItemId; name: string } => {
       const canonicalSetIds = set.items.filter((id) => canonicalIds.has(id));
       for (const id of canonicalSetIds) {
         const name = getName("items", id, "en");
-        const results = searchAllCategories(
-          name,
-          userState.state.progress,
-          userState.state.worldState,
-          userState.progressionState,
-          "en",
-        );
+        const results = searchAllCategories(name, {
+          completed: userState.state.progress,
+          locale: "en",
+          progressionState: userState.progressionState,
+          worldState: userState.state.worldState,
+        });
         if (results.some((result) => result.category === "almanac" && result.id === id)) {
           return { id, name };
         }

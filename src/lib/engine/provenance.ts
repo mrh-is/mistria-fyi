@@ -181,6 +181,11 @@ const changedFacts = (
   return changed;
 };
 
+interface FactChange {
+  after: string | undefined;
+  before: string | undefined;
+}
+
 /**
  * The `obtainedSource` a fact records as `source` changes its value: the previous source, when this
  * change finishes a quest that source had obtained. A quest with no record counts as `unknown`, as
@@ -190,10 +195,9 @@ const changedFacts = (
 const obtainedSourceOf = (
   previous: FactProvenance | undefined,
   source: ProvenanceSource,
-  beforeValue: string | undefined,
-  afterValue: string | undefined,
+  { after, before }: FactChange,
 ): ProvenanceSource | undefined => {
-  if (beforeValue !== "obtained" || afterValue !== "completed") {
+  if (before !== "obtained" || after !== "completed") {
     return undefined;
   }
   const obtainedSource = previous?.source ?? "unknown";
@@ -258,6 +262,7 @@ export {
   resolutionHolds,
 };
 export type {
+  FactChange,
   FactProvenance,
   ProgressHistory,
   ProvenanceRecord,

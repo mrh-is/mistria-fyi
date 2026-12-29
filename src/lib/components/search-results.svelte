@@ -96,14 +96,13 @@
   });
 
   let results = $derived(
-    searchAllCategories(
-      query,
-      userState.state.progress,
-      userState.state.worldState,
-      userState.progressionState,
+    searchAllCategories(query, {
+      availabilityState: userState.progressContext.progressionState,
+      completed: userState.state.progress,
       locale,
-      userState.progressContext.progressionState,
-    ),
+      progressionState: userState.progressionState,
+      worldState: userState.state.worldState,
+    }),
   );
 
   // The same timed reveal as category lists: all matches arrive without scrolling or a button.

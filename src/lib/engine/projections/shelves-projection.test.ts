@@ -186,7 +186,7 @@ describe("shelves across the real tracker data", () => {
   it("keeps the worked spoiler examples on shelves set only by visible sources", () => {
     const corn = trackerData.items["corn" as ItemId].sources;
     const spring = context();
-    const springCorn = shelfFacts({ sources: corn }, false, spring);
+    const springCorn = shelfFacts({ sources: corn }, spring, { completed: false });
 
     expect(springCorn.sourceDisclosure.hiddenCount).toBe(2);
     expect(springCorn.sourceDisclosure.visibleSources.map(({ type }) => type)).toStrictEqual([
@@ -199,12 +199,13 @@ describe("shelves across the real tracker data", () => {
       worldState: { ...spring.worldState, season: "summer" as const },
     };
 
-    expect(shelfFacts({ sources: corn }, false, summerDateOnly).sourceDisclosure.hiddenCount).toBe(
-      2,
-    );
+    expect(
+      shelfFacts({ sources: corn }, summerDateOnly, { completed: false }).sourceDisclosure
+        .hiddenCount,
+    ).toBe(2);
 
     const summer = context("summer", { reachedSeason: "summer" });
-    const summerCorn = shelfFacts({ sources: corn }, false, summer);
+    const summerCorn = shelfFacts({ sources: corn }, summer, { completed: false });
 
     expect(summerCorn.sourceDisclosure.hiddenCount).toBe(1);
     expect(summerCorn.sourceDisclosure.visibleSources.map(({ type }) => type)).toStrictEqual([
@@ -214,7 +215,9 @@ describe("shelves across the real tracker data", () => {
     expect(rowShelf(summerCorn)).toBe("todo");
 
     const marigold = trackerData.items["marigold" as ItemId].sources;
-    const marigoldFacts = shelfFacts({ sources: marigold }, false, context("winter"));
+    const marigoldFacts = shelfFacts({ sources: marigold }, context("winter"), {
+      completed: false,
+    });
 
     expect(marigoldFacts.sourceDisclosure.hiddenCount).toBe(3);
     expect(
@@ -222,7 +225,7 @@ describe("shelves across the real tracker data", () => {
     ).toBe(false);
 
     const planter = trackerData.items["spring_festival_planter" as ItemId].sources;
-    const summerPlanter = shelfFacts({ sources: planter }, false, summer);
+    const summerPlanter = shelfFacts({ sources: planter }, summer, { completed: false });
 
     expect(summerPlanter.sourceDisclosure.hiddenCount).toBe(1);
     expect(summerPlanter.sourceDisclosure.visibleSources.some(({ type }) => type === "quest")).toBe(
@@ -239,10 +242,14 @@ describe("shelves across the real tracker data", () => {
         ["request_for_pink_scallop_shell" as QuestId]: "unavailable" as const,
       },
     };
-    const tulipFacts = shelfFacts({ sources: tulip }, false, {
-      ...spring,
-      progressionState: tulipState,
-    });
+    const tulipFacts = shelfFacts(
+      { sources: tulip },
+      {
+        ...spring,
+        progressionState: tulipState,
+      },
+      { completed: false },
+    );
 
     expect(tulipFacts.sourceDisclosure.hiddenCount).toBe(3);
     expect(rowShelf(tulipFacts)).toBe("todo");
