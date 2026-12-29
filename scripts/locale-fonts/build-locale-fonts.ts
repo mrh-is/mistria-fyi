@@ -13,8 +13,8 @@ import { fileURLToPath } from "node:url";
 // Nothing is uploaded by this script; see `scripts/upload-locale-fonts.ts`.
 import { parseArgs } from "node:util";
 
-// oxlint-disable-next-line import/no-namespace -- fontkit has no default export; its functions read best as `fontkit.create`
-import * as fontkit from "fontkit";
+import { create as createFont } from "fontkit";
+import type { Font } from "fontkit";
 import subsetFont from "subset-font";
 
 import { arrayOf, object, parseJson, string } from "../lib/check-json.js";
@@ -69,7 +69,7 @@ const parseSegment = (segment: string): { end: number; start: number } => {
 };
 
 /** Expands a CSS `unicode-range` list into the characters the font actually has glyphs for. */
-const coveredText = (font: fontkit.Font, range: string): string => {
+const coveredText = (font: Font, range: string): string => {
   let text = "";
   for (const { end, start } of range.split(",").map((segment) => parseSegment(segment))) {
     for (let codePoint = start; codePoint <= end; codePoint += 1) {
@@ -104,12 +104,13 @@ const stageFonts = async (): Promise<Map<FontLocale, FontFace[]>> => {
 const main = async (): Promise<void> => {
   const facesByLocale = await stageFonts();
   await mkdir(CSS_DIR, { recursive: true });
-  for (const [locale, faces] of facesByLocale) {
-    const file = path.join(CSS_DIR, `locale-fonts-${locale}.css`);
-    // oxlint-disable-next-line no-await-in-loop -- Write locale outputs in deterministic order.
-    await writeFile(file, renderStylesheet(locale, faces));
-    console.log(`${path.relative(ROOT, file)}: ${faces.length} faces`);
-  }
+  await Promise.all(
+    [...facesByLocale].map(async ([locale, faces]) => {
+      const file = path.join(CSS_DIR, `locale-fonts-${locale}.css`);
+      await writeFile(file, renderStylesheet(locale, faces));
+      console.log(`${path.relative(ROOT, file)}: ${faces.length} faces`);
+    }),
+  );
   console.log(`Staged upload directory: ${path.relative(ROOT, args.out)}`);
 };
 
@@ -170,21 +171,25 @@ const fontsourceVersion = async (name: string): Promise<string> => {
 const stageFontsource = async (font: FontsourceFont): Promise<FontFace[]> => {
   const packageDir = path.join(TOOL_DIR, "node_modules", "@fontsource", font.package);
   const version = await fontsourceVersion(font.package);
+  const parsedFaces = await Promise.all(
+    font.faces.map(async (entry) => {
+      const css = await readFile(path.join(packageDir, `${entry}.css`), "utf8");
+      return css
+        .split("@font-face")
+        .slice(1)
+        .map((block) => parseFontFace(block, `@fontsource/${font.package}/${entry}.css`));
+    }),
+  );
   const faces: FontFace[] = [];
-  for (const entry of font.faces) {
-    // oxlint-disable-next-line no-await-in-loop -- Read one face stylesheet at a time.
-    const css = await readFile(path.join(packageDir, `${entry}.css`), "utf8");
-    for (const block of css.split("@font-face").slice(1)) {
-      const face = parseFontFace(block, `@fontsource/${font.package}/${entry}.css`);
-      // oxlint-disable-next-line no-await-in-loop -- Repeated chunk keys may target the same file.
-      faces.push(await stageFace(face, packageDir, `${ASSET_PREFIX}/${font.package}-${version}`));
-    }
+  for (const face of parsedFaces.flat()) {
+    // oxlint-disable-next-line no-await-in-loop -- Repeated chunk keys may target the same file.
+    faces.push(await stageFace(face, packageDir, `${ASSET_PREFIX}/${font.package}-${version}`));
   }
   return faces;
 };
 
-const parseSingleFont = (buffer: Buffer, file: string): fontkit.Font => {
-  const parsed = fontkit.create(buffer);
+const parseSingleFont = (buffer: Buffer, file: string): Font => {
+  const parsed = createFont(buffer);
   if (!("hasGlyphForCodePoint" in parsed)) {
     throw new Error(`${file} is a font collection; expected a single face`);
   }

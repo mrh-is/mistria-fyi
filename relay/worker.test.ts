@@ -307,24 +307,24 @@ const follow = async (mf: Miniflare) => {
 type FollowerSocket = NonNullable<Awaited<ReturnType<Miniflare["dispatchFetch"]>>["webSocket"]>;
 
 /** Waits for the Worker's after-response failure counts to reach `total`. */
-const failures = async (mf: Miniflare, total: number) => {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    // oxlint-disable-next-line no-await-in-loop -- Recording runs after the response, so poll.
-    const state = (await inspectControl(mf)) as {
-      failures?: Record<string, Record<string, number>>;
-    };
-    const counts = state.failures ?? {};
-    const sum = Object.values(counts)
-      .flatMap((day) => Object.values(day))
-      .reduce((left, right) => left + right, 0);
-    if (sum >= total) {
+const failures = (mf: Miniflare, total: number) =>
+  // Recording runs after the response.
+  vi.waitFor(
+    async () => {
+      const state = (await inspectControl(mf)) as {
+        failures?: Record<string, Record<string, number>>;
+      };
+      const counts = state.failures ?? {};
+      const sum = Object.values(counts)
+        .flatMap((day) => Object.values(day))
+        .reduce((left, right) => left + right, 0);
+      if (sum < total) {
+        throw new Error(`Fewer than ${total} failures recorded`);
+      }
       return counts;
-    }
-    // oxlint-disable-next-line no-await-in-loop -- See above.
-    await delay(20);
-  }
-  throw new Error(`Fewer than ${total} failures recorded`);
-};
+    },
+    { interval: 20, timeout: 2000 },
+  );
 
 /** Resolves on the socket’s next event of this type. */
 const nextEvent = async (

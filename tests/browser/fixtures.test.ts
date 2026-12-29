@@ -10,17 +10,14 @@ import trackerData from "../../src/lib/data/tracker-data.json";
 import dimensions from "./fixtures/sprite-dimensions.json";
 
 describe("browser network fixtures", () => {
-  it("keeps each fixture’s measured native dimensions", async () => {
-    const fixtureSizes = [...new Set(Object.values(dimensions))].filter((size) => size !== null);
-    for (const size of fixtureSizes) {
-      const [width, height] = size.split("x").map(Number);
-      // oxlint-disable-next-line no-await-in-loop -- checking one image at a time keeps a failure tied to its size
-      const metadata = await sharp(
-        readFileSync(new URL(`fixtures/${size}.webp`, import.meta.url)),
-      ).metadata();
+  const fixtureSizes = [...new Set(Object.values(dimensions))].filter((size) => size !== null);
 
-      expect([size, [metadata.width, metadata.height]]).toStrictEqual([size, [width, height]]);
-    }
+  it.each(fixtureSizes)("has a %s fixture with those native dimensions", async (size) => {
+    const { height, width } = await sharp(
+      readFileSync(new URL(`fixtures/${size}.webp`, import.meta.url)),
+    ).metadata();
+
+    expect(`${width}x${height}`).toBe(size);
   });
 
   it("has a manifest entry for every sprite the tracker data can request", () => {
