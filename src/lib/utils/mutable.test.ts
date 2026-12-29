@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import type { ProgressState } from "#lib/types/user-progress.js";
 
 import { mutableCopy } from "./mutable.js";
-import type { Mutable } from "./mutable.js";
+import type { Mutable, Stateful } from "./mutable.js";
 
 interface Shelf {
   readonly ids: ReadonlySet<string>;
@@ -18,9 +18,21 @@ describe("mutable", () => {
     expectTypeOf<Mutable<readonly Shelf[]>[number]>().toEqualTypeOf<Shelf>();
   });
 
+  it("leaves a function member alone", () => {
+    type Label = (id: string) => string;
+
+    expectTypeOf<Mutable<{ readonly label: Label }>["label"]>().toEqualTypeOf<Label>();
+  });
+
   it("rejects a read-only value whose collections could change", () => {
     expectTypeOf<ProgressState>().not.toExtend<Mutable<ProgressState>>();
     expectTypeOf<Mutable<ProgressState>>().toExtend<ProgressState>();
+  });
+});
+
+describe("stateful", () => {
+  it("makes only the value's own fields settable", () => {
+    expectTypeOf<Stateful<{ readonly shelf: Shelf }>>().toEqualTypeOf<{ shelf: Shelf } & object>();
   });
 });
 

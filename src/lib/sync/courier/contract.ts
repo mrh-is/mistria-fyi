@@ -24,17 +24,17 @@ type CourierTrouble = "moved" | "other-window" | "reallow" | "unreadable";
 
 interface CourierStatus {
   /** Sharing's old code had expired, so the courier made a new one (`sync_link_expired`). */
-  codeRenewed: boolean;
+  readonly codeRenewed: boolean;
   /** The save file it last read. */
-  fileName: string | undefined;
+  readonly fileName: string | undefined;
   /**
    * `watched` is a held handle; `file` only lasts this visit; `none` waits for a save file; & `unknown`
    * hasn't looked yet, or another window has it.
    */
-  source: "file" | "none" | "unknown" | "watched";
-  trouble: CourierTrouble | undefined;
+  readonly source: "file" | "none" | "unknown" | "watched";
+  readonly trouble: CourierTrouble | undefined;
   /** `refused` & `update` are answers no retry can change, unlike `paused` & `unreachable`. */
-  upload: "idle" | "paused" | "refused" | "unreachable" | "update";
+  readonly upload: "idle" | "paused" | "refused" | "unreachable" | "update";
 }
 
 const IDLE_COURIER: CourierStatus = {
@@ -47,60 +47,60 @@ const IDLE_COURIER: CourierStatus = {
 
 /** The parts of `FileSystemObserver`, which TypeScript's DOM library doesn't have yet, that it uses. */
 interface SaveObserver {
-  disconnect: () => void;
-  observe: (handle: SaveFileHandle) => Promise<void>;
+  readonly disconnect: () => void;
+  readonly observe: (handle: SaveFileHandle) => Promise<void>;
 }
 
 type SaveObserverConstructor = new (
-  callback: (records: readonly { type: string }[]) => void,
+  callback: (records: readonly { readonly type: string }[]) => void,
 ) => SaveObserver;
 
 interface CourierOptions {
   /** Applies a save to this device's own tracker. It must not throw. */
-  applyLocal: (file: File) => Promise<LocalSaveResult>;
-  coalesceMs?: number;
-  firstRetryMs?: number;
-  handles?: SaveHandleStore;
-  holds?: Pick<UpdateHolds, "hold">;
-  locks?: () => LockManager | undefined;
+  readonly applyLocal: (file: File) => Promise<LocalSaveResult>;
+  readonly coalesceMs?: number;
+  readonly firstRetryMs?: number;
+  readonly handles?: SaveHandleStore;
+  readonly holds?: Pick<UpdateHolds, "hold">;
+  readonly locks?: () => LockManager | undefined;
   /** Records an upload's result in the sync log. */
-  log?: (outcome: UploadLogOutcome) => void;
-  observer?: () => SaveObserverConstructor | undefined;
-  onstatus?: (status: CourierStatus) => void;
-  pollMs?: number;
-  relay?: () => RelayClient;
+  readonly log?: (outcome: UploadLogOutcome) => void;
+  readonly observer?: () => SaveObserverConstructor | undefined;
+  readonly onstatus?: (status: CourierStatus) => void;
+  readonly pollMs?: number;
+  readonly relay?: () => RelayClient;
   /** Makes a new code once the old one turns out to be retired. */
-  renewCode?: () => Promise<ShareResult>;
-  taskTimeoutMs?: number;
+  readonly renewCode?: () => Promise<ShareResult>;
+  readonly taskTimeoutMs?: number;
 }
 
 interface Courier {
   /** Reads the current save now, for showing a code: uploads it if it changed or the mailbox is empty. */
-  check: () => Promise<void>;
+  readonly check: () => Promise<void>;
   /** Asks the browser for read access again. Must run inside the player's click. */
-  reallow: () => Promise<void>;
+  readonly reallow: () => Promise<void>;
   /** Tries whatever's waiting again now, unless only the player can decide to, for coming back. */
-  resume: () => void;
+  readonly resume: () => void;
   /** Tries whatever's waiting again now, for “Try again”. */
-  retry: () => void;
+  readonly retry: () => void;
   /** Starts acting on the lane, which {@link Courier.update} keeps it told about. */
-  start: () => void;
+  readonly start: () => void;
   readonly status: CourierStatus;
   /** Lets go of the lock, the observer, & every timer. */
-  stop: () => void;
+  readonly stop: () => void;
   /**
    * Takes a dropped, pasted, or chosen save file as the one to follow, leading from this window even
    * if another one was. Resolves once it's been read, applied, & uploaded (or queued to retry).
    */
-  take: (source: SaveSource) => Promise<void>;
+  readonly take: (source: SaveSource) => Promise<void>;
   /** Tells the courier the lane, its code, or the receipt may have changed. */
-  update: () => void;
+  readonly update: () => void;
 }
 
 /** A save file's bytes, pinned, so what's applied & what's uploaded can't differ. */
 interface SaveRead {
-  file: File;
-  hash: string;
+  readonly file: File;
+  readonly hash: string;
 }
 
 export { IDLE_COURIER };

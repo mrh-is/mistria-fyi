@@ -1,20 +1,21 @@
 import { addStarterItems, removeStarterItems } from "#lib/engine/progress-edits.js";
 import type { FactProvenance } from "#lib/engine/provenance.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { HandEditShell, StarterItemsNotice } from "./contract.js";
 import type { EditTracker } from "./tracker.js";
 
 interface StarterItems {
-  apply: () => void;
-  clear: () => void;
+  readonly apply: () => void;
+  readonly clear: () => void;
   readonly notice: StarterItemsNotice | undefined;
 }
 
 /** Takes back a batch of starter items, except any the player has edited since. */
 const removeUnchanged = (
-  shell: HandEditShell,
+  shell: Stateful<HandEditShell>,
   { commit, track }: EditTracker,
-  batch: readonly { key: string; provenance: FactProvenance | undefined }[],
+  batch: readonly { readonly key: string; readonly provenance: FactProvenance | undefined }[],
 ): void => {
   const unchanged = batch.filter(
     ({ key, provenance }) => shell.history.provenance[key] === provenance,
@@ -29,7 +30,7 @@ const removeUnchanged = (
   });
 };
 
-const createStarterItems = (shell: HandEditShell, tracker: EditTracker): StarterItems => {
+const createStarterItems = (shell: Stateful<HandEditShell>, tracker: EditTracker): StarterItems => {
   let current = $state.raw<StarterItemsNotice>();
 
   return {

@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import type {
   LiveProgress,
   PersistenceStatus,
@@ -11,9 +13,9 @@ import { StoredProgress } from "./progress-repository/stored-progress.js";
 import { PREFERENCES_STORAGE_KEY, PROGRESS_STORAGE_KEY } from "./storage-keys.js";
 
 interface RepositoryParts {
-  preferences: StoredPreferences;
-  store: StoredProgress;
-  writes: ProgressWrites;
+  readonly preferences: Stateful<StoredPreferences>;
+  readonly store: Stateful<StoredProgress>;
+  readonly writes: Stateful<ProgressWrites>;
 }
 
 /** Listens for the page's lifecycle & other tabs' writes. Returns a function that stops it. */
@@ -60,8 +62,8 @@ const listenToWindow = (
 /** Hydrates from storage. Progress is read first, but preferences are applied first. */
 const loadStored = (
   environment: ProgressRepositoryEnvironment,
-  preferences: StoredPreferences,
-  store: StoredProgress,
+  preferences: Stateful<StoredPreferences>,
+  store: Stateful<StoredProgress>,
 ): void => {
   const storedProgress = environment.read(PROGRESS_STORAGE_KEY);
   preferences.load();
@@ -77,7 +79,7 @@ const loadStored = (
  * - `StoredPreferences`: the preferences stored beside it.
  */
 const createProgressRepository = (
-  live: LiveProgress,
+  live: Stateful<LiveProgress>,
   environment: ProgressRepositoryEnvironment,
   statusChanged: (status: PersistenceStatus) => void,
 ): ProgressRepository => {

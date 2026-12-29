@@ -7,13 +7,15 @@ import { createDeferred } from "#lib/utils/deferred.js";
 
 /** A file handle with the permission calls TypeScript's DOM library leaves out. */
 interface SaveFileHandle extends FileSystemFileHandle {
-  requestPermission?: (descriptor: { mode: "read" }) => Promise<PermissionState>;
+  readonly requestPermission?: (descriptor: Readonly<{ mode: "read" }>) => Promise<PermissionState>;
 }
 
-type SaveSource = { file: File; kind: "file" } | { handle: SaveFileHandle; kind: "handle" };
+type SaveSource =
+  | { readonly file: File; readonly kind: "file" }
+  | { readonly handle: SaveFileHandle; readonly kind: "handle" };
 
 type HandleItem = DataTransferItem & {
-  getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>;
+  readonly getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>;
 };
 
 /**
@@ -52,9 +54,9 @@ const fileOf = (source: SaveSource): File | Promise<File> =>
 
 /** Keeps the watched handle across visits. Only IndexedDB can hold one. */
 interface SaveHandleStore {
-  clear: () => Promise<void>;
-  load: () => Promise<SaveFileHandle | undefined>;
-  save: (handle: SaveFileHandle) => Promise<void>;
+  readonly clear: () => Promise<void>;
+  readonly load: () => Promise<SaveFileHandle | undefined>;
+  readonly save: (handle: SaveFileHandle) => Promise<void>;
 }
 
 const DATABASE = "mistria-fyi-sync";

@@ -4,8 +4,8 @@ import { QRCamera, QRCanvas, frameLoop, svgToPng } from "qr/dom.js";
 
 /** A running camera scanner: `stop` ends decoding & the stream, `destroy` clears the overlay. */
 interface ClosableScanner {
-  destroy: () => void;
-  stop: () => void;
+  readonly destroy: () => void;
+  readonly stop: () => void;
 }
 
 /** Stops & destroys `scanner` if one is running. */
@@ -41,8 +41,8 @@ const PNG_PIXEL_DENSITY = 2;
 
 /** A rendered follow code and the edge length, in CSS pixels, to display it at. */
 interface FollowQr {
-  dataUrl: string;
-  displayPixels: number;
+  readonly dataUrl: string;
+  readonly displayPixels: number;
 }
 
 /**

@@ -17,14 +17,14 @@ import {
 } from "./progress-storage/loaded-progress.js";
 
 interface UserState extends SerializedPreferences {
-  lastImport: null | SaveImportMetadata;
-  progress: Mutable<ProgressState>;
-  worldState: WorldState;
+  readonly lastImport: null | SaveImportMetadata;
+  readonly progress: ProgressState;
+  readonly worldState: WorldState;
 }
 
 const ANIMAL_IDS = recordKeys(trackerData.animals);
 
-const emptyProgress = (): Omit<LoadedProgress, "local"> => ({
+const emptyProgress = (): Mutable<Omit<LoadedProgress, "local">> => ({
   history: emptyProgressHistory(),
   lastImport: null,
   progress: createDefaultProgress(SvelteSet, ANIMAL_IDS),
@@ -32,7 +32,7 @@ const emptyProgress = (): Omit<LoadedProgress, "local"> => ({
   worldState: createDefaultWorldState(),
 });
 
-const createDefaultState = (): UserState => ({
+const createDefaultState = (): Mutable<UserState> => ({
   ...createDefaultPreferences(),
   lastImport: null,
   progress: createDefaultProgress(SvelteSet, ANIMAL_IDS),

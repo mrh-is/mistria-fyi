@@ -25,10 +25,10 @@ const MAX_GITHUB_ERROR_LOG_LENGTH = 200;
 const GITHUB_TIMEOUT_MS = 10_000;
 
 interface GitHubFailureDiagnostics {
-  acceptedPermissions: null | string;
-  message?: string;
-  requestId: null | string;
-  status: number;
+  readonly acceptedPermissions: null | string;
+  readonly message?: string;
+  readonly requestId: null | string;
+  readonly status: number;
 }
 
 const GITHUB_APP_VARIABLES = [
@@ -103,12 +103,12 @@ const resolveGitHubCredentials = (): GitHubAppCredentials => {
 };
 
 interface CreatedIssue {
-  issueNumber: number;
-  issueUrl: string;
+  readonly issueNumber: number;
+  readonly issueUrl: string;
 }
 
 const postIssue = async (
-  issue: { body: string; title: string },
+  issue: Readonly<{ body: string; title: string }>,
   token: string,
   signal: AbortSignal,
 ): Promise<CreatedIssue> => {

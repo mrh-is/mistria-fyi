@@ -2,22 +2,27 @@ import { questStateRank } from "#lib/engine/domain-primitives.js";
 import type { ProgressHistory } from "#lib/engine/provenance.js";
 import { holdsGuess, progressFacts } from "#lib/engine/provenance.js";
 import { mergeProgress } from "#lib/engine/save-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
-import type { LoadedProgress, RetainedProgress } from "../progress-storage/loaded-progress.js";
+import type {
+  AdoptedProgress,
+  LoadedProgress,
+  RetainedProgress,
+} from "../progress-storage/loaded-progress.js";
 import { rebaseHistory } from "./rebase.js";
 
 interface CapturedImportHistory {
-  baseHistory: ProgressHistory;
-  importedSave: boolean;
+  readonly baseHistory: ProgressHistory;
+  readonly importedSave: boolean;
 }
 
 /** Reconciles the captured preview, including unsaved edits, with what another tab stored. */
 const mergeCapturedImport = (
-  stored: LoadedProgress,
+  stored: AdoptedProgress,
   captured: LoadedProgress,
   { baseHistory, importedSave }: CapturedImportHistory,
-): LoadedProgress => {
+): AdoptedProgress => {
   const storedFacts = progressFacts(stored.progress);
   mergeProgress(stored.progress, captured.progress);
   mergeRetainedProgress(stored.retained, captured.retained);
@@ -50,7 +55,7 @@ const mergeCapturedImport = (
 };
 
 const raiseLevels = (
-  target: Record<string, number>,
+  target: Mutable<Record<string, number>>,
   imported: Readonly<Record<string, number>>,
 ): void => {
   for (const [id, level] of recordEntries(imported)) {
@@ -59,7 +64,10 @@ const raiseLevels = (
 };
 
 /** Retain unknown IDs from both sides of an additive import; opaque relationship conflicts keep storage. */
-const mergeRetainedProgress = (target: RetainedProgress, imported: RetainedProgress): void => {
+const mergeRetainedProgress = (
+  target: Mutable<RetainedProgress>,
+  imported: RetainedProgress,
+): void => {
   for (const field of ["animalCosmetics", "animals", "lists"] as const) {
     const entries: Record<string, string[] | undefined> = target[field];
     for (const [id, values] of recordEntries(imported[field])) {

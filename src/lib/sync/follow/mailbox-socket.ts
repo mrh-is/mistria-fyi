@@ -41,7 +41,7 @@ const parseEnvelopePush = ({
   counter,
   envelope: encoded,
   version,
-}: Record<string, unknown>): MailboxPush | undefined => {
+}: Readonly<Record<string, unknown>>): MailboxPush | undefined => {
   if (
     typeof encoded !== "string" ||
     !isCounter(counter) ||
@@ -60,11 +60,13 @@ const parseEnvelopePush = ({
 
 interface MailboxSubscriber {
   /** The socket closed or never opened; nothing more will arrive on this subscription. */
-  onclose: () => void;
-  onpush: (push: MailboxPush) => void;
+  readonly onclose: () => void;
+  readonly onpush: (push: MailboxPush) => void;
 }
 
-const openSocket = (url: string, Socket: typeof WebSocket): undefined | WebSocket => {
+type SocketConstructor = new (url: string) => WebSocket;
+
+const openSocket = (url: string, Socket: SocketConstructor): undefined | WebSocket => {
   try {
     return new Socket(url);
   } catch {
@@ -73,8 +75,8 @@ const openSocket = (url: string, Socket: typeof WebSocket): undefined | WebSocke
 };
 
 interface MailboxConnection {
-  origin?: string;
-  Socket?: typeof WebSocket;
+  readonly origin?: string;
+  readonly Socket?: SocketConstructor;
 }
 
 /**

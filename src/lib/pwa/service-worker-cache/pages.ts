@@ -5,8 +5,8 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 type PageCache = Pick<Cache, "match" | "put">;
 
 interface PageFetch {
-  base: string;
-  fetcher: (request: Request) => Promise<Response>;
+  readonly base: string;
+  readonly fetcher: (request: Request) => Promise<Response>;
 }
 
 /**

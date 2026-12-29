@@ -1,10 +1,16 @@
 import type { Config } from "@sveltejs/kit/vite";
 
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { PRODUCTION_ASSET_ORIGIN } from "../asset-origin.js";
+import type { DeepReadonly } from "../utils/deep-readonly.js";
 import { APP_HTML_SCRIPT_HASHES } from "./inline-scripts.js";
 import type { CspScriptHash } from "./inline-scripts.js";
 
-type CspDirectives = NonNullable<NonNullable<Config["csp"]>["directives"]>;
+// oxlint-disable-next-line typescript/no-empty-interface -- lint allows this type by name, which a type alias of `DeepReadonly` would lose
+interface CspDirectives extends DeepReadonly<
+  NonNullable<NonNullable<Config["csp"]>["directives"]>
+> {}
 type CspSource = NonNullable<CspDirectives["img-src"]>[number];
 
 /**
@@ -30,7 +36,7 @@ const originSource = (base: string): CspSource =>
 const cspDirectives = (
   spriteAssetBase: string = PRODUCTION_ASSET_ORIGIN,
   scriptHashes: readonly CspScriptHash[] = APP_HTML_SCRIPT_HASHES,
-): CspDirectives => {
+): Mutable<CspDirectives> => {
   const spriteOrigin = originSource(spriteAssetBase);
   return {
     "base-uri": ["self"],

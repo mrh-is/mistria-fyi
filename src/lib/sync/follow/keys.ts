@@ -24,16 +24,16 @@ type MailboxId = string;
 
 /** What a follow key derives: the raw bytes, for the fixed-vector tests & the AES key import. */
 interface FollowSecrets {
-  mailboxId: Uint8Array<ArrayBuffer>;
-  sealKey: Uint8Array<ArrayBuffer>;
+  readonly mailboxId: Uint8Array<ArrayBuffer>;
+  readonly sealKey: Uint8Array<ArrayBuffer>;
 }
 
 /** What a follow key derives, ready to use. */
 interface FollowKeys {
-  mailboxId: MailboxId;
+  readonly mailboxId: MailboxId;
   /** The mailbox ID's raw bytes, which the additional data authenticates. */
-  mailboxIdBytes: Uint8Array<ArrayBuffer>;
-  sealKey: CryptoKey;
+  readonly mailboxIdBytes: Uint8Array<ArrayBuffer>;
+  readonly sealKey: CryptoKey;
 }
 
 const hkdf = async (

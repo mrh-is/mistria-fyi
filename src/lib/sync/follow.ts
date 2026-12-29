@@ -22,11 +22,14 @@ import type {
 
 /** A code this device shares: its key & the write token only this device holds. */
 interface SharedCode {
-  key: FollowKey;
-  token: WriteToken;
+  readonly key: FollowKey;
+  readonly token: WriteToken;
 }
 
-type ShareResult = { code: SharedCode; kind: "shared" } | RelayFailure | RelayRefusal;
+type ShareResult =
+  | { readonly code: SharedCode; readonly kind: "shared" }
+  | RelayFailure
+  | RelayRefusal;
 
 /** How many fresh keys a share tries when a mailbox ID is already someone else's. */
 const SHARE_ATTEMPTS = 3;
@@ -70,11 +73,16 @@ const shareNewCode = async (
 };
 
 type OpenResult =
-  | { counter: number; kind: "save"; mailboxId: MailboxId; payload: SavePayload }
-  | { kind: "empty" }
-  | { kind: "invalid" }
-  | { kind: "retired" }
-  | { kind: "unsupported-version"; version: number }
+  | {
+      readonly counter: number;
+      readonly kind: "save";
+      readonly mailboxId: MailboxId;
+      readonly payload: SavePayload;
+    }
+  | { readonly kind: "empty" }
+  | { readonly kind: "invalid" }
+  | { readonly kind: "retired" }
+  | { readonly kind: "unsupported-version"; readonly version: number }
   | RelayFailure;
 
 /**
@@ -132,15 +140,17 @@ const openEnvelopeRead = async (
 
 /** A code waiting to be retired: only what the relay needs, never the key that reads it. */
 interface PendingRetire {
-  mailboxId: MailboxId;
-  token: WriteToken;
+  readonly mailboxId: MailboxId;
+  readonly token: WriteToken;
 }
 
 /** What a code leaves behind once it stops: its mailbox & write token. */
-const pendingRetireFor = async (code: {
-  readonly key: string;
-  readonly token: WriteToken;
-}): Promise<PendingRetire> => {
+const pendingRetireFor = async (
+  code: Readonly<{
+    readonly key: string;
+    readonly token: WriteToken;
+  }>,
+): Promise<PendingRetire> => {
   if (!isFollowKey(code.key)) {
     throw new Error("Malformed follow key");
   }

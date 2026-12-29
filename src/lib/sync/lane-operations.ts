@@ -3,7 +3,6 @@ import { applyAdditiveSave } from "#lib/engine/save-progress.js";
 import { nextFreshness } from "#lib/engine/sync-freshness.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import type { Mutable } from "#lib/utils/mutable.js";
 
 import { copyDeviceLocal } from "./lane-state.js";
@@ -38,11 +37,11 @@ const withRetire = (
 
 /** The first save for a lane starts from fresh progress, before anything is published. */
 const stageSyncSave = (
-  staged: {
-    history: Mutable<ProgressHistory>;
+  staged: Mutable<{
+    history: ProgressHistory;
     lastImport: null | SaveImportMetadata;
-    progress: Mutable<ProgressState>;
-  },
+    progress: ProgressState;
+  }>,
   save: SyncedSave,
 ): void => {
   staged.lastImport = save.metadata;
@@ -71,20 +70,20 @@ const startLaneLocal = (
   };
 };
 
-type LocalPatch = (stored: DeepReadonly<DeviceLocalState>) => DeviceLocalState | undefined;
+type LocalPatch = (stored: DeviceLocalState) => DeviceLocalState | undefined;
 interface RetiredCode {
-  code: SharedCode;
-  retire: PendingRetire;
+  readonly code: SharedCode;
+  readonly retire: PendingRetire;
 }
 
 interface SyncLaneOperations {
-  confirmRetired: (confirmed: readonly PendingRetire[]) => Promise<boolean>;
-  setSharedCode: (code: SharedCode, replaced?: RetiredCode) => Promise<boolean>;
-  stopSyncing: (stopped?: RetiredCode) => Promise<boolean>;
-  switchFollowKey: (key: string, stillWanted?: () => boolean) => Promise<boolean>;
+  readonly confirmRetired: (confirmed: readonly PendingRetire[]) => Promise<boolean>;
+  readonly setSharedCode: (code: SharedCode, replaced?: RetiredCode) => Promise<boolean>;
+  readonly stopSyncing: (stopped?: RetiredCode) => Promise<boolean>;
+  readonly switchFollowKey: (key: string, stillWanted?: () => boolean) => Promise<boolean>;
 }
 
-type StoredLocal = DeepReadonly<DeviceLocalState>;
+type StoredLocal = DeviceLocalState;
 
 const withoutRetired = (
   stored: StoredLocal,

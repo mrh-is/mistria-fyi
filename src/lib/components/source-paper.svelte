@@ -19,7 +19,7 @@
     onToggle: () => void;
     sourceBadges: DisplayBadges[];
     sources: readonly Source[];
-    sourceSegments: SourceSegment[][];
+    sourceSegments: readonly (readonly SourceSegment[])[];
   } = $props();
 
   // Most rows are never opened. Keep their source cards out of the initial render, but retain

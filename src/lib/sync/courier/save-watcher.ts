@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import type { SaveFileHandle, SaveSource } from "../save-source.js";
 import type {
   CourierOptions,
@@ -38,11 +40,11 @@ class SaveWatcher {
   readonly #observerClass: () => SaveObserverConstructor | undefined;
   readonly #onchange: () => Promise<void>;
   readonly #pollMs: number;
-  readonly #session: CourierSession;
+  readonly #session: Stateful<CourierSession>;
 
   /** `onchange` reads the file. It runs on the session's queue. */
   constructor(
-    session: CourierSession,
+    session: Stateful<CourierSession>,
     {
       coalesceMs = COALESCE_MS,
       observer = defaultObserver,
@@ -196,7 +198,7 @@ class SaveWatcher {
     this.#observer = undefined;
   }
 
-  #handleRecords(records: readonly { type: string }[], from: SaveObserver): void {
+  #handleRecords(records: readonly { readonly type: string }[], from: SaveObserver): void {
     // An ended observer reports nothing again, even once the file's back. A `disappeared` file may
     // just be the replacement's brief gap, so that one keeps watching.
     if (records.some(({ type }) => type === "errored")) {

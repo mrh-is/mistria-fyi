@@ -16,6 +16,7 @@ import {
 import type { InferOutput } from "valibot";
 
 import { FEEDBACK_PROGRESS_FIELDS } from "#lib/engine/progress-fields.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
 /** Deliberately closed: neither save paths nor arbitrary object keys belong in public feedback. */
 const FieldSchema = picklist([...FEEDBACK_PROGRESS_FIELDS, "creationVersion", "playtime"] as const);
@@ -97,7 +98,7 @@ const SyncLogSchema = pipe(
   check((log) => new TextEncoder().encode(JSON.stringify(log)).byteLength <= MAX_SYNC_LOG_BYTES),
 );
 
-type SyncLog = InferOutput<typeof SyncLogSchema>;
+type SyncLog = DeepReadonly<InferOutput<typeof SyncLogSchema>>;
 type SyncLogEvent = SyncLog["events"][number];
 
 export { MAX_SYNC_EVENTS, MAX_SYNC_LOG_BYTES, MAX_UNKNOWN_IDS, SyncLogSchema };

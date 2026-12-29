@@ -1,5 +1,7 @@
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
+
 import { readProgressBlob } from "../progress-storage.js";
-import type { LoadedProgress } from "../progress-storage/loaded-progress.js";
+import type { AdoptedProgress, LoadedProgress } from "../progress-storage/loaded-progress.js";
 import { serializeStoredProgress } from "../progress-storage/serialize.js";
 import { PROGRESS_STORAGE_KEY } from "../storage-keys.js";
 import type { LiveProgress, ProgressRepositoryEnvironment } from "./contract.js";
@@ -16,20 +18,20 @@ class StoredProgress {
   #lastKnownValue: null | string = null;
   /** The clock still in memory after a missing or unreadable value replaces the stored blob. */
   #lastReadableValue: null | string = null;
-  readonly #listeners = new Set<(loaded: ExternalProgress) => void>();
-  readonly live: LiveProgress;
+  readonly #listeners = new Set<(loaded: Mutable<ExternalProgress>) => void>();
+  readonly live: Stateful<LiveProgress>;
   /**
    * The newest explicit write's payload until it's written. Memory builds on it meanwhile, so it,
    * not the stored value, is the base the next import's history merges against.
    */
   pendingExplicitJson: string | undefined;
-  readonly persistence: PersistenceState;
+  readonly persistence: Stateful<PersistenceState>;
   readonly timer = new SaveTimer();
 
   constructor(
-    live: LiveProgress,
+    live: Stateful<LiveProgress>,
     environment: ProgressRepositoryEnvironment,
-    persistence: PersistenceState,
+    persistence: Stateful<PersistenceState>,
   ) {
     this.live = live;
     this.#environment = environment;
@@ -53,21 +55,21 @@ class StoredProgress {
     return serializeStoredProgress(this.live.snapshot(), this.live.local);
   }
 
-  onExternalChange(listener: (loaded: ExternalProgress) => void): () => void {
+  onExternalChange(listener: (loaded: Mutable<ExternalProgress>) => void): () => void {
     this.#listeners.add(listener);
     return () => {
       this.#listeners.delete(listener);
     };
   }
 
-  replaceLive(loaded: ExternalProgress): void {
+  replaceLive(loaded: Mutable<ExternalProgress>): void {
     for (const listener of this.#listeners) {
       listener(loaded);
     }
   }
 
   /** Replaces live progress, dropping any save still waiting to write what it replaced. */
-  takeOver(loaded: ExternalProgress): void {
+  takeOver(loaded: Mutable<ExternalProgress>): void {
     this.timer.clear();
     this.pendingExplicitJson = undefined;
     this.replaceLive(loaded);
@@ -90,7 +92,7 @@ class StoredProgress {
   }
 
   /** Writes `json`, then makes `loaded`, which it holds, the live progress. */
-  writeAndTakeOver(json: string, loaded: LoadedProgress, stored: null | string): boolean {
+  writeAndTakeOver(json: string, loaded: AdoptedProgress, stored: null | string): boolean {
     if (!this.tryWrite(json, stored)) {
       return false;
     }

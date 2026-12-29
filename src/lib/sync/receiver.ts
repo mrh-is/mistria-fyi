@@ -13,6 +13,7 @@
 
 import type { SyncAnswer } from "#lib/engine/sync-apply/contract.js";
 import { progressSyncing } from "#lib/progress/index.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
 import type { ReadSave } from "./read-save.js";
@@ -41,8 +42,8 @@ class SaveReceiver implements Receiver {
   readonly #listener: MailboxListener;
   readonly #locks: () => LockManager | undefined;
   readonly #queue = new TaskQueue();
-  readonly #tabs: ReceiverTabs;
-  readonly #waiting: WaitingSave;
+  readonly #tabs: Stateful<ReceiverTabs>;
+  readonly #waiting: Stateful<WaitingSave>;
 
   constructor(options: ReceiverOptions) {
     this.#locks = options.locks ?? defaultLocks;

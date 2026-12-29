@@ -11,6 +11,7 @@
  */
 
 import { progressSyncing } from "#lib/progress/index.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import { IDLE_COURIER } from "./courier/contract.js";
 import type { Courier, CourierOptions, CourierStatus } from "./courier/contract.js";
@@ -35,9 +36,9 @@ class SaveCourier implements Courier {
   readonly #handles: SaveHandleStore;
   readonly #lead: CourierLead;
   readonly #reader: SaveReader;
-  readonly #session: CourierSession;
-  readonly #uploads: SaveUploads;
-  readonly #watcher: SaveWatcher;
+  readonly #session: Stateful<CourierSession>;
+  readonly #uploads: Stateful<SaveUploads>;
+  readonly #watcher: Stateful<SaveWatcher>;
 
   constructor(options: CourierOptions) {
     this.#handles = options.handles ?? indexedDbHandleStore;

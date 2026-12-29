@@ -13,12 +13,12 @@ const LICENSE_FILE =
 
 interface LicenseEntry {
   /** The `license` field of the package's `package.json`, when it declares one. */
-  declared: string | undefined;
-  name: string;
+  readonly declared: string | undefined;
+  readonly name: string;
   /** Contents of each license or notice file found in the package root. */
-  texts: string[];
+  readonly texts: readonly string[];
   /** Empty for code copied into the project, which has no version of its own. */
-  version: string;
+  readonly version: string;
 }
 
 /**
@@ -50,7 +50,7 @@ const packageRootOf = (moduleId: string): string | undefined => {
 const cleanModuleId = (moduleId: string): string =>
   moduleId.replace(/^\0/u, "").replace(/[?#].*$/u, "");
 
-const declaredLicense = (manifest: Record<string, unknown>): string | undefined => {
+const declaredLicense = (manifest: Readonly<Record<string, unknown>>): string | undefined => {
   const { license, licenses } = manifest;
   if (typeof license === "string") {
     return license;

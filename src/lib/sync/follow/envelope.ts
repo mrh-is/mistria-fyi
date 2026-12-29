@@ -12,8 +12,8 @@ const MAX_U16 = 0xff_ff;
 
 /** What each envelope authenticates beside its ciphertext. */
 interface EnvelopeContext {
-  counter: number;
-  version: number;
+  readonly counter: number;
+  readonly version: number;
 }
 
 const assertEnvelopeContext = (counter: number, version: number): void => {

@@ -37,11 +37,11 @@ const REPORT_CATEGORIES = [
 type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
 interface ReportTarget {
-  category: ReportCategory;
-  displayName: string;
-  entityId?: string;
-  extra?: Record<string, number | string>;
-  page: string;
+  readonly category: ReportCategory;
+  readonly displayName: string;
+  readonly entityId?: string;
+  readonly extra?: Readonly<Record<string, number | string>>;
+  readonly page: string;
 }
 
 const isReportCategory = (value: string): value is ReportCategory =>

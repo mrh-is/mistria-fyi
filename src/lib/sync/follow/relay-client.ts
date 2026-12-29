@@ -42,31 +42,36 @@ const UPLOAD_TIMEOUT_MS = 60_000;
 
 /** Why a relay request didn't do what was asked, in the terms the setup copy needs. */
 type RelayFailure =
-  | { kind: "paused"; until?: number }
-  | { kind: "rate-limited"; retryAfterSeconds?: number }
-  | { kind: "unreachable" };
+  | { readonly kind: "paused"; readonly until?: number }
+  | { readonly kind: "rate-limited"; readonly retryAfterSeconds?: number }
+  | { readonly kind: "unreachable" };
 
 /** The relay answered & said no, so the connection is fine & retrying the same request won't help. */
 interface RelayRefusal {
-  kind: "refused";
+  readonly kind: "refused";
 }
 
 type CreateResult =
-  | { kind: "conflict" }
-  | { kind: "created" }
-  | { kind: "retired" }
+  | { readonly kind: "conflict" }
+  | { readonly kind: "created" }
+  | { readonly kind: "retired" }
   | RelayFailure
   | RelayRefusal;
 
 type ReadResult =
-  | { counter: number; envelope: Uint8Array<ArrayBuffer>; kind: "envelope"; version: number }
-  | { kind: "absent" }
-  | { kind: "empty" }
-  | { kind: "retired" }
+  | {
+      readonly counter: number;
+      readonly envelope: Uint8Array<ArrayBuffer>;
+      readonly kind: "envelope";
+      readonly version: number;
+    }
+  | { readonly kind: "absent" }
+  | { readonly kind: "empty" }
+  | { readonly kind: "retired" }
   | RelayFailure;
 
 /** `refused` is a token or mailbox the relay won't retire, which retrying can't change. */
-type RetireResult = { kind: "retired" } | RelayFailure | RelayRefusal;
+type RetireResult = { readonly kind: "retired" } | RelayFailure | RelayRefusal;
 
 /**
  * What an upload did. `conflict` is a counter at or below the mailbox's high-water mark that isn't
@@ -74,24 +79,28 @@ type RetireResult = { kind: "retired" } | RelayFailure | RelayRefusal;
  * is a relay that no longer speaks this build's protocol, which only an update can fix.
  */
 type UploadResult =
-  | { kind: "conflict" }
-  | { kind: "retired" }
-  | { kind: "stored" }
-  | { kind: "too-large" }
-  | { kind: "unsupported-version" }
+  | { readonly kind: "conflict" }
+  | { readonly kind: "retired" }
+  | { readonly kind: "stored" }
+  | { readonly kind: "too-large" }
+  | { readonly kind: "unsupported-version" }
   | RelayFailure
   | RelayRefusal;
 
 /** One sealed envelope, as it's sent & what its additional data authenticated. */
 interface SealedEnvelope extends EnvelopeContext {
-  envelope: Uint8Array<ArrayBuffer>;
+  readonly envelope: Uint8Array<ArrayBuffer>;
 }
 
 interface RelayClient {
-  create: (mailboxId: MailboxId, token: WriteToken, turnstile: string) => Promise<CreateResult>;
-  read: (mailboxId: MailboxId) => Promise<ReadResult>;
-  retire: (mailboxId: MailboxId, token: WriteToken) => Promise<RetireResult>;
-  upload: (
+  readonly create: (
+    mailboxId: MailboxId,
+    token: WriteToken,
+    turnstile: string,
+  ) => Promise<CreateResult>;
+  readonly read: (mailboxId: MailboxId) => Promise<ReadResult>;
+  readonly retire: (mailboxId: MailboxId, token: WriteToken) => Promise<RetireResult>;
+  readonly upload: (
     mailboxId: MailboxId,
     token: WriteToken,
     sealed: SealedEnvelope,
@@ -126,7 +135,7 @@ const failureOf = async (response: Response): Promise<RelayFailure> => {
 };
 
 /** What each status means for one kind of request; any other status is a {@link RelayFailure}. */
-type RelayAnswers<Result> = Partial<Record<number, Result>>;
+type RelayAnswers<Result> = Readonly<Partial<Record<number, Result>>>;
 
 /** A missing or wrong token, or a failed Turnstile check: an answer, not a lost connection. */
 const REFUSALS: RelayAnswers<RelayRefusal> = {

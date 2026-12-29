@@ -27,7 +27,7 @@ import { fillMessage, gatedSourceLabel } from "./segments.js";
 import { formatStoreQualifier } from "./store-qualifier.js";
 
 /** Each acquisition type's sources, for formatters that read their fields. */
-type SourceByType = { [Type in Source as Type["type"]]: Type };
+type SourceByType = { readonly [Type in Source as Type["type"]]: Type };
 
 const formatItemLetter = (
   source: SourceByType["donate_item" | "ship_item"],
@@ -279,7 +279,7 @@ const SOURCE_FORMATTERS: {
 };
 
 const buildHorseStatueSegments = (
-  source: { type: "horse_statue" } & Source,
+  source: Readonly<{ type: "horse_statue" }> & Source,
   lookups: SegmentLookups,
 ): Segments => {
   // A mount perk needs the mount itself; its row is hidden until that mount is revealed.

@@ -7,7 +7,6 @@
   import type { MarkLayer } from "#lib/engine/provenance-marks.js";
   import { factFieldOf } from "#lib/engine/provenance.js";
   import type { FactProvenance } from "#lib/engine/provenance.js";
-  import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
   let {
     fact,
@@ -21,7 +20,7 @@
     label: string;
     onclick: (event: MouseEvent) => void;
     /** Decorative: picks the tool that drew the mark, so it's never announced. */
-    provenance: DeepReadonly<FactProvenance> | undefined;
+    provenance: FactProvenance | undefined;
     state: CheckboxState;
   } = $props();
 

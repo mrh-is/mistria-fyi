@@ -7,9 +7,9 @@ import type { FarmIdentity, SaveImportMetadata } from "#lib/types/save-identity.
 import { hasText } from "#lib/utils/has-text.js";
 
 interface ManualFarmQuestion {
-  farm: string;
-  kind: "ask";
-  reason: "different" | "unnumbered";
+  readonly farm: string;
+  readonly kind: "ask";
+  readonly reason: "different" | "unnumbered";
 }
 
 /**

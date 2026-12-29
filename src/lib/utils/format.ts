@@ -41,19 +41,34 @@ const WEATHER_LABEL: Record<Weather, () => string> = {
   special: () => "Breeze",
 };
 
-type NameLookup<Value> = Partial<Record<keyof Value, string>>;
+type NameLookup<Value> = Readonly<Partial<Record<keyof Value, string>>>;
 
 type BaseSegmentLookups = {
-  biomes: ({ name: string } & MinesBiome)[];
-  festivals: Partial<Record<string, { date: { day: number; season: Season }; name: string }>>;
-  itemNames: NameLookup<TrackerData["items"]>;
-  perks: Partial<Record<PerkId, { name: string; skillId: SkillId; tier: number }>>;
-  questNames: NameLookup<TrackerData["quests"][QuestType]>;
-  recipeNames: NameLookup<TrackerData["recipes"]>;
-  skillNames: NameLookup<TrackerData["skills"]>;
-  spoileredStoreIds?: ReadonlySet<StoreId>;
-  stores: Partial<Record<StoreId, { name: string; upgradeAction?: StoreUpgradeAction }>>;
-  treasureChestTiers: Partial<Record<TreasureChestTierId, { name: string }>>;
+  readonly biomes: readonly ({ readonly name: string } & MinesBiome)[];
+  readonly festivals: Readonly<
+    Partial<
+      Record<
+        string,
+        { readonly date: { readonly day: number; readonly season: Season }; readonly name: string }
+      >
+    >
+  >;
+  readonly itemNames: NameLookup<TrackerData["items"]>;
+  readonly perks: Readonly<
+    Partial<
+      Record<PerkId, { readonly name: string; readonly skillId: SkillId; readonly tier: number }>
+    >
+  >;
+  readonly questNames: NameLookup<TrackerData["quests"][QuestType]>;
+  readonly recipeNames: NameLookup<TrackerData["recipes"]>;
+  readonly skillNames: NameLookup<TrackerData["skills"]>;
+  readonly spoileredStoreIds?: ReadonlySet<StoreId>;
+  readonly stores: Readonly<
+    Partial<Record<StoreId, { readonly name: string; readonly upgradeAction?: StoreUpgradeAction }>>
+  >;
+  readonly treasureChestTiers: Readonly<
+    Partial<Record<TreasureChestTierId, { readonly name: string }>>
+  >;
 } & Pick<TrackerData, "perkTierLevels">;
 
 /** The named biome; like {@link requireEntry}, a missing biome is a data bug and throws. */
@@ -74,7 +89,7 @@ const requireBiome = <Biome extends { id: MinesBiomeId }>(
  * rendering an untranslated ID.
  */
 const requireEntry = <Key extends string, Value>(
-  table: Partial<Record<Key, Value>>,
+  table: Readonly<Partial<Record<Key, Value>>>,
   id: Key,
   tableName: string,
 ): Value => {

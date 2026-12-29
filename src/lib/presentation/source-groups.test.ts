@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { userState } from "#lib/stores/user-state.svelte.js";
 import type { Source } from "#lib/types/acquisition.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import { projectSourceGroups, sourceInstances } from "./source-groups.js";
 import type { SourceGroupRow } from "./source-groups.js";
 
 const source = (value: unknown): Source => value as Source;
-const row = (key: string, sources: Source[], completed = false): SourceGroupRow => ({
+const row = (key: string, sources: Source[], completed = false): Stateful<SourceGroupRow> => ({
   completed,
   key,
   obtainable: true,

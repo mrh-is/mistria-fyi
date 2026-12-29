@@ -6,22 +6,22 @@ import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 interface SectionGrouping<Key> {
   /** The shelf a current hold keeps `key` on, or `undefined` when it isn't held. */
-  heldShelf: (key: Key) => Shelf | undefined;
+  readonly heldShelf: (key: Key) => Shelf | undefined;
   /**
    * Keeps `key` on the shelf it renders on now until the row-leaving window passes, so a toggle
    * inside a section never moves it mid-interaction. Holding again restarts the window.
    */
-  hold: (key: Key) => void;
+  readonly hold: (key: Key) => void;
   /** Records the shelf a section's header implies, or `undefined` once it stops rendering. */
-  report: (key: Key, shelf: Shelf | undefined) => void;
+  readonly report: (key: Key, shelf: Shelf | undefined) => void;
   /** The shelf `key` renders on. Sections that report none, held or not, sit on no shelf. */
-  shelfOf: (key: Key) => Shelf | undefined;
+  readonly shelfOf: (key: Key) => Shelf | undefined;
 }
 
 /** One section's link back to its page's grouping, for components rendered inside it. */
 interface SectionGroupItem {
-  hold: () => void;
-  report: (shelf: Shelf | undefined) => void;
+  readonly hold: () => void;
+  readonly report: (shelf: Shelf | undefined) => void;
 }
 
 const SECTION_GROUP_ITEM = Symbol("section-group-item");

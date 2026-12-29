@@ -6,7 +6,7 @@ import type { SegmentLookups, Segments, SourceSegment } from "./segments.js";
 import { fillMessage } from "./segments.js";
 
 const buildCookingChallengeSegments = (
-  source: { type: "quest" } & Source,
+  source: Readonly<{ type: "quest" }> & Source,
   lookups: SegmentLookups,
 ): Segments => {
   const recipeName =
@@ -30,7 +30,7 @@ const buildCookingChallengeSegments = (
 };
 
 const buildCrownQuestSegments = (
-  source: { type: "quest" } & Source,
+  source: Readonly<{ type: "quest" }> & Source,
   lookups: SegmentLookups,
 ): Segments => {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
@@ -52,7 +52,7 @@ const buildCrownQuestSegments = (
 };
 
 const buildFetchQuestSegments = (
-  source: { type: "quest" } & Source,
+  source: Readonly<{ type: "quest" }> & Source,
   lookups: SegmentLookups,
 ): Segments => {
   const villagerId = lookups.questVillagerIds[source.questId];
@@ -82,7 +82,7 @@ const buildFetchQuestSegments = (
 };
 
 const buildHeartQuestSegments = (
-  source: { type: "quest" } & Source,
+  source: Readonly<{ type: "quest" }> & Source,
   lookups: SegmentLookups,
 ): Segments => {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
@@ -108,7 +108,7 @@ const buildHeartQuestSegments = (
 };
 
 const buildMissionQuestSegments = (
-  source: { type: "quest" } & Source,
+  source: Readonly<{ type: "quest" }> & Source,
   lookups: SegmentLookups,
 ): Segments => {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
@@ -129,7 +129,7 @@ const buildMissionQuestSegments = (
 };
 
 const buildQuestSegments = (
-  source: { type: "quest" } & Source,
+  source: Readonly<{ type: "quest" }> & Source,
   lookups: SegmentLookups,
 ): Segments => {
   const questType = source.questType ?? lookups.questTypes[source.questId];
@@ -160,7 +160,7 @@ const buildQuestSegments = (
 };
 
 const buildStoryQuestSegments = (
-  source: { type: "quest" } & Source,
+  source: Readonly<{ type: "quest" }> & Source,
   lookups: SegmentLookups,
 ): Segments => {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");

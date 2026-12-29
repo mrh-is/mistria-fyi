@@ -1,5 +1,4 @@
 import { progressSyncing } from "#lib/progress/index.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { createDeferred } from "#lib/utils/deferred.js";
 import { MS_PER_SECOND } from "#lib/utils/units.js";
 
@@ -58,7 +57,7 @@ const clearRetireTimer = (mailboxId: MailboxId): void => {
   retireTimers.delete(mailboxId);
 };
 
-const startRetireTimer = (pending: DeepReadonly<PendingRetire>, wait: number): void => {
+const startRetireTimer = (pending: PendingRetire, wait: number): void => {
   const { mailboxId } = pending;
   clearRetireTimer(mailboxId);
   retireTimers.set(
@@ -73,7 +72,7 @@ const startRetireTimer = (pending: DeepReadonly<PendingRetire>, wait: number): v
 };
 
 /** A leaked code keeps working until its retire lands, so it retries like an upload does. */
-const scheduleRetire = (pending: DeepReadonly<PendingRetire>, result: RetireResult): void => {
+const scheduleRetire = (pending: PendingRetire, result: RetireResult): void => {
   const { mailboxId } = pending;
   if (!isPending(mailboxId)) {
     retireDelays.delete(mailboxId);
@@ -89,11 +88,7 @@ const scheduleRetire = (pending: DeepReadonly<PendingRetire>, result: RetireResu
 };
 
 /** Records how an attempt that began in `generation` ended, & schedules the next one. */
-const settleAttempt = (
-  pending: DeepReadonly<PendingRetire>,
-  result: RetireResult,
-  generation: number,
-): void => {
+const settleAttempt = (pending: PendingRetire, result: RetireResult, generation: number): void => {
   retiring.delete(pending.mailboxId);
   retireStatus.note(pending.mailboxId, result.kind === "refused");
   knownPending = pendingIds();
@@ -103,7 +98,7 @@ const settleAttempt = (
 };
 
 /** Retires, confirms, & reschedules one code, whatever the others are doing. Never rejects. */
-const retireOne = async (pending: DeepReadonly<PendingRetire>): Promise<void> => {
+const retireOne = async (pending: PendingRetire): Promise<void> => {
   const generation = retireGeneration;
   retiring.add(pending.mailboxId);
   let result: RetireResult;

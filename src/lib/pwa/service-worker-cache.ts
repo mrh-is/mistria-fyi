@@ -9,9 +9,9 @@ const isEligibleForRuntimeCaching = (url: URL, origin: string): boolean =>
 type FetchStrategy = "asset" | "runtime" | "sprite";
 
 interface FetchScope {
-  immutablePrefix?: string;
-  origin: string;
-  versionPath?: string;
+  readonly immutablePrefix?: string;
+  readonly origin: string;
+  readonly versionPath?: string;
 }
 
 /**

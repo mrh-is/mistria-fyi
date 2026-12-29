@@ -14,8 +14,8 @@ type AnimalRow = ReturnType<typeof projectAnimals>["rows"][number];
 type AnimalRowOf<Kind extends AnimalRow["kind"]> = Extract<AnimalRow, { kind: Kind }>;
 
 interface AnimalRowDisplay {
-  locale: LocaleCode;
-  showSpoilers: boolean;
+  readonly locale: LocaleCode;
+  readonly showSpoilers: boolean;
 }
 
 const animalVariantRow = (

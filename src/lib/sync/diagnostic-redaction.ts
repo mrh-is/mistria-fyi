@@ -1,14 +1,16 @@
+import type { Mutable } from "#lib/utils/mutable.js";
+
 /** Private comparison inputs for game-owned IDs; none of these belong in the public log. */
 interface PrivateValues {
-  credentials: (null | string | undefined)[];
-  farmNames: (null | string | undefined)[];
-  farmNumbers: (null | string | undefined)[];
-  playerNames: (null | string | undefined)[];
+  readonly credentials: readonly (null | string | undefined)[];
+  readonly farmNames: readonly (null | string | undefined)[];
+  readonly farmNumbers: readonly (null | string | undefined)[];
+  readonly playerNames: readonly (null | string | undefined)[];
 }
 
 interface DiagnosticRedaction {
-  id: (value: string) => string;
-  remember: (values: Partial<PrivateValues>) => void;
+  readonly id: (value: string) => string;
+  readonly remember: (values: Partial<PrivateValues>) => void;
 }
 
 const REDACTED = "[redacted]";
@@ -79,7 +81,7 @@ const createDiagnosticRedaction = (): DiagnosticRedaction => {
   let bytes = 0;
   let redactAll = false;
 
-  const rememberPattern = (set: Set<string>, value: string): void => {
+  const rememberPattern = (set: Mutable<Set<string>>, value: string): void => {
     if (redactAll || !value || set.has(value)) {
       return;
     }

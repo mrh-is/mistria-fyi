@@ -12,6 +12,7 @@ import { userState } from "#lib/stores/user-state.svelte.js";
 import { syncNotice } from "#lib/sync/notice.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { toastState } from "#lib/test-utils/sonner-state.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 const resetStubs = (): void => {
   resetRowReveal();
@@ -58,7 +59,7 @@ const resetSharedState = (): void => {
 beforeAll(resetSharedState);
 
 /** Unmounts the test's components & resets everything, noting whether an update hold leaked. */
-const tearDown = async (hold: { leaked: boolean }): Promise<void> => {
+const tearDown = async (hold: Mutable<{ leaked: boolean }>): Promise<void> => {
   try {
     await tick();
   } finally {

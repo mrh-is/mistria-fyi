@@ -29,28 +29,32 @@ const SOURCE_TYPE_ORDER: readonly SourceTypeGroup[] = [
 ];
 
 interface SourceInstance {
-  group: SourceTypeGroup;
-  id: string;
-  source?: Source;
+  readonly group: SourceTypeGroup;
+  readonly id: string;
+  readonly source?: Source;
 }
 
 interface SourceGroupRow {
-  completed: boolean;
-  key: string;
+  readonly completed: boolean;
+  readonly key: string;
   /** Can't be acted on yet, whatever "Show spoilers" reveals. */
-  locked?: boolean;
-  obtainable: boolean;
-  sources: readonly Source[];
-  spoilered?: boolean;
-  visibility?: VisibilityCondition;
+  readonly locked?: boolean;
+  readonly obtainable: boolean;
+  readonly sources: readonly Source[];
+  readonly spoilered?: boolean;
+  readonly visibility?: VisibilityCondition;
 }
 
 interface SourceSection<Row extends SourceGroupRow> extends SourceInstance {
-  completed: number;
-  rows: { doable: boolean; entry: Row; sources: readonly Source[] }[];
-  spoilered: boolean;
-  state: "done" | "later" | "now";
-  total: number;
+  readonly completed: number;
+  readonly rows: readonly {
+    readonly doable: boolean;
+    readonly entry: Row;
+    readonly sources: readonly Source[];
+  }[];
+  readonly spoilered: boolean;
+  readonly state: "done" | "later" | "now";
+  readonly total: number;
 }
 
 /** The fields that say when or how a source works, not which one it is. */
@@ -138,12 +142,12 @@ const sourceInstances = (source: Source): SourceInstance[] => {
 
 /** A row in one section, with only the sources that place it there. */
 interface Placement<Row extends SourceGroupRow> {
-  entry: Row;
-  sources: Source[];
+  readonly entry: Row;
+  readonly sources: Source[];
 }
 
 type PlacedInstance<Row extends SourceGroupRow> = {
-  placements: Map<string, Placement<Row>>;
+  readonly placements: Map<string, Placement<Row>>;
 } & SourceInstance;
 
 /** Every source instance the rows have, with the rows it places. */
@@ -180,7 +184,7 @@ const sectionState = <Row extends SourceGroupRow>(
 
 /** Whether every row in the section comes only from sources the player hasn't reached. */
 const isSectionSpoilered = (
-  rows: readonly { sources: readonly Source[] }[],
+  rows: readonly { readonly sources: readonly Source[] }[],
   spoilerState: UserProgressionState,
 ): boolean =>
   rows.length > 0 &&
@@ -211,9 +215,9 @@ const toSection = <Row extends SourceGroupRow>(
 };
 
 interface SourceGroupFilters {
-  matchesSources?: (sources: readonly Source[]) => boolean;
+  readonly matchesSources?: (sources: readonly Source[]) => boolean;
   /** What decides a spoiler mask. Unlike availability, this can know about “Show spoilers”. */
-  spoilerState?: UserProgressionState;
+  readonly spoilerState?: UserProgressionState;
 }
 
 /** Project all placements before display filtering, so a hidden row cannot finish a source. */

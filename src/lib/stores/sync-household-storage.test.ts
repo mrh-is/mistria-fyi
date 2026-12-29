@@ -6,7 +6,7 @@ import { progressFacts } from "#lib/engine/provenance.js";
 import { applySyncBundle } from "#lib/engine/sync-apply.js";
 import type { SyncAnswers, SyncState } from "#lib/engine/sync-apply/contract.js";
 import { readProgressBlob } from "#lib/stores/progress-storage.js";
-import type { LoadedProgress } from "#lib/stores/progress-storage/loaded-progress.js";
+import type { AdoptedProgress } from "#lib/stores/progress-storage/loaded-progress.js";
 import type { StoredDocument } from "#lib/stores/progress-storage/migrations.js";
 import { serializeProgress } from "#lib/stores/progress-storage/serialize.js";
 import { requireKind } from "#lib/test-utils/require-kind.js";
@@ -20,7 +20,7 @@ const FIXTURES = import.meta.glob<StoredDocument>("./progress-storage-fixtures/v
 });
 const FARM = { creationVersion: null, saveNumber: "123" };
 
-const read = (json: string): LoadedProgress => {
+const read = (json: string): AdoptedProgress => {
   const result = readProgressBlob(json, "strict");
   if (result.kind !== "ok") {
     throw new Error(`Unreadable compatibility fixture: ${result.kind}`);

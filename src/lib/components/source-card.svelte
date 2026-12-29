@@ -13,7 +13,7 @@
   }: {
     sourceBadges: DisplayBadges[];
     sources: readonly Source[];
-    sourceSegments: SourceSegment[][];
+    sourceSegments: readonly (readonly SourceSegment[])[];
   } = $props();
 
   const hasTimingContext = (badges: DisplayBadges): boolean =>

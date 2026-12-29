@@ -8,18 +8,18 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
  * What the dialog is asking about: a revealed item by name, or a mine floor past an unbroken seal.
  * Absent means an item whose name is still behind its spoiler cover.
  */
-type GuardSubject = { floor: number } | { name: string };
+type GuardSubject = { readonly floor: number } | { readonly name: string };
 
 interface SpoilerGuard {
-  cancel: () => void;
+  readonly cancel: () => void;
   readonly condition: undefined | VisibilityCondition;
   open: boolean;
   /** Run the pending action without changing progress. */
-  proceed: () => void;
+  readonly proceed: () => void;
   /** Satisfy the pending condition in the user's progress, then run the pending action. */
-  proceedAndRecordPrerequisites: () => void;
+  readonly proceedAndRecordPrerequisites: () => void;
   /** Hold `action` and open the confirmation dialog for `forCondition`, about `subject`. */
-  requestGuardedAction: (
+  readonly requestGuardedAction: (
     forCondition: undefined | VisibilityCondition,
     action: () => void,
     subject?: GuardSubject,
@@ -28,7 +28,7 @@ interface SpoilerGuard {
   readonly subject: GuardSubject | undefined;
 }
 
-type MutationByType = { [Type in ConditionMutation as Type["type"]]: Type };
+type MutationByType = { readonly [Type in ConditionMutation as Type["type"]]: Type };
 
 /** How each fact a condition needs is recorded. */
 const MUTATION_RECORDERS: {

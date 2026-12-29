@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { requireKind } from "#lib/test-utils/require-kind.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import {
   FOLLOW_PROTOCOL_VERSION,
@@ -27,7 +28,7 @@ import { deriveFollowKeys, deriveFollowSecrets, mailboxIdFor } from "./follow/ke
 import { parseMailboxPush, subscribeToMailbox } from "./follow/mailbox-socket.js";
 import { decodeSavePayload, encodeSavePayload } from "./follow/payload.js";
 import { createRelayClient } from "./follow/relay-client.js";
-import type { ReadResult, RelayClient } from "./follow/relay-client.js";
+import type { ReadResult, RelayClient, RetireResult } from "./follow/relay-client.js";
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 const fromHex = (text: string) => Uint8Array.from(Buffer.from(text, "hex"));
@@ -394,7 +395,7 @@ describe("the relay client: failures, deadlines, & independent requests", () => 
     const relay = createRelayClient("https://relay.test", () =>
       Promise.resolve(new Response(null, { status: 403 })),
     );
-    const first = await relay.retire("id", "token");
+    const first: Mutable<RetireResult> = await relay.retire("id", "token");
     first.kind = "unreachable";
 
     await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "refused" });

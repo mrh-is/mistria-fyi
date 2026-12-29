@@ -1,4 +1,5 @@
 import type { ProgressState } from "#lib/types/user-progress.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import { planManualImport } from "../progress-import-write.js";
 import type { ManualImport, ManualImportOutcome } from "../progress-import-write.js";
@@ -13,9 +14,9 @@ class ImportWrites {
   /** The live progress a pending import captured. Keep it attached while a queued reset lands. */
   #pendingProgress: ProgressState | undefined;
   readonly #request: (intent: MergeIntent) => Promise<boolean>;
-  readonly #store: StoredProgress;
+  readonly #store: Stateful<StoredProgress>;
 
-  constructor(store: StoredProgress, request: (intent: MergeIntent) => Promise<boolean>) {
+  constructor(store: Stateful<StoredProgress>, request: (intent: MergeIntent) => Promise<boolean>) {
     this.#store = store;
     this.#request = request;
   }

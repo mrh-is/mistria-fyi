@@ -1,5 +1,7 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import type { ProgressReadResult } from "../progress-storage.js";
-import type { LoadedProgress } from "../progress-storage/loaded-progress.js";
+import type { AdoptedProgress, LoadedProgress } from "../progress-storage/loaded-progress.js";
 import {
   planLaneStart,
   planLocalPatch,
@@ -22,18 +24,18 @@ type StoredWrite = ReturnType<typeof planStoredWrite>;
 
 /** The value re-read under the lock, before a write replaces it. */
 interface StoredNow {
-  read: ProgressReadResult | undefined;
-  stored: null | string;
+  readonly read: ProgressReadResult | undefined;
+  readonly stored: null | string;
 }
 
 /** Writes progress, one intent at a time, under the progress Web Lock. */
 class ProgressWrites {
   readonly #environment: ProgressRepositoryEnvironment;
-  readonly imports: ImportWrites;
-  readonly #store: StoredProgress;
-  readonly #sync: SyncWrites;
+  readonly imports: Stateful<ImportWrites>;
+  readonly #store: Stateful<StoredProgress>;
+  readonly #sync: Stateful<SyncWrites>;
 
-  constructor(store: StoredProgress, environment: ProgressRepositoryEnvironment) {
+  constructor(store: Stateful<StoredProgress>, environment: ProgressRepositoryEnvironment) {
     this.#store = store;
     this.#environment = environment;
     this.imports = new ImportWrites(store, (intent) => this.request(intent));
@@ -193,7 +195,7 @@ class ProgressWrites {
     return true;
   }
 
-  #showReplacement(intent: IntentOf<"replace">, loaded: LoadedProgress): void {
+  #showReplacement(intent: IntentOf<"replace">, loaded: AdoptedProgress): void {
     if (this.#hasLeftProgress(intent)) {
       this.#store.replaceLive(loaded);
     }

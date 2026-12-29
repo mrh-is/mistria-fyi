@@ -1,3 +1,4 @@
+import type { Stateful } from "#lib/utils/mutable.js";
 import { MS_PER_SECOND } from "#lib/utils/units.js";
 
 import type { RelayFailure } from "../follow/relay-client.js";
@@ -15,10 +16,14 @@ class UploadRetry {
   #timer: ReturnType<typeof setTimeout> | undefined;
   readonly #firstMs: number;
   readonly #retry: () => Promise<void>;
-  readonly #session: CourierSession;
+  readonly #session: Stateful<CourierSession>;
 
   /** `retry` sends whatever waits. It runs on the session's queue. */
-  constructor(session: CourierSession, firstMs: number | undefined, retry: () => Promise<void>) {
+  constructor(
+    session: Stateful<CourierSession>,
+    firstMs: number | undefined,
+    retry: () => Promise<void>,
+  ) {
     this.#session = session;
     this.#firstMs = firstMs ?? FIRST_RETRY_MS;
     this.#delay = this.#firstMs;
