@@ -345,7 +345,7 @@ const mockTakeoverWithOptionalClosedIssue = (body: string, closedIssue: boolean)
   return warn;
 };
 
-describe("start work: invalid invocations", () => {
+describe("start work: takeover edge cases & invalid invocations", () => {
   beforeEach(() => {
     exec.mockReset();
     vi.mocked(checkAssignments).mockReset();

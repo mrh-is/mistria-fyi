@@ -544,6 +544,11 @@ const lastLocale = (page: Page): Promise<unknown> =>
     const record = await caches.match("/__last-locale");
     return record?.json() as Promise<unknown>;
   });
+
+// The request is timed for the instant Chromium stops the old worker, which restarts it to answer.
+// The window is narrow, so a late request misses it and the takeover simply proceeds; nothing asserts
+// the restart. An undebugged browser waits about 30 s here, and `stopRestartedWorkers` stands in for
+// that.
 const fetchWhileInstalledWorkerTakesOver = async (
   page: Page,
   context: BrowserContext,
@@ -567,10 +572,7 @@ const fetchWhileInstalledWorkerTakesOver = async (
   await waitForControl(page);
 };
 
-// Timed for the instant Chromium stops the old worker, which restarts it to answer. The window is
-// narrow, so a late request misses it and the takeover simply proceeds; nothing asserts the restart.
-// An undebugged browser waits about 30 s here, and `stopRestartedWorkers` stands in for that. The
-// relaunch case makes the request from a page opened after the first closed.
+/** With `relaunch`, the page returned is one opened after the first closed. */
 const openControlledClient = async (
   firstPage: Page,
   context: BrowserContext,
@@ -604,6 +606,7 @@ for (const relaunch of [false, true]) {
     }
   });
 }
+
 const cacheInitialEnglishLocale = async (page: Page) => {
   await page.goto("/");
   await waitForControl(page);

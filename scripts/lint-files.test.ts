@@ -77,7 +77,7 @@ describe("changed-file lint", () => {
     ]);
   });
 
-  it("routes test inputs to the lint guard scripts & shell lint", () => {
+  it("routes changed files to the lint guard scripts & shell lint", () => {
     const files = lintRoutingFiles;
     const commands = lintCommands(files, false);
 
