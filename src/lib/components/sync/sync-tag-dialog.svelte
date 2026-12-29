@@ -1,15 +1,17 @@
-<script lang="ts">
-  import type { Snippet } from "svelte";
-
-  import TagDialog from "#lib/components/tag-dialog.svelte";
-  import { DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
-
+<script lang="ts" module>
   export interface SyncDialogAction {
     label: string;
     onclick: () => void;
     /** The button the dialog argues for, drawn in the tag's accent. */
     primary?: boolean;
   }
+</script>
+
+<script lang="ts">
+  import type { Snippet } from "svelte";
+
+  import TagDialog from "#lib/components/tag-dialog.svelte";
+  import { DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
 
   let {
     actions,

@@ -1,11 +1,13 @@
+<script lang="ts" module>
+  export type CheckboxState = "checked" | "obtained" | "unchecked";
+</script>
+
 <script lang="ts">
   import { provenanceMark } from "#lib/engine/provenance-marks.js";
   import type { MarkLayer } from "#lib/engine/provenance-marks.js";
   import { factFieldOf } from "#lib/engine/provenance.js";
   import type { FactProvenance } from "#lib/engine/provenance.js";
   import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
-
-  export type CheckboxState = "checked" | "obtained" | "unchecked";
 
   let {
     fact,

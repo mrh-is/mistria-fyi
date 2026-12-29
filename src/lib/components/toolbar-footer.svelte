@@ -183,7 +183,7 @@
     feedbackContext.reset();
   });
 
-  export const isOverlayActive = (): boolean => activePanel !== null || feedbackContext.isPicking;
+  const isOverlayActive = (): boolean => activePanel !== null || feedbackContext.isPicking;
 
   let searchInput = $state<HTMLInputElement | null>(null);
   let searchOpener: HTMLElement | null = null;
@@ -233,6 +233,8 @@
   const announceFilters = (): void => {
     filterStatus = filtersActive ? "Filters applied" : "All filters cleared";
   };
+
+  export { isOverlayActive };
 </script>
 
 {#if toolbar}

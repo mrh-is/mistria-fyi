@@ -22,9 +22,6 @@ import {
   isEnvelopeSuffix,
 } from "./wire.js";
 
-export { Mailbox } from "./mailbox.js";
-export { RelayControl } from "./relay-control.js";
-
 /** An isolate sends its pending counts at most this often, so an outage can't flood the singleton. */
 const FAILURE_FLUSH_INTERVAL = 10_000;
 /** How long a Worker isolate trusts its last look at the kill switch. See relay/README.md. */
@@ -298,6 +295,8 @@ const route = async (request: Request, env: Env): Promise<Response> => {
   );
 };
 
+export { Mailbox } from "./mailbox.js";
+export { RelayControl } from "./relay-control.js";
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     let response: Response;
