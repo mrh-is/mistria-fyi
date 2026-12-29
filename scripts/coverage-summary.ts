@@ -70,7 +70,7 @@ export function formatCoverageSummary(summary: CoverageSummary, root: string): s
       sumMetrics(files.filter(({ path }) => path.startsWith(area)).map(({ coverage }) => coverage)),
     ),
   );
-  const totalRow = summary.total ? [row("**Total**", summary.total)] : [];
+  const totalRow = "total" in summary ? [row("**Total**", summary.total)] : [];
 
   const lowest = files
     .toSorted((first, second) => first.coverage.lines.pct - second.coverage.lines.pct)

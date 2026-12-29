@@ -76,7 +76,8 @@ export function runPnpm(args: string[], cwd: string): CommandResult {
     shell: command.shell,
   });
   return {
-    output: result.error?.message ?? `${result.stdout ?? ""}${result.stderr ?? ""}`,
+    // Both streams are null when the command can't start, which `join` turns into "".
+    output: result.error?.message ?? [result.stdout, result.stderr].join(""),
     status: result.status ?? 1,
   };
 }

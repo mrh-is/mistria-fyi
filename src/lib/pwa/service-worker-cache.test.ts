@@ -218,11 +218,11 @@ describe("service-worker runtime request path", () => {
 
     const response = await fetchRuntimeRequest(request, deps);
 
-    expect(await response.text()).toBe("new build");
+    await expect(response.text()).resolves.toBe("new build");
 
     await deps.settled();
 
-    expect(await cachedText(cache, request)).toBe("new build");
+    await expect(cachedText(cache, request)).resolves.toBe("new build");
   });
 
   it("caches a successful network response", async () => {
@@ -237,11 +237,11 @@ describe("service-worker runtime request path", () => {
     const response = await fetchRuntimeRequest(request, deps);
     await deps.settled();
 
-    expect(await response.text()).toBe("fresh");
+    await expect(response.text()).resolves.toBe("fresh");
 
     const stored = await cache.match(request);
 
-    expect(await stored?.text()).toBe("fresh");
+    await expect(stored?.text()).resolves.toBe("fresh");
   });
 
   it("caches the response even after the page has consumed its body", async () => {
@@ -254,11 +254,11 @@ describe("service-worker runtime request path", () => {
 
     const response = await fetchRuntimeRequest(request, deps);
 
-    expect(await response.text()).toBe("fresh");
+    await expect(response.text()).resolves.toBe("fresh");
 
     await deps.settled();
 
-    expect(await cachedText(cache, request)).toBe("fresh");
+    await expect(cachedText(cache, request)).resolves.toBe("fresh");
   });
 
   it("returns the network response when the cache write fails", async () => {
@@ -274,7 +274,7 @@ describe("service-worker runtime request path", () => {
     const response = await fetchRuntimeRequest(request, deps);
     await deps.settled();
 
-    expect(await response.text()).toBe("fresh");
+    await expect(response.text()).resolves.toBe("fresh");
   });
 
   it.each([404, 500])("does not cache a %i response", async (status) => {
@@ -287,7 +287,7 @@ describe("service-worker runtime request path", () => {
     );
 
     expect(response.status).toBe(status);
-    expect(await cache.match(request)).toBeUndefined();
+    await expect(cache.match(request)).resolves.toBeUndefined();
   });
 
   it("preserves the last healthy response after a failed refresh", async () => {
@@ -302,7 +302,7 @@ describe("service-worker runtime request path", () => {
 
     const stored = await cache.match(request);
 
-    expect(await stored?.text()).toBe("healthy");
+    await expect(stored?.text()).resolves.toBe("healthy");
   });
 
   it("returns the cached request when the network is offline", async () => {
@@ -315,7 +315,7 @@ describe("service-worker runtime request path", () => {
       dependencies(cache, vi.fn().mockRejectedValue(new Error("offline"))),
     );
 
-    expect(await response.text()).toBe("cached");
+    await expect(response.text()).resolves.toBe("cached");
   });
 
   it("returns the offline page for an uncached navigation", async () => {
@@ -328,7 +328,7 @@ describe("service-worker runtime request path", () => {
       dependencies(cache, vi.fn().mockRejectedValue(new Error("offline"))),
     );
 
-    expect(await response.text()).toBe("offline page");
+    await expect(response.text()).resolves.toBe("offline page");
   });
 
   // Data opens a tool from `?section=import`, and an offline reload keeps the query.
@@ -339,7 +339,7 @@ describe("service-worker runtime request path", () => {
 
     const page = await fetchRuntimeRequest(navigation("/en/data?section=import"), deps);
 
-    expect(await page.text()).toBe("data page");
+    await expect(page.text()).resolves.toBe("data page");
 
     // Only a navigation to a precached page: any other request needs its own response.
     const subresource = await fetchRuntimeRequest(
@@ -352,7 +352,7 @@ describe("service-worker runtime request path", () => {
     await cache.put(`${ORIGIN}/missing`, new Response("other page"));
     const other = await fetchRuntimeRequest(navigation("/missing?q=1"), deps);
 
-    expect(await other.text()).toBe("offline page");
+    await expect(other.text()).resolves.toBe("offline page");
   });
 
   it("prefers a navigation's exact cached copy, query included", async () => {
@@ -365,7 +365,7 @@ describe("service-worker runtime request path", () => {
       dependencies(cache, offline()),
     );
 
-    expect(await response.text()).toBe("loaded online");
+    await expect(response.text()).resolves.toBe("loaded online");
   });
 });
 
@@ -382,7 +382,7 @@ describe("service-worker offline page locale", () => {
   ] as const)("speaks the locale prefix of %s", async (path, locale) => {
     const lastLocale = { read: vi.fn(() => Promise.resolve<LocaleCode>("fr")) };
 
-    expect(await offlinePageLocale(navigation(path), lastLocale)).toBe(locale);
+    await expect(offlinePageLocale(navigation(path), lastLocale)).resolves.toBe(locale);
     expect(lastLocale.read).not.toHaveBeenCalled();
   });
 
@@ -391,14 +391,14 @@ describe("service-worker offline page locale", () => {
     async (path) => {
       const lastLocale = { read: () => Promise.resolve<LocaleCode>("fr") };
 
-      expect(await offlinePageLocale(navigation(path), lastLocale)).toBe("fr");
+      await expect(offlinePageLocale(navigation(path), lastLocale)).resolves.toBe("fr");
     },
   );
 
   it("speaks English with no locale prefix and no last-used locale", async () => {
     const lastLocale = { read: () => Promise.resolve(undefined) };
 
-    expect(await offlinePageLocale(navigation("/missing"), lastLocale)).toBe("en");
+    await expect(offlinePageLocale(navigation("/missing"), lastLocale)).resolves.toBe("en");
   });
 
   it("builds the offline page in the navigation's locale", async () => {
@@ -468,7 +468,7 @@ describe("service-worker offline launch from start_url", () => {
 
     const response = await fetchRuntimeRequest(navigation("/"), dependencies(cache, offline()));
 
-    expect(await response.text()).toBe("stub");
+    await expect(response.text()).resolves.toBe("stub");
   });
 
   it("serves the offline page when no locale's page is cached", async () => {
@@ -477,7 +477,7 @@ describe("service-worker offline launch from start_url", () => {
       dependencies(new MemoryCache(), offline()),
     );
 
-    expect(await response.text()).toBe("offline page");
+    await expect(response.text()).resolves.toBe("offline page");
   });
 
   it.each(["/en/missing", "/sitemap.xml"])(
@@ -489,7 +489,7 @@ describe("service-worker offline launch from start_url", () => {
 
       const response = await fetchRuntimeRequest(navigation(path), dependencies(cache, offline()));
 
-      expect(await response.text()).toBe("offline page");
+      await expect(response.text()).resolves.toBe("offline page");
     },
   );
 
@@ -503,7 +503,7 @@ describe("service-worker offline launch from start_url", () => {
     await deps.settled();
 
     // A fresh store reads what was persisted, as a restarted worker would.
-    expect(await lastLocaleStore(() => Promise.resolve(deps.lastLocaleCache)).read()).toBe(
+    await expect(lastLocaleStore(() => Promise.resolve(deps.lastLocaleCache)).read()).resolves.toBe(
       "zh-Hans",
     );
   });
@@ -519,7 +519,7 @@ describe("service-worker offline launch from start_url", () => {
     await fetchRuntimeRequest(request, deps);
     await deps.settled();
 
-    expect(await cachedText(cache, request)).toBe("data");
+    await expect(cachedText(cache, request)).resolves.toBe("data");
   });
 
   it.each(["/ja", "https://example.com/x"])(
@@ -538,7 +538,7 @@ describe("service-worker offline launch from start_url", () => {
       expect(response.redirected).toBe(false);
       expect(response.headers.get("location")).toBe(new URL(location, ORIGIN).href);
       expect(cache.entries.size).toBe(0);
-      expect(await deps.lastLocale.read()).toBeUndefined();
+      await expect(deps.lastLocale.read()).resolves.toBeUndefined();
     },
   );
 
@@ -559,11 +559,11 @@ describe("service-worker last-used locale", () => {
     const cache = new MemoryCache();
     await cache.put(`${ORIGIN}/__last-locale`, new Response("{not json"));
 
-    expect(await lastLocaleStore(() => Promise.resolve(cache)).read()).toBeUndefined();
+    await expect(lastLocaleStore(() => Promise.resolve(cache)).read()).resolves.toBeUndefined();
 
     await cache.put(`${ORIGIN}/__last-locale`, Response.json("xx"));
 
-    expect(await lastLocaleStore(() => Promise.resolve(cache)).read()).toBeUndefined();
+    await expect(lastLocaleStore(() => Promise.resolve(cache)).read()).resolves.toBeUndefined();
   });
 
   it("stores the latest locale even when an earlier write settles last", async () => {
@@ -580,7 +580,7 @@ describe("service-worker last-used locale", () => {
 
     await Promise.all([store.remember("ja"), store.remember("fr")]);
 
-    expect(await lastLocaleStore(() => Promise.resolve(cache)).read()).toBe("fr");
+    await expect(lastLocaleStore(() => Promise.resolve(cache)).read()).resolves.toBe("fr");
   });
 
   // An update's installing worker and the active one each hold a store over the same cache (#18).
@@ -592,16 +592,16 @@ describe("service-worker last-used locale", () => {
     await installing.remember("en");
     await active.remember("ja");
 
-    expect(await installing.read()).toBe("ja");
+    await expect(installing.read()).resolves.toBe("ja");
 
     await active.remember("en");
     await installing.remember("ja");
 
-    expect(await active.read()).toBe("ja");
+    await expect(active.read()).resolves.toBe("ja");
 
     await active.remember("en");
 
-    expect(await installing.read()).toBe("en");
+    await expect(installing.read()).resolves.toBe("en");
   });
 
   it("retries a locale whose write failed", async () => {
@@ -611,11 +611,11 @@ describe("service-worker last-used locale", () => {
 
     await store.remember("ja");
 
-    expect(await lastLocaleStore(() => Promise.resolve(cache)).read()).toBeUndefined();
+    await expect(lastLocaleStore(() => Promise.resolve(cache)).read()).resolves.toBeUndefined();
 
     await store.remember("ja");
 
-    expect(await lastLocaleStore(() => Promise.resolve(cache)).read()).toBe("ja");
+    await expect(lastLocaleStore(() => Promise.resolve(cache)).read()).resolves.toBe("ja");
   });
 
   it("reads the page's current locale from a cache-locales message", () => {
@@ -640,10 +640,10 @@ describe("service-worker locale home pages", () => {
       return Promise.resolve(new Response("ja home"));
     };
 
-    expect(await cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).toBe(true);
+    await expect(cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).resolves.toBe(true);
 
     expect(fetched).toEqual(["/ja"]);
-    expect(await cachedText(cache, new Request(`${ORIGIN}/ja`))).toBe("ja home");
+    await expect(cachedText(cache, new Request(`${ORIGIN}/ja`))).resolves.toBe("ja home");
   });
 
   it("doesn't refetch a home page that's already cached", async () => {
@@ -651,7 +651,7 @@ describe("service-worker locale home pages", () => {
     await cache.put(`${ORIGIN}/ja`, new Response("cached"));
     const fetcher = vi.fn();
 
-    expect(await cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).toBe(true);
+    await expect(cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).resolves.toBe(true);
 
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -662,9 +662,9 @@ describe("service-worker locale home pages", () => {
   ])("doesn't store %s response", async (_, response) => {
     const cache = new MemoryCache();
 
-    expect(
-      await cacheLocaleHome(cache, "ja", `${ORIGIN}/`, vi.fn().mockResolvedValue(response())),
-    ).toBe(false);
+    await expect(
+      cacheLocaleHome(cache, "ja", `${ORIGIN}/`, vi.fn().mockResolvedValue(response())),
+    ).resolves.toBe(false);
 
     expect(cache.entries.size).toBe(0);
   });
@@ -708,12 +708,12 @@ describe("service-worker page precache", () => {
   it("caches every page, keeping the rest when one fails", async () => {
     const cache = new MemoryCache();
 
-    expect(
-      await precachePages(cache, ["/", "/en", "/ja", "/fr"], `${ORIGIN}/`, unreliableFetcher),
-    ).toEqual(["/ja", "/fr"]);
+    await expect(
+      precachePages(cache, ["/", "/en", "/ja", "/fr"], `${ORIGIN}/`, unreliableFetcher),
+    ).resolves.toEqual(["/ja", "/fr"]);
 
-    expect(await cachedText(cache, new Request(`${ORIGIN}/`))).toBe("page /");
-    expect(await cachedText(cache, new Request(`${ORIGIN}/en`))).toBe("page /en");
+    await expect(cachedText(cache, new Request(`${ORIGIN}/`))).resolves.toBe("page /");
+    await expect(cachedText(cache, new Request(`${ORIGIN}/en`))).resolves.toBe("page /en");
     expect(cache.entries.size).toBe(2);
   });
 
@@ -722,10 +722,10 @@ describe("service-worker page precache", () => {
     await cache.put(`${ORIGIN}/en`, new Response("cached"));
     const fetcher = vi.fn((request: Request) => Promise.resolve(new Response(request.url)));
 
-    expect(await precachePages(cache, ["/", "/en"], `${ORIGIN}/`, fetcher)).toEqual([]);
+    await expect(precachePages(cache, ["/", "/en"], `${ORIGIN}/`, fetcher)).resolves.toEqual([]);
 
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(await cachedText(cache, new Request(`${ORIGIN}/en`))).toBe("cached");
+    await expect(cachedText(cache, new Request(`${ORIGIN}/en`))).resolves.toBe("cached");
   });
 });
 
@@ -752,14 +752,16 @@ describe("service-worker obsolete caches", () => {
       "cache-older": ["/ja"],
     });
 
-    expect(await obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`)).toEqual(OLDER);
+    await expect(obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`)).resolves.toEqual(
+      OLDER,
+    );
   });
 
   // The new version's own fetch of the home page failed, during install or offline (#18).
   it("keeps an older version that holds the only copy of the last-used home page", async () => {
     const caches = storage({ "cache-new": ["/en"], "cache-old": ["/ja"], "cache-older": ["/en"] });
 
-    expect(await obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`)).toEqual([
+    await expect(obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`)).resolves.toEqual([
       "cache-older",
     ]);
   });
@@ -768,31 +770,31 @@ describe("service-worker obsolete caches", () => {
   it("keeps only the newest older version holding the last-used home page", async () => {
     const caches = storage({ "cache-new": [], "cache-v1": ["/ja"], "cache-v2": ["/ja"] });
 
-    expect(
-      await obsoleteCaches(caches, "cache-new", ["cache-v1", "cache-v2"], "ja", `${ORIGIN}/`),
-    ).toEqual(["cache-v1"]);
+    await expect(
+      obsoleteCaches(caches, "cache-new", ["cache-v1", "cache-v2"], "ja", `${ORIGIN}/`),
+    ).resolves.toEqual(["cache-v1"]);
   });
 
   it("lists every older version when no locale has been used", async () => {
     const caches = storage({ "cache-new": [], "cache-old": ["/en"] });
 
-    expect(await obsoleteCaches(caches, "cache-new", OLDER, undefined, `${ORIGIN}/`)).toEqual(
-      OLDER,
-    );
+    await expect(
+      obsoleteCaches(caches, "cache-new", OLDER, undefined, `${ORIGIN}/`),
+    ).resolves.toEqual(OLDER);
   });
 
   it("persists the caches an activation kept, reading a corrupt record as none", async () => {
     const cache = new MemoryCache();
 
-    expect(await readRetainedCaches(cache)).toEqual([]);
+    await expect(readRetainedCaches(cache)).resolves.toEqual([]);
 
     await rememberRetainedCaches(cache, ["cache-old"]);
 
-    expect(await readRetainedCaches(cache)).toEqual(["cache-old"]);
+    await expect(readRetainedCaches(cache)).resolves.toEqual(["cache-old"]);
 
     await cache.put(`${ORIGIN}/__retained-caches`, new Response("{not json"));
 
-    expect(await readRetainedCaches(cache)).toEqual([]);
+    await expect(readRetainedCaches(cache)).resolves.toEqual([]);
   });
 
   // Cache names are deterministic per commit, so a rollback's new version can reuse a kept name.
@@ -829,11 +831,11 @@ describe("service-worker eviction path", () => {
       50,
     );
 
-    expect(await cache.match(`${ORIGIN}/page-0`)).toBeUndefined();
+    await expect(cache.match(`${ORIGIN}/page-0`)).resolves.toBeUndefined();
 
     const stored = await cache.match(`${ORIGIN}/newest`);
 
-    expect(await stored?.text()).toBe("new");
+    await expect(stored?.text()).resolves.toBe("new");
     expect(cache.entries.size).toBe(51);
   });
 
@@ -856,13 +858,13 @@ describe("service-worker eviction path", () => {
       2,
     );
 
-    expect(await cache.match(`${ORIGIN}/`)).toBeDefined();
-    expect(await cache.match(`${ORIGIN}/en`)).toBeDefined();
-    expect(await cache.match(`${ORIGIN}/en/museum`)).toBeDefined();
-    expect(await cache.match(`${ORIGIN}/en?q=1`)).toBeUndefined();
-    expect(await cache.match(`${ORIGIN}/en/museum?q=1`)).toBeUndefined();
-    expect(await cache.match(`${ORIGIN}/page-0`)).toBeUndefined();
-    expect(await cache.match(`${ORIGIN}/page-1`)).toBeDefined();
+    await expect(cache.match(`${ORIGIN}/`)).resolves.toBeDefined();
+    await expect(cache.match(`${ORIGIN}/en`)).resolves.toBeDefined();
+    await expect(cache.match(`${ORIGIN}/en/museum`)).resolves.toBeDefined();
+    await expect(cache.match(`${ORIGIN}/en?q=1`)).resolves.toBeUndefined();
+    await expect(cache.match(`${ORIGIN}/en/museum?q=1`)).resolves.toBeUndefined();
+    await expect(cache.match(`${ORIGIN}/page-0`)).resolves.toBeUndefined();
+    await expect(cache.match(`${ORIGIN}/page-1`)).resolves.toBeDefined();
   });
 });
 
@@ -898,9 +900,9 @@ describe("service-worker font asset handling", () => {
       1,
     );
 
-    expect(await cache.match(font)).toBeDefined();
-    expect(await cache.match(new Request(`${ORIGIN}/animals`))).toBeUndefined();
-    expect(await cache.match(new Request(`${ORIGIN}/fish`))).toBeDefined();
+    await expect(cache.match(font)).resolves.toBeDefined();
+    await expect(cache.match(new Request(`${ORIGIN}/animals`))).resolves.toBeUndefined();
+    await expect(cache.match(new Request(`${ORIGIN}/fish`))).resolves.toBeDefined();
   });
 
   it("marks per-locale font stylesheets as lazy build assets", () => {
@@ -952,9 +954,9 @@ describe("service-worker sprite asset handling", () => {
     const response = await fetchSpriteRequest(sprite, deps);
     await deps.settled();
 
-    expect(await response.text()).toBe("cached sprite");
+    await expect(response.text()).resolves.toBe("cached sprite");
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(await cachedText(cache, sprite)).toBe("fresh sprite");
+    await expect(cachedText(cache, sprite)).resolves.toBe("fresh sprite");
   });
 
   it("revalidates with the HTTP cache bypassed, so a stale max-age can't hide a takedown", async () => {
@@ -987,8 +989,8 @@ describe("service-worker sprite asset handling", () => {
       const response = await fetchSpriteRequest(sprite, deps);
       await deps.settled();
 
-      expect(await response.text()).toBe("cached sprite");
-      expect(await cache.match(sprite)).toBeUndefined();
+      await expect(response.text()).resolves.toBe("cached sprite");
+      await expect(cache.match(sprite)).resolves.toBeUndefined();
     },
   );
 
@@ -1009,7 +1011,7 @@ describe("service-worker sprite asset handling", () => {
     const response = await fetchSpriteRequest(sprite, deps);
     await deps.settled();
 
-    expect(await response.text()).toBe("cached sprite");
+    await expect(response.text()).resolves.toBe("cached sprite");
     expect(fetcher).toHaveBeenCalledTimes(revalidated ? 1 : 0);
     expect(cache.entries.size).toBe(revalidated ? 0 : 1);
   });
@@ -1047,7 +1049,7 @@ describe("service-worker sprite asset handling", () => {
     await fetchSpriteRequest(sprite, deps);
     await deps.settled();
 
-    expect(await cachedText(cache, sprite)).toBe("cached sprite");
+    await expect(cachedText(cache, sprite)).resolves.toBe("cached sprite");
   });
 
   it("throttles revalidation by its own stamp when the response exposes no Date header", async () => {
@@ -1068,7 +1070,7 @@ describe("service-worker sprite asset handling", () => {
     await fetchSpriteRequest(sprite, third);
     await third.settled();
 
-    expect(await response.text()).toBe("sprite");
+    await expect(response.text()).resolves.toBe("sprite");
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(cache.entries.get(sprite.url)?.headers.has(SPRITE_CACHED_AT_HEADER)).toBe(true);
   });
@@ -1085,7 +1087,7 @@ describe("service-worker sprite asset handling", () => {
     await fetchSpriteRequest(sprite, deps);
     await deps.settled();
 
-    expect(await cachedText(cache, sprite)).toBe("cached sprite");
+    await expect(cachedText(cache, sprite)).resolves.toBe("cached sprite");
   });
 
   it("fetches and caches an uncached sprite", async () => {
@@ -1099,11 +1101,11 @@ describe("service-worker sprite asset handling", () => {
     const response = await fetchSpriteRequest(sprite, deps);
     await deps.settled();
 
-    expect(await response.text()).toBe("sprite");
+    await expect(response.text()).resolves.toBe("sprite");
 
     const stored = await cache.match(sprite);
 
-    expect(await stored?.text()).toBe("sprite");
+    await expect(stored?.text()).resolves.toBe("sprite");
   });
 
   it("does not cache an opaque no-cors response (crossorigin is required on every sprite img/image)", async () => {
@@ -1118,7 +1120,7 @@ describe("service-worker sprite asset handling", () => {
     await deps.settled();
 
     expect(response.ok).toBe(false);
-    expect(await cache.match(sprite)).toBeUndefined();
+    await expect(cache.match(sprite)).resolves.toBeUndefined();
   });
 
   it("does not cache a failed response", async () => {
@@ -1146,8 +1148,8 @@ describe("service-worker sprite asset handling", () => {
     const response = await fetchSpriteRequest(sprite, deps);
     await deps.settled();
 
-    expect(await response.text()).toBe("cached sprite");
-    expect(await cachedText(cache, sprite)).toBe("cached sprite");
+    await expect(response.text()).resolves.toBe("cached sprite");
+    await expect(cachedText(cache, sprite)).resolves.toBe("cached sprite");
   });
 
   it("falls through to an error response, not the offline page, for a never-loaded sprite", async () => {
@@ -1173,8 +1175,8 @@ describe("service-worker sprite asset handling", () => {
 
     await cacheSpriteResponse(cache, new Request(spriteUrl("spr_newest")), new Response("newest"));
 
-    expect(await cache.match(spriteUrl("spr_0"))).toBeUndefined();
-    expect(await cache.match(spriteUrl("spr_newest"))).toBeDefined();
+    await expect(cache.match(spriteUrl("spr_0"))).resolves.toBeUndefined();
+    await expect(cache.match(spriteUrl("spr_newest"))).resolves.toBeDefined();
     expect(cache.entries.size).toBe(MAX_SPRITE_ENTRIES);
   });
 
@@ -1188,9 +1190,9 @@ describe("service-worker sprite asset handling", () => {
     await deps.settled();
     await cacheSpriteResponse(cache, new Request(spriteUrl("spr_c")), new Response("c"), 2);
 
-    expect(await cache.match(spriteUrl("spr_a"))).toBeDefined();
-    expect(await cache.match(spriteUrl("spr_b"))).toBeUndefined();
-    expect(await cache.match(spriteUrl("spr_c"))).toBeDefined();
+    await expect(cache.match(spriteUrl("spr_a"))).resolves.toBeDefined();
+    await expect(cache.match(spriteUrl("spr_b"))).resolves.toBeUndefined();
+    await expect(cache.match(spriteUrl("spr_c"))).resolves.toBeDefined();
   });
 
   it("prunes sprites from an older generation when a newer one is cached", async () => {
@@ -1214,8 +1216,8 @@ describe("service-worker sprite asset handling", () => {
 
     await cacheSpriteResponse(cache, new Request(spriteUrl("spr_old", 1)), new Response("old"));
 
-    expect(await cache.match(spriteUrl("spr_0", 2))).toBeDefined();
-    expect(await cache.match(spriteUrl("spr_old", 1))).toBeUndefined();
+    await expect(cache.match(spriteUrl("spr_0", 2))).resolves.toBeDefined();
+    await expect(cache.match(spriteUrl("spr_old", 1))).resolves.toBeUndefined();
     expect(cache.entries.size).toBe(MAX_SPRITE_ENTRIES);
   });
 
@@ -1235,8 +1237,8 @@ describe("service-worker sprite asset handling", () => {
 
     await cacheSpriteResponse(cache, new Request(spriteUrl("spr_b", 1)), new Response("b1"));
 
-    expect(await cache.match(spriteUrl("spr_a", 2))).toBeDefined();
-    expect(await cache.match(spriteUrl("spr_b", 1))).toBeDefined();
+    await expect(cache.match(spriteUrl("spr_a", 2))).resolves.toBeDefined();
+    await expect(cache.match(spriteUrl("spr_b", 1))).resolves.toBeDefined();
   });
 });
 
@@ -1292,10 +1294,10 @@ describe("service-worker locale name chunks", () => {
   it("caches every chunk of the requested locales and nothing else", async () => {
     const cache = new LocaleCache();
 
-    expect(await cacheLocaleChunks(cache, ["en"], CHUNKS)).toEqual([]);
+    await expect(cacheLocaleChunks(cache, ["en"], CHUNKS)).resolves.toEqual([]);
 
     expect(cache.added).toEqual(CHUNKS.en);
-    expect(await cache.match(`${ORIGIN}/_app/immutable/chunks/ja-a.js`)).toBeUndefined();
+    await expect(cache.match(`${ORIGIN}/_app/immutable/chunks/ja-a.js`)).resolves.toBeUndefined();
   });
 
   it("skips chunks that are already cached", async () => {
@@ -1310,30 +1312,30 @@ describe("service-worker locale name chunks", () => {
   it("keeps the chunks that arrived when one fails, and reports the failure", async () => {
     const cache = new LocaleCache(new Set(["/_app/immutable/chunks/en-a.js"]));
 
-    expect(await cacheLocaleChunks(cache, ["en", "ja"], CHUNKS)).toEqual([
+    await expect(cacheLocaleChunks(cache, ["en", "ja"], CHUNKS)).resolves.toEqual([
       "/_app/immutable/chunks/en-a.js",
     ]);
 
-    expect(await cache.match(`${ORIGIN}/_app/immutable/chunks/en-b.js`)).toBeDefined();
-    expect(await cache.match(`${ORIGIN}/_app/immutable/chunks/ja-a.js`)).toBeDefined();
+    await expect(cache.match(`${ORIGIN}/_app/immutable/chunks/en-b.js`)).resolves.toBeDefined();
+    await expect(cache.match(`${ORIGIN}/_app/immutable/chunks/ja-a.js`)).resolves.toBeDefined();
   });
 
   it("remembers offline locales as a growing set", async () => {
     const cache = new MemoryCache();
 
-    expect(await readOfflineLocales(cache)).toEqual([]);
+    await expect(readOfflineLocales(cache)).resolves.toEqual([]);
 
     await rememberOfflineLocales(cache, ["ja", "en"]);
     await rememberOfflineLocales(cache, ["en", "fr"]);
 
-    expect(await readOfflineLocales(cache)).toEqual(["en", "fr", "ja"]);
+    await expect(readOfflineLocales(cache)).resolves.toEqual(["en", "fr", "ja"]);
   });
 
   it("treats a corrupt offline-locale record as empty", async () => {
     const cache = new MemoryCache();
     await cache.put(`${ORIGIN}/__offline-locales`, new Response("{not json"));
 
-    expect(await readOfflineLocales(cache)).toEqual([]);
+    await expect(readOfflineLocales(cache)).resolves.toEqual([]);
   });
 });
 

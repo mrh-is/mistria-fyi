@@ -33,8 +33,10 @@ it("extracts a new UI message helper during development without registration", a
     const result = await hub.transform(code, source);
 
     expect(result.code).toContain("shared-script.loader.ts");
-    expect(await readFile(join(catalogs, "shared.json"), "utf8")).toContain("Download a backup");
-    expect(await checkCatalogs(config, root)).toContain(
+    await expect(readFile(join(catalogs, "shared.json"), "utf8")).resolves.toContain(
+      "Download a backup",
+    );
+    await expect(checkCatalogs(config, root)).resolves.toContain(
       "Missing or incomplete es translation: Download a backup",
     );
   } finally {
@@ -68,7 +70,7 @@ it("discovers new components and requires translations again when their English 
     const initial = await readFile(catalog, "utf8");
 
     expect(initial).toContain("Open your notebook");
-    expect(await checkCatalogs(config, root)).toContain(
+    await expect(checkCatalogs(config, root)).resolves.toContain(
       "Missing or incomplete es translation: Open your notebook",
     );
 
@@ -77,20 +79,22 @@ it("discovers new components and requires translations again when their English 
     const translated = `${JSON.stringify(rows, null, 2)}\n`;
     await writeFile(catalog, translated);
 
-    expect(await checkCatalogs(config, root)).toEqual([]);
+    await expect(checkCatalogs(config, root)).resolves.toEqual([]);
 
     await writeFile(source, "<button>Close your notebook</button>\n");
     await Hub.create("build", config, root);
 
-    expect(await readFile(catalog, "utf8")).toBe(translated);
-    expect(await checkCatalogs(config, root)).toContain("Extraction has pending changes: shared");
+    await expect(readFile(catalog, "utf8")).resolves.toBe(translated);
+    await expect(checkCatalogs(config, root)).resolves.toContain(
+      "Extraction has pending changes: shared",
+    );
 
     await extract();
 
-    expect(await checkCatalogs(config, root)).toContain(
+    await expect(checkCatalogs(config, root)).resolves.toContain(
       "Missing or incomplete es translation: Close your notebook",
     );
-    expect(await readFile(catalog, "utf8")).not.toContain("Abre tu cuaderno");
+    await expect(readFile(catalog, "utf8")).resolves.not.toContain("Abre tu cuaderno");
   } finally {
     await rm(root, { force: true, recursive: true });
   }

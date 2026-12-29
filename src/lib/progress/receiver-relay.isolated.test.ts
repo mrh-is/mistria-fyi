@@ -56,7 +56,7 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
     const url = await mf.ready;
     origin = url.origin;
 
-    expect(await relay.create(mailboxId, token, "valid")).toEqual({ kind: "created" });
+    await expect(relay.create(mailboxId, token, "valid")).resolves.toEqual({ kind: "created" });
 
     const upgrade = () =>
       mf.dispatchFetch(`${TEST_ORIGIN}/v1/mailboxes/${mailboxId}`, {
@@ -123,7 +123,7 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
       { timeout: 8000 },
     );
 
-    expect(await relay.retire(mailboxId, token)).toEqual({ kind: "retired" });
+    await expect(relay.retire(mailboxId, token)).resolves.toEqual({ kind: "retired" });
 
     await vi.waitFor(() => {
       expect(receiver.status).toEqual({ kind: "retired" });

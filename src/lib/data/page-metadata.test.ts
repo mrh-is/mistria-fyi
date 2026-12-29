@@ -120,7 +120,9 @@ describe("page metadata", () => {
 
   it("declares each page's robots directive statically, where the sitemap reads it", async () => {
     for (const { metadata, pageModule } of await pageMetadataEntries()) {
-      expect(pageModule._robots).toBe(metadata.robots);
+      const { _robots: robots } = pageModule;
+
+      expect(robots).toBe(metadata.robots);
     }
   });
 

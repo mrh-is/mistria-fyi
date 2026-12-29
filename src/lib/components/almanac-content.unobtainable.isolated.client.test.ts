@@ -8,13 +8,12 @@ import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
-import type * as DataModule from "#lib/data/index.js";
 import type { ItemId, VillagerId } from "#lib/types/tracker-data.js";
 
 // The current game data gives marriage items alternate sources. Use an exclusive source
 // fixture so applicability is exercised even when no shipped entry is currently unobtainable.
-vi.mock("#lib/data/index.js", async (importOriginal) => {
-  const original = await importOriginal<typeof DataModule>();
+vi.mock(import("#lib/data/index.js"), async (importOriginal) => {
+  const original = await importOriginal();
   const { buildTrackerIndex } = await import("#lib/data/tracker-index.js");
   const fixtureData = structuredClone(original.trackerData);
   fixtureData.items["turnip" as ItemId].sources = [
@@ -44,7 +43,7 @@ it("reveals an unobtainable row with the filter and hides it again", async () =>
   await fireEvent.click(toggle);
 
   expect(toggle).toBeChecked();
-  expect(await view.findByText("Turnip", { exact: true })).toBeInTheDocument();
+  await expect(view.findByText("Turnip", { exact: true })).resolves.toBeInTheDocument();
 
   await fireEvent.click(toggle);
   await waitFor(() => {

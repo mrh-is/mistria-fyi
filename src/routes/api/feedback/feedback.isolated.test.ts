@@ -1134,7 +1134,7 @@ describe("POST /api/feedback on a preview build", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ dryRun: true });
+    await expect(response.json()).resolves.toEqual({ dryRun: true });
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://mistria.fyi");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("turnstile");
@@ -1159,7 +1159,7 @@ describe("POST /api/feedback on a preview build", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ dryRun: true });
+    await expect(response.json()).resolves.toEqual({ dryRun: true });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -1221,7 +1221,7 @@ describe("POST /api/feedback on a production build", () => {
     }
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ issueUrl: "PR 99 (private beta)" });
+    await expect(response.json()).resolves.toEqual({ issueUrl: "PR 99 (private beta)" });
     expect(countCalls(fetchMock, isIssue)).toBe(1);
   });
 });

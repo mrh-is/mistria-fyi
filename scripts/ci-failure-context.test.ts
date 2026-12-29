@@ -67,7 +67,7 @@ describe("CI failure context", () => {
   it("writes nothing for a passing PR, even if main fails", async () => {
     const run = runner({ jobs: [{ conclusion: "success", name: "Test" }] });
 
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
     expect(run).toHaveBeenCalledTimes(1);
   });
 
@@ -78,7 +78,7 @@ describe("CI failure context", () => {
   ])("writes nothing when main has no eligible failed run: %j", async ({ runs }) => {
     const run = runner(jobs("Test"), jobs("Test"), runs);
 
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
     expect(run).toHaveBeenCalledTimes(2);
   });
 
@@ -88,13 +88,13 @@ describe("CI failure context", () => {
       ...mainRuns,
     ]);
 
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
   });
 
   it("requires the same failed job, not merely a failed workflow", async () => {
     const run = runner(jobs("Accessibility (1/4)"), jobs("Accessibility (2/4)", "CI passed"));
 
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
   });
 
   it.each([0, 1, 2])("keeps API failure %i informational", async (failureIndex) => {
@@ -108,7 +108,7 @@ describe("CI failure context", () => {
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      expect(await summarizeFailureContext({ ...options, run })).toBe("");
+      await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
       expect(warn).toHaveBeenCalledTimes(1);
     } finally {
       warn.mockRestore();
@@ -118,7 +118,7 @@ describe("CI failure context", () => {
   it("ignores the aggregate job alone", async () => {
     const run = runner(jobs("CI passed"));
 
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
     expect(run).toHaveBeenCalledTimes(1);
   });
 });

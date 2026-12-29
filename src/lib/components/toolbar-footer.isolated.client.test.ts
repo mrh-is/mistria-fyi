@@ -100,12 +100,14 @@ describe("ToolbarFooter panels", () => {
     await fireEvent.click(settingsButton());
 
     expect(settingsButton()).toHaveAttribute("aria-expanded", "true");
-    expect(await screen.findByRole("dialog", { name: "Quick settings" })).toBeInTheDocument();
+    await expect(
+      screen.findByRole("dialog", { name: "Quick settings" }),
+    ).resolves.toBeInTheDocument();
     expect(overlayState()).toBe("active");
 
     await fireEvent.click(visibilityButton());
 
-    expect(await screen.findByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+    await expect(screen.findByRole("dialog", { name: "Filters" })).resolves.toBeInTheDocument();
     expect(settingsButton()).toHaveAttribute("aria-expanded", "false");
     expect(visibilityButton()).toHaveAttribute("aria-expanded", "true");
 

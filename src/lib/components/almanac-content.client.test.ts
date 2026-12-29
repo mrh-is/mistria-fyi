@@ -33,7 +33,7 @@ describe("AlmanacContent", () => {
 
     userState.setQuestState(questId, "completed");
 
-    expect(await view.findByRole("button", section)).toBeInTheDocument();
+    await expect(view.findByRole("button", section)).resolves.toBeInTheDocument();
 
     userState.setQuestState(questId, "none");
     await tick();
@@ -42,7 +42,7 @@ describe("AlmanacContent", () => {
 
     userState.toggleShowSpoilers();
 
-    expect(await view.findByRole("button", section)).toBeInTheDocument();
+    await expect(view.findByRole("button", section)).resolves.toBeInTheDocument();
   });
 
   it("shows Date Inspiration without a duplicate Dates checklist", async () => {
@@ -113,7 +113,7 @@ describe("AlmanacContent", () => {
 
     const view = renderWithFeedback(AlmanacContent, { locale: "ja" });
 
-    expect(await view.findByText(japaneseName)).toBeInTheDocument();
+    await expect(view.findByText(japaneseName)).resolves.toBeInTheDocument();
   });
 
   it("filters a merged row by a noncanonical member's name", async () => {
@@ -123,7 +123,7 @@ describe("AlmanacContent", () => {
 
     const view = renderWithFeedback(AlmanacContent, { locale: "en" });
 
-    expect(await view.findByText("Emerald Single Bed")).toBeInTheDocument();
+    await expect(view.findByText("Emerald Single Bed")).resolves.toBeInTheDocument();
   });
 
   it("shows a same-named row’s variant under its name, & finds the row by it", async () => {

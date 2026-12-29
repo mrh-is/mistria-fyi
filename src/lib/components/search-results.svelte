@@ -68,7 +68,7 @@
   $effect(() => {
     const targetLocale = locale;
     // Referenced only to make the effect re-run on retry; the value itself is unused.
-    const _retryToken = retryToken;
+    void retryToken;
 
     searchLoadError = false;
     if (hasSearchCopy(targetLocale)) {

@@ -126,7 +126,7 @@ describe("dropping", () => {
     await fireEvent.drop(screen.getByRole("group"), { dataTransfer: transfer() });
 
     // This fixture isn't a save: reaching the reader's error proves Copy didn't gate delivery.
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "Hmm, we couldn’t read that one. Pick the newest file that ends in “autosave”.",
     );
     expect(screen.getByRole("button", { name: "Copy" })).toBeVisible();
@@ -153,7 +153,7 @@ describe("dropping", () => {
       dataTransfer: transfer(),
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "Hmm, we couldn’t read that one. Pick the newest file that ends in “autosave”.",
     );
   });

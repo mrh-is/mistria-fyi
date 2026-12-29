@@ -41,7 +41,7 @@ afterEach(async () => {
 it("requests persistence and shows the install transfer steps when choosing by hand on iOS", async () => {
   const { controller, store } = await open();
 
-  expect(await controller.chooseHandTracking()).toBe(true);
+  await expect(controller.chooseHandTracking()).resolves.toBe(true);
   expect(store.trackingLane).toBe("manual");
   expect(persist).toHaveBeenCalledTimes(1);
   expect(controller.installOpen).toBe(true);
@@ -76,7 +76,7 @@ it.each([false, true])(
       ...(hasTimestamp ? { lastOpenedAt: 1000 } : {}),
     };
 
-    expect(await previous.updateReminders(() => reminders)).toBe(true);
+    await expect(previous.updateReminders(() => reminders)).resolves.toBe(true);
 
     await vi.runAllTimersAsync();
     const before = localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -104,7 +104,7 @@ it("treats a denied persistence request as best effort", async () => {
   persist.mockRejectedValueOnce(new DOMException("Denied", "SecurityError"));
   const { controller, store } = await open(false);
 
-  expect(await controller.chooseHandTracking()).toBe(true);
+  await expect(controller.chooseHandTracking()).resolves.toBe(true);
   expect(store.trackingLane).toBe("manual");
 });
 

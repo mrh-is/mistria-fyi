@@ -373,7 +373,7 @@ describe("progress repository", () => {
     tab.loaded.history.provenance.renown = { source: "manual" };
     await tab.gate.release();
 
-    expect(await pending).toMatchObject({ kind: "applied" });
+    await expect(pending).resolves.toMatchObject({ kind: "applied" });
     expect(tab.stored().progress.renown).toBe(10);
     expect(tab.loaded.progress.renown).toBe(2);
     expect(tab.loaded.progress.museum.has(turnip)).toBe(false);

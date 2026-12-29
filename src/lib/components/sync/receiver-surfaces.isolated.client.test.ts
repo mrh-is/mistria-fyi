@@ -14,7 +14,7 @@ const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const NOW = Date.UTC(2026, 9, 31, 12);
 const DAY = 86_400_000;
 
-function document_(): string {
+function storedProgress(): string {
   const progress = {
     almanac: [],
     animalCosmetics: {},
@@ -39,7 +39,7 @@ function document_(): string {
 }
 
 async function loadStore(): Promise<void> {
-  vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: document_() }));
+  vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: storedProgress() }));
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
 }

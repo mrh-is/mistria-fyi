@@ -5,16 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
-import type * as SharingModule from "#lib/sync/sharing.js";
-
 const mocks = vi.hoisted(() => ({
   goto: vi.fn(),
   replaceState: vi.fn(),
   retryPendingRetires: vi.fn(),
   switchCode: vi.fn(),
 }));
-vi.mock("#lib/sync/sharing.js", async (importOriginal) => {
-  const sharing = await importOriginal<typeof SharingModule>();
+vi.mock(import("#lib/sync/sharing.js"), async (importOriginal) => {
+  const sharing = await importOriginal();
   return {
     ...sharing,
     retryPendingRetires: mocks.retryPendingRetires,
@@ -32,7 +30,7 @@ const PROGRESS_KEY = "mistria-fyi:progress";
 const CURRENT_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const SWITCH_KEY = "BBECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 
-function document_(): string {
+function storedProgress(): string {
   return JSON.stringify({
     lastImport: null,
     local: { syncLane: { key: CURRENT_KEY, kind: "following" } },
@@ -74,7 +72,7 @@ describe("switching to a code without a save", () => {
     mocks.switchCode
       .mockResolvedValueOnce({ kind: "empty" })
       .mockResolvedValueOnce({ kind: "applied", save: { modified: 1_700_000_000_000 } });
-    vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: document_() }));
+    vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: storedProgress() }));
 
     const [{ userState }, { default: SyncPage }] = await Promise.all([
       import("#lib/stores/user-state.svelte.js"),
@@ -87,7 +85,7 @@ describe("switching to a code without a save", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Switch it" }));
     await tick();
 
-    expect(await screen.findByRole("heading", { name: "Almost there" })).toBeVisible();
+    await expect(screen.findByRole("heading", { name: "Almost there" })).resolves.toBeVisible();
     expect(userState.syncLane).toEqual({ key: CURRENT_KEY, kind: "following" });
     expect(userState.state.progress.renown).toBe(3);
     expect(mocks.switchCode).toHaveBeenCalledTimes(1);

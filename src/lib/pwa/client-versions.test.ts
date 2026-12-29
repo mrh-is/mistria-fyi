@@ -54,11 +54,11 @@ describe("client version record", () => {
     await rememberClientVersion(cache, "a", "v1", new Set(["a"]));
     await rememberClientVersion(cache, "b", "v2", new Set(["a", "b"]));
 
-    expect(await readClientVersions(cache)).toEqual({ a: "v1", b: "v2" });
+    await expect(readClientVersions(cache)).resolves.toEqual({ a: "v1", b: "v2" });
 
     await rememberClientVersion(cache, "c", "v2", new Set(["b", "c"]));
 
-    expect(await readClientVersions(cache)).toEqual({ b: "v2", c: "v2" });
+    await expect(readClientVersions(cache)).resolves.toEqual({ b: "v2", c: "v2" });
   });
 
   it("updates a page that reports a new version after reloading", async () => {
@@ -66,25 +66,25 @@ describe("client version record", () => {
     await rememberClientVersion(cache, "a", "v1", new Set(["a"]));
     await rememberClientVersion(cache, "a", "v2", new Set(["a"]));
 
-    expect(await readClientVersions(cache)).toEqual({ a: "v2" });
+    await expect(readClientVersions(cache)).resolves.toEqual({ a: "v2" });
   });
 
   it("reads a missing or corrupt record as none", async () => {
     const cache = fakeCache();
 
-    expect(await readClientVersions(cache)).toEqual({});
+    await expect(readClientVersions(cache)).resolves.toEqual({});
 
     await cache.put("/__client-versions", new Response("not json"));
 
-    expect(await readClientVersions(cache)).toEqual({});
+    await expect(readClientVersions(cache)).resolves.toEqual({});
 
     await cache.put("/__client-versions", Response.json(["v1"]));
 
-    expect(await readClientVersions(cache)).toEqual({});
+    await expect(readClientVersions(cache)).resolves.toEqual({});
 
     await cache.put("/__client-versions", Response.json({ a: "v1", b: 2 }));
 
-    expect(await readClientVersions(cache)).toEqual({ a: "v1" });
+    await expect(readClientVersions(cache)).resolves.toEqual({ a: "v1" });
   });
 });
 

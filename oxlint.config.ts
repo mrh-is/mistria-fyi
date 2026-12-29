@@ -47,11 +47,10 @@ export default defineConfig({
     // follow. The comment names the other side.
     "eslint/init-declarations": "off", // unicorn/no-useless-undefined rejects `let x = undefined`, & no-useless-assignment rejects a placeholder.
     "eslint/no-ternary": "off", // unicorn/prefer-ternary.
-    "eslint/no-underscore-dangle": "off", // SvelteKit requires `_` on extra route exports; eslint/no-unused-vars, on unused bindings.
-    "eslint/require-await": "off", // typescript/require-await also knows when a function returns a promise.
+    "eslint/require-await": "off", // typescript/promise-function-async makes a function that returns a promise `async`, & typescript/return-await rejects the `await`.
     "eslint/sort-imports": "off", // The formatter sorts import statements; perfectionist sorts the names in them.
     "eslint/sort-keys": "off", // perfectionist/sort-objects, which allows domain groups.
-    "import/no-named-export": "off", // SvelteKit reads `load`, `actions`, & other route exports by name.
+    "import/no-named-export": "off", // A module has one default export, so a file with a function & its types needs names. SvelteKit reads route exports by name, too.
     "unicorn/number-literal-case": "off", // The formatter, oxfmt, writes hex digits in lowercase.
 
     // 2. Backlog: wanted, but today's code breaks it. The sub-issues of #805 cover each one. Remove
@@ -193,6 +192,11 @@ export default defineConfig({
 
   overrides: [
     {
+      // SvelteKit requires a leading `_` on any extra export from a route file.
+      files: ["src/routes/**/+*.ts"],
+      rules: { "eslint/no-underscore-dangle": "off" },
+    },
+    {
       // Tests build fixtures by asserting: a partial object as a full type, or a literal as a
       // branded ID. A wrong assertion there fails the test, not a player. The pipeline & scripts
       // are deferred to #797.
@@ -226,7 +230,6 @@ export default defineConfig({
         // 1. Conflicts, as in the main list.
         "vitest/no-importing-vitest-globals": "off", // vitest/prefer-importing-vitest-globals.
         "vitest/prefer-called-once": "off", // vitest/prefer-called-times states every count the same way.
-        "vitest/prefer-expect-resolves": "off", // typescript/await-thenable rejects jest-dom matchers under `.resolves`.
         "vitest/prefer-to-be-falsy": "off", // vitest/prefer-strict-boolean-matchers (in the backlog) & the `toBe(false)` it keeps.
         "vitest/prefer-to-be-truthy": "off", // Same.
 
@@ -252,8 +255,8 @@ export default defineConfig({
       rules: { "playwright/no-raw-locators": "error", "playwright/no-wait-for-timeout": "error" },
     },
     {
-      // These suites inspect DOM structure that has no role or name: document metadata (seo) and
-      // layout geometry on data-* hooks (geometry). Semantic locators can't reach it.
+      // Playwright's semantic locators can't reach what these files measure: document metadata (seo)
+      // and layout boxes on data-* hooks (geometry), which have no role or name.
       files: [
         "tests/accessibility/geometry.spec.ts",
         "tests/accessibility/seo.spec.ts",
@@ -262,7 +265,7 @@ export default defineConfig({
       rules: { "playwright/no-raw-locators": "off" },
     },
     {
-      // Playwright specs drive one page through ordered steps, so their awaits are sequential.
+      // A Playwright page runs one action at a time, so awaits that drive it can't run in parallel.
       files: ["tests/**/*.spec.ts", "tests/pwa/**/*.ts"],
       rules: { "no-await-in-loop": "off" },
     },
@@ -272,23 +275,19 @@ export default defineConfig({
       rules: { "no-undef": "error" },
     },
     {
-      files: ["**/*.svelte", "**/*.svelte.ts"],
-      rules: {
-        // `$props()` is destructured with `let`; ESLint's `svelte/prefer-const` knows the runes.
-        "prefer-const": "off",
-      },
+      // The pipeline asserts types that game data can break, so a check that TypeScript calls
+      // unnecessary is what makes it throw. #797 replaces those assertions; turn this on after it.
+      files: ["pipeline/**/*.ts"],
+      rules: { "typescript/no-unnecessary-condition": "off" },
     },
     {
-      // Pipeline & scripts are CLI tools: console output is intentional, and game data is loosely
-      // typed, so defensive checks against `unknown` casts are valid
+      // Command-line tools print to the console.
       files: ["pipeline/**/*.ts", "scripts/**/*.ts"],
-      rules: {
-        "no-console": "off",
-        "typescript/no-unnecessary-condition": "off",
-      },
+      rules: { "no-console": "off" },
     },
     {
-      // Node programs: tools, tests, & build steps. The app & relay code can't use these APIs.
+      // Node programs: tools, tests, & build steps. They need Node's modules, and a program that runs
+      // once has nothing for blocking I/O to hold up. The app & relay code can't use these APIs.
       files: [
         "*.config.{js,ts}",
         "**/*.test.ts",
@@ -308,9 +307,9 @@ export default defineConfig({
       },
     },
     {
-      // Tests spy on a module's exports & type its mock through a namespace import.
-      files: ["**/*.test.ts"],
-      rules: { "import/no-namespace": "off" },
+      // No type-aware rule runs in these files, so nothing conflicts with this one.
+      files: ["**/*.svelte"],
+      rules: { "eslint/require-await": "error" },
     },
     {
       // The engine is pure domain logic: it must not reach up into stores, progress facades,

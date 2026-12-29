@@ -59,7 +59,9 @@ describe("About page navigation and disclosures", () => {
 
     await fireEvent.click(screen.getByRole("button", { name: "Aviso sobre IA" }));
 
-    expect(await screen.findByRole("heading", { name: "Creado con ayuda de IA" })).toBeVisible();
+    await expect(
+      screen.findByRole("heading", { name: "Creado con ayuda de IA" }),
+    ).resolves.toBeVisible();
 
     const repo = screen.getByRole("link", { name: "el repositorio de GitHub" });
 

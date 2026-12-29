@@ -5,8 +5,6 @@ import SearchResults from "#lib/components/search-results.svelte";
 import { NAME_CHUNKS } from "#lib/data/names.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
-import type * as NamesModule from "#lib/data/names.js";
-
 /**
  * The setup preloads English and Japanese; this suite also needs French data after its mocked
  * loads resolve. Stubbing the loading entry points lets tests hold them open and observe the gate.
@@ -16,8 +14,8 @@ const names = vi.hoisted(() => ({
   loadNames: vi.fn<() => Promise<void>>(),
 }));
 
-vi.mock("#lib/data/names.js", async (importOriginal) => {
-  const original = await importOriginal<typeof NamesModule>();
+vi.mock(import("#lib/data/names.js"), async (importOriginal) => {
+  const original = await importOriginal();
   await original.loadNames("fr", original.NAME_CHUNKS);
   return { ...original, hasNames: names.hasNames, loadNames: names.loadNames };
 });

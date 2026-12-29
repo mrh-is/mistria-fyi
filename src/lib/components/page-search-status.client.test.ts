@@ -188,6 +188,6 @@ describe("PageSearchStatus", () => {
     await tick();
     await tick();
 
-    expect(await museum.findByText("Flathead Catfish")).toBeInTheDocument();
+    await expect(museum.findByText("Flathead Catfish")).resolves.toBeInTheDocument();
   });
 });

@@ -41,7 +41,7 @@ describe("assertLocaleNameChunksInlined", () => {
   it("throws when the service worker never received the map", () => {
     expect(() => {
       assertLocaleNameChunksInlined(false);
-    }).toThrow(/__LOCALE_NAME_CHUNKS__/u);
+    }).toThrow(/INLINED_LOCALE_NAME_CHUNKS/u);
     expect(() => {
       assertLocaleNameChunksInlined(true);
     }).not.toThrow();

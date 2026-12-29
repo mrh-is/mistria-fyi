@@ -54,7 +54,10 @@ interface FakeIo extends R2UploadIo {
  * Remote objects by bare URL (any query string ignored), as HEAD responses; Wrangler results are
  * consumed in order.
  */
-function fakeIo(remote: Record<string, Response> = {}, results: WranglerResult[] = []): FakeIo {
+function fakeIo(
+  remote: Partial<Record<string, Response>> = {},
+  results: WranglerResult[] = [],
+): FakeIo {
   const io: FakeIo = {
     errors: [],
     fetch: (input) => {

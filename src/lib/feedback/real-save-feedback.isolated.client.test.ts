@@ -12,14 +12,13 @@ import { MAX_PROGRESS_ATTACHMENT_BYTES, progressAttachment } from "./progress-at
 import { SyncLogSchema } from "./sync-log-schema.js";
 
 import type { SyncAnswer } from "#lib/engine/sync-apply.js";
-import type * as GitHubAuth from "#lib/server/github-app-auth.js";
 import type { SyncApplyOutcome } from "#lib/stores/user-state.svelte.js";
 import type { ReadSave } from "#lib/sync/read-save.js";
 
 vi.mock("#lib/server/deployment.js", () => ({ isProductionDeployment: true }));
-vi.mock("#lib/server/github-app-auth.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof GitHubAuth>()),
-  installationTokens: { getToken: () => Promise.resolve("test-token") },
+vi.mock(import("#lib/server/github-app-auth.js"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  installationTokens: { clear: () => {}, getToken: () => Promise.resolve("test-token") },
 }));
 
 // Local-only evidence: CI has no saves. Names & contents stay in pipeline/input and never in output.

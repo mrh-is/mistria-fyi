@@ -194,14 +194,14 @@ test("speaks the uncached URL's locale on the offline page", async ({ context, p
   await expect(page.getByRole("heading", { name: "オフラインです" })).toBeVisible();
   await expect(page.getByRole("link", { name: "もう一度試す" })).toHaveAttribute("href", "");
 
-  const document_ = await page.evaluate(() => ({
+  const documentState = await page.evaluate(() => ({
     dir: document.documentElement.dir,
     font: getComputedStyle(document.body).fontFamily,
     fontStylesheet: document.querySelector<HTMLLinkElement>('link[rel="stylesheet"]')?.href,
     lang: document.documentElement.lang,
     title: document.title,
   }));
-  expect(document_).toEqual({
+  expect(documentState).toEqual({
     dir: "ltr",
     // app.css's `html:lang(ja)` stack: Petrona for Latin, then the Japanese face.
     font: expect.stringMatching(/^"?Petrona"?, "?BIZ UDPMincho"?,/u) as unknown,

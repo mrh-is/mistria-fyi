@@ -256,11 +256,9 @@ describe("save import", () => {
       }),
     ]);
 
-    expect(
-      await screen.findAllByText(
-        "player.cosmetic_unlocks: unrecognized ID not_a_cosmetic; skipped",
-      ),
-    ).toHaveLength(2);
+    await expect(
+      screen.findAllByText("player.cosmetic_unlocks: unrecognized ID not_a_cosmetic; skipped"),
+    ).resolves.toHaveLength(2);
     expect(userState.state.progress.cosmetics.has(cosmeticId)).toBe(true);
   });
 
@@ -276,7 +274,7 @@ describe("save import", () => {
       });
     }
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/^Choose a \.sav file\.$/u);
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(/^Choose a \.sav file\.$/u);
     expect(userState.exportBackup()).toBe(before);
   });
 
@@ -312,7 +310,7 @@ describe("save import atomicity", () => {
 
       await importFiles([buildSavFile({ player: { items_acquired: ["turnip"] } })]);
 
-      expect(await screen.findByRole("alert")).toHaveTextContent(
+      await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
         "Your progress is safe! A newer version of the field guide saved it, so reload this page to get the latest update.",
       );
       expect(localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe(newer);
@@ -368,7 +366,7 @@ describe("save import file picker", () => {
     });
     await importFiles([new File(["not a save"], "photo.png")]);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(".sav");
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(".sav");
   });
 
   it("shows the picker hint on iOS only", async () => {
@@ -385,6 +383,6 @@ describe("save import file picker", () => {
     });
     renderWithFeedback(ImportCard, { open: true });
 
-    expect(await screen.findByTestId("ios-picker-hint")).toHaveTextContent(".sav");
+    await expect(screen.findByTestId("ios-picker-hint")).resolves.toHaveTextContent(".sav");
   });
 });

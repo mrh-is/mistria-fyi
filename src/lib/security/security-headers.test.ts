@@ -177,6 +177,6 @@ describe("withSecurityHeaders", () => {
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe("https://mistria-fyi.test/en");
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(await response.text()).toBe("");
+    await expect(response.text()).resolves.toBe("");
   });
 });

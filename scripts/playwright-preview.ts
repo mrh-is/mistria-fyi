@@ -120,10 +120,12 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
 
   let lastProbe = "not probed";
   let stopped = false;
+  // TypeScript assumes that `stopped` keeps its value across an `await`, so read it through a call.
+  const isStopped = (): boolean => stopped;
   let probing = false;
   const url = `http://127.0.0.1:${port}/en`;
   async function probe(): Promise<void> {
-    if (stopped || probing) {
+    if (isStopped() || probing) {
       return;
     }
     probing = true;
@@ -140,7 +142,7 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
           : String(error);
     }
     probing = false;
-    if (!stopped) {
+    if (!isStopped()) {
       lastProbe = result;
       log("readiness-probe", { pid: preview.pid, result, url });
     }

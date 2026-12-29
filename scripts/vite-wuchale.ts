@@ -27,7 +27,7 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
         }
       }
       // Wuchale starts the configured group IDs at 1. Group zero duplicates every route message.
-      const groups = config.adapters.route?.loading.group ?? [];
+      const groups = "route" in config.adapters ? config.adapters.route.loading.group : [];
       routeFiles = new Set(
         groups.flatMap((_, index) =>
           config.locales.map((locale) => `route.${index + 1}.${locale}.compiled.js`),
@@ -70,7 +70,7 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
   }
 
   let mode: "build" | "dev";
-  let compilation: Promise<Hub>;
+  let compilation: Promise<Hub> | undefined;
   const fs: FS = {
     exists: async (file) => (await fs.read(file)) !== null,
     mkdir: () => {},
@@ -136,7 +136,10 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
     transform: {
       async handler(code, id, options) {
         const hub = await compilation;
-        return hub.transform(code, trimViteQueries(id, viteQueryParams), options?.ssr);
+        if (!hub) {
+          throw new Error("Wuchale's messages weren't compiled before the first transform.");
+        }
+        return hub.transform(code, trimViteQueries(id, viteQueryParams), options.ssr);
       },
       order: "pre",
     },

@@ -7,7 +7,6 @@ import { pageStub, updated } from "#lib/test-utils/page-stub.svelte.js";
 
 import AppUpdater from "./app-updater.svelte";
 
-import type * as SafeReload from "#lib/pwa/safe-reload.js";
 import type { afterNavigate, beforeNavigate } from "$app/navigation";
 
 type AfterNavigate = Parameters<Parameters<typeof afterNavigate>[0]>[0];
@@ -29,8 +28,8 @@ const { isReachable, navigation, reload } = vi.hoisted(() => ({
 }));
 
 vi.mock("$app/navigation", () => navigation);
-vi.mock("#lib/pwa/safe-reload.js", async (importOriginal) => {
-  const original = await importOriginal<typeof SafeReload>();
+vi.mock(import("#lib/pwa/safe-reload.js"), async (importOriginal) => {
+  const original = await importOriginal();
   return {
     ...original,
     createSafeReload: (options: Parameters<typeof original.createSafeReload>[0]) =>

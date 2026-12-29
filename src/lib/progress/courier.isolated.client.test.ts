@@ -635,15 +635,15 @@ describe("uploading", () => {
     file.replace(saveBytes(200));
     await courier.check();
 
-    expect(
-      await userState.setSharedCode(
+    await expect(
+      userState.setSharedCode(
         { key: OTHER_KEY, token: TOKEN },
         {
           code: { key: KEY, token: TOKEN },
           retire: { mailboxId: await mailboxIdFor(KEY), token: TOKEN },
         },
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
 
     courier.update();
     await until(() => relay.upload.mock.calls.length === 3);
@@ -651,7 +651,7 @@ describe("uploading", () => {
 
     expect(counters).toEqual([1, 2, 3]);
     expect(relay.upload.mock.calls[2]?.[0]).toBe(await mailboxIdFor(OTHER_KEY));
-    expect(await opened(relay.upload.mock.calls[2]?.[2], OTHER_KEY)).toBeTruthy();
+    await expect(opened(relay.upload.mock.calls[2]?.[2], OTHER_KEY)).resolves.toBeTruthy();
 
     // A new visit carries on from where it was, even with the progress key gone.
     storage.removeItem(PROGRESS_KEY);

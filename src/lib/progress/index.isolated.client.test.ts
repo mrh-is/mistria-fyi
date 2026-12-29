@@ -61,7 +61,9 @@ describe("progress feature facades", () => {
       playerName: "Ada",
     };
 
-    expect(await progressImport.mergeFromSave({ mineFloor: 10 }, { metadata })).toMatchObject({
+    await expect(
+      progressImport.mergeFromSave({ mineFloor: 10 }, { metadata }),
+    ).resolves.toMatchObject({
       kind: "applied",
     });
     expect(userState.state.progress).toMatchObject({ mineFloor: 10, renown: 4 });
@@ -127,7 +129,7 @@ describe("progress feature facades", () => {
 
     userState.toggleMuseumItem(TURNIP);
 
-    expect(await progressSync.startTrackingByHand()).toBe(true);
+    await expect(progressSync.startTrackingByHand()).resolves.toBe(true);
     expect(userState.state.progress.museum.has(TURNIP)).toBe(true);
     expect(progressSync.trackingLane).toBe("manual");
 

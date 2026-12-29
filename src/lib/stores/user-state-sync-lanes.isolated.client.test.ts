@@ -249,14 +249,16 @@ describe("writes that don't land, & other tabs", () => {
       throw new Error("quota");
     };
 
-    expect(await userState.startSyncLane({ key: KEY, kind: "following" }, SAVE)).toBe(false);
+    await expect(userState.startSyncLane({ key: KEY, kind: "following" }, SAVE)).resolves.toBe(
+      false,
+    );
     expect(userState.state.progress.renown).toBe(7);
     expect(userState.syncLane).toBeUndefined();
 
     // A later write that does land stores the player's progress, not the erase.
     storage.setItem = setItem;
 
-    expect(await userState.stopSyncing()).toBe(true);
+    await expect(userState.stopSyncing()).resolves.toBe(true);
     expect(stored().progress.renown).toBe(7);
     expect(stored().progress.almanac).toEqual([HAND_ITEM]);
   });
@@ -265,7 +267,9 @@ describe("writes that don't land, & other tabs", () => {
     const userState = await openStore(blob());
     const before = storage.getItem(PROGRESS_KEY);
 
-    expect(await userState.startSyncLane({ kind: "computer" }, SAVE, () => false)).toBe(false);
+    await expect(userState.startSyncLane({ kind: "computer" }, SAVE, () => false)).resolves.toBe(
+      false,
+    );
     expect(storage.getItem(PROGRESS_KEY)).toBe(before);
     expect(userState.state.progress.renown).toBe(7);
   });
@@ -280,12 +284,12 @@ describe("writes that don't land, & other tabs", () => {
       blob({ syncLane: { code: { key: KEY, token: TOKEN }, kind: "computer" } }, 9),
     );
 
-    expect(
-      await userState.setSharedCode(
+    await expect(
+      userState.setSharedCode(
         { key: OTHER_KEY, token: TOKEN },
         { code: { key: KEY, token: TOKEN }, retire: RETIRE },
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
     expect(stored().progress.renown).toBe(9);
     expect(stored().local).toMatchObject({ syncLane: { code: { key: OTHER_KEY } } });
     expect(userState.state.progress.renown).toBe(9);
@@ -299,12 +303,12 @@ describe("writes that don't land, & other tabs", () => {
     storage.setItem(PROGRESS_KEY, theirs);
     const mine = "CCECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 
-    expect(
-      await userState.setSharedCode(
+    await expect(
+      userState.setSharedCode(
         { key: mine, token: TOKEN },
         { code: { key: KEY, token: TOKEN }, retire: RETIRE },
       ),
-    ).toBe(false);
+    ).resolves.toBe(false);
     expect(storage.getItem(PROGRESS_KEY)).toBe(theirs);
   });
 });
@@ -333,7 +337,7 @@ describe("cancelled lane changes", () => {
     wanted = false;
     gate.resolve(undefined);
 
-    expect(await started).toBe(false);
+    await expect(started).resolves.toBe(false);
     expect(userState.state.progress.renown).toBe(8);
     expect(userState.state.progress.almanac.has(HAND_ITEM)).toBe(true);
     expect(userState.syncLane).toBeUndefined();
@@ -348,7 +352,7 @@ describe("cancelled lane changes", () => {
       }),
     );
 
-    expect(await userState.switchFollowKey(OTHER_KEY, () => false)).toBe(false);
+    await expect(userState.switchFollowKey(OTHER_KEY, () => false)).resolves.toBe(false);
     expect(stored().local).toEqual({
       syncLane: { key: KEY, kind: "following" },
       syncReceipt: { counter: 3, hash: "h".repeat(43) },

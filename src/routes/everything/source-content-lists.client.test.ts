@@ -2,8 +2,6 @@ import { fireEvent, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as sourceChecklist from "#lib/controllers/source-checklist.js";
-import * as celebration from "#lib/effects/celebrate.js";
 import { factKey } from "#lib/engine/provenance.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
@@ -13,6 +11,9 @@ import SourceContent from "./source-content.test-harness.svelte";
 
 import type { Source, WaterType } from "#lib/types/acquisition.js";
 import type { ItemId, StoreId } from "#lib/types/tracker-data.js";
+
+const sourceChecklist = await import("#lib/controllers/source-checklist.js");
+const celebration = await import("#lib/effects/celebrate.js");
 
 beforeEach(async () => {
   await userState.startTrackingByHand();

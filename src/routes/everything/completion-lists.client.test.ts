@@ -4,10 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
-import * as celebration from "#lib/effects/celebrate.js";
 import { getMaxMineFloor, getMaxRenownLevel, MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
 import { perksOfSkill } from "#lib/engine/projections/skills.js";
-import * as questSections from "#lib/presentation/quest-sections.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
@@ -17,6 +15,9 @@ import CompletionLists from "./completion-lists.test-harness.svelte";
 
 import type { QuestRow, QuestSection } from "#lib/presentation/quest-sections.js";
 import type { ItemId, QuestType, SkillId, SpellId } from "#lib/types/tracker-data.js";
+
+const celebration = await import("#lib/effects/celebrate.js");
+const questSections = await import("#lib/presentation/quest-sections.js");
 
 beforeEach(async () => {
   await userState.startTrackingByHand();

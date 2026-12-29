@@ -54,7 +54,7 @@ export function registerCompletionSection(
   const key = Symbol("section");
   let settledComplete = $state(untrack(complete));
   let lastProgress = untrack(() => userState.state.progress);
-  let visible = $derived(!scope || !enabled() || scope.completed === settledComplete);
+  const visible = $derived(!scope || !enabled() || scope.completed === settledComplete);
   let wasVisible = untrack(() => visible);
   let restoreFocus: (() => Promise<void>) | undefined;
   $effect(() => {
