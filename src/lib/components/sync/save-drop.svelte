@@ -24,7 +24,7 @@
 
   let reading = $state(false);
   let dragOver = $state(false);
-  let error = $state<null | string>(null);
+  let error = $state<string>();
   let showCantDrag = $state(false);
   let box = $state<HTMLElement>();
   let fileInput = $state<HTMLInputElement>();
@@ -62,7 +62,7 @@
       return;
     }
     reading = true;
-    error = null;
+    error = undefined;
     try {
       await onsource(source);
     } catch {

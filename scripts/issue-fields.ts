@@ -91,9 +91,9 @@ const showResponse = object<ShowResponse>({
 });
 
 type Update =
-  | { fieldId: string; kind: "field"; optionId: null | string }
+  | { fieldId: string; kind: "field"; optionId: string | undefined }
   | { kind: "status"; statusId: string }
-  | { kind: "type"; typeId: null | string };
+  | { kind: "type"; typeId: string | undefined };
 
 const USAGE =
   "Usage: issue-fields get <number> | set <number> <name=value>... | claim <number> <agent> | release <number>\n" +
@@ -116,7 +116,10 @@ const resolveUpdate = (name: string, value: string, catalog: Catalog): Update =>
     return { kind: "status", statusId: find(catalog.statuses, value, "status").id };
   }
   if (key === "type") {
-    return { kind: "type", typeId: value === "-" ? null : find(catalog.types, value, "type").id };
+    return {
+      kind: "type",
+      typeId: value === "-" ? undefined : find(catalog.types, value, "type").id,
+    };
   }
   const field = catalog.fields.find((candidate) => candidate.name.toLowerCase() === key);
   if (!field) {
@@ -126,7 +129,7 @@ const resolveUpdate = (name: string, value: string, catalog: Catalog): Update =>
   return {
     fieldId: field.id,
     kind: "field",
-    optionId: value === "-" ? null : find(field.options, value, field.name).id,
+    optionId: value === "-" ? undefined : find(field.options, value, field.name).id,
   };
 };
 
@@ -258,8 +261,8 @@ const apply = (id: string, updates: Update[]): void => {
 
 interface IssueState {
   fields: Partial<Record<string, string>>;
-  status: null | string;
-  type: null | string;
+  status: string | undefined;
+  type: string | undefined;
 }
 
 /**
@@ -307,8 +310,8 @@ const readIssue = (number: string): IssueState => {
   const { issue } = showResponse(response, "GitHub response.data").repository;
   return {
     fields: namedFields(issue),
-    status: issue.status?.name ?? null,
-    type: issue.issueType?.name ?? null,
+    status: issue.status?.name,
+    type: issue.issueType?.name,
   };
 };
 
@@ -347,7 +350,7 @@ const issueFields = (args: string[]): void => {
     }
     updateIssue(number, assignments);
   }
-  console.log(JSON.stringify(readIssue(number), null, 2));
+  console.log(JSON.stringify(readIssue(number), undefined, 2));
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

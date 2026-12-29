@@ -43,7 +43,7 @@ const optional =
 const nullable =
   <Value>(check: Check<Value>): Check<null | Value> =>
   (value, path) =>
-    value === null ? null : check(value, path);
+    value === null ? value : check(value, path);
 
 const arrayOf =
   <Value>(check: Check<Value>): Check<Value[]> =>

@@ -238,7 +238,7 @@ const resolvePipelineVersion = (
 
 const stageLocaleManifest = (assetsDir: string, staged: StagedFile[]): void => {
   const localeManifest = generateLocaleManifest(assetsDir);
-  const localeManifestJson = `${JSON.stringify(localeManifest, null, 2)}\n`;
+  const localeManifestJson = `${JSON.stringify(localeManifest, undefined, 2)}\n`;
   staged.push({ content: localeManifestJson, path: resolve(APP_DATA_DIR, "locales.json") });
   console.log(`  Staged: src/lib/data/locales.json (${localeManifest.length} locales)`);
 };
@@ -252,7 +252,7 @@ const stageTrackerFiles = (
 ): StagedFile[] => {
   // Pretty-printed so a regeneration's Git diff is reviewable; Vite re-emits imported JSON, so the
   // whitespace never reaches the bundle.
-  const json = `${JSON.stringify(trackerData, null, 2)}\n`;
+  const json = `${JSON.stringify(trackerData, undefined, 2)}\n`;
 
   console.log("Step 5: Staging outputs...");
   const staged: StagedFile[] = [{ content: json, path: resolve(APP_DATA_DIR, OUTPUT_FILE) }];
@@ -432,7 +432,7 @@ const stageLocaleChunks = (staged: StagedFile[], { byLocale, category }: LocaleC
   for (const locale of LOCALE_CODES) {
     const directory = resolve(APP_DATA_DIR, "locales", locale);
     const chunkPath = resolve(directory, `${category}.json`);
-    const chunkJson = `${JSON.stringify(byLocale[locale], null, 2)}\n`;
+    const chunkJson = `${JSON.stringify(byLocale[locale], undefined, 2)}\n`;
     staged.push({ content: chunkJson, path: chunkPath });
     totalBytes += chunkJson.length;
   }

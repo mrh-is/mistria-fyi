@@ -24,7 +24,7 @@ const testUrl = `http://127.0.0.1:${testPort}`;
 // workers reload the config after the server is up. See #330.
 if (process.env.TEST_WORKER_INDEX === undefined) {
   const previewConflict = assessPreviewProbe(probePreviewOwner(testUrl), testUrl, process.cwd());
-  if (previewConflict !== null) {
+  if (previewConflict !== undefined) {
     throw new Error(previewConflict);
   }
 }

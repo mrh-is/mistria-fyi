@@ -104,11 +104,11 @@ const sameSecret = async (left: string, right: string): Promise<boolean> => {
   return difference === 0;
 };
 
-/** The chunks of a body, or `null` once they pass `maximum`. */
+/** The chunks of a body, or `undefined` once they pass `maximum`. */
 const boundedChunks = async (
   reader: ReadableStreamDefaultReader<Uint8Array>,
   maximum: number,
-): Promise<null | Uint8Array[]> => {
+): Promise<Uint8Array[] | undefined> => {
   const chunks: Uint8Array[] = [];
   let length = 0;
   // oxlint-disable-next-line no-await-in-loop -- A bounded stream must be consumed sequentially.
@@ -117,7 +117,7 @@ const boundedChunks = async (
     if (length > maximum) {
       // oxlint-disable-next-line no-await-in-loop -- Cancel this reader before rejecting its body.
       await reader.cancel();
-      return null;
+      return undefined;
     }
     chunks.push(next.value);
   }
@@ -135,25 +135,25 @@ const joinChunks = (chunks: readonly Uint8Array[]): ArrayBuffer => {
 };
 
 /** Bound actual streamed bytes; Content-Length is neither required nor trusted. */
-const bodyBytes = async (request: Request, maximum: number): Promise<ArrayBuffer | null> => {
+const bodyBytes = async (request: Request, maximum: number): Promise<ArrayBuffer | undefined> => {
   if (Number(request.headers.get("Content-Length")) > maximum) {
-    return null;
+    return undefined;
   }
   const stream: null | ReadableStream<Uint8Array> = request.body;
   const chunks = stream ? await boundedChunks(stream.getReader(), maximum) : [];
   return chunks && joinChunks(chunks);
 };
 
-const smallJson = async (request: Request): Promise<null | Record<string, unknown>> => {
+const smallJson = async (request: Request): Promise<Record<string, unknown> | undefined> => {
   const bytes = await bodyBytes(request, MAX_SMALL_BODY);
   if (!bytes) {
-    return null;
+    return undefined;
   }
   try {
     const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    return isRecord(value) ? value : null;
+    return isRecord(value) ? value : undefined;
   } catch {
-    return null;
+    return undefined;
   }
 };
 

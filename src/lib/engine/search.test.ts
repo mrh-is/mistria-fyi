@@ -36,7 +36,7 @@ const makeProgressionState = (
   heartLevels: {},
   isDating: false,
   knownVillagers: new Set(),
-  marriedVillager: null,
+  marriedVillager: undefined,
   mineFloor: 0,
   questVisibility: {},
   reachedSeason: "spring" as const,

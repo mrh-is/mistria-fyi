@@ -5,7 +5,7 @@
   import PageHeader from "#lib/components/page-header.svelte";
   import { messageParts } from "#lib/utils/message-parts.js";
 
-  const from = $derived(browser ? page.url.searchParams.get("from") : null);
+  const from = $derived(browser ? page.url.searchParams.get("from") : undefined);
   const source = $derived(from === "about" || from === "data" ? from : undefined);
 
   /** Bump this whenever the policy's meaning changes. */

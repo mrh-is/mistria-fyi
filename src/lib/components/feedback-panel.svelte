@@ -72,18 +72,18 @@
   let syncLog = $derived(includeSyncLog ? syncLogSnapshot : undefined);
   let submitting = $state(false);
   let submitError = $state("");
-  let messageInput = $state<HTMLTextAreaElement | null>(null);
-  let pickerButton = $state<HTMLButtonElement | null>(null);
+  let messageInput = $state<HTMLTextAreaElement>();
+  let pickerButton = $state<HTMLButtonElement>();
   let selectedElement = $state<ReportTarget | undefined>();
-  let opener: HTMLElement | null = null;
+  let opener: HTMLElement | undefined;
   let pickerActive = $state(false);
   let submitGeneration = 0;
-  let activeController: AbortController | null = null;
+  let activeController: AbortController | undefined;
   let submitTimeout: ReturnType<typeof setTimeout> | undefined;
   let visible = $derived(open && !pickerActive);
   let pickerAvailable = $derived(pickerEnabled && feedbackContext.registrations.size > 0);
   let turnstileToken = $state("");
-  let turnstileContainer = $state<HTMLDivElement | null>(null);
+  let turnstileContainer = $state<HTMLDivElement>();
   let turnstileWidgetId = $state<string | undefined>();
   let turnstileReady = $state(false);
   let turnstileError = $state(false);
@@ -228,7 +228,7 @@
 
   const manageFocus = (element: HTMLElement): (() => void) => {
     const generation = ++focusGeneration;
-    opener ??= document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    opener ??= document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     const returning = returningFromPicker;
     returningFromPicker = false;
     if (!returning) {
@@ -250,7 +250,7 @@
         submitShake = false;
         clearTimeout(shakeTimer);
         const focusTarget = opener;
-        opener = null;
+        opener = undefined;
         if (restoreFocus && focusTarget?.isConnected) {
           focusTarget.focus();
         }
@@ -295,7 +295,7 @@
   const endRequest = (): void => {
     clearTimeout(submitTimeout);
     submitting = false;
-    activeController = null;
+    activeController = undefined;
   };
 
   const postReport = (signal: AbortSignal): Promise<Response> =>
@@ -324,7 +324,9 @@
       if (response.ok) {
         return { receipt: (await response.json()) as Receipt };
       }
-      const data = (await response.json().catch(() => null)) as { message?: string } | null;
+      const data = (await response.json().catch((): undefined => undefined)) as
+        | { message?: string }
+        | undefined;
       return {
         error:
           data?.message ??

@@ -35,14 +35,14 @@ const analyzeAccessibility = async (
 
   if (testInfo) {
     await testInfo.attach(`axe-${context.theme}-${context.state}`, {
-      body: Buffer.from(JSON.stringify(results, null, 2)),
+      body: Buffer.from(JSON.stringify(results, undefined, 2)),
       contentType: "application/json",
     });
   }
 
   if (assessment.staleExceptions.length > 0) {
     throw new Error(
-      `Remove stale axe exceptions:\n${JSON.stringify(assessment.staleExceptions, null, 2)}`,
+      `Remove stale axe exceptions:\n${JSON.stringify(assessment.staleExceptions, undefined, 2)}`,
     );
   }
   if (assessment.failures.length > 0) {
@@ -67,7 +67,7 @@ const assessAxeResults = (
   );
   const usedExceptions = new Set<AxeException>();
   const failures = reported.filter((finding) => {
-    if (finding.impact === null || !failingImpacts.has(finding.impact)) {
+    if (!finding.impact || !failingImpacts.has(finding.impact)) {
       return false;
     }
     const exception = applicableExceptions.find((candidate) =>

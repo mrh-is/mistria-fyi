@@ -12,7 +12,7 @@ type GuardSubject = { floor: number } | { name: string };
 
 interface SpoilerGuard {
   cancel: () => void;
-  readonly condition: null | VisibilityCondition;
+  readonly condition: undefined | VisibilityCondition;
   open: boolean;
   /** Run the pending action without changing progress. */
   proceed: () => void;
@@ -84,19 +84,19 @@ const recordPrerequisites = (needed: VisibilityCondition): void => {
 
 const createSpoilerGuard = (): SpoilerGuard => {
   let open = $state(false);
-  let condition = $state<null | VisibilityCondition>(null);
+  let condition = $state<VisibilityCondition>();
   // Kept after the dialog closes, so its wording doesn't change during the closing animation.
   let subject = $state<GuardSubject>();
-  let pendingAction: (() => void) | null = null;
+  let pendingAction: (() => void) | undefined;
 
   const close = (): void => {
     open = false;
-    condition = null;
-    pendingAction = null;
+    condition = undefined;
+    pendingAction = undefined;
   };
   return {
     cancel: close,
-    get condition(): null | VisibilityCondition {
+    get condition(): undefined | VisibilityCondition {
       return condition;
     },
     get open(): boolean {
@@ -121,7 +121,7 @@ const createSpoilerGuard = (): SpoilerGuard => {
       action: () => void,
       forSubject?: GuardSubject,
     ): void {
-      condition = forCondition ?? null;
+      condition = forCondition ?? undefined;
       subject = forSubject;
       pendingAction = action;
       open = true;

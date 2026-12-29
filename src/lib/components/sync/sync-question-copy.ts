@@ -8,8 +8,8 @@ import type { AskReason, FactsQuestion, SyncField } from "#lib/engine/sync-apply
 import { inLocale } from "#lib/i18n/locale-runtime.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-/** The category each field shows in. `null` is about the farm itself, which has no category. */
-const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryKey | null>> = {
+/** The category each field shows in. `undefined` is about the farm itself, which has no category. */
+const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryKey | undefined>> = {
   almanac: "almanac",
   almanacRecipes: "recipes",
   animalCosmetics: "animals",
@@ -17,7 +17,7 @@ const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryKey | nu
   breakUpsDisabled: "villagers",
   childChoice: "villagers",
   cosmetics: "cosmetics",
-  hasUpperFloor: null,
+  hasUpperFloor: undefined,
   heartLevels: "villagers",
   household: "villagers",
   mineFloor: "mines",
@@ -26,13 +26,13 @@ const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryKey | nu
   petCosmetics: "animals",
   petSkins: "animals",
   questStates: "quests",
-  reachedSeason: null,
+  reachedSeason: undefined,
   renown: "renown",
   skillLevels: "skills",
   spells: "mines",
   unlockedPerks: "skills",
   villagerRelationships: "villagers",
-} satisfies Record<"household" | SyncField, CategoryKey | null>;
+} satisfies Record<"household" | SyncField, CategoryKey | undefined>;
 
 const REASON_BODIES: Readonly<Record<AskReason, (field: string) => string>> = {
   "level-decrease": (field) => `${field}: Your save file has lower levels than this device.`,

@@ -25,7 +25,7 @@ const PREGNANCY_QUEST_IDS: ReadonlySet<QuestId> = new Set(
 );
 
 const getCravingQuest = (completed: DeepReadonly<ProgressState>): CravingQuest => {
-  const villagerId = getSpouseId(completed.villagerRelationships) ?? undefined;
+  const villagerId = getSpouseId(completed.villagerRelationships);
   if (villagerId === undefined) {
     return { applicable: true, completed: false, questId: undefined, villagerId };
   }

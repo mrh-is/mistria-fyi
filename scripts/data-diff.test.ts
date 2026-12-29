@@ -136,7 +136,7 @@ describe(runDataDiff, () => {
     root = repoWith({ wood: { reward: 1 } });
     writeFileSync(
       join(root, TRACKER_DATA_PATH),
-      `${JSON.stringify({ wood: { reward: 1 } }, null, 2)}\n`,
+      `${JSON.stringify({ wood: { reward: 1 } }, undefined, 2)}\n`,
     );
 
     expect(runDataDiff(root, "HEAD")).toStrictEqual(["No tracker data changes from HEAD."]);

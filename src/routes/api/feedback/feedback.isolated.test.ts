@@ -413,10 +413,11 @@ describe("/api/feedback fitting GitHub's issue body limit: size & progress redac
 const fileIssueWithCompactAttachments = async () => {
   const log = longSyncLog(20);
 
-  expect(bytes(JSON.stringify(log, null, 2))).toBeLessThan(MAX_BODY_BYTES);
+  expect(bytes(JSON.stringify(log, undefined, 2))).toBeLessThan(MAX_BODY_BYTES);
 
   const data = filledSaveData(30_000);
-  const pretty = JSON.stringify(data, null, 2).length + JSON.stringify(log, null, 2).length;
+  const pretty =
+    JSON.stringify(data, undefined, 2).length + JSON.stringify(log, undefined, 2).length;
 
   expect(pretty).toBeGreaterThan(MAX_BODY_BYTES);
 

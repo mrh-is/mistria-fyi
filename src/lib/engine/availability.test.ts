@@ -31,7 +31,7 @@ const progression = (overrides: Partial<UserProgressionState> = {}): UserProgres
   heartLevels: {},
   isDating: false,
   knownVillagers: new Set(),
-  marriedVillager: null,
+  marriedVillager: undefined,
   mineFloor: 0,
   questVisibility: { [repairQuest]: "unavailable" },
   reachedSeason: "spring",

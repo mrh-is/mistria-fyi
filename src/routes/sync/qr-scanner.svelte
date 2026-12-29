@@ -19,8 +19,8 @@
 
   let video = $state<HTMLVideoElement>();
   let overlay = $state<HTMLCanvasElement>();
-  let closeButton = $state<HTMLButtonElement | null>(null);
-  let scanner: ClosableScanner | null = null;
+  let closeButton = $state<HTMLButtonElement>();
+  let scanner: ClosableScanner | undefined;
   let closed = false;
 
   const cameraMessage = (error?: unknown): string => {
@@ -40,7 +40,8 @@
     }
     try {
       return await startQrCamera(video, overlay, (data) => {
-        scanner = closeScanner(scanner);
+        closeScanner(scanner);
+        scanner = undefined;
         onresult(data);
       });
     } catch (error) {
@@ -66,7 +67,8 @@
 
   onDestroy(() => {
     closed = true;
-    scanner = closeScanner(scanner);
+    closeScanner(scanner);
+    scanner = undefined;
   });
 </script>
 

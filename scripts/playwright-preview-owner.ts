@@ -22,8 +22,12 @@ type PreviewProbe =
   | { kind: "owner"; owner: PreviewOwner }
   | { kind: "unreachable" };
 
-/** Explains why a run must not proceed against the server on the port, or null when it's free. */
-const assessPreviewProbe = (probe: PreviewProbe, url: string, checkout: string): null | string => {
+/** Explains why a run must not proceed against the server on the port, or `undefined` when it's free. */
+const assessPreviewProbe = (
+  probe: PreviewProbe,
+  url: string,
+  checkout: string,
+): string | undefined => {
   switch (probe.kind) {
     case "foreign": {
       return (
@@ -47,7 +51,7 @@ const assessPreviewProbe = (probe: PreviewProbe, url: string, checkout: string):
       );
     }
     case "unreachable": {
-      return null;
+      return undefined;
     }
   }
 };

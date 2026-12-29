@@ -51,7 +51,7 @@
   );
   let editing = $state(false);
   let editValue = $state("");
-  let editInputRef = $state<HTMLInputElement | null>(null);
+  let editInputRef = $state<HTMLInputElement>();
 
   $effect(() => {
     if (editInputRef) {

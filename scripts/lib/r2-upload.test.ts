@@ -61,7 +61,7 @@ const fakeIo = (
     fetch: (input) => {
       const url = new URL(input instanceof Request ? input.url : input.toString());
       return Promise.resolve(
-        remote[`${url.origin}${url.pathname}`]?.clone() ?? new Response(null, { status: 404 }),
+        remote[`${url.origin}${url.pathname}`]?.clone() ?? new Response(undefined, { status: 404 }),
       );
     },
     lines: [],
@@ -212,10 +212,10 @@ describe(findPendingUploads, () => {
       "notes.txt": "x",
     });
     const io = fakeIo({
-      "https://assets.example/sprites/items/changed.webp": new Response(null, {
+      "https://assets.example/sprites/items/changed.webp": new Response(undefined, {
         headers: { etag: `"${md5("old")}"` },
       }),
-      "https://assets.example/sprites/items/same.webp": new Response(null, {
+      "https://assets.example/sprites/items/same.webp": new Response(undefined, {
         headers: { etag: `"${md5("same")}"` },
       }),
     });
@@ -240,9 +240,9 @@ describe(findPendingUploads, () => {
   it("reports a non-404 failure or a missing ETag as unreachable, never as missing", async () => {
     const dir = tree({ "a.webp": "a", "b.webp": "b", "c.webp": "c" });
     const io = fakeIo({
-      "https://assets.example/sprites/a.webp": new Response(null, { status: 503 }),
-      "https://assets.example/sprites/b.webp": new Response(null, { status: 403 }),
-      "https://assets.example/sprites/c.webp": new Response(null, { status: 200 }),
+      "https://assets.example/sprites/a.webp": new Response(undefined, { status: 503 }),
+      "https://assets.example/sprites/b.webp": new Response(undefined, { status: 403 }),
+      "https://assets.example/sprites/c.webp": new Response(undefined, { status: 200 }),
     });
 
     await expect(findPendingUploads(sprites(dir), options, io)).resolves.toStrictEqual([
@@ -277,7 +277,7 @@ describe(findPendingUploads, () => {
   it("is empty when every object is current, & in exists mode when each exists", async () => {
     const dir = tree({ "a.webp": "a" });
     const io = fakeIo({
-      "https://assets.example/sprites/a.webp": new Response(null, { status: 200 }),
+      "https://assets.example/sprites/a.webp": new Response(undefined, { status: 200 }),
     });
 
     await expect(
@@ -292,7 +292,7 @@ describe(r2UploadTree, () => {
   it("uploads changed files, skips ones whose ETag matches, & ignores other extensions", async () => {
     const dir = tree({ "items/new.webp": "new", "items/same.webp": "same", "notes.txt": "x" });
     const io = fakeIo({
-      "https://assets.example/sprites/items/same.webp": new Response(null, {
+      "https://assets.example/sprites/items/same.webp": new Response(undefined, {
         headers: { etag: `"${md5("same")}"` },
       }),
     });
@@ -324,7 +324,7 @@ describe(r2UploadTree, () => {
   it("re-uploads a file whose remote ETag differs", async () => {
     const dir = tree({ "a.webp": "changed" });
     const io = fakeIo({
-      "https://assets.example/sprites/a.webp": new Response(null, {
+      "https://assets.example/sprites/a.webp": new Response(undefined, {
         headers: { etag: `"${md5("old")}"` },
       }),
     });
@@ -341,7 +341,7 @@ describe(r2UploadTree, () => {
       const url = input instanceof Request ? input.url : input.toString();
       fetched.push(url);
       const etag = md5(url.includes("?") ? "current" : "old");
-      return Promise.resolve(new Response(null, { headers: { etag: `"${etag}"` } }));
+      return Promise.resolve(new Response(undefined, { headers: { etag: `"${etag}"` } }));
     };
 
     await r2UploadTree(sprites(dir), options, io);
@@ -354,7 +354,7 @@ describe(r2UploadTree, () => {
 
   it("skips an existing object in exists mode, with the immutable policy by default", async () => {
     const dir = tree({ "f/1.woff2": "", "f/2.woff2": "" });
-    const io = fakeIo({ "https://assets.example/fonts/f/1.woff2": new Response(null) });
+    const io = fakeIo({ "https://assets.example/fonts/f/1.woff2": new Response(undefined) });
     const fonts: R2UploadTree = {
       contentType: "font/woff2",
       dir,
@@ -372,7 +372,7 @@ describe(r2UploadTree, () => {
   it("uploads everything with force & nothing with a dry run", async () => {
     const dir = tree({ "a.webp": "same" });
     const remote = {
-      "https://assets.example/sprites/a.webp": new Response(null, {
+      "https://assets.example/sprites/a.webp": new Response(undefined, {
         headers: { etag: md5("same") },
       }),
     };

@@ -175,17 +175,17 @@ const ipv6Groups = (ip: string): number[] | undefined => {
 };
 
 /** Canonical IPv4 address or IPv6 /64; temporary IPv6 addresses share one budget. */
-const clientPrefix = (ip: string): null | string => {
+const clientPrefix = (ip: string): string | undefined => {
   if (!ip.includes(":")) {
     const parts = ip.split(".");
     return parts.length === IPV4_PARTS &&
       parts.every((part) => /^\d{1,3}$/u.test(part) && Number(part) <= MAX_BYTE)
       ? parts.map(Number).join(".")
-      : null;
+      : undefined;
   }
   const groups = ipv6Groups(ip);
   if (!groups) {
-    return null;
+    return undefined;
   }
   if (
     groups.slice(0, IPV4_MAPPED_ZERO_GROUPS).every((group) => group === 0) &&
@@ -299,30 +299,26 @@ const forwardedHeaders = (request: Request): Headers => {
   return headers;
 };
 
-/** The body an action sends, `undefined` when it sends none, or `null` when it's too large. */
-const actionBody = async (
-  action: MailboxAction,
-  request: Request,
-): Promise<ArrayBuffer | null | undefined> => {
-  if (action !== "create" && action !== "upload") {
-    return undefined;
-  }
-  return bodyBytes(request, action === "upload" ? MAX_ENVELOPE : MAX_SMALL_BODY);
+/** The largest body each action may send. The other actions send none. */
+const BODY_LIMITS: Partial<Record<MailboxAction, number>> = {
+  create: MAX_SMALL_BODY,
+  upload: MAX_ENVELOPE,
 };
 
 /** Sends an allowed action to its mailbox. A create carries its client's rate-limit bucket. */
 const forward = async (
   request: Request,
   env: Env,
-  { action, id, prefix }: { action: MailboxAction; id: string; prefix: null | string },
+  { action, id, prefix }: { action: MailboxAction; id: string; prefix: string | undefined },
 ): Promise<Response> => {
   const headers = forwardedHeaders(request);
-  if (action === "create" && prefix !== null) {
+  if (action === "create" && prefix !== undefined) {
     headers.set("X-Relay-Client", await clientBucket(prefix, env.IP_RATE_SECRET));
   }
   // Buffer bounded network input before any mailbox lock; a slow uplink cannot block followers.
-  const body = await actionBody(action, request);
-  if (body === null) {
+  const limit = BODY_LIMITS[action];
+  const body = limit === undefined ? undefined : await bodyBytes(request, limit);
+  if (limit !== undefined && !body) {
     return json("too-large", HTTP_CONTENT_TOO_LARGE);
   }
   // The URL names only the action, so no query string or other part of the client's URL goes along.
@@ -334,12 +330,12 @@ const forward = async (
 /** Refuses a request over its client's budget, or any but a retire while the relay is paused. */
 const refuse = async (
   action: MailboxAction,
-  prefix: null | string,
+  prefix: string | undefined,
   env: Env,
 ): Promise<Response | undefined> => {
   if (action === "create" || action === "read") {
     const refusal =
-      prefix === null
+      prefix === undefined
         ? json("bad-request", HTTP_BAD_REQUEST)
         : await limitClient(action, prefix, env);
     if (refusal) {
@@ -376,7 +372,7 @@ const route = async (request: Request, env: Env): Promise<Response> => {
     return json("bad-request", HTTP_BAD_REQUEST);
   }
   if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204 });
+    return new Response(undefined, { status: 204 });
   }
   const adminRoute = ADMIN_ROUTES.get(`${request.method} ${url.pathname}`);
   if (adminRoute) {

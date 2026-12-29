@@ -15,7 +15,7 @@
     class: className,
     "data-slot": dataSlot = "input",
     files = $bindable(),
-    ref = $bindable(null),
+    ref = $bindable(),
     type,
     value = $bindable(),
     ...restProps

@@ -74,11 +74,15 @@ type MergeCountKey = keyof typeof MERGE_COUNT_LABELS;
 
 /**
  * Format a single merge-count entry for display.
- * Returns `null` when the count is zero.
+ * Returns `undefined` when the count is zero.
  */
-const formatMergeCount = (key: MergeCountKey, count: number, locale: LocaleCode): null | string => {
+const formatMergeCount = (
+  key: MergeCountKey,
+  count: number,
+  locale: LocaleCode,
+): string | undefined => {
   if (count === 0) {
-    return null;
+    return undefined;
   }
   return inLocale(locale, () => MERGE_COUNT_LABELS[key].format(count, formatNumber(count, locale)));
 };

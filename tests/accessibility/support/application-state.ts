@@ -152,7 +152,7 @@ const waitForRendering = async (page: Page): Promise<void> => {
 const initializeApplication = async (
   page: Page,
   theme: "system" | AccessibilityTheme,
-  state: null | StoredState = null,
+  state?: StoredState,
 ): Promise<void> => {
   await page.addInitScript(
     ({ entries, themeKey, themePreference }) => {

@@ -39,19 +39,19 @@ const isAlmanacEntryObtainable = (
 const isSourceSuppressed = (
   source: Source,
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
-  partnerVillager: null | VillagerId,
+  partnerVillager: undefined | VillagerId,
 ): boolean => {
   if (source.type === "proposal") {
     return (
       villagerRelationships[source.villagerId] === "platonic" ||
-      (partnerVillager !== null && partnerVillager !== source.villagerId)
+      (partnerVillager !== undefined && partnerVillager !== source.villagerId)
     );
   }
   if (source.type === "spouseGift") {
     if (villagerRelationships[source.villagerId] === "platonic") {
       return true;
     }
-    if (partnerVillager !== null && partnerVillager !== source.villagerId) {
+    if (partnerVillager !== undefined && partnerVillager !== source.villagerId) {
       return true;
     }
     return false;

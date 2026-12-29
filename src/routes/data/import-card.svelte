@@ -61,8 +61,8 @@
   });
 
   // ── Import state ──
-  let importResult = $state<null | SaveImportReport>(null);
-  let importError = $state<null | string>(null);
+  let importResult = $state<SaveImportReport>();
+  let importError = $state<string>();
   /** The error is the unreadable-save one, whose "send us feedback" opens the feedback form. */
   let importErrorOffersFeedback = $state(false);
   /** Redacted exception details for the feedback draft, when the failure threw one. */
@@ -77,17 +77,19 @@
     farm: string;
     save: SyncedSave;
     warnings: SaveImportWarning[];
-  } | null>(null);
+  }>();
 
   // ── Drag-and-drop state ──
   let dragCounter = $state(0);
   let dragging = $derived(dragCounter > 0);
 
   // ── Hidden file input ref ──
-  let fileInput = $state<HTMLInputElement | null>(null);
+  let fileInput = $state<HTMLInputElement>();
 
   // An app update's reload waits while an import applies and while its summary is on screen.
-  $effect(() => holdUpdatesWhile(importing || farmPrompt !== null || importResult !== null));
+  $effect(() =>
+    holdUpdatesWhile(importing || farmPrompt !== undefined || importResult !== undefined),
+  );
 
   // ── Save location dialog ──
   const SAV_PATH = String.raw`%LOCALAPPDATA%\FieldsOfMistria\saves`;
@@ -138,8 +140,8 @@
 
   const startImport = (): void => {
     importing = true;
-    importResult = null;
-    importError = null;
+    importResult = undefined;
+    importError = undefined;
     importErrorOffersFeedback = false;
     importErrorReportDetails = undefined;
     importStatus = "";
@@ -188,7 +190,7 @@
     await applyImport({ completed, day, metadata, playtime }, warnings);
   };
 
-  const importFiles = async (files: File[] | null) => {
+  const importFiles = async (files: File[] | undefined) => {
     if (!files || files.length === 0 || importing || farmPrompt) {
       return;
     }
@@ -256,7 +258,7 @@
     }
     const { farm, save, warnings } = farmPrompt;
     importing = true;
-    farmPrompt = null;
+    farmPrompt = undefined;
     try {
       await applyImport(save, warnings, farm);
     } catch {
@@ -305,7 +307,7 @@
       type="file"
       aria-label="Choose save files to import"
       accept={acceptSaveTypes}
-      disabled={importing || farmPrompt !== null}
+      disabled={importing || farmPrompt !== undefined}
       class="hidden"
       onchange={handleInputChange}
     />
@@ -427,9 +429,9 @@
     {/if}
 
     <Dialog
-      open={farmPrompt !== null}
+      open={farmPrompt !== undefined}
       onOpenChange={(open) => {
-        if (!open) farmPrompt = null;
+        if (!open) farmPrompt = undefined;
       }}
     >
       <DialogContent class="sm:max-w-sm" showCloseButton={false}>

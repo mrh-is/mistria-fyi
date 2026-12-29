@@ -152,7 +152,7 @@ const readJson = async (response: Response): Promise<unknown> => {
   try {
     return (await response.json()) as unknown;
   } catch {
-    return null;
+    return undefined;
   }
 };
 

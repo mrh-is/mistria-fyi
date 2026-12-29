@@ -53,7 +53,7 @@ const context = (
     heartLevels: {},
     isDating: false,
     knownVillagers: new Set(),
-    marriedVillager: null,
+    marriedVillager: undefined,
     mineFloor: 0,
     questVisibility: { ["prerequisite" as QuestId]: "unavailable" },
     reachedSeason: "spring",

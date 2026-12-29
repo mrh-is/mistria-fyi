@@ -81,7 +81,7 @@ describe("shared client setup", { shuffle: false }, () => {
     expect.soft(pageStub.status).toBe(200);
     expect.soft(updated.current).toBe(false);
     expect.soft(theme.preference).toBe("system");
-    expect.soft(syncNotice.applied).toBeNull();
+    expect.soft(syncNotice.applied).toBeUndefined();
     expect.soft(toastState.toasts).toHaveLength(0);
     expect.soft(trackingReminders.installOpen).toBe(false);
     expect.soft(getLocale()).toBe("en");

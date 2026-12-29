@@ -53,7 +53,7 @@
 
   let overallProgress = $derived(getOverallProgress(progress));
   let grouping = $derived.by(() => {
-    const requested = building ? null : page.url.searchParams.get("group");
+    const requested = building ? undefined : page.url.searchParams.get("group");
     if (requested === "source" || requested === "category") {
       return requested;
     }
@@ -82,7 +82,8 @@
       await tick();
       // A previous hash target can still be closing. Its slide changes the next target’s offset.
       const animations = document.getAnimations().filter((animation) => {
-        const element = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+        const element =
+          animation.effect instanceof KeyframeEffect ? animation.effect.target : undefined;
         return element instanceof Element && element.closest("[data-source-section]");
       });
       await Promise.allSettled(animations.map((animation) => animation.finished));

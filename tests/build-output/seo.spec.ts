@@ -108,8 +108,8 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
             const elements = document.head.querySelectorAll(selector);
             assert.equal(elements.length, 1, `${path}: ${selector}`);
             const value = elements[0].getAttribute(attribute);
-            assert.notEqual(value, null, `${path}: ${selector} ${attribute}`);
-            return value ?? "";
+            assert.ok(value !== null, `${path}: ${selector} ${attribute}`);
+            return value;
           };
           const canonicalUrl = new URL(path, SITE_ORIGIN).href;
           assert.match(metadata('meta[name="description"]'), /Fields of Mistria/u, path);

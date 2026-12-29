@@ -86,7 +86,7 @@ describe("crop acquisition with real assets", () => {
         heartLevels: {},
         isDating: false,
         knownVillagers: new Set(),
-        marriedVillager: null,
+        marriedVillager: undefined,
         mineFloor: 0,
         questVisibility: { ["upgrade_the_carpenters_shop" as QuestId]: "unavailable" },
         reachedSeason: "spring",

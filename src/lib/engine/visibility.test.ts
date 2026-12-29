@@ -30,7 +30,7 @@ const makeState = (overrides: Partial<UserProgressionState> = {}): UserProgressi
   heartLevels: {},
   isDating: false,
   knownVillagers: new Set(),
-  marriedVillager: null,
+  marriedVillager: undefined,
   mineFloor: 0,
   questVisibility: {},
   reachedSeason: "spring" as const,
