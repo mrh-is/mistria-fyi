@@ -16,19 +16,16 @@ import type {
 import type { FarmIdentity } from "#lib/types/save-identity.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
+import { readProgressBlob } from "./progress-storage.js";
+import type { ProgressReadResult } from "./progress-storage.js";
 import {
-  createDefaultWorldState,
   readFarmSwitchBackup,
-  readProgressBlob,
   serializeFarmSwitch,
-  serializeStoredProgress,
-} from "./progress-storage.js";
-import type {
-  LoadedProgress,
-  ProgressReadResult,
-  ProgressSnapshot,
-  RetainedProgress,
-} from "./progress-storage.js";
+} from "./progress-storage/farm-switch-backup.js";
+import { createDefaultWorldState } from "./progress-storage/loaded-progress.js";
+import type { LoadedProgress, RetainedProgress } from "./progress-storage/loaded-progress.js";
+import { serializeStoredProgress } from "./progress-storage/serialize.js";
+import type { ProgressSnapshot } from "./progress-storage/serialize.js";
 
 type StoredWrite =
   | { kind: "adopt"; newer: boolean; value: string }

@@ -9,22 +9,18 @@ import type {
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import { applyAdditiveSave } from "#lib/engine/save-progress.js";
 import { applySyncBundle } from "#lib/engine/sync-apply.js";
+import { readProgressBlob } from "#lib/stores/progress-storage.js";
+import { serializeFarmSwitch } from "#lib/stores/progress-storage/farm-switch-backup.js";
+import type { FarmSwitchBackup } from "#lib/stores/progress-storage/farm-switch-backup.js";
 import {
-  MIGRATIONS,
   emptyProgressHistory,
   emptyRetainedProgress,
-  migrateDocument,
-  readProgressBlob,
-  serializeFarmSwitch,
-  serializeProgress,
-  withoutDeviceLocal,
-} from "#lib/stores/progress-storage.js";
-import type {
-  FarmSwitchBackup,
-  IngressPolicy,
-  LoadedProgress,
-  StoredDocument,
-} from "#lib/stores/progress-storage.js";
+} from "#lib/stores/progress-storage/loaded-progress.js";
+import type { LoadedProgress } from "#lib/stores/progress-storage/loaded-progress.js";
+import { MIGRATIONS, migrateDocument } from "#lib/stores/progress-storage/migrations.js";
+import type { StoredDocument } from "#lib/stores/progress-storage/migrations.js";
+import type { IngressPolicy } from "#lib/stores/progress-storage/schemas.js";
+import { serializeProgress, withoutDeviceLocal } from "#lib/stores/progress-storage/serialize.js";
 import { requireKind } from "#lib/test-utils/require-kind.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 import type { ProgressState } from "#lib/types/user-progress.js";

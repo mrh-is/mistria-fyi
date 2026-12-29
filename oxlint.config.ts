@@ -249,7 +249,7 @@ export default defineConfig({
       files: [
         "**/*.test.ts",
         "pipeline/src/overrides/sources.ts",
-        "src/lib/stores/{progress-repository,progress-shell.svelte}.ts",
+        "src/lib/stores/progress-shell.svelte.ts",
         "src/lib/sync/{courier,receiver}.ts",
         "tests/**",
       ],
@@ -293,7 +293,10 @@ export default defineConfig({
       files: [
         "src/lib/engine/{save-identity,sync-apply}.ts",
         "src/lib/engine/sync-apply/{compare,decisions,household}.ts",
-        "src/lib/stores/progress-{import-write,repository,shell.svelte,storage,writer}.ts",
+        "src/lib/stores/progress-{default-state,import-write,shell.svelte,storage,writer}.ts",
+        "src/lib/stores/progress-import-write/farms.ts",
+        "src/lib/stores/progress-repository/*.ts",
+        "src/lib/stores/progress-storage/{farm-switch-backup,migrations,schemas,serialize}.ts",
         "src/lib/stores/user-state.svelte.ts",
         "src/lib/sync/{diagnostics.svelte,read-save}.ts",
       ],

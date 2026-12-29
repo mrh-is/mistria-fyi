@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
-import type { SerializedState } from "#lib/stores/progress-storage.js";
+import type { SerializedState } from "#lib/stores/progress-storage/schemas.js";
 import { PROGRESS_STORAGE_KEY, QUARANTINE_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import type { userState as UserStateStore } from "#lib/stores/user-state.svelte.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";

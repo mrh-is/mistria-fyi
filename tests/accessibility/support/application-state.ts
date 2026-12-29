@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page, Response } from "@playwright/test";
 
-import type { SerializedState } from "../../../src/lib/stores/progress-storage.js";
+import type { SerializedState } from "../../../src/lib/stores/progress-storage/schemas.js";
 import {
   PREFERENCES_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,

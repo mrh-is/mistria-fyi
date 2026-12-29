@@ -1,7 +1,7 @@
 import type { SyncReceipt } from "#lib/engine/sync-apply.js";
 import type { SyncFreshness } from "#lib/engine/sync-freshness.js";
-import type { ProgressRepository } from "#lib/stores/progress-repository.js";
-import type { LoadedProgress, WorldState } from "#lib/stores/progress-storage.js";
+import type { ProgressRepository } from "#lib/stores/progress-repository/contract.js";
+import type { LoadedProgress, WorldState } from "#lib/stores/progress-storage/loaded-progress.js";
 import { stageSyncSave, syncLaneOperations } from "#lib/sync/lane-operations.js";
 import { copyDeviceLocal } from "#lib/sync/lane-state.js";
 import type {

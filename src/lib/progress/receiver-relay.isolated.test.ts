@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { readProgressBlob, serializeStoredProgress } from "#lib/stores/progress-storage.js";
+import { readProgressBlob } from "#lib/stores/progress-storage.js";
+import { serializeStoredProgress } from "#lib/stores/progress-storage/serialize.js";
 import { PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import {
   createRelayClient,

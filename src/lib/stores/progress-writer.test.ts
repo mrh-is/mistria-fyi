@@ -7,12 +7,9 @@ import { requireKind } from "#lib/test-utils/require-kind.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 import { planManualImport } from "./progress-import-write.js";
-import {
-  emptyProgressHistory,
-  emptyRetainedProgress,
-  readProgressBlob,
-  serializeStoredProgress,
-} from "./progress-storage.js";
+import { readProgressBlob } from "./progress-storage.js";
+import { emptyProgressHistory, emptyRetainedProgress } from "./progress-storage/loaded-progress.js";
+import { serializeStoredProgress } from "./progress-storage/serialize.js";
 import { planReplacement, planStoredWrite } from "./progress-writer.js";
 
 const progressJson = (renown: number, mineFloor: number, local: DeviceLocalState = {}): string =>

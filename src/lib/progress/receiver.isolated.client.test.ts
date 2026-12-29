@@ -3,7 +3,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GAME_DAY } from "#lib/engine/game-calendar.js";
-import { readProgressBlob, serializeStoredProgress } from "#lib/stores/progress-storage.js";
+import { readProgressBlob } from "#lib/stores/progress-storage.js";
+import { serializeStoredProgress } from "#lib/stores/progress-storage/serialize.js";
 import { QUARANTINE_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { syncDiagnostics } from "#lib/sync/diagnostics.svelte.js";
 import {
