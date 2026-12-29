@@ -65,7 +65,7 @@ describe("item variants — real assets", () => {
     }
 
     const translatedLocales = LOCALE_CODES.filter((locale) => locale !== "en").toSorted();
-    for (const variant of ITEM_VARIANTS) {
+    const expectVariantTerms = (variant: ItemVariant): void => {
       const { evidence, game, machine } = ITEM_VARIANT_TERMS[variant];
 
       expect([variant, [...game, ...machine].toSorted()]).toStrictEqual([
@@ -74,7 +74,7 @@ describe("item variants — real assets", () => {
       ]);
 
       if (game.length === 0) {
-        continue;
+        return;
       }
 
       // A “from game” term needs a row with this variant whose description that locale translates.
@@ -95,6 +95,9 @@ describe("item variants — real assets", () => {
         variant,
         fallbackLocales.filter((locale) => gameLocales.includes(locale)),
       ]).toStrictEqual([variant, []]);
+    };
+    for (const variant of ITEM_VARIANTS) {
+      expectVariantTerms(variant);
     }
   });
 });

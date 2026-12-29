@@ -77,19 +77,22 @@ export const stopRestartedWorkers = async (context: BrowserContext): Promise<voi
       sessions.add(session);
       page.once("close", () => sessions.delete(session));
       session.on("ServiceWorker.workerVersionUpdated", ({ versions: updated }) => {
-        for (const version of updated) {
+        const trackVersion = (version: (typeof updated)[number]): void => {
           versions.set(version.versionId, version);
           if (version.status === "activated" && version.runningStatus === "stopped") {
             stoppedWhileActive.add(version.versionId);
           }
           // Every open page's session reports the same update, so only the first schedules a stop.
           if (!isHoldingTakeover(version.versionId) || stopping.has(version.versionId)) {
-            continue;
+            return;
           }
           stopping.add(version.versionId);
           setTimeout(() => {
             void stopIfHoldingTakeover(version.versionId);
           }, RESTARTED_WORKER_GRACE_MS);
+        };
+        for (const version of updated) {
+          trackVersion(version);
         }
       });
       await session.send("ServiceWorker.enable");

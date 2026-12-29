@@ -75,11 +75,10 @@ export const evaluateExpressions = (fiddle: ParsedGameData): void => {
     }
   }
 
-  // Enforce complete resolution: no string expressions should remain
-  for (const [itemId, item] of itemsById) {
+  const checkValue = (itemId: string, item: Record<string, unknown>): void => {
     const value = tableAt(item, "value");
     if (!value) {
-      continue;
+      return;
     }
     for (const field of ["bin", "store"] as const) {
       if (typeof value[field] === "string") {
@@ -90,6 +89,10 @@ export const evaluateExpressions = (fiddle: ParsedGameData): void => {
         );
       }
     }
+  };
+  // Enforce complete resolution: no string expressions should remain
+  for (const [itemId, item] of itemsById) {
+    checkValue(itemId, item);
   }
 
   console.log(`  Expressions: ${resolved} values resolved`);
@@ -106,9 +109,7 @@ const calculateRecipeCost = (
   }
 
   let total = 0;
-  // Recipe costs ignore numeric `hours` and `essence` entries, default missing counts to one,
-  // reject invalid counts, prefer `bin`, fall back to `store`, and preserve zero as valid.
-  for (const ingredient of recipe) {
+  const addIngredientCost = (ingredient: unknown): void => {
     if (!isRecord(ingredient)) {
       throw itemError(context, itemId, `Malformed recipe entry on item "${itemId}"`);
     }
@@ -116,7 +117,7 @@ const calculateRecipeCost = (
     if (!hasText(ingredientItemId)) {
       // Skip non-item recipe costs (time, essence)
       if (typeof ingredient.hours === "number" || typeof ingredient.essence === "number") {
-        continue;
+        return;
       }
       throw itemError(context, itemId, `Malformed recipe entry on item "${itemId}"`);
     }
@@ -151,6 +152,11 @@ const calculateRecipeCost = (
       );
     }
     total += ingredientValue * count;
+  };
+  // Recipe costs ignore numeric `hours` and `essence` entries, default missing counts to one,
+  // reject invalid counts, prefer `bin`, fall back to `store`, and preserve zero as valid.
+  for (const ingredient of recipe) {
+    addIngredientCost(ingredient);
   }
 
   return total;

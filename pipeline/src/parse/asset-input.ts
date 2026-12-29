@@ -14,6 +14,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
 import { open } from "yauzl-promise";
+import type { Entry } from "yauzl-promise";
 
 import { hasText } from "#lib/utils/has-text.js";
 import { isRecord } from "#lib/utils/record.js";
@@ -134,17 +135,20 @@ export const extractArchiveSubtrees = async (
   let count = 0;
   const zip = await open(archivePath);
   try {
-    for await (const entry of zip) {
+    const extractEntry = async (entry: Entry): Promise<void> => {
       if (
         entry.filename.endsWith("/") ||
         !prefixes.some((prefix) => entry.filename.startsWith(prefix))
       ) {
-        continue;
+        return;
       }
       const outputPath = join(root, entry.filename);
       mkdirSync(dirname(outputPath), { recursive: true });
       await pipeline(await entry.openReadStream(), createWriteStream(outputPath));
       count++;
+    };
+    for await (const entry of zip) {
+      await extractEntry(entry);
     }
   } finally {
     await zip.close();

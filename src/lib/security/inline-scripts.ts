@@ -51,16 +51,19 @@ const parseAttributes = (source: string): Map<string, string> => {
  */
 export const inlineScriptHashes = (html: string): CspScriptHash[] => {
   const hashes = new Set<CspScriptHash>();
-  for (const [, attributeSource = "", content = ""] of html.matchAll(SCRIPT_ELEMENT)) {
+  const addScriptHash = (attributeSource: string, content: string): void => {
     const attributes = parseAttributes(attributeSource);
     if (attributes.has("src")) {
-      continue;
+      return;
     }
     const type = (attributes.get("type") ?? "").trim().toLowerCase();
     if (!EXECUTABLE_SCRIPT_TYPES.has(type)) {
-      continue;
+      return;
     }
     hashes.add(sha256Source(content));
+  };
+  for (const [, attributeSource = "", content = ""] of html.matchAll(SCRIPT_ELEMENT)) {
+    addScriptHash(attributeSource, content);
   }
   return [...hashes];
 };

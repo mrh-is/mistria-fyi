@@ -160,20 +160,23 @@ const segmentProblems = (segments: SourceSegment[]): string[] => {
   if (segments.length === 0) {
     problems.push("empty segment list");
   }
-  for (const segment of segments) {
+  const checkSegment = (segment: SourceSegment): void => {
     if (typeof segment === "string") {
       if (segment.length === 0) {
         problems.push("empty string segment");
       }
-      continue;
+      return;
     }
     if ("spoilered" in segment && segment.spoilered === true) {
-      continue;
+      return;
     }
     problems.push(...segmentProblems(segment.unspoilered));
     if (segment.spoilered) {
       problems.push(...segmentProblems(segment.spoilered));
     }
+  };
+  for (const segment of segments) {
+    checkSegment(segment);
   }
   return problems;
 };

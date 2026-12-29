@@ -23,11 +23,8 @@ export const extractStoresMeta = (
   const result = {} as TrackerData["stores"];
 
   const sortedStores = childTables(stores).toSorted(([a], [b]) => compareStrings(a, b));
-  for (const [storeId, store] of sortedStores) {
-    if (storeId === "default") {
-      continue;
-    }
-
+  const realStores = sortedStores.filter(([storeId]) => storeId !== "default");
+  for (const [storeId, store] of realStores) {
     if (!lookup(KNOWN_STORES, storeId)) {
       throw new Error(`Unknown store "${storeId}" — add it to KNOWN_STORES in stores-meta.ts`);
     }

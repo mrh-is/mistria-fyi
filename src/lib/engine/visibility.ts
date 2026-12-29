@@ -364,17 +364,20 @@ const computeStoredHeartLevels = (
   trackerData: TrackerData,
 ): Partial<Record<VillagerId, number>> => {
   const levels = { ...completed.heartLevels };
-  for (const [questId, state] of recordEntries(completed.questStates)) {
+  const raiseHeartLevels = (questId: QuestId, state: QuestState): void => {
     if (state !== "completed") {
-      continue;
+      return;
     }
     if (!(questId in trackerData.quests.story)) {
-      continue;
+      return;
     }
     const quest = trackerData.quests.story[questId];
     for (const change of quest.heartLevelChanges ?? []) {
       levels[change.villagerId] = Math.max(levels[change.villagerId] ?? 0, change.level);
     }
+  };
+  for (const [questId, state] of recordEntries(completed.questStates)) {
+    raiseHeartLevels(questId, state);
   }
   return levels;
 };
@@ -459,17 +462,17 @@ const deriveQuestVisibility = (
   while (changed) {
     changed = false;
     for (const [questId, questType] of pending) {
-      if (questVisibility[questId] === "available") {
-        continue;
-      }
-      const visibility = evaluateQuestPrerequisites(
-        questId,
-        questType,
-        completed,
-        trackerData,
-        recorded,
-        derived,
-      );
+      const visibility =
+        questVisibility[questId] === "available"
+          ? "available"
+          : evaluateQuestPrerequisites(
+              questId,
+              questType,
+              completed,
+              trackerData,
+              recorded,
+              derived,
+            );
       if (visibility !== questVisibility[questId]) {
         questVisibility[questId] = visibility;
         changed = true;

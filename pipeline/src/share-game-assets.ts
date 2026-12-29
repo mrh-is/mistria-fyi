@@ -184,13 +184,13 @@ const shareSaves = ({ driveDir, dryRun, log, savesDir }: ShareOptions) => {
   if (autosaves.length === 0) {
     log(`Saves: no autosaves in ${savesDir}.`);
   }
-  for (const name of autosaves) {
+  const shareSave = (name: string): void => {
     const source = join(savesDir, name);
     const contents = readFileSync(source);
     const saveVersion = readSaveGameVersion(contents, name);
     if (!hasText(saveVersion)) {
       log(`Saves: ${name} has no game version; skipping.`);
-      continue;
+      return;
     }
     const destination = join(driveDir, `v${saveVersion}`, "save", name);
     const action = saveAction(source, contents, destination);
@@ -199,6 +199,9 @@ const shareSaves = ({ driveDir, dryRun, log, savesDir }: ShareOptions) => {
       mkdirSync(dirname(destination), { recursive: true });
       copyFileSync(source, destination);
     }
+  };
+  for (const name of autosaves) {
+    shareSave(name);
   }
 };
 

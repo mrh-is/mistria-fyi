@@ -43,10 +43,8 @@ const extractSeals = (fiddle: ParsedGameData): MineSeal[] => {
   }
   const sourcePath = sourceFileFor(fiddle, "seals");
   const seals: MineSeal[] = [];
-  for (const [id, seal] of tableEntries(raw)) {
-    if (SEALS_OFF_THE_FLOORS.has(id)) {
-      continue;
-    }
+  const floorSeals = tableEntries(raw).filter(([id]) => !SEALS_OFF_THE_FLOORS.has(id));
+  for (const [id, seal] of floorSeals) {
     const floor = lookup(MINE_SEAL_FLOORS, id);
     if (floor === undefined) {
       throw new TypeError(`No mine floor recorded for seal ${id}`);
@@ -91,14 +89,17 @@ const extractMonsterBiomes = (
       }
     }
   }
-  for (const [parent, sap] of tableEntries(tableAt(monsters, "sap"))) {
+  const addSapChildren = (parent: string, sap: Record<string, unknown>): void => {
     const child = optionalString(sap, "sap_children_species");
     if (!hasText(child)) {
-      continue;
+      return;
     }
     for (const biome of spawns.get(toMonsterId(parent))?.biomes ?? []) {
       add(toMonsterId(child), biome);
     }
+  };
+  for (const [parent, sap] of tableEntries(tableAt(monsters, "sap"))) {
+    addSapChildren(parent, sap);
   }
   return Object.fromEntries(spawns);
 };

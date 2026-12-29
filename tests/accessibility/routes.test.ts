@@ -12,10 +12,10 @@ const EXCLUDED_PREFIXES = ["/dev/"];
 /** Public paths derived from `src/routes`: every `+page.svelte` or `+page.ts`, minus route groups. */
 const applicationRoutes = (): string[] => {
   const paths = new Set<string>();
-  for (const entry of readdirSync("src/routes", { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || !/^\+page\.(?:svelte|ts)$/u.test(entry.name)) {
-      continue;
-    }
+  const pageFiles = readdirSync("src/routes", { recursive: true, withFileTypes: true }).filter(
+    (entry) => entry.isFile() && /^\+page\.(?:svelte|ts)$/u.test(entry.name),
+  );
+  for (const entry of pageFiles) {
     const segments = toPosixPath(entry.parentPath)
       .replace(/^src\/routes\/?/u, "")
       .split("/")

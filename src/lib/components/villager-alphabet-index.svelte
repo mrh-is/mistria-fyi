@@ -29,11 +29,11 @@
     const firsts: { id: string; initial: string }[] = [];
     for (const entry of entries) {
       const [first] = entry.name;
-      if (first === undefined) {
-        continue;
-      }
-      const initial = first.toLocaleUpperCase(locale);
-      if (!firsts.some((existing) => collator.compare(existing.initial, initial) === 0)) {
+      const initial = first?.toLocaleUpperCase(locale);
+      if (
+        initial !== undefined &&
+        !firsts.some((existing) => collator.compare(existing.initial, initial) === 0)
+      ) {
         firsts.push({ id: entry.id, initial });
       }
     }

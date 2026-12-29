@@ -56,18 +56,21 @@ const projectSummary = (value: unknown, field: string): Record<string, unknown> 
 
 const summarizeProvenance = (provenance: Record<string, unknown>): Record<string, unknown> => {
   const byField: Record<string, Partial<Record<(typeof PROVENANCE_SOURCES)[number], number>>> = {};
-  for (const [key, fact] of Object.entries(provenance)) {
+  const countProvenance = (key: string, fact: unknown): void => {
     const [field] = key.split("/");
     if (!PUBLIC_PROGRESS_KEYS.has(field) || !isRecord(fact)) {
-      continue;
+      return;
     }
     const source = PROVENANCE_SOURCES.find((candidate) => candidate === fact.source);
     if (!source) {
-      continue;
+      return;
     }
     const counts = byField[field] ?? {};
     byField[field] = counts;
     counts[source] = (counts[source] ?? 0) + 1;
+  };
+  for (const [key, fact] of Object.entries(provenance)) {
+    countProvenance(key, fact);
   }
   return { byField, count: Object.keys(provenance).length, summarized: true };
 };

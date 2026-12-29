@@ -68,16 +68,13 @@ const collectQuests = (fiddle: ParsedGameData): string[] => {
 
 const collectWaterTypes = (fiddle: ParsedGameData): string[] => {
   const waterTypes = new Set<string>();
-  for (const [fishId, fish] of Object.entries(requireTable(fiddle, "fish"))) {
-    if (fishId === "default") {
-      continue;
-    }
+  const addWaterTypes = (fishId: string, fish: unknown): void => {
     if (!isRecord(fish)) {
       throw new TypeError(`Expected fish.${fishId} to be a table`);
     }
     const waterType = fish.water_type;
     if (waterType === undefined) {
-      continue;
+      return;
     }
     const values: unknown[] = Array.isArray(waterType) ? waterType : [waterType];
     for (const value of values) {
@@ -88,6 +85,12 @@ const collectWaterTypes = (fiddle: ParsedGameData): string[] => {
       }
       waterTypes.add(value);
     }
+  };
+  const realFish = Object.entries(requireTable(fiddle, "fish")).filter(
+    ([fishId]) => fishId !== "default",
+  );
+  for (const [fishId, fish] of realFish) {
+    addWaterTypes(fishId, fish);
   }
   return [...waterTypes];
 };

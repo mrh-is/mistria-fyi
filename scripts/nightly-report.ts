@@ -92,13 +92,12 @@ export const auditFindings = async (run: CommandRunner): Promise<string[]> => {
     ) {
       throw new Error("Dependency audit returned an unrecognized advisory.");
     }
-    if (advisory.severity === "info" || advisory.severity === "low") {
-      continue;
+    if (advisory.severity !== "info" && advisory.severity !== "low") {
+      findings.push(
+        `Dependency audit: \`${advisory.module_name}\` has a ${advisory.severity} advisory, ` +
+          `[${advisory.github_advisory_id}](${advisory.url}): ${advisory.title}.`,
+      );
     }
-    findings.push(
-      `Dependency audit: \`${advisory.module_name}\` has a ${advisory.severity} advisory, ` +
-        `[${advisory.github_advisory_id}](${advisory.url}): ${advisory.title}.`,
-    );
   }
   return findings;
 };

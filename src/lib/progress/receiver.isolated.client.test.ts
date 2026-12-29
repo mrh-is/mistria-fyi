@@ -197,9 +197,9 @@ const linkedChannels = (defer = false): (() => BroadcastChannel) => {
         }
       },
       postMessage: (data: unknown) => {
-        for (const listener of listeners) {
+        const deliver = (listener: Listener): void => {
           if (own.has(listener)) {
-            continue;
+            return;
           }
           if (defer) {
             queueMicrotask(() => {
@@ -208,6 +208,9 @@ const linkedChannels = (defer = false): (() => BroadcastChannel) => {
           } else {
             listener({ data });
           }
+        };
+        for (const listener of listeners) {
+          deliver(listener);
         }
       },
       removeEventListener: (_: string, listener: Listener) => {

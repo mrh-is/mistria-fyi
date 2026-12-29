@@ -77,10 +77,9 @@ export const parseFiddleFromZip = async (
   try {
     for await (const entry of zipFile) {
       const tomlEntry = await zipEntryToTomlEntry(entry, paths);
-      if (!tomlEntry) {
-        continue;
+      if (tomlEntry) {
+        entries.push(tomlEntry);
       }
-      entries.push(tomlEntry);
     }
   } finally {
     await zipFile.close();
@@ -222,17 +221,17 @@ export const fiddleKeyPath = (relPath: string): string[] => {
 const walkDirectory = (dir: string, rootDir: string, onEntry: (entry: TomlEntry) => void): void => {
   const entries = readdirSync(dir).toSorted(compareStrings);
 
-  for (const entry of entries) {
+  const visitEntry = (entry: string): void => {
     const fullPath = join(dir, entry);
     const stat = statSync(fullPath);
 
     if (stat.isDirectory()) {
       walkDirectory(fullPath, rootDir, onEntry);
-      continue;
+      return;
     }
 
     if (!entry.endsWith(".toml") || entry.endsWith(".meta.toml")) {
-      continue;
+      return;
     }
 
     const relPath = toPosixPath(relative(rootDir, fullPath));
@@ -241,6 +240,9 @@ const walkDirectory = (dir: string, rootDir: string, onEntry: (entry: TomlEntry)
     const text = readFileSync(fullPath, "utf8");
 
     onEntry({ keyPath, relPath, sourceKey, text });
+  };
+  for (const entry of entries) {
+    visitEntry(entry);
   }
 };
 

@@ -950,14 +950,14 @@ const validateEntities = (
   if (!record) {
     return;
   }
-  for (const [targetId, entity] of sortedEntries(record)) {
+  const validateTarget = (targetId: string, entity: unknown): void => {
     const entityPath = `${collectionPath}.${targetId}`;
     if (options.selfKind) {
       reference(diagnostics, references, options.selfKind, targetId, targetId, entityPath);
     }
     if (!isRecord(entity)) {
       malformed(diagnostics, targetId, entityPath, "Expected an entity object", undefined);
-      continue;
+      return;
     }
     validateEntityVisibility(entity, targetId, entityPath, references, diagnostics);
     const entitySources = entity.sources;
@@ -969,7 +969,7 @@ const validateEntities = (
         "Expected an array of acquisition sources",
         undefined,
       );
-      continue;
+      return;
     }
     if (hasText(options.missingSourceLabel) && entitySources.length === 0) {
       diagnostics.push({
@@ -982,6 +982,9 @@ const validateEntities = (
     for (const [index, source] of entitySources.entries()) {
       validateSource(source, targetId, `${entityPath}.sources[${index}]`, references, diagnostics);
     }
+  };
+  for (const [targetId, entity] of sortedEntries(record)) {
+    validateTarget(targetId, entity);
   }
 };
 
@@ -1535,11 +1538,11 @@ const validateAlmanac = (
   if (!categories) {
     return;
   }
-  for (const [categoryId, category] of sortedEntries(categories)) {
+  const validateCategory = (categoryId: string, category: unknown): void => {
     const categoryPath = `almanac.${categoryId}`;
     const categoryRecord = requireRecord(category, categoryId, categoryPath, diagnostics);
     if (!categoryRecord) {
-      continue;
+      return;
     }
     if (categoryRecord.visibility !== undefined) {
       validateVisibility(
@@ -1561,13 +1564,13 @@ const validateAlmanac = (
         "Expected an array of almanac entries",
         undefined,
       );
-      continue;
+      return;
     }
-    for (const [index, entry] of entries.entries()) {
+    const validateEntry = (index: number, entry: unknown): void => {
       const entryPath = `${categoryPath}.items[${index}]`;
       const entryRecord = requireRecord(entry, categoryId, entryPath, diagnostics);
       if (!entryRecord) {
-        continue;
+        return;
       }
       validateIdArray(
         entryRecord.itemIds,
@@ -1588,7 +1591,13 @@ const validateAlmanac = (
           `${entryPath}.recipeId`,
         );
       }
+    };
+    for (const [index, entry] of entries.entries()) {
+      validateEntry(index, entry);
     }
+  };
+  for (const [categoryId, category] of sortedEntries(categories)) {
+    validateCategory(categoryId, category);
   }
 };
 
@@ -1601,15 +1610,18 @@ const validateAnimals = (
   if (!record) {
     return;
   }
-  for (const [animalId, animal] of sortedEntries(record)) {
+  const validateAnimal = (animalId: string, animal: unknown): void => {
     const animalPath = `animals.${animalId}`;
     reference(diagnostics, references, "animal", animalId, animalId, animalPath);
     const animalRecord = requireRecord(animal, animalId, animalPath, diagnostics);
     if (!animalRecord) {
-      continue;
+      return;
     }
     validateEntityVisibility(animalRecord, animalId, animalPath, references, diagnostics);
     validateEntities(`${animalPath}.cosmetics`, animalRecord.cosmetics, references, diagnostics);
+  };
+  for (const [animalId, animal] of sortedEntries(record)) {
+    validateAnimal(animalId, animal);
   }
 };
 
@@ -1670,25 +1682,31 @@ const validateMuseum = (
   if (!wings) {
     return;
   }
-  for (const [wingId, wing] of sortedEntries(wings)) {
+  const validateWing = (wingId: string, wing: unknown): void => {
     const wingRecord = requireRecord(wing, wingId, `museum.${wingId}`, diagnostics);
     if (!wingRecord) {
-      continue;
+      return;
     }
     const sets = requireRecord(wingRecord.sets, wingId, `museum.${wingId}.sets`, diagnostics);
     if (!sets) {
-      continue;
+      return;
     }
-    for (const [setId, set] of sortedEntries(sets)) {
+    const validateSet = (setId: string, set: unknown): void => {
       const setPath = `museum.${wingId}.sets.${setId}`;
       const setRecord = requireRecord(set, setId, setPath, diagnostics);
       if (!setRecord) {
-        continue;
+        return;
       }
       validateIdArray(setRecord.items, "item", setId, `${setPath}.items`, references, diagnostics, {
         nonEmpty: true,
       });
+    };
+    for (const [setId, set] of sortedEntries(sets)) {
+      validateSet(setId, set);
     }
+  };
+  for (const [wingId, wing] of sortedEntries(wings)) {
+    validateWing(wingId, wing);
   }
 };
 
@@ -1726,13 +1744,13 @@ const validateQuestFields = (
   references: AcquisitionReferenceIndex,
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void => {
-  for (const rule of rules) {
+  const validateField = (rule: QuestFieldRule): void => {
     const fieldPath = `${questPath}.${rule.field}`;
     if (!(rule.field in quest)) {
       if (rule.required) {
         malformed(diagnostics, questId, fieldPath, "Expected a value", undefined);
       }
-      continue;
+      return;
     }
     const value = quest[rule.field];
     switch (rule.type) {
@@ -1742,11 +1760,11 @@ const validateQuestFields = (
           malformed(diagnostics, questId, fieldPath, "Expected an array of changes", undefined);
           break;
         }
-        for (const [index, change] of changes.entries()) {
+        const validateChange = (index: number, change: unknown): void => {
           const changePath = `${fieldPath}[${index}]`;
           const changeRecord = requireRecord(change, questId, changePath, diagnostics);
           if (!changeRecord) {
-            continue;
+            return;
           }
           requireNumber(changeRecord, "level", questId, changePath, undefined, diagnostics);
           reference(
@@ -1757,6 +1775,9 @@ const validateQuestFields = (
             questId,
             `${changePath}.villagerId`,
           );
+        };
+        for (const [index, change] of changes.entries()) {
+          validateChange(index, change);
         }
         break;
       }
@@ -1769,6 +1790,9 @@ const validateQuestFields = (
         break;
       }
     }
+  };
+  for (const rule of rules) {
+    validateField(rule);
   }
 };
 
@@ -1781,17 +1805,17 @@ const validateQuests = (
   if (!groups) {
     return;
   }
-  for (const [questType, group] of sortedEntries(groups)) {
+  const validateGroup = (questType: string, group: unknown): void => {
     const groupPath = `quests.${questType}`;
     if (!hasKey(QUEST_FIELDS, questType)) {
       malformed(diagnostics, questType, groupPath, "Expected a known quest type", undefined);
-      continue;
+      return;
     }
     validateEntities(groupPath, group, references, diagnostics, { selfKind: "quest" });
     const questRecords = isRecord(group) ? group : {};
-    for (const [questId, quest] of sortedEntries(questRecords)) {
+    const validateQuest = (questId: string, quest: unknown): void => {
       if (!isRecord(quest)) {
-        continue;
+        return;
       }
       if (quest.startCondition !== undefined) {
         validateAvailability(
@@ -1812,7 +1836,13 @@ const validateQuests = (
         references,
         diagnostics,
       );
+    };
+    for (const [questId, quest] of sortedEntries(questRecords)) {
+      validateQuest(questId, quest);
     }
+  };
+  for (const [questType, group] of sortedEntries(groups)) {
+    validateGroup(questType, group);
   }
 };
 

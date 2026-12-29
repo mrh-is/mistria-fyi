@@ -62,20 +62,20 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
 
     const tierBuckets = new Map<number, Record<AnimalVariantId, AnimalVariant>>();
     if (rawVariants) {
-      for (const [vid, rawVariant] of Object.entries(rawVariants)) {
-        if (vid === "default") {
-          skippedVariants++;
-          continue;
-        }
-        const v = expectRecord(rawVariant, {
-          entityId: id,
-          fieldPath: `variants.${vid}`,
-          sourcePath,
-        });
-        if (v.acquirable === false) {
-          skippedVariants++;
-          continue;
-        }
+      const variants = Object.entries(rawVariants);
+      const acquirableVariants = variants
+        .filter(([vid]) => vid !== "default")
+        .map(([vid, rawVariant]) => ({
+          v: expectRecord(rawVariant, {
+            entityId: id,
+            fieldPath: `variants.${vid}`,
+            sourcePath,
+          }),
+          vid,
+        }))
+        .filter(({ v }) => v.acquirable !== false);
+      skippedVariants += variants.length - acquirableVariants.length;
+      for (const { v, vid } of acquirableVariants) {
         const isDefaultUnlocked = optionalBoolean(v, "default_unlocked") ?? false;
         const tier = isDefaultUnlocked ? 1 : (optionalNumber(v, "tier") ?? 1);
         const source: Extract<Source, { type: "breed" | "default" }> = isDefaultUnlocked

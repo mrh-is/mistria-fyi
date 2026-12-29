@@ -79,10 +79,10 @@ const isClassDirective = (node: { type: string }): node is AST.SvelteClassDirect
 const rule: Rule.RuleModule = {
   create(context) {
     const reportClasses = ({ loc, text }: ClassText, fallback: Rule.Node): void => {
-      for (const className of text.split(/\s+/u)) {
+      const reportClass = (className: string): void => {
         const messageId = className === "" ? undefined : classMessageId(className);
         if (!hasText(messageId)) {
-          continue;
+          return;
         }
         const data = { className: JSON.stringify(className) };
         if (loc) {
@@ -90,6 +90,9 @@ const rule: Rule.RuleModule = {
         } else {
           context.report({ data, messageId, node: fallback });
         }
+      };
+      for (const className of text.split(/\s+/u)) {
+        reportClass(className);
       }
     };
 

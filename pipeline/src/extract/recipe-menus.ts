@@ -74,10 +74,10 @@ export const craftingMenuProducts = (
   const products = new Set<string>();
   const tags = new Set<string>();
   const menus = expectRecord(ui.crafting, { fieldPath: "crafting", sourcePath: "ui/crafting/" });
-  for (const [name, menu] of Object.entries(menus)) {
-    if (name === "layout" || (station !== undefined && name !== station)) {
-      continue;
-    }
+  const stationMenus = Object.entries(menus).filter(
+    ([name]) => name !== "layout" && (station === undefined || name === station),
+  );
+  for (const [name, menu] of stationMenus) {
     const sourcePath = sourceFileFor(fiddle, `ui.crafting.${name}`);
     const { categories } = expectRecord(menu, { fieldPath: name, sourcePath });
     for (const category of expectRecordArray(categories, {

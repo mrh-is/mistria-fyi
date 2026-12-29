@@ -248,18 +248,13 @@ export const licensesPlugin = ({
       const posixRoot = projectRoot.replaceAll("\\", "/");
       const roots = new Set<string>();
       const copied = new Set<VendoredSource>();
-      for (const output of Object.values(bundle)) {
-        if (output.type !== "chunk") {
-          continue;
-        }
-        for (const [id, rendered] of Object.entries(output.modules)) {
-          if (rendered.renderedLength === 0) {
-            continue;
-          }
+      const chunks = Object.values(bundle).filter((output) => output.type === "chunk");
+      for (const output of chunks) {
+        const addModule = (id: string): void => {
           const root = packageRootOf(id);
           if (root !== undefined) {
             roots.add(root);
-            continue;
+            return;
           }
           const projectPath = path.posix.relative(posixRoot, cleanModuleId(id));
           for (const source of vendored) {
@@ -272,6 +267,12 @@ export const licensesPlugin = ({
               roots.add(installedRoot(name));
             }
           }
+        };
+        const renderedModules = Object.entries(output.modules).filter(
+          ([, rendered]) => rendered.renderedLength !== 0,
+        );
+        for (const [id] of renderedModules) {
+          addModule(id);
         }
       }
       for (const stylesheet of stylesheets) {

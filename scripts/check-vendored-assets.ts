@@ -65,18 +65,18 @@ export const findVendoredAssets = (
   read: (file: string) => string = (file) => readFileSync(file, "utf8"),
 ): Finding[] => {
   const findings: Finding[] = [];
-  for (const file of files) {
+  const checkFile = (file: string): void => {
     const posix = file.replaceAll("\\", "/");
     const fontFile = FONT_FILE.test(posix);
     if (!fontFile && BINARY_FILE.test(posix)) {
-      continue;
+      return;
     }
     let text: string;
     try {
       text = read(file);
     } catch {
       // A tracked file can be deleted in the working tree; there is nothing to check.
-      continue;
+      return;
     }
     if (fontFile) {
       if (!ALLOWED_FONT_FILES.has(posix)) {
@@ -85,7 +85,7 @@ export const findVendoredAssets = (
           problem: "font file outside the open-licensed set; see docs/font-assets.md",
         });
       }
-      continue;
+      return;
     }
     for (const line of matchLines(text, INLINE_FONT)) {
       findings.push({
@@ -102,6 +102,9 @@ export const findVendoredAssets = (
           "inlined base64 image; game art lives on assets.mistria.fyi (docs/sprite-assets.md)",
       });
     }
+  };
+  for (const file of files) {
+    checkFile(file);
   }
   return findings;
 };

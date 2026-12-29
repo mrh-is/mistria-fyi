@@ -93,11 +93,10 @@
         visibility: cosmetic.visibility,
       });
     }
-    const slotGroups: SlotGroup[] = [];
-    for (const [slot, { subCategories }] of recordEntries(trackerData.cosmeticSlots)) {
+    return recordEntries(trackerData.cosmeticSlots).flatMap(([slot, { subCategories }]) => {
       const cosmeticsBySubCategory = bySlot[slot];
       if (!cosmeticsBySubCategory) {
-        continue;
+        return [];
       }
       const nested = subCategories.length > 1;
       const label = slotLabels[slot];
@@ -109,21 +108,16 @@
       } else {
         throw new Error(`Cosmetic slot "${slot}" has sub-categories but no heading message`);
       }
-      slotGroups.push({
-        name,
-        nested,
-        slot,
-        subCategories: subCategories.flatMap((key) => {
-          const cosmetics = cosmeticsBySubCategory[key];
-          if (!cosmetics) {
-            return [];
-          }
-          cosmetics.sort((a, b) => nameCollator(locale).compare(a.name, b.name));
-          return [{ cosmetics, key, name: getName("cosmetics/subcategories", key, locale) }];
-        }),
+      const groupSubCategories = subCategories.flatMap((key) => {
+        const cosmetics = cosmeticsBySubCategory[key];
+        if (!cosmetics) {
+          return [];
+        }
+        cosmetics.sort((a, b) => nameCollator(locale).compare(a.name, b.name));
+        return [{ cosmetics, key, name: getName("cosmetics/subcategories", key, locale) }];
       });
-    }
-    return slotGroups;
+      return [{ name, nested, slot, subCategories: groupSubCategories }];
+    });
   });
 
   registerSourceFilters("cosmetics", () => trackerIndex.categorySourceTypes.cosmetics);

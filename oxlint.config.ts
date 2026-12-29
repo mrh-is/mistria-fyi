@@ -58,8 +58,6 @@ const backlog: Rules = {
 const preferences: Rules = {
   // Short callback names (`c`, `x`) read fine in tight scopes.
   "eslint/id-length": "off",
-  // Guard-clause `continue` beats nested loop bodies.
-  "eslint/no-continue": "off",
   // Game data and layout constants are self-describing in place.
   "eslint/no-magic-numbers": "off",
   // Exports sit beside their implementation.

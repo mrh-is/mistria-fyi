@@ -315,10 +315,10 @@
       },
       hold: () => {
         const sectionChecks: (() => boolean)[] = [];
-        for (const { id, rows } of sections) {
-          if (!rows.some(({ entry: row }) => row.key === entry.key)) {
-            continue;
-          }
+        const entrySections = sections.filter(({ rows }) =>
+          rows.some(({ entry: row }) => row.key === entry.key),
+        );
+        for (const { id } of entrySections) {
           sectionGrouping.hold(id);
           sectionChecks.push(
             () => sections.find((section) => section.id === id)?.state === /* @wc-ignore */ "done",

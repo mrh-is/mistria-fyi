@@ -234,11 +234,8 @@ export const extractAlmanac = (
 
   const almanac: Record<AlmanacCategoryId, AlmanacCategory> = {};
 
-  for (const { cat, entries } of categoryEntries) {
-    if (entries.length === 0) {
-      continue;
-    }
-
+  const filledCategories = categoryEntries.filter(({ entries }) => entries.length > 0);
+  for (const { cat, entries } of filledCategories) {
     almanac[toAlmanacCategoryId(cat.key)] = {
       items: entries.map(({ itemIds, recipeId }) => {
         const entry: AlmanacEntry = { itemIds };

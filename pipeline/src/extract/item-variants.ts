@@ -56,14 +56,14 @@ export const resolveItemVariants = (
   const variants = new Map<ItemId, ItemVariant>();
   const errors: string[] = [];
 
-  for (const set of sets) {
+  const reviewSet = (set: SameNameRowSet): void => {
     const key = setKey(set.ids);
     const review = reviewByKey.get(key);
     if (!review) {
       errors.push(
         `Same-name almanac rows “${set.name}” (${set.ids.join(", ")}) aren’t in the reviewed table; proposal: ${JSON.stringify(proposeItemVariants(set, descriptions))}`,
       );
-      continue;
+      return;
     }
     unmatched.delete(key);
     if (review.name !== set.name) {
@@ -87,6 +87,9 @@ export const resolveItemVariants = (
       }
       variants.set(itemId, variant);
     }
+  };
+  for (const set of sets) {
+    reviewSet(set);
   }
 
   for (const key of unmatched) {

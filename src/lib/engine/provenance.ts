@@ -89,10 +89,10 @@ export const progressFacts = (
   progress: DeepReadonly<Partial<ProgressState>>,
 ): Map<string, string> => {
   const facts = new Map<string, string>();
-  for (const field of PROGRESS_FIELDS) {
+  const addFieldFacts = (field: keyof ProgressState): void => {
     const value = progress[field];
     if (value === undefined) {
-      continue;
+      return;
     }
     const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
     switch (spec.shape) {
@@ -145,6 +145,9 @@ export const progressFacts = (
         break;
       }
     }
+  };
+  for (const field of PROGRESS_FIELDS) {
+    addFieldFacts(field);
   }
   return facts;
 };

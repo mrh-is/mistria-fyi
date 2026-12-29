@@ -74,7 +74,7 @@ export const buildQuestSections = (
   locale: LocaleCode,
 ): QuestSection[] => {
   const sections: QuestSection[] = [];
-  for (const questType of QUEST_TYPE_ORDER) {
+  const addSection = (questType: QuestType): void => {
     const sortable = recordEntries(trackerData.quests[questType])
       .filter(([id]) => !PREGNANCY_QUEST_IDS.has(id))
       .map(([id]) => questRow(questType, id, locale));
@@ -85,7 +85,7 @@ export const buildQuestSections = (
       }
     }
     if (sortable.length === 0) {
-      continue;
+      return;
     }
 
     sortable.sort(comparator(questType, locale));
@@ -98,6 +98,9 @@ export const buildQuestSections = (
       }
     }
     sections.push({ questType, rows: sortable.map(({ row }) => row) });
+  };
+  for (const questType of QUEST_TYPE_ORDER) {
+    addSection(questType);
   }
   return sections;
 };

@@ -573,15 +573,18 @@ const splitRecord = <V>(
 ): { known: Record<string, V>; unknown: Record<string, V> } => {
   const known: Record<string, V> = {};
   const unknown: Record<string, V> = {};
-  for (const [id, value] of recordEntries(record)) {
+  const splitEntry = (id: string, value: Exclude<V, undefined>): void => {
     if (!keep(value)) {
-      continue;
+      return;
     }
     if (hasKnownId(knownIds, id)) {
       known[id] = value;
     } else {
       unknown[id] = value;
     }
+  };
+  for (const [id, value] of recordEntries(record)) {
+    splitEntry(id, value);
   }
   return { known, unknown };
 };
@@ -611,10 +614,10 @@ const splitAnimalIds = <T extends string>(
 ): { known: Partial<Record<AnimalId, Set<T>>>; unknown: Record<string, string[]> } => {
   const known: Partial<Record<AnimalId, Set<T>>> = {};
   const unknown: Record<string, string[]> = {};
-  for (const [animalId, ids] of Object.entries(record)) {
+  const splitAnimal = (animalId: string, ids: string[]): void => {
     if (!hasKey(trackerData.animals, animalId)) {
       unknown[animalId] = ids;
-      continue;
+      return;
     }
     const knownIds = knownIdsFor(animalId);
     const split = splitIds<T>(ids, (id) => hasKnownId(knownIds, id));
@@ -622,6 +625,9 @@ const splitAnimalIds = <T extends string>(
     if (split.unknown.length > 0) {
       unknown[animalId] = split.unknown;
     }
+  };
+  for (const [animalId, ids] of Object.entries(record)) {
+    splitAnimal(animalId, ids);
   }
   return { known, unknown };
 };
@@ -698,10 +704,10 @@ const normalizeBlob = ({
   const beforeCascade = { ...villagerRelationships };
   applyEngagementCascade(villagerRelationships, stored.breakUpsDisabled ?? false);
   // A relationship changed by the engagement cascade is inferred.
-  for (const [id, relationship] of recordEntries(villagerRelationships)) {
-    if (beforeCascade[id] === relationship) {
-      continue;
-    }
+  const changedRelationships = recordEntries(villagerRelationships).filter(
+    ([id, relationship]) => beforeCascade[id] !== relationship,
+  );
+  for (const [id] of changedRelationships) {
     const playtime = editPlaytime(history);
     history.provenance[factKey("villagerRelationships", id)] =
       playtime === undefined ? { source: "inferred" } : { playtime, source: "inferred" };

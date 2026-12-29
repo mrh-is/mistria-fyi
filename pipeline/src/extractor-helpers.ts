@@ -80,10 +80,8 @@ export const forEachItem = (
 
   for (const [topCat, subCategories] of childTables(items)) {
     for (const [subCat, categoryItems] of childTables(subCategories)) {
-      for (const [itemId, item] of childTables(categoryItems)) {
-        if (itemId === "default") {
-          continue;
-        }
+      const realItems = childTables(categoryItems).filter(([itemId]) => itemId !== "default");
+      for (const [itemId, item] of realItems) {
         onItem(itemId, item, topCat, subCat);
       }
     }
@@ -112,12 +110,10 @@ export const forEachQuest = <Group extends string>(
   }
 
   for (const questType of questGroups) {
-    for (const [questId, quest] of childTables(
-      optionalField(quests, questType, expectRecord) ?? {},
-    )) {
-      if (questId === "default") {
-        continue;
-      }
+    const realQuests = childTables(optionalField(quests, questType, expectRecord) ?? {}).filter(
+      ([questId]) => questId !== "default",
+    );
+    for (const [questId, quest] of realQuests) {
       onQuest(questType, questId, quest);
     }
   }
@@ -149,21 +145,13 @@ export const firstRequiredItemId = (
   quest: Record<string, unknown>,
 ): string | undefined => {
   const stages = Array.isArray(quest.stages) ? (quest.stages as unknown[]) : [];
-  for (const [index, stage] of stages.entries()) {
-    if (!isRecord(stage)) {
-      continue;
-    }
-    const { requirements } = stage;
-    if (!isRecord(requirements)) {
-      continue;
-    }
-    const hasItem = requirements.has_item;
-    if (hasItem === undefined) {
-      continue;
-    }
-    return firstItemIdIn(hasItem, `quest "${questId}" stage ${index} has_item`);
-  }
-  return undefined;
+  const itemRequirements = stages.map((stage) =>
+    isRecord(stage) && isRecord(stage.requirements) ? stage.requirements.has_item : undefined,
+  );
+  const index = itemRequirements.findIndex((hasItem) => hasItem !== undefined);
+  return index === -1
+    ? undefined
+    : firstItemIdIn(itemRequirements[index], `quest "${questId}" stage ${index} has_item`);
 };
 
 /**
@@ -180,11 +168,8 @@ export const forEachStockEntry = (
     return;
   }
 
-  for (const [storeId, store] of childTables(stores)) {
-    if (storeId === "default") {
-      continue;
-    }
-
+  const realStores = childTables(stores).filter(([storeId]) => storeId !== "default");
+  for (const [storeId, store] of realStores) {
     for (const category of optionalField(store, "categories", expectRecordArray) ?? []) {
       for (const entry of optionalField(category, "constant_stock", expectArray) ?? []) {
         onEntry(storeId, entry, undefined);

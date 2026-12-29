@@ -61,10 +61,8 @@ export const buildAtlas = (
 const inventoryFolders = (assetsDir: string): FolderInventory[] => {
   const folders = new Map<string, FolderInventory>();
   const entries = readdirSync(assetsDir, { recursive: true, withFileTypes: true });
-  for (const entry of entries) {
-    if (!entry.isFile() || SYSTEM_FILES.has(entry.name)) {
-      continue;
-    }
+  const assetFiles = entries.filter((entry) => entry.isFile() && !SYSTEM_FILES.has(entry.name));
+  for (const entry of assetFiles) {
     const file = toPosixPath(relative(assetsDir, join(entry.parentPath, entry.name)));
     const name = topFolder(file);
     const folder = folders.get(name) ?? { extensions: {}, files: [], name };

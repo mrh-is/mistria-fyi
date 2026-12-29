@@ -369,18 +369,21 @@ const rebaseEntries = <V>(
   after: Readonly<Record<string, V>>,
   keepTarget?: (key: string, entry: V) => boolean,
 ): void => {
-  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+  const mergeKey = (key: string): void => {
     if (JSON.stringify(before[key]) === JSON.stringify(after[key])) {
-      continue;
+      return;
     }
     if (Object.hasOwn(after, key) && keepTarget?.(key, after[key]) === true) {
-      continue;
+      return;
     }
     if (Object.hasOwn(after, key)) {
       target[key] = after[key];
     } else {
       Reflect.deleteProperty(target, key);
     }
+  };
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    mergeKey(key);
   }
 };
 

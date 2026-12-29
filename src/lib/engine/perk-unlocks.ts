@@ -69,10 +69,10 @@ export const buildPerkUnlocks = (
       entryFor(perkId).cosmetics.push(cosmeticId);
     }
   }
-  for (const [itemId, item] of recordEntries(data.items)) {
+  const addItemUnlocks = (itemId: ItemId, item: TrackerData["items"][ItemId]): void => {
     const canonicalId = canonicalByItem.get(itemId);
     if (canonicalId === undefined) {
-      continue;
+      return;
     }
     for (const perkId of perkIdsOf(item.sources)) {
       const { almanac } = entryFor(perkId);
@@ -80,6 +80,9 @@ export const buildPerkUnlocks = (
         almanac.push(canonicalId);
       }
     }
+  };
+  for (const [itemId, item] of recordEntries(data.items)) {
+    addItemUnlocks(itemId, item);
   }
   return index;
 };

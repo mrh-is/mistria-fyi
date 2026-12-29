@@ -506,14 +506,17 @@ export const renderReport = (
       "| Kind | New | Changed |",
       "| --- | ---: | ---: |",
     );
-    for (const kind of [...SPRITE_KINDS, "other"]) {
+    const addKindRow = (kind: string): void => {
       const ofKind = sprites.pending.filter((p) => spriteKind(p.key) === kind);
       if (ofKind.length === 0) {
-        continue;
+        return;
       }
       lines.push(
         `| ${kind} | ${String(ofKind.filter((p) => p.status === "missing").length)} | ${String(ofKind.filter((p) => p.status === "changed").length)} |`,
       );
+    };
+    for (const kind of [...SPRITE_KINDS, "other"]) {
+      addKindRow(kind);
     }
     lines.push(
       "",
@@ -598,10 +601,8 @@ export const parseArgs = (argv: readonly string[], root: string): ReportOptions 
   let out: string | undefined;
   let skipSprites = false;
   let spritesDirectory = path.join(root, "pipeline", "output", "sprites");
-  for (const arg of argv) {
-    if (arg === "--") {
-      continue;
-    }
+  const passedArguments = argv.filter((arg) => arg !== "--");
+  for (const arg of passedArguments) {
     if (arg === "--skip-sprites") {
       skipSprites = true;
     } else if (arg.startsWith("--out=")) {

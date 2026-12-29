@@ -140,32 +140,26 @@ const extractRewardRecipeId = (
   if (!Array.isArray(rewards)) {
     return undefined;
   }
-  for (const reward of expectRecordArray(rewards, {
+  const scrollReward = expectRecordArray(rewards, {
     entityId: questId,
     fieldPath: "rewards",
     sourcePath: sourceFile,
-  })) {
-    let field: "crafting_scroll" | "recipe_scroll";
-    if ("recipe_scroll" in reward) {
-      field = "recipe_scroll";
-    } else if ("crafting_scroll" in reward) {
-      field = "crafting_scroll";
-    } else {
-      continue;
-    }
-    const itemId = reward[field];
-    if (typeof itemId !== "string" || itemId.length === 0) {
-      throw new TypeError(`Fetch quest "${questId}" has invalid ${field} in ${sourceFile}`);
-    }
-    const recipeId = recipeIdByItemId?.get(itemId);
-    if (recipeId === undefined) {
-      throw new Error(
-        `Fetch quest "${questId}" rewards ${field} "${itemId}" with no matching recipe in ${sourceFile}`,
-      );
-    }
-    return recipeId;
+  }).find((reward) => "recipe_scroll" in reward || "crafting_scroll" in reward);
+  if (!scrollReward) {
+    return undefined;
   }
-  return undefined;
+  const field = "recipe_scroll" in scrollReward ? "recipe_scroll" : "crafting_scroll";
+  const itemId = scrollReward[field];
+  if (typeof itemId !== "string" || itemId.length === 0) {
+    throw new TypeError(`Fetch quest "${questId}" has invalid ${field} in ${sourceFile}`);
+  }
+  const recipeId = recipeIdByItemId?.get(itemId);
+  if (recipeId === undefined) {
+    throw new Error(
+      `Fetch quest "${questId}" rewards ${field} "${itemId}" with no matching recipe in ${sourceFile}`,
+    );
+  }
+  return recipeId;
 };
 
 const extractQuestVillager = (

@@ -197,6 +197,24 @@ describe("workflow triggers", () => {
   });
 });
 
+const expectPinnedSetup = (job: WorkflowJob): void => {
+  const steps = job.steps ?? [];
+  const pnpmIndex = steps.findIndex((entry) => entry.uses?.startsWith("pnpm/setup@") === true);
+  if (pnpmIndex === -1) {
+    return;
+  }
+
+  expect(steps[pnpmIndex].with?.version).toBeUndefined();
+  expect(steps[pnpmIndex].with?.runtime).toBeUndefined();
+
+  const nodeIndex = steps.findIndex(
+    (entry) => entry.uses?.startsWith("actions/setup-node@") === true,
+  );
+
+  expect(nodeIndex).toBeGreaterThan(-1);
+  expect(steps[nodeIndex].with?.["node-version-file"]).toBe(".node-version");
+};
+
 describe("workflow jobs", () => {
   // Lint runs on a separate runner from `check`, which is the only script that generates
   // .svelte-kit/tsconfig.json (required by oxlint's type-aware rules).
@@ -373,21 +391,7 @@ describe("workflow jobs", () => {
     expect(readFileSync(".node-version", "utf8").trim()).toMatch(/^\d+\.\d+\.\d+$/u);
 
     for (const job of Object.values(jobs)) {
-      const steps = job.steps ?? [];
-      const pnpmIndex = steps.findIndex((entry) => entry.uses?.startsWith("pnpm/setup@") === true);
-      if (pnpmIndex === -1) {
-        continue;
-      }
-
-      expect(steps[pnpmIndex].with?.version).toBeUndefined();
-      expect(steps[pnpmIndex].with?.runtime).toBeUndefined();
-
-      const nodeIndex = steps.findIndex(
-        (entry) => entry.uses?.startsWith("actions/setup-node@") === true,
-      );
-
-      expect(nodeIndex).toBeGreaterThan(-1);
-      expect(steps[nodeIndex].with?.["node-version-file"]).toBe(".node-version");
+      expectPinnedSetup(job);
     }
   });
 

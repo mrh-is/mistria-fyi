@@ -194,11 +194,10 @@ const localizeField = (
   }
 
   let hasEnglishSource = false;
-  for (const [gameLanguage, locale] of recordEntries(GAME_LANGUAGE_TO_LOCALE)) {
-    if (locale === "en") {
-      continue;
-    }
-
+  const translatedLanguages = recordEntries(GAME_LANGUAGE_TO_LOCALE).filter(
+    ([, locale]) => locale !== "en",
+  );
+  for (const [gameLanguage, locale] of translatedLanguages) {
     const table = loadTable(gameLanguage);
     if (sourceCaches && input.expectedEnglishValue !== undefined) {
       const sourceEnglish = loadTable(gameLanguage, "source_caches").get(key);

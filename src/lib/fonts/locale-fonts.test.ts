@@ -30,11 +30,13 @@ const declaredFamilies = (locale: string): Set<string> => {
 const localeFontRoles = (locale: string): Map<string, string> => {
   const roles = new Map<string, string>();
   const blocks = appCss.matchAll(/(?<selectors>(?:html:lang\([\w-]+\),?\s*)+)\{(?<body>[^}]*)\}/gu);
-  for (const [, selectors, body] of blocks) {
-    if (!selectors.includes(`html:lang(${locale})`)) {
-      continue;
-    }
-    for (const [, role, value] of body.matchAll(/--font-(?<role>[\w-]+):\s*(?<value>[^;]+);/gu)) {
+  const localeBlocks = [...blocks].filter(([, selectors]) =>
+    selectors.includes(`html:lang(${locale})`),
+  );
+  for (const block of localeBlocks) {
+    for (const [, role, value] of block[2].matchAll(
+      /--font-(?<role>[\w-]+):\s*(?<value>[^;]+);/gu,
+    )) {
       roles.set(role, value);
     }
   }
@@ -55,15 +57,14 @@ describe("locale font stacks", () => {
 
   it.each(FONT_LOCALES)("%s only names families its generated stylesheet declares", (locale) => {
     const declared = declaredFamilies(locale);
-    for (const [role, stack] of localeFontRoles(locale)) {
-      if (!FONT_ROLES.includes(role as (typeof FONT_ROLES)[number])) {
-        continue;
-      }
-      for (const [, family] of stack.matchAll(/"(?<family>[^"]+)"/gu)) {
-        if (BASE_FAMILIES.has(family)) {
-          continue;
-        }
-
+    const fontRoles = [...localeFontRoles(locale)].filter(([role]) =>
+      FONT_ROLES.includes(role as (typeof FONT_ROLES)[number]),
+    );
+    for (const [role, stack] of fontRoles) {
+      const localeFamilies = [...stack.matchAll(/"(?<family>[^"]+)"/gu)].filter(
+        ([, family]) => !BASE_FAMILIES.has(family),
+      );
+      for (const [, family] of localeFamilies) {
         expect(declared.has(family), `${family} in --font-${role} for ${locale}`).toBe(true);
       }
     }

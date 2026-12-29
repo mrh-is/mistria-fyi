@@ -63,9 +63,9 @@ export const collectRenderedCopy = async (page: Page): Promise<RenderedCopy[]> =
       const summary = closed
         ? [...element.children].find((child) => child.localName === "summary")
         : undefined;
-      for (const child of element.childNodes) {
+      const visitChild = (child: ChildNode): void => {
         if (closed && child !== summary) {
-          continue;
+          return;
         }
         if (child instanceof Element) {
           visit(child, textBlock, visuallyClipped);
@@ -75,6 +75,9 @@ export const collectRenderedCopy = async (page: Page): Promise<RenderedCopy[]> =
             paintedText += child.data;
           }
         }
+      };
+      for (const child of element.childNodes) {
+        visitChild(child);
       }
       if (!inline && !visuallyClipped) {
         flush(textBlock);

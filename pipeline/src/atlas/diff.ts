@@ -38,15 +38,18 @@ export const diffAtlases = (before: AssetAtlas, after: AssetAtlas): AtlasDiff =>
   const afterRoots = new Map(after.fiddle.map((file) => [file.rootPath, file]));
 
   const changed: FiddleFileDiff[] = [];
-  for (const [rootPath, afterFile] of afterRoots) {
+  const addDiff = (rootPath: string, afterFile: FiddleFileInventory): void => {
     const beforeFile = beforeRoots.get(rootPath);
     if (!beforeFile) {
-      continue;
+      return;
     }
     const diff = diffFiddleFile(beforeFile, afterFile);
     if (diff) {
       changed.push(diff);
     }
+  };
+  for (const [rootPath, afterFile] of afterRoots) {
+    addDiff(rootPath, afterFile);
   }
 
   return {

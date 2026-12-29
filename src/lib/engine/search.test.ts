@@ -51,10 +51,8 @@ const museumOnlyFixture = () => {
   const canonicalIds = new Set(trackerIndex.almanacEntries.map((entry) => entry.itemIds[0]));
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
-      for (const itemId of set.items) {
-        if (canonicalIds.has(itemId)) {
-          continue;
-        }
+      const otherIds = set.items.filter((itemId) => !canonicalIds.has(itemId));
+      for (const itemId of otherIds) {
         const name = getName("items", itemId, "en");
         const result = search(name).find(
           (candidate) => candidate.category === "museum" && candidate.id === itemId,
@@ -73,10 +71,8 @@ const overlappingFixture = () => {
   const canonicalIds = new Set(trackerIndex.almanacEntries.map((entry) => entry.itemIds[0]));
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
-      for (const itemId of set.items) {
-        if (!canonicalIds.has(itemId)) {
-          continue;
-        }
+      const canonicalSetIds = set.items.filter((itemId) => canonicalIds.has(itemId));
+      for (const itemId of canonicalSetIds) {
         const name = getName("items", itemId, "en");
         const results = search(name);
         if (results.some((r) => r.category === "almanac" && r.id === itemId)) {

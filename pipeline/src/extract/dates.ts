@@ -27,11 +27,8 @@ export const extractDates = (
 
   const result: Record<DateId, VillagerDate> = {};
 
-  for (const [id, date] of tableEntries(dates)) {
-    if (date.unlisted === true) {
-      continue;
-    }
-
+  const listedDates = tableEntries(dates).filter(([, date]) => date.unlisted !== true);
+  for (const [id, date] of listedDates) {
     const name = optionalString(date, "name");
     if (!hasText(name)) {
       throw new Error(`Date "${id}" is missing a name`);

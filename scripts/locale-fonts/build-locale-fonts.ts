@@ -179,15 +179,13 @@ const stageSliced = async (font: SlicedFont, table: UnicodeRangeTable): Promise<
     }
     let emitted = 0;
 
-    for (const { id, range } of table.ranges) {
+    const stageRange = async (id: number | string, range: string): Promise<void> => {
       const text = coveredText(parsed, range);
       if (text.length === 0) {
-        continue;
+        return;
       }
-      // oxlint-disable-next-line no-await-in-loop -- Subsetting is memory intensive; run sequentially.
       const woff2 = await subsetFont(buffer, text, { targetFormat: "woff2" });
       const key = `${keyPrefix}/${font.slug}-${id}-${face.weight}-${face.style}.woff2`;
-      // oxlint-disable-next-line no-await-in-loop -- Flush each chunk before allocating the next one.
       await stageFile(key, (target) => writeFile(target, woff2));
       faces.push({
         family: font.family,
@@ -197,6 +195,10 @@ const stageSliced = async (font: SlicedFont, table: UnicodeRangeTable): Promise<
         weight: String(face.weight),
       });
       emitted += 1;
+    };
+    for (const { id, range } of table.ranges) {
+      // oxlint-disable-next-line no-await-in-loop -- Subsetting is memory intensive; run sequentially.
+      await stageRange(id, range);
     }
     console.log(`${font.family} ${face.weight}: ${emitted}/${table.ranges.length} chunks`);
   }

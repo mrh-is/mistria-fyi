@@ -150,10 +150,8 @@ const mountPerkCandidates = (
   });
   const menu = expectRecord(ui.mount, { fieldPath: "mount", sourcePath });
   const icons = new Map<string, string>();
-  for (const [key, value] of Object.entries(menu)) {
-    if (!key.startsWith("tier_")) {
-      continue;
-    }
+  const tierEntries = Object.entries(menu).filter(([key]) => key.startsWith("tier_"));
+  for (const [key, value] of tierEntries) {
     for (const [index, entry] of expectArray(value, {
       fieldPath: key,
       sourcePath,
@@ -292,23 +290,20 @@ const variantUiKey = (
     fieldPath: `variants.${variantId}`,
     sourcePath,
   });
-  for (const sex of ["female", "male"] as const) {
-    if (variant[sex] === undefined) {
-      continue;
-    }
+  const sexes = (["female", "male"] as const).filter((sex) => variant[sex] !== undefined);
+  for (const sex of sexes) {
     const look = expectRecord(variant[sex], {
       fieldPath: `variants.${variantId}.${sex}`,
       sourcePath,
     });
     // A look that only overrides `lut_index` is still a recolor of the base art.
-    if (look.ui_key === undefined && look.key === undefined) {
-      continue;
+    if (look.ui_key !== undefined || look.key !== undefined) {
+      return expectNonEmptyString(look.ui_key ?? look.key, {
+        entityId: `${animalId}/${variantId}`,
+        fieldPath: `variants.${variantId}.${sex}.ui_key`,
+        sourcePath,
+      });
     }
-    return expectNonEmptyString(look.ui_key ?? look.key, {
-      entityId: `${animalId}/${variantId}`,
-      fieldPath: `variants.${variantId}.${sex}.ui_key`,
-      sourcePath,
-    });
   }
   return undefined;
 };

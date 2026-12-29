@@ -67,30 +67,36 @@ export const planLinks = (
       return pattern.startsWith("!") ? [pattern.slice(1)] : [];
     }),
   );
-  for (const line of patterns) {
+  const planPattern = (line: string): void => {
     const pattern = line.trim();
     if (!pattern || pattern.startsWith("#") || pattern.startsWith("!")) {
-      continue;
+      return;
     }
     const directory = pattern.endsWith("/");
     const relativePaths = directory
       ? [posix.join(pattern, ".")]
       : expandFilePattern(repoRoot, pattern);
-    for (const relativePath of relativePaths) {
+    const planPath = (relativePath: string): void => {
       const source = join(repoRoot, relativePath);
       const destination = join(worktreeDir, relativePath);
       if (
         LOCAL_SECRET_PATHS.has(relativePath) ||
         /^\.env\.(?!example$|test$)[^/]+$/u.test(relativePath)
       ) {
-        continue;
+        return;
       }
       // Skip files the checkout already tracks (e.g. `.env.example` matches `.env.*`) and entries
       // the harness already copied or a previous run already linked.
       if (!excluded.has(relativePath) && existsSync(source) && !pathExists(destination)) {
         plans.push({ destination, directory, source });
       }
+    };
+    for (const relativePath of relativePaths) {
+      planPath(relativePath);
     }
+  };
+  for (const line of patterns) {
+    planPattern(line);
   }
   return plans;
 };

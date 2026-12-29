@@ -15,16 +15,13 @@ const VERSION = /^\d+\.\d+\.\d+$/u;
 export const parseAtlasCliOptions = (args: readonly string[]): AtlasCliOptions => {
   let assetsDir: string | undefined;
   const values = new Map<string, string>();
-  for (const arg of args) {
-    if (arg === "--") {
-      continue;
-    }
+  const readArgument = (arg: string): void => {
     if (!arg.startsWith("-")) {
       if (assetsDir !== undefined) {
         throw new Error("Pass at most one game-files directory.");
       }
       assetsDir = arg;
-      continue;
+      return;
     }
     const [name, value] = arg.split("=", 2);
     if (!["--compare", "--out", "--version"].includes(name)) {
@@ -37,6 +34,10 @@ export const parseAtlasCliOptions = (args: readonly string[]): AtlasCliOptions =
       throw new Error(`Pass a value: ${name}=…`);
     }
     values.set(name, value);
+  };
+  const passedArguments = args.filter((arg) => arg !== "--");
+  for (const arg of passedArguments) {
+    readArgument(arg);
   }
 
   const version = parseVersion(values.get("--version"), "--version");

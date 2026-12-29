@@ -4,6 +4,7 @@ import { buffer } from "node:stream/consumers";
 
 import sharp from "sharp";
 import { open } from "yauzl-promise";
+import type { Entry } from "yauzl-promise";
 
 import { hasText } from "#lib/utils/has-text.js";
 import { recordKeys } from "#lib/utils/record.js";
@@ -153,6 +154,36 @@ export const extractEntitySprites = async (
   let extracted = 0;
   let skipped = 0;
   let total = 0;
+  const stageEntity = async (
+    kind: EntitySpriteKind,
+    id: string,
+    names: readonly string[],
+  ): Promise<void> => {
+    const name = names.find((candidate) => pngs.has(candidate));
+    if (Object.hasOwn(noArt[kind] ?? {}, id)) {
+      if (hasText(name)) {
+        staleNoArt.push(`${kind}/${id} (has ${name})`);
+      }
+      return;
+    }
+    if (!hasText(name)) {
+      missing.push(`${kind}/${id} (${names.length > 0 ? names.join(" | ") : "no art named"})`);
+      return;
+    }
+    total++;
+    const data = pngs.get(name);
+    if (!data) {
+      return;
+    }
+    const counts = await stageEntitiesForSprite(
+      [id],
+      join(outputDir, kind),
+      () => convertToWebp(data),
+      staged,
+    );
+    extracted += counts.extracted;
+    skipped += counts.skipped;
+  };
   for (const kind of recordKeys(candidates).toSorted(compareStrings)) {
     const listed = noArt[kind] ?? {};
     for (const id of Object.keys(listed).toSorted(compareStrings)) {
@@ -163,31 +194,8 @@ export const extractEntitySprites = async (
     for (const [id, names] of Object.entries(candidates[kind]).toSorted(([a], [b]) =>
       compareStrings(a, b),
     )) {
-      const name = names.find((candidate) => pngs.has(candidate));
-      if (Object.hasOwn(listed, id)) {
-        if (hasText(name)) {
-          staleNoArt.push(`${kind}/${id} (has ${name})`);
-        }
-        continue;
-      }
-      if (!hasText(name)) {
-        missing.push(`${kind}/${id} (${names.length > 0 ? names.join(" | ") : "no art named"})`);
-        continue;
-      }
-      total++;
-      const data = pngs.get(name);
-      if (!data) {
-        continue;
-      }
       // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
-      const counts = await stageEntitiesForSprite(
-        [id],
-        join(outputDir, kind),
-        () => convertToWebp(data),
-        staged,
-      );
-      extracted += counts.extracted;
-      skipped += counts.skipped;
+      await stageEntity(kind, id, names);
     }
   }
   console.log(
@@ -313,15 +321,14 @@ const extractSpritesFromFilesystem = async (
   const missing: string[] = [];
   const staged: StagedSprite[] = [];
 
-  for (const spriteName of [...entityIdsBySprite.keys()].toSorted(compareStrings)) {
+  const stageSprite = async (spriteName: string): Promise<void> => {
     const entityIds = entityIdsBySprite.get(spriteName) ?? [];
     const sourcePath = spriteIndex.get(spriteName);
     if (!hasText(sourcePath)) {
       missing.push(spriteName);
-      continue;
+      return;
     }
 
-    // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
     const counts = await stageEntitiesForSprite(
       entityIds,
       entityOutputDir,
@@ -330,6 +337,10 @@ const extractSpritesFromFilesystem = async (
     );
     extracted += counts.extracted;
     skipped += counts.skipped;
+  };
+  for (const spriteName of [...entityIdsBySprite.keys()].toSorted(compareStrings)) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
+    await stageSprite(spriteName);
   }
 
   return {
@@ -357,22 +368,22 @@ const extractSpritesFromZip = async (
   const spriteData = new Map<string, Buffer>();
   const selectedPaths = new Map<string, { path: string; priority: number }>();
   try {
-    for await (const entry of zipFile) {
+    const readSprite = async (entry: Entry): Promise<void> => {
       if (entry.filename.endsWith("/")) {
-        continue;
+        return;
       }
       if (!entry.filename.endsWith(".png")) {
-        continue;
+        return;
       }
 
       const priority = zipPrefixes.findIndex((prefix) => entry.filename.startsWith(prefix));
       if (priority === -1) {
-        continue;
+        return;
       }
 
       const basename = posix.basename(entry.filename);
       if (!kind.matchesFilename(basename)) {
-        continue;
+        return;
       }
 
       const spriteName = basename.slice(0, -4);
@@ -387,6 +398,9 @@ const extractSpritesFromZip = async (
         const stream = await entry.openReadStream();
         spriteData.set(spriteName, await buffer(stream));
       }
+    };
+    for await (const entry of zipFile) {
+      await readSprite(entry);
     }
   } finally {
     await zipFile.close();
@@ -411,15 +425,14 @@ const extractSpritesFromZip = async (
   const missing: string[] = [];
   const staged: StagedSprite[] = [];
 
-  for (const spriteName of [...entityIdsBySprite.keys()].toSorted(compareStrings)) {
+  const stageSprite = async (spriteName: string): Promise<void> => {
     const entityIds = entityIdsBySprite.get(spriteName) ?? [];
     const pngData = spriteData.get(spriteName);
     if (!pngData) {
       missing.push(spriteName);
-      continue;
+      return;
     }
 
-    // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
     const counts = await stageEntitiesForSprite(
       entityIds,
       entityOutputDir,
@@ -428,6 +441,10 @@ const extractSpritesFromZip = async (
     );
     extracted += counts.extracted;
     skipped += counts.skipped;
+  };
+  for (const spriteName of [...entityIdsBySprite.keys()].toSorted(compareStrings)) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
+    await stageSprite(spriteName);
   }
 
   return {
@@ -482,21 +499,21 @@ const readZipSprites = async (
   const selected = new Map<string, { path: string; priority: number }>();
   const result = new Map<string, Buffer>();
   try {
-    for await (const entry of zipFile) {
+    const readSprite = async (entry: Entry): Promise<void> => {
       if (!entry.filename.endsWith(".png")) {
-        continue;
+        return;
       }
       const priority = zipPrefixes.findIndex((prefix) => entry.filename.startsWith(prefix));
       if (priority === -1) {
-        continue;
+        return;
       }
       const basename = posix.basename(entry.filename);
       if (!kind.matchesFilename(basename)) {
-        continue;
+        return;
       }
       const name = basename.slice(0, -4);
       if (!wanted.has(name)) {
-        continue;
+        return;
       }
       const current = selected.get(name);
       const preferred =
@@ -504,11 +521,14 @@ const readZipSprites = async (
         priority < current.priority ||
         (priority === current.priority && compareStrings(entry.filename, current.path) < 0);
       if (!preferred) {
-        continue;
+        return;
       }
       selected.set(name, { path: entry.filename, priority });
       const stream = await entry.openReadStream();
       result.set(name, await buffer(stream));
+    };
+    for await (const entry of zipFile) {
+      await readSprite(entry);
     }
   } finally {
     await zipFile.close();
@@ -534,10 +554,10 @@ const stageEntitiesForSprite = async (
     webpData ??= await loadWebp();
     if (existsSync(outPath) && readFileSync(outPath).equals(webpData)) {
       skipped++;
-      continue;
+    } else {
+      staged.push({ data: webpData, outPath });
+      extracted++;
     }
-    staged.push({ data: webpData, outPath });
-    extracted++;
   }
 
   return { extracted, skipped };

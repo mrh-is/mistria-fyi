@@ -29,9 +29,9 @@ export const extractLocationNames = (
     LOCALE_CODES,
     () => ({}),
   );
-  for (const [id, name] of readLocationNames(fiddle)) {
+  const addLocation = (id: string, name: unknown): void => {
     if (typeof name !== "string") {
-      continue;
+      return;
     }
     const { values } = localizer.localizeField({
       category: "locations",
@@ -43,6 +43,9 @@ export const extractLocationNames = (
     for (const locale of LOCALE_CODES) {
       localeNames[locale][toLocationId(id)] = values[locale];
     }
+  };
+  for (const [id, name] of readLocationNames(fiddle)) {
+    addLocation(id, name);
   }
 
   console.log(`  Location names: ${Object.keys(localeNames.en).length}`);

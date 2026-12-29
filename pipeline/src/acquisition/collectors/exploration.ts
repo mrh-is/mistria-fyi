@@ -9,6 +9,7 @@ import {
   stringsIn,
   tableAt,
   tableEntries,
+  tablesIn,
 } from "../../data-shapes.js";
 import { forEachItem, minesBiomeId, scrollTargetOf } from "../../extractor-helpers.js";
 import {
@@ -83,10 +84,8 @@ const collectArtifactReplicaSources = (
     return;
   }
 
-  for (const replicaId of Object.keys(replicaSet)) {
-    if (replicaId === "default") {
-      continue;
-    }
+  const replicaIds = Object.keys(replicaSet).filter((replicaId) => replicaId !== "default");
+  for (const replicaId of replicaIds) {
     const originalId = replicaId.replace("artifact_replica_", "");
     accumulator.add(toItemId(replicaId), {
       originalItemId: toItemId(originalId),
@@ -129,10 +128,7 @@ const collectFishingChestSources = (
   for (const [tier, table] of tableEntries(chestTables)) {
     const items = Array.isArray(table.items) ? table.items : [];
 
-    for (const entry of items) {
-      if (!isRecord(entry)) {
-        continue;
-      }
+    const addChestEntry = (entry: Record<string, unknown>): void => {
       const kind = optionalString(entry, "kind");
 
       if (kind === "cosmetic") {
@@ -143,7 +139,7 @@ const collectFishingChestSources = (
             type: "treasure_chest",
           });
         }
-        continue;
+        return;
       }
 
       if (kind === "recipe") {
@@ -155,7 +151,7 @@ const collectFishingChestSources = (
             `fishing/chest_tables/${tier}`,
           );
         }
-        continue;
+        return;
       }
 
       const value = optionalString(entry, "value");
@@ -165,6 +161,9 @@ const collectFishingChestSources = (
           type: "treasure_chest",
         });
       }
+    };
+    for (const entry of tablesIn(items)) {
+      addChestEntry(entry);
     }
   }
 };
@@ -186,10 +185,9 @@ const collectMineBiomeSources = (
     return;
   }
 
-  for (let i = 0; i < biomes.length; i++) {
-    const biome: unknown = biomes[i];
+  const addBiomeSources = (i: number, biome: unknown): void => {
     if (!isRecord(biome)) {
-      continue;
+      return;
     }
 
     const name = optionalString(biome, "name") ?? `Biome ${i + 1}`;
@@ -199,10 +197,8 @@ const collectMineBiomeSources = (
       ["furniture", { biomeId, perkId: toPerkId("natural_beauty"), type: "mines_dig_site" }],
     ] as const) {
       const products = Array.isArray(biome[arrayKey]) ? biome[arrayKey] : [];
-      for (const product of products) {
-        if (typeof product !== "string") {
-          continue;
-        }
+      const productIds = products.filter((product) => typeof product === "string");
+      for (const product of productIds) {
         const recipeId = recipes.recipeIdByItemId.get(product);
         if (recipeId !== undefined) {
           recipes.sources.add(recipeId, source);
@@ -244,6 +240,9 @@ const collectMineBiomeSources = (
     for (const itemId of tasteMaker) {
       accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
     }
+  };
+  for (const [i, biome] of biomes.entries()) {
+    addBiomeSources(i, biome);
   }
 };
 
@@ -270,19 +269,18 @@ const collectPerfectOreSources = (
     }
   });
 
-  for (let i = 0; i < biomes.length; i++) {
-    const biome: unknown = biomes[i];
+  const addPerfectOres = (i: number, biome: unknown): void => {
     if (!isRecord(biome)) {
-      continue;
+      return;
     }
 
     const name = optionalString(biome, "name") ?? `Biome ${i + 1}`;
     const biomeId = minesBiomeId(name);
 
-    for (const mineralKey of [optionalString(biome, "ore"), optionalString(biome, "gem")]) {
-      if (!hasText(mineralKey)) {
-        continue;
-      }
+    const mineralKeys = [optionalString(biome, "ore"), optionalString(biome, "gem")].filter(
+      (mineralKey) => hasText(mineralKey),
+    );
+    for (const mineralKey of mineralKeys) {
       const base = mineralKey.replace("ore_", "");
       const candidates = [`perfect_${base}_ore`, `perfect_${base}`];
       for (const candidate of candidates) {
@@ -293,6 +291,9 @@ const collectPerfectOreSources = (
         }
       }
     }
+  };
+  for (const [i, biome] of biomes.entries()) {
+    addPerfectOres(i, biome);
   }
 };
 
@@ -316,14 +317,7 @@ const collectWishingWellSources = (
   for (const [, tierData] of childTables(wishingWell)) {
     for (const [rollKey, cost] of rollCosts) {
       const roll = tierData[rollKey];
-      if (!Array.isArray(roll)) {
-        continue;
-      }
-
-      for (const entry of roll) {
-        if (!isRecord(entry)) {
-          continue;
-        }
+      for (const entry of tablesIn(roll)) {
         const scrollTarget = scrollTargetOf(entry);
         if (scrollTarget !== undefined) {
           addRecipeScrollSource(
@@ -354,16 +348,8 @@ const getArtifactSetItems = (fiddle: ParsedGameData, setName: string): string[] 
     return [];
   }
 
-  for (const wing of Object.values(wings)) {
-    if (!isRecord(wing)) {
-      continue;
-    }
-    const sets = tableAt(wing, "sets");
-    if (!sets) {
-      continue;
-    }
-
-    const set = tableAt(sets, setName);
+  for (const wing of tablesIn(Object.values(wings))) {
+    const set = tableAt(tableAt(wing, "sets"), setName);
     if (set && Array.isArray(set.items)) {
       return stringsIn(set.items);
     }

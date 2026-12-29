@@ -124,24 +124,27 @@ export const mergeProgress = (
 ): MergeResult => {
   const counts = emptyMergeCounts();
   const before = progressFacts(progress);
-  for (const [key, raw] of progressFacts(imported)) {
+  const mergeFact = (key: string, raw: string): void => {
     const field = factFieldOf(key);
     if (!hasKey(PROGRESS_FIELD_SPECS, field)) {
-      continue;
+      return;
     }
     const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
     if (spec.household) {
-      continue;
+      return;
     }
     const value = "clamp" in spec ? String(spec.clamp(Number(raw))) : raw;
     const increase = factRank(field, value) - factRank(field, before.get(key));
     if (!(increase > 0)) {
-      continue;
+      return;
     }
     writeFact(progress, key, value);
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ProgressFieldSpecs requires `mergeCount` on any field that isn't itself a count
     const count = spec.mergeCount ?? (field as keyof MergeCounts);
     counts[count] += spec.shape === "level" ? increase : 1;
+  };
+  for (const [key, raw] of progressFacts(imported)) {
+    mergeFact(key, raw);
   }
 
   const household = mergeHousehold(progress, imported);

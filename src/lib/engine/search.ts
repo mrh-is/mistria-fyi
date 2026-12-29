@@ -78,9 +78,9 @@ export const searchAllCategories = (
   };
   const results: SearchResult[] = [];
   const termMatches = new Set<SearchResult>();
-  for (const { search } of CATEGORY_DEFINITIONS) {
+  const searchCategory = (search: (typeof CATEGORY_DEFINITIONS)[number]["search"]): void => {
     if (!search) {
-      continue;
+      return;
     }
     for (const candidate of search(context)) {
       const localizedNames = [candidate.localizedName, ...(candidate.otherLocalizedNames ?? [])];
@@ -100,6 +100,9 @@ export const searchAllCategories = (
         results.push(result);
       }
     }
+  };
+  for (const { search } of CATEGORY_DEFINITIONS) {
+    searchCategory(search);
   }
 
   return rankResults(results, termMatches, q, locale);

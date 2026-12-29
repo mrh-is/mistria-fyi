@@ -200,10 +200,10 @@ export const isAvailabilityDoable = (
  */
 export const getDisplayBadges = (sources: Source[]): DisplayBadges => {
   const merged: DisplayBadges = {};
-  for (const source of sources) {
+  const mergeBadges = (source: Source): void => {
     const availability = getAvailabilityCondition(source);
     if (!availability) {
-      continue;
+      return;
     }
     const badges = extractDisplayBadges(availability);
     if (badges.seasons && !merged.seasons) {
@@ -215,6 +215,9 @@ export const getDisplayBadges = (sources: Source[]): DisplayBadges => {
     if (badges.timeRange && !merged.timeRange) {
       merged.timeRange = badges.timeRange;
     }
+  };
+  for (const source of sources) {
+    mergeBadges(source);
   }
   return merged;
 };

@@ -72,15 +72,15 @@ describe("buildQuestSections", () => {
   });
 
   it("follows the game's chain order where one exists", () => {
-    for (const s of sections) {
-      const chain = trackerData.questOrder[s.questType];
-      if (!chain) {
-        continue;
-      }
-      const chained = s.rows.map((row) => row.id).filter((id) => chain.includes(id));
+    const orderedSections = sections.flatMap(({ questType, rows }) => {
+      const chain = trackerData.questOrder[questType];
+      return chain ? [{ chain, ids: rows.map((row) => row.id) }] : [];
+    });
+    for (const { chain, ids } of orderedSections) {
+      const chained = ids.filter((id) => chain.includes(id));
 
       expect(chained).toStrictEqual(chain.filter((id) => chained.includes(id)));
-      expect(s.rows.slice(0, chained.length).map((row) => row.id)).toStrictEqual(chained);
+      expect(ids.slice(0, chained.length)).toStrictEqual(chained);
     }
   });
 
@@ -90,10 +90,8 @@ describe("buildQuestSections", () => {
 
     expect(names).toStrictEqual(names.toSorted((a, b) => nameCollator("en").compare(a, b)));
 
-    for (const row of fetch) {
-      if (row.kind !== "quest") {
-        continue;
-      }
+    const questRows = fetch.filter((row) => row.kind === "quest");
+    for (const row of questRows) {
       const quest = trackerData.quests.fetch[row.id];
 
       expect(row.displayName).toBe(getName("items", quest.itemId, "en"));

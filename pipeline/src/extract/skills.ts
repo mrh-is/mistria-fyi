@@ -2,7 +2,7 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { PerkId, PerkTier, Skill, SkillId, TrackerData } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
-import { isRecord, recordFromKeys } from "#lib/utils/record.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
 import {
   expectNonEmptyString,
@@ -10,6 +10,7 @@ import {
   optionalString,
   tableAt,
   tableEntries,
+  tablesIn,
 } from "../data-shapes.js";
 import { toPerkId, toSkillId } from "../ids.js";
 import type { LocalizeFieldInput, Localizer } from "../localize/localize.js";
@@ -127,13 +128,10 @@ const buildPerkTiers = (
     const tierKey = `tier_${tierIdx + 1}`;
     const entries = Array.isArray(menu[tierKey]) ? (menu[tierKey] as unknown[]) : [];
 
-    for (const entry of entries) {
-      if (!isRecord(entry)) {
-        continue;
-      }
+    const addPerk = (entry: Record<string, unknown>): void => {
       const perkId = optionalString(entry, "perk");
       if (!hasText(perkId)) {
-        continue;
+        return;
       }
 
       const perkData = tableAt(perksData, perkId);
@@ -153,6 +151,9 @@ const buildPerkTiers = (
       for (const locale of LOCALE_CODES) {
         perkLocaleNames[locale][toPerkId(perkId)] = values[locale];
       }
+    };
+    for (const entry of tablesIn(entries)) {
+      addPerk(entry);
     }
   }
 
