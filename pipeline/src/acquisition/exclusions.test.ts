@@ -23,7 +23,7 @@ describe("cosmetic exclusions", () => {
 
     collectNaturalSources(fiddle, new SourceAccumulator("items"), cosmetics);
 
-    expect(cosmetics.get("head_flower_hat" as CosmeticId)).toEqual([
+    expect(cosmetics.get("head_flower_hat" as CosmeticId)).toStrictEqual([
       {
         activity: "crop_harvest",
         availability: { seasons: ["spring"], type: "season" },
@@ -65,7 +65,7 @@ describe("cosmetic exclusions", () => {
   it("retains the two reviewed unresolved exclusions", () => {
     const ids = getExcludedCosmeticIds(makeFiddle());
 
-    expect([...ids]).toEqual(["back_gear_march_mistrian_shield", "head_flower_hat"]);
+    expect([...ids]).toStrictEqual(["back_gear_march_mistrian_shield", "head_flower_hat"]);
   });
 
   it("rejects malformed native costume configuration", () => {

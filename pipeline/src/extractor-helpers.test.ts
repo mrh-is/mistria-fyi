@@ -57,7 +57,7 @@ describe("forEachItem", () => {
     const ids: string[] = [];
     forEachItem(fiddle, (itemId) => ids.push(itemId));
 
-    expect(ids).toEqual(["table"]);
+    expect(ids).toStrictEqual(["table"]);
   });
 
   it("skips null entries", () => {
@@ -74,7 +74,7 @@ describe("forEachItem", () => {
     const ids: string[] = [];
     forEachItem(fiddle, (itemId) => ids.push(itemId));
 
-    expect(ids).toEqual(["valid_item"]);
+    expect(ids).toStrictEqual(["valid_item"]);
   });
 
   it("skips primitive (non-object) entries", () => {
@@ -92,7 +92,7 @@ describe("forEachItem", () => {
     const ids: string[] = [];
     forEachItem(fiddle, (itemId) => ids.push(itemId));
 
-    expect(ids).toEqual(["valid_item"]);
+    expect(ids).toStrictEqual(["valid_item"]);
   });
 
   it("valid item callback receives itemId, item record, topCategory, and subCategory", () => {
@@ -112,7 +112,7 @@ describe("forEachItem", () => {
     );
 
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toEqual(["wooden_chair", itemRecord, "furniture", "seating"]);
+    expect(calls[0]).toStrictEqual(["wooden_chair", itemRecord, "furniture", "seating"]);
   });
 
   it("iterates items across multiple top categories and sub categories", () => {
@@ -130,13 +130,13 @@ describe("forEachItem", () => {
     const calls: string[] = [];
     forEachItem(fiddle, (itemId) => calls.push(itemId));
 
-    expect(calls).toEqual(["chair", "desk", "carrot"]);
+    expect(calls).toStrictEqual(["chair", "desk", "carrot"]);
   });
 });
 
 describe("tracked quest groups", () => {
   it("contains exactly the six tracked quest group keys", () => {
-    expect(TRACKED_QUEST_GROUPS).toEqual([
+    expect(TRACKED_QUEST_GROUPS).toStrictEqual([
       "story_quests",
       "heart_quests",
       "fetch_quests",
@@ -158,7 +158,7 @@ describe("tracked quest groups", () => {
       },
     });
 
-    expect(buildQuestTypeIndex(fiddle)).toEqual(
+    expect(buildQuestTypeIndex(fiddle)).toStrictEqual(
       new Map([
         ["cooking_case", "cooking"],
         ["crown_case", "crown"],
@@ -224,7 +224,7 @@ describe("forEachQuest", () => {
     const ids: string[] = [];
     forEachQuest(fiddle, ["fetch_quests"], (_type, questId) => ids.push(questId));
 
-    expect(ids).toEqual(["real_quest"]);
+    expect(ids).toStrictEqual(["real_quest"]);
   });
 
   it("skips null quest records", () => {
@@ -239,7 +239,7 @@ describe("forEachQuest", () => {
     const ids: string[] = [];
     forEachQuest(fiddle, ["fetch_quests"], (_type, questId) => ids.push(questId));
 
-    expect(ids).toEqual(["valid_quest"]);
+    expect(ids).toStrictEqual(["valid_quest"]);
   });
 
   it("callback receives questType, questId, and quest record", () => {
@@ -255,7 +255,7 @@ describe("forEachQuest", () => {
     forEachQuest(fiddle, ["fetch_quests"], (type, id, quest) => calls.push([type, id, quest]));
 
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toEqual(["fetch_quests", "fetch_apples", questRecord]);
+    expect(calls[0]).toStrictEqual(["fetch_quests", "fetch_apples", questRecord]);
   });
 
   it("honors caller-provided quest subsets", () => {
@@ -269,7 +269,7 @@ describe("forEachQuest", () => {
     const types: string[] = [];
     forEachQuest(fiddle, ["fetch_quests", "story_quests"], (type) => types.push(type));
 
-    expect(types).toEqual(["fetch_quests", "story_quests"]);
+    expect(types).toStrictEqual(["fetch_quests", "story_quests"]);
   });
 
   it("skips quest groups not present in fiddle", () => {
@@ -299,7 +299,7 @@ describe("appendToMultimap", () => {
     appendToMultimap(map, "a", 2);
     appendToMultimap(map, "b", 3);
 
-    expect([...map]).toEqual([
+    expect([...map]).toStrictEqual([
       ["a", [1, 2]],
       ["b", [3]],
     ]);
@@ -369,7 +369,7 @@ describe("forEachStockEntry", () => {
 
     forEachStockEntry(fiddle, (storeId, entry, season) => visits.push([storeId, entry, season]));
 
-    expect(visits).toEqual([
+    expect(visits).toStrictEqual([
       ["general", "seeds", undefined],
       ["general", "tulip", "spring"],
       ["general", { item: "lamp" }, undefined],

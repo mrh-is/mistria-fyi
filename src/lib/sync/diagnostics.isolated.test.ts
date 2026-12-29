@@ -75,7 +75,7 @@ test("withholds an ID from an unclassified source even when its text looks harml
   expect(
     log.snapshot("build", "manual").events[0].unknownFields.find(({ field }) => field === "almanac")
       ?.ids,
-  ).toEqual(["[redacted]"]);
+  ).toStrictEqual(["[redacted]"]);
 });
 
 test.each([
@@ -96,7 +96,7 @@ test.each([
   expect(
     log.snapshot("build", "manual").events[0].unknownFields.find(({ field }) => field === "almanac")
       ?.ids,
-  ).toEqual(["future_game_item"]);
+  ).toStrictEqual(["future_game_item"]);
 });
 
 /** The IDs a log publishes for a save holding `ids` & these names. */
@@ -240,14 +240,14 @@ describe("public sync diagnostics", () => {
   ])("redacts %s", async (_label, player, ids) => {
     const published = await publishedIds(ids, { farm: [], player: [player] });
 
-    expect(published).toEqual(["[redacted]"]);
+    expect(published).toStrictEqual(["[redacted]"]);
   });
 
   it("keeps ordinary IDs that a short name or a farm's words only happen to touch", async () => {
     const ids = ["almanac_new", "unknown_turnip", "rose_bush", "farm_gate", "boat_2"];
     const published = await publishedIds(ids, { farm: ["Rose Farm"], player: ["Al", "u", "Bo"] });
 
-    expect(published).toEqual(ids);
+    expect(published).toStrictEqual(ids);
   });
 
   it("redacts a farm's whole name however it's joined", async () => {
@@ -256,7 +256,7 @@ describe("public sync diagnostics", () => {
       player: [],
     });
 
-    expect(published).toEqual(["[redacted]", "rose_bush"]);
+    expect(published).toStrictEqual(["[redacted]", "rose_bush"]);
   });
 
   it("checks every name a save holds, & the farm being replaced", async () => {
@@ -268,13 +268,15 @@ describe("public sync diagnostics", () => {
       outgoing,
     );
 
-    expect(published).toEqual(["[redacted]", "new_item"]);
+    expect(published).toStrictEqual(["[redacted]", "new_item"]);
   });
 
   it("keeps game-owned IDs without guessing personal information from their shape", async () => {
     const ids = ["future_item_2027_01_02", "prototype_15551234567", "192.168.1.10"];
 
-    await expect(publishedIds(ids, { farm: ["Rose Farm"], player: ["Bo"] })).resolves.toEqual(ids);
+    await expect(publishedIds(ids, { farm: ["Rose Farm"], player: ["Bo"] })).resolves.toStrictEqual(
+      ids,
+    );
   });
 
   it("redacts buffered IDs as soon as a later save supplies a missing name", async () => {
@@ -363,7 +365,7 @@ describe("public sync diagnostics", () => {
           credentials: ["x".repeat(17 * 1024)],
         },
       ),
-    ).resolves.toEqual(["[redacted]"]);
+    ).resolves.toStrictEqual(["[redacted]"]);
   });
 
   it("rechecks an event whose hashing finishes after a private name becomes known", async () => {
@@ -524,7 +526,7 @@ describe("public sync diagnostics", () => {
     log.status("waiting");
     await pending;
 
-    expect(log.snapshot("build", "following").events.map((event) => event.outcome)).toEqual([
+    expect(log.snapshot("build", "following").events.map((event) => event.outcome)).toStrictEqual([
       "ask",
       "waiting",
     ]);
@@ -546,7 +548,7 @@ describe("public sync diagnostics", () => {
     const snapshot = log.snapshot("build", "computer");
 
     expect(safeParse(SyncLogSchema, snapshot).success).toBe(true);
-    expect(snapshot.events).toEqual(
+    expect(snapshot.events).toStrictEqual(
       uploads.map((outcome) => ({
         farmHash: null,
         gameVersion: null,

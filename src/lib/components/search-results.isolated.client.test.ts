@@ -140,7 +140,7 @@ describe("<SearchResults> completion dispatch", () => {
 
     expect(userState.state.progress.museum.has(id)).toBe(true);
     expect(userState.state.progress.almanac.has(id)).toBe(false);
-    expect(Object.keys(userState.state.progress.animalCosmetics)).toEqual(animalKeys);
+    expect(Object.keys(userState.state.progress.animalCosmetics)).toStrictEqual(animalKeys);
 
     undoLastToggle();
 
@@ -186,7 +186,7 @@ describe("<SearchResults> completion dispatch", () => {
     await fireEvent.click(screen.getByRole("button", { name: `Check ${name}` }));
 
     expect(userState.state.progress.petCosmetics.has(id)).toBe(true);
-    expect(Object.keys(userState.state.progress.animalCosmetics)).toEqual(animalKeys);
+    expect(Object.keys(userState.state.progress.animalCosmetics)).toStrictEqual(animalKeys);
 
     undoLastToggle();
 
@@ -202,7 +202,7 @@ describe("<SearchResults> completion dispatch", () => {
     await fireEvent.click(screen.getByRole("button", { name: `Check ${name}` }));
 
     expect(userState.state.progress.petSkins.has(id)).toBe(true);
-    expect(Object.keys(userState.state.progress.animalCosmetics)).toEqual(animalKeys);
+    expect(Object.keys(userState.state.progress.animalCosmetics)).toStrictEqual(animalKeys);
 
     undoLastToggle();
 

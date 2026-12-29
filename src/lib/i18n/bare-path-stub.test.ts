@@ -39,7 +39,7 @@ const landingUrl = ({ cookie = "", languages = [], url }: Visit): string => {
 
 describe("bare paths", () => {
   it("covers the root and every prerendered route's bare slug", () => {
-    expect(BARE_PATHS).toEqual(["/", ...PRERENDERED_ROUTES.filter((route) => route !== "")]);
+    expect(BARE_PATHS).toStrictEqual(["/", ...PRERENDERED_ROUTES.filter((route) => route !== "")]);
   });
 
   it.each([
@@ -127,7 +127,7 @@ describe("renderBarePathStub", () => {
 
       expect(stubAlternates).toHaveLength(LOCALE_CODES.length + 1);
       expect(stubAlternates).toContain(`x-default ${new URL(barePath, SITE_ORIGIN).href}`);
-      expect(stubAlternates).toEqual(alternates(head));
+      expect(stubAlternates).toStrictEqual(alternates(head));
     },
   );
 
@@ -137,7 +137,7 @@ describe("renderBarePathStub", () => {
     );
 
     expect(hashes.size).toBe(1);
-    expect(inlineScriptHashes(renderBarePathStub("/"))).toEqual(
+    expect(inlineScriptHashes(renderBarePathStub("/"))).toStrictEqual(
       inlineScriptHashes(`<script>${BARE_PATH_STUB_SCRIPT}</script>`),
     );
   });

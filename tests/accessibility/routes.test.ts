@@ -29,6 +29,8 @@ const applicationRoutes = (): string[] => {
 
 describe("accessibility route list", () => {
   it("covers every page under src/routes and nothing else", () => {
-    expect(accessibilityRoutes.map((route) => route.path).toSorted()).toEqual(applicationRoutes());
+    expect(accessibilityRoutes.map((route) => route.path).toSorted()).toStrictEqual(
+      applicationRoutes(),
+    );
   });
 });

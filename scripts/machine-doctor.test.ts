@@ -58,7 +58,7 @@ const machine = (
 
 describe("parseVersion", () => {
   it("reads the first dotted triple", () => {
-    expect(parseVersion("v24.21.0")).toEqual([24, 21, 0]);
+    expect(parseVersion("v24.21.0")).toStrictEqual([24, 21, 0]);
     expect(parseVersion("nope")).toBeUndefined();
   });
 });
@@ -551,14 +551,18 @@ describe("checkR2Token", () => {
 
 describe("parseSections", () => {
   it("selects every section without a flag", () => {
-    expect(parseSections([])).toEqual(SECTION_NAMES);
-    expect(SECTION_NAMES.toSorted()).toEqual(Object.keys(SECTIONS).toSorted());
+    expect(parseSections([])).toStrictEqual(SECTION_NAMES);
+    expect(SECTION_NAMES.toSorted()).toStrictEqual(Object.keys(SECTIONS).toSorted());
   });
 
   it("always includes core & keeps report order", () => {
-    expect(parseSections(["--for", "pipeline,browser"])).toEqual(["core", "browser", "pipeline"]);
-    expect(parseSections(["--for=release"])).toEqual(["core", "release"]);
-    expect(parseSections(["--for", "core"])).toEqual(["core"]);
+    expect(parseSections(["--for", "pipeline,browser"])).toStrictEqual([
+      "core",
+      "browser",
+      "pipeline",
+    ]);
+    expect(parseSections(["--for=release"])).toStrictEqual(["core", "release"]);
+    expect(parseSections(["--for", "core"])).toStrictEqual(["core"]);
   });
 
   it("rejects unknown sections, naming them & the valid ones", () => {
@@ -632,12 +636,12 @@ describe("report", () => {
 
     const coreOnly = runChecks(ready, parseSections(["--for", "core"]));
 
-    expect(coreOnly.filter((r) => r.skipped).map((r) => r.section)).toEqual([
+    expect(coreOnly.filter((r) => r.skipped).map((r) => r.section)).toStrictEqual([
       "browser",
       "pipeline",
       "release",
     ]);
-    expect(coreOnly.find((r) => r.skipped)?.results).toEqual([]);
+    expect(coreOnly.find((r) => r.skipped)?.results).toStrictEqual([]);
     expect(exitCode(coreOnly)).toBe(0);
     expect(exitCode(runChecks(ready, ["core", "release"]))).toBe(0);
     expect(exitCode(runChecks(ready, ["core", "pipeline"]))).toBe(1);

@@ -187,7 +187,7 @@ describe("<FeedbackPanel>", () => {
 
       const { saveData } = JSON.parse(body) as { saveData: unknown };
 
-      expect(saveData).toEqual(expected);
+      expect(saveData).toStrictEqual(expected);
       expect(outlineText(saveData)).toBe(preview);
     } finally {
       backup.mockRestore();

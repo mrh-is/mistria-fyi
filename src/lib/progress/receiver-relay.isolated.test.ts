@@ -56,7 +56,9 @@ test("retries a refused follower socket, rereads the mailbox, & receives a relay
     const url = await mf.ready;
     ({ origin } = url);
 
-    await expect(relay.create(mailboxId, token, "valid")).resolves.toEqual({ kind: "created" });
+    await expect(relay.create(mailboxId, token, "valid")).resolves.toStrictEqual({
+      kind: "created",
+    });
 
     const upgrade = () =>
       mf.dispatchFetch(`${TEST_ORIGIN}/v1/mailboxes/${mailboxId}`, {
@@ -96,13 +98,13 @@ test("retries a refused follower socket, rereads the mailbox, & receives a relay
     );
     userState.loadFromStorage();
 
-    expect(userState.syncLane).toEqual({ key, kind: "following" });
+    expect(userState.syncLane).toStrictEqual({ key, kind: "following" });
     expect(userState.syncBlocked).toBe(false);
 
     receiver.start();
     await vi.waitFor(
       () => {
-        expect(receiver.status).toEqual({ kind: "waiting" });
+        expect(receiver.status).toStrictEqual({ kind: "waiting" });
         expect(refused).toHaveBeenCalledTimes(1);
       },
       { timeout: 2000 },
@@ -123,10 +125,10 @@ test("retries a refused follower socket, rereads the mailbox, & receives a relay
       { timeout: 8000 },
     );
 
-    await expect(relay.retire(mailboxId, token)).resolves.toEqual({ kind: "retired" });
+    await expect(relay.retire(mailboxId, token)).resolves.toStrictEqual({ kind: "retired" });
 
     await vi.waitFor(() => {
-      expect(receiver.status).toEqual({ kind: "retired" });
+      expect(receiver.status).toStrictEqual({ kind: "retired" });
     });
 
     expect(read).toHaveBeenCalledTimes(2);

@@ -33,7 +33,7 @@ describe("quest requirements", () => {
       {},
     );
 
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       conditions: [
         { itemId: "lilac", type: "itemAcquired" },
         { questId: "first", state: "completed", type: "quest" },
@@ -64,7 +64,7 @@ describe("quest requirements", () => {
       {},
     );
 
-    expect(quests.story["example" as QuestId]).toEqual({
+    expect(quests.story["example" as QuestId]).toStrictEqual({
       sources: [],
       startCondition: {
         conditions: [
@@ -102,7 +102,7 @@ describe("quest requirements", () => {
       {},
     );
 
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       conditions: [
         { questId: "prerequisite", state: "completed", type: "quest" },
         {
@@ -136,7 +136,7 @@ describe("quest requirements", () => {
       { setup: { phase: "available", questId: "example" as QuestId } },
     );
 
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       floor: 20,
       type: "mineFloor",
     });
@@ -162,7 +162,7 @@ describe("quest requirements", () => {
       {},
     );
 
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       conditions: [
         { floor: 20, type: "mineFloor" },
         {
@@ -190,7 +190,7 @@ describe("quest requirements", () => {
       {},
     );
 
-    expect(quests.story["example" as QuestId]).toEqual({ sources: [] });
+    expect(quests.story["example" as QuestId]).toStrictEqual({ sources: [] });
   });
 
   it.each(["start", "named"])("rejects an unreviewed %s predicate with its source", (where) => {
@@ -238,7 +238,7 @@ describe("quest requirements", () => {
       {},
     );
 
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       floor: 20,
       type: "mineFloor",
     });

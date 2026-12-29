@@ -22,7 +22,7 @@ describe("stylelint config", () => {
     border-radius: var(--radius);
     box-shadow: var(--shadow-small);
     font-size: var(--text-2xs);`),
-    ).resolves.toEqual([]);
+    ).resolves.toStrictEqual([]);
   });
 
   it.each([
@@ -52,7 +52,7 @@ describe("stylelint config", () => {
       lintSvelte(`
     /* stylelint-disable-next-line color-no-hex -- fixed share-image ink */
     color: #514b45;`),
-    ).resolves.toEqual([]);
+    ).resolves.toStrictEqual([]);
   });
 
   it("rejects a disable comment without a justification", async () => {
@@ -60,6 +60,6 @@ describe("stylelint config", () => {
       lintSvelte(`
     /* stylelint-disable-next-line color-no-hex */
     color: #514b45;`),
-    ).resolves.toEqual(["--report-descriptionless-disables"]);
+    ).resolves.toStrictEqual(["--report-descriptionless-disables"]);
   });
 });

@@ -37,7 +37,7 @@ describe("localizer key derivation & fallback", () => {
     expect(result.values.en).toBe("Balor");
     expect(result.values.ja).toBe("バロル");
     expect(result.values.fr).toBe("Balor");
-    expect(result.fallbackLocales).toEqual(["fr", "ko", "ru", "zh-Hans", "zh-Hant"]);
+    expect(result.fallbackLocales).toStrictEqual(["fr", "ko", "ru", "zh-Hans", "zh-Hant"]);
   });
 
   it("derives a key without a field segment", () => {
@@ -77,8 +77,8 @@ describe("localizer key derivation & fallback", () => {
       classification: "structural",
     });
 
-    expect(new Set(Object.values(result.values))).toEqual(new Set(["Balor"]));
-    expect(result.fallbackLocales).toEqual([]);
+    expect(new Set(Object.values(result.values))).toStrictEqual(new Set(["Balor"]));
+    expect(result.fallbackLocales).toStrictEqual([]);
     expect(source).not.toHaveBeenCalled();
   });
 

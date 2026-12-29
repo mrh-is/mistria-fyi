@@ -37,7 +37,7 @@ describe("buildCutsceneQuestMap", () => {
     });
     const map = buildCutsceneQuestMap(fiddle);
 
-    expect(map.my_cutscene).toEqual({
+    expect(map.my_cutscene).toStrictEqual({
       phase: "available",
       questId: "some_quest",
     });
@@ -55,7 +55,7 @@ describe("buildCutsceneQuestMap", () => {
     });
     const map = buildCutsceneQuestMap(fiddle);
 
-    expect(map.find_the_weathervane_setup).toEqual({
+    expect(map.find_the_weathervane_setup).toStrictEqual({
       phase: "available",
       questId: "find_the_weathervane",
     });
@@ -69,7 +69,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
 
-    expect(buildCutsceneQuestMap(fiddle).setup).toEqual({
+    expect(buildCutsceneQuestMap(fiddle).setup).toStrictEqual({
       phase: "completed",
       questId: "earlier_quest",
     });
@@ -127,7 +127,7 @@ describe("buildCutsceneQuestMap", () => {
     });
     const map = buildCutsceneQuestMap(fiddle);
 
-    expect(map.repair_the_inn_pt_2).toEqual({
+    expect(map.repair_the_inn_pt_2).toStrictEqual({
       phase: "completed",
       questId: "repair_the_inn",
     });
@@ -145,7 +145,7 @@ describe("buildCutsceneQuestMap", () => {
     });
     const map = buildCutsceneQuestMap(fiddle);
 
-    expect(map.quest_start_scene).toEqual({
+    expect(map.quest_start_scene).toStrictEqual({
       phase: "available",
       questId: "some_quest",
     });
@@ -164,7 +164,7 @@ describe("buildCutsceneQuestMap", () => {
     });
     const map = buildCutsceneQuestMap(fiddle);
 
-    expect(map.repair_the_general_store_pt_2).toEqual({
+    expect(map.repair_the_general_store_pt_2).toStrictEqual({
       phase: "completed",
       questId: "repair_the_general_store",
     });
@@ -178,7 +178,7 @@ describe("buildCutsceneQuestMap", () => {
     });
     const map = buildCutsceneQuestMap(fiddle);
 
-    expect(map.priestess_quarters_pt_2).toEqual({
+    expect(map.priestess_quarters_pt_2).toStrictEqual({
       phase: "completed",
       questId: "find_the_magic_key",
     });
@@ -211,7 +211,7 @@ describe("buildCutsceneQuestMap", () => {
     });
     const map = buildCutsceneQuestMap(fiddle);
 
-    expect(map.dragon_tablet_pt_2).toEqual({
+    expect(map.dragon_tablet_pt_2).toStrictEqual({
       phase: "completed",
       questId: "the_dragonsworn_tablet",
     });
@@ -226,7 +226,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
 
-    expect(buildCutsceneQuestMap(fiddle).translating_the_fire_tablet).toEqual({
+    expect(buildCutsceneQuestMap(fiddle).translating_the_fire_tablet).toStrictEqual({
       phase: "available",
       questId: "procuring_the_sealing_scroll",
     });
@@ -257,7 +257,7 @@ describe("buildCutsceneQuestMap", () => {
     });
     const map = buildCutsceneQuestMap(fiddle);
 
-    expect(map.break_water_seal).toEqual({ phase: "completed", questId: "the_water_tablet" });
+    expect(map.break_water_seal).toStrictEqual({ phase: "completed", questId: "the_water_tablet" });
     expect(Object.values(map).map(({ questId }) => questId)).not.toContain("find_the_magic_key");
   });
 
@@ -276,7 +276,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
 
-    expect(buildCutsceneQuestMap(fiddle).break_ruins_seal_pt_2).toEqual({
+    expect(buildCutsceneQuestMap(fiddle).break_ruins_seal_pt_2).toStrictEqual({
       phase: "available",
       questId: "breaking_the_ruins_seal",
     });

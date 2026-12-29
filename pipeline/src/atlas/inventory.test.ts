@@ -92,7 +92,7 @@ describe("buildAtlas", () => {
     expect(atlas.version).toBe("9.9.9");
     expect(
       atlas.folders.map(({ extensions, files, name }) => ({ extensions, files, name })),
-    ).toEqual([
+    ).toStrictEqual([
       {
         extensions: { ".meta.toml": 1, ".toml": 2 },
         files: [
@@ -110,7 +110,7 @@ describe("buildAtlas", () => {
       },
       { extensions: { "(none)": 1 }, files: ["tiled/.gitignore"], name: "tiled" },
     ]);
-    expect(atlas.fiddle).toEqual([
+    expect(atlas.fiddle).toStrictEqual([
       {
         claims: [],
         keys: {

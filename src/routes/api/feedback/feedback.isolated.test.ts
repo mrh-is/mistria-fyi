@@ -234,7 +234,7 @@ describe("/api/feedback", () => {
       },
     });
 
-    expect(fenced(body, "<summary>Save data")).toEqual({
+    expect(fenced(body, "<summary>Save data")).toStrictEqual({
       provenance: { renown: { source: "save" } },
       renown: 7,
     });
@@ -291,7 +291,7 @@ describe("/api/feedback", () => {
 
       const body = await fileIssue({ message: "m".repeat(5000), saveData });
 
-      expect(fenced(body, "<summary>Save data")).toEqual({
+      expect(fenced(body, "<summary>Save data")).toStrictEqual({
         provenance: {
           byField: { almanac: { save: 1110 } },
           count: 1110,
@@ -319,8 +319,8 @@ describe("/api/feedback", () => {
       const body = await fileIssue({ message: "m".repeat(5000), saveData: data, syncLog: log });
 
       expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
-      expect(fenced(body, "<summary>Save data")).toEqual(data);
-      expect(fenced(body, "<summary>Sync log")).toEqual(log);
+      expect(fenced(body, "<summary>Save data")).toStrictEqual(data);
+      expect(fenced(body, "<summary>Sync log")).toStrictEqual(log);
     });
 
     it("redacts playtimes a tab on an older build still sends, & tolerates odd shapes", async () => {
@@ -333,7 +333,7 @@ describe("/api/feedback", () => {
       });
 
       expect(body).not.toContain("4321");
-      expect(fenced(body, "<summary>Save data")).toEqual({
+      expect(fenced(body, "<summary>Save data")).toStrictEqual({
         lastSavePlaytime: "[redacted]",
         provenance: { odd: {}, renown: { playtime: "[redacted]", source: "save" } },
         renown: 7,
@@ -362,8 +362,8 @@ describe("/api/feedback", () => {
 
       expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
       expect(body).not.toContain("left out");
-      expect(fenced(body, "<summary>Sync log")).toEqual(log);
-      expect(fenced(body, "<summary>Save data")).toEqual(progressAttachment(data));
+      expect(fenced(body, "<summary>Sync log")).toStrictEqual(log);
+      expect(fenced(body, "<summary>Save data")).toStrictEqual(progressAttachment(data));
     });
 
     it("gives up the oldest events when compacting isn't enough", async () => {
@@ -389,9 +389,9 @@ describe("/api/feedback", () => {
       const omitted = log.events.length - kept.events.length;
 
       expect(omitted).toBeGreaterThan(0);
-      expect(kept.events).toEqual(log.events.slice(omitted));
+      expect(kept.events).toStrictEqual(log.events.slice(omitted));
       expect(body).toContain(`Older events left out to fit the issue: ${String(omitted)}`);
-      expect(fenced(body, "<summary>Save data")).toEqual(progressAttachment(data));
+      expect(fenced(body, "<summary>Save data")).toStrictEqual(progressAttachment(data));
     });
   });
 
@@ -439,7 +439,7 @@ describe("/api/feedback", () => {
 
     const data = (await response.json()) as { issueUrl: string };
 
-    expect(data).toEqual({ issueUrl: "PR 99 (private beta)" });
+    expect(data).toStrictEqual({ issueUrl: "PR 99 (private beta)" });
 
     const [url, options] = getGitHubCall(fetchMock);
 
@@ -452,7 +452,7 @@ describe("/api/feedback", () => {
     };
 
     expect(body.title).toBe("[Feedback] The tomato soup recipe seems wrong");
-    expect(body.labels).toEqual(["user feedback"]);
+    expect(body.labels).toStrictEqual(["user feedback"]);
     expect(new Headers(options.headers).get("User-Agent")).toBe("Mistria-Field-Guide-Feedback");
   });
 
@@ -1123,7 +1123,7 @@ describe("/api/feedback on a preview build", () => {
     });
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ dryRun: true });
+    await expect(response.json()).resolves.toStrictEqual({ dryRun: true });
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://mistria.fyi");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("turnstile");
@@ -1148,7 +1148,7 @@ describe("/api/feedback on a preview build", () => {
     });
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ dryRun: true });
+    await expect(response.json()).resolves.toStrictEqual({ dryRun: true });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -1210,7 +1210,7 @@ describe("/api/feedback on a production build", () => {
     }
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ issueUrl: "PR 99 (private beta)" });
+    await expect(response.json()).resolves.toStrictEqual({ issueUrl: "PR 99 (private beta)" });
     expect(countCalls(fetchMock, isIssue)).toBe(1);
   });
 });

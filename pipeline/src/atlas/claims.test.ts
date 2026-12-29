@@ -30,7 +30,7 @@ describe("referencesInSource", () => {
       `const path = \`quests.\${type}\`;`,
     ].join("\n");
 
-    expect(referencesInSource(source)).toEqual([
+    expect(referencesInSource(source)).toStrictEqual([
       "npcs",
       "object_prototypes",
       "quests",
@@ -50,7 +50,7 @@ describe("referencesInSource", () => {
       "const npcs = fiddle.npcs;",
     ].join("\n");
 
-    expect(referencesInSource(source)).toEqual(["items.tools", "npcs"]);
+    expect(referencesInSource(source)).toStrictEqual(["items.tools", "npcs"]);
   });
 
   it("follows optional & bracketed access to the outermost known path", () => {
@@ -59,7 +59,7 @@ describe("referencesInSource", () => {
       "const entry = fiddle.quests[id];",
     ].join("\n");
 
-    expect(referencesInSource(source)).toEqual(["dungeons.misc.max_floors", "quests"]);
+    expect(referencesInSource(source)).toStrictEqual(["dungeons.misc.max_floors", "quests"]);
   });
 });
 
@@ -72,7 +72,7 @@ describe("claimsFor", () => {
       { module: "extract/unrelated.ts", reference: "items_extra" },
     ];
 
-    expect(claimsFor("items.other.cooked_dishes", references)).toEqual([
+    expect(claimsFor("items.other.cooked_dishes", references)).toStrictEqual([
       { module: "extract/items.ts", reference: "items", via: "ancestor" },
       {
         module: "extract/recipes.ts",
@@ -80,7 +80,7 @@ describe("claimsFor", () => {
         via: "path",
       },
     ]);
-    expect(claimsFor("npcs.holt", references)).toEqual([
+    expect(claimsFor("npcs.holt", references)).toStrictEqual([
       { module: "extract/npcs.ts", reference: "npcs.holt", via: "path" },
     ]);
   });
@@ -93,10 +93,10 @@ describe("claimsFor", () => {
       { module: "extract/mines.ts", reference: "dungeons.dungeons.biomes" },
     ];
 
-    expect(claimsFor("dungeons.misc", references)).toEqual([
+    expect(claimsFor("dungeons.misc", references)).toStrictEqual([
       { module: "extract/mines.ts", reference: "dungeons", via: "ancestor" },
     ]);
-    expect(claimsFor("dungeons.dungeons", references)).toEqual([
+    expect(claimsFor("dungeons.dungeons", references)).toStrictEqual([
       { module: "extract/mines.ts", reference: "dungeons", via: "ancestor" },
       { module: "extract/mines.ts", reference: "dungeons.dungeons.biomes", via: "path" },
     ]);
@@ -113,7 +113,7 @@ describe("scanPipelineReferences", () => {
       "test-helpers.ts": "fiddle.helper",
     });
 
-    expect(scanPipelineReferences(srcDir)).toEqual([
+    expect(scanPipelineReferences(srcDir)).toStrictEqual([
       { module: "extract/npcs.ts", reference: "npcs" },
     ]);
   });

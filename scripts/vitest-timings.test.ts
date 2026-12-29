@@ -20,26 +20,28 @@ const touched = (...files: string[]) => new Set(files);
 
 describe("timing limits for Vitest", () => {
   it("says nothing about a file at the warning line", () => {
-    expect(timingResults([timing(5000)], touched())).toEqual({ failures: [], warnings: [] });
+    expect(timingResults([timing(5000)], touched())).toStrictEqual({ failures: [], warnings: [] });
   });
 
   it("warns about a slow file a pull request didn't change, however slow", () => {
-    expect(timingResults([timing(5001)], touched())).toEqual({
+    expect(timingResults([timing(5001)], touched())).toStrictEqual({
       failures: [],
       warnings: ["scripts/example.test.ts took 5001 ms, over the 5000 ms warning line"],
     });
-    expect(timingResults([timing(60_000)], touched()).failures).toEqual([]);
+    expect(timingResults([timing(60_000)], touched()).failures).toStrictEqual([]);
   });
 
   it("only warns about a changed file up to the failure line", () => {
     const results = timingResults([timing(15_000)], touched("scripts/example.test.ts"));
 
-    expect(results.failures).toEqual([]);
+    expect(results.failures).toStrictEqual([]);
     expect(results.warnings).toHaveLength(1);
   });
 
   it("fails a changed file past the failure line", () => {
-    expect(timingResults([timing(15_001)], touched("scripts/example.test.ts")).failures).toEqual([
+    expect(
+      timingResults([timing(15_001)], touched("scripts/example.test.ts")).failures,
+    ).toStrictEqual([
       "scripts/example.test.ts took 15001 ms, over the 15000 ms limit for a test file this pull request changes",
     ]);
   });
@@ -51,7 +53,7 @@ describe("timing limits for Vitest", () => {
     };
     const result = timingResults([file], touched(file.file));
 
-    expect(result.failures).toEqual([]);
+    expect(result.failures).toStrictEqual([]);
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]).toContain("20000 ms");
     expect(timingResults([{ ...file, retries: [] }], touched(file.file)).failures).toHaveLength(1);
@@ -60,19 +62,19 @@ describe("timing limits for Vitest", () => {
   it("lets the real Workers integration take 30 s without relaxing other files", () => {
     const relay = "relay/worker.test.ts";
 
-    expect(timingResults([timing(30_000, relay)], touched(relay))).toEqual({
+    expect(timingResults([timing(30_000, relay)], touched(relay))).toStrictEqual({
       failures: [],
       warnings: [],
     });
     expect(timingResults([timing(30_001, relay)], touched(relay)).failures).toHaveLength(1);
-    expect(timingResults([timing(30_001, relay)], touched()).failures).toEqual([]);
+    expect(timingResults([timing(30_001, relay)], touched()).failures).toStrictEqual([]);
     expect(timingResults([timing(25_000, "relay/other.test.ts")], touched()).warnings).toHaveLength(
       1,
     );
   });
 
   it("fails absent or nonfinite measurements, whatever a pull request changed", () => {
-    expect(timingResults([], touched()).failures).toEqual(["Vitest reported no test files"]);
+    expect(timingResults([], touched()).failures).toStrictEqual(["Vitest reported no test files"]);
     expect(timingResults([timing(Number.NaN)], touched()).failures).toHaveLength(1);
     expect(timingResults([timing(-1)], touched()).failures).toHaveLength(1);
   });
@@ -113,10 +115,10 @@ describe("retryWarnings", () => {
       },
     ];
 
-    expect(retryWarnings(files)).toEqual([
+    expect(retryWarnings(files)).toStrictEqual([
       "Vitest retry: [node] scripts/example.test.ts > suite > recovered passed after 1 retry.",
     ]);
-    expect(retryWarnings([timing(100)])).toEqual([]);
+    expect(retryWarnings([timing(100)])).toStrictEqual([]);
     expect(timingSummary(files, 100, { failures: [], warnings: [] })).toContain(
       "suite > recovered",
     );
@@ -126,13 +128,15 @@ describe("retryWarnings", () => {
 
 describe("parseTouchedFiles", () => {
   it("reads the change detector's space-separated list", () => {
-    expect(parseTouchedFiles("a.test.ts b.test.ts")).toEqual(touched("a.test.ts", "b.test.ts"));
+    expect(parseTouchedFiles("a.test.ts b.test.ts")).toStrictEqual(
+      touched("a.test.ts", "b.test.ts"),
+    );
   });
 
   it("is empty when no pull request changed a test file", () => {
-    expect(parseTouchedFiles(undefined)).toEqual(touched());
-    expect(parseTouchedFiles("")).toEqual(touched());
-    expect(parseTouchedFiles(" ")).toEqual(touched());
+    expect(parseTouchedFiles(undefined)).toStrictEqual(touched());
+    expect(parseTouchedFiles("")).toStrictEqual(touched());
+    expect(parseTouchedFiles(" ")).toStrictEqual(touched());
   });
 });
 

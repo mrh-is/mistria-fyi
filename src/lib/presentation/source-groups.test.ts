@@ -24,10 +24,10 @@ describe("source instances", () => {
       sourceInstances(source({ locationIds: ["beach", "narrows"], type: "forage" })).map(
         (s) => s.id,
       ),
-    ).toEqual(["forage-beach", "forage-narrows"]);
+    ).toStrictEqual(["forage-beach", "forage-narrows"]);
     expect(
       sourceInstances(source({ type: "fish", waterTypes: ["ocean", "river"] })).map((s) => s.id),
-    ).toEqual(["fish-ocean", "fish-river"]);
+    ).toStrictEqual(["fish-ocean", "fish-river"]);
     expect(
       sourceInstances(
         source({
@@ -68,7 +68,7 @@ describe("source projection", () => {
     ];
     const sections = projectSourceGroups(rows, userState.progressContext);
 
-    expect(sections.map((s) => s.id)).toEqual(["store-balor", "store-unlisted_store"]);
+    expect(sections.map((s) => s.id)).toStrictEqual(["store-balor", "store-unlisted_store"]);
     expect(sections[0].rows).toHaveLength(1);
     expect(sections[0].rows[0].doable).toBe(false);
     expect(sections[0].state).toBe("later");
@@ -79,7 +79,7 @@ describe("source projection", () => {
 
     expect(
       projectSourceGroups(rows, userState.progressContext).map((s) => [s.state, s.completed]),
-    ).toEqual([
+    ).toStrictEqual([
       ["done", 1],
       ["done", 1],
     ]);
@@ -137,6 +137,6 @@ describe("source projection", () => {
       sources.every((s) => s.type !== "store"),
     );
 
-    expect(sections.map((s) => s.id)).toEqual(["progress", "fish-ocean"]);
+    expect(sections.map((s) => s.id)).toStrictEqual(["progress", "fish-ocean"]);
   });
 });

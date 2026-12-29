@@ -109,7 +109,7 @@ describe("renderOfflinePage", () => {
   });
 
   it("copies app.html's scripts byte for byte, so the app's CSP hashes still allow them", () => {
-    expect(inlineScriptHashes(render())).toEqual(inlineScriptHashes(APP_HTML));
+    expect(inlineScriptHashes(render())).toStrictEqual(inlineScriptHashes(APP_HTML));
   });
 
   it("parses mixed-case tags and ignores comments and external scripts", () => {
@@ -150,7 +150,7 @@ describe("renderOfflinePage", () => {
       MESSAGES,
     );
 
-    expect(page.slots).toEqual([
+    expect(page.slots).toStrictEqual([
       "offline.lang",
       "offline.dir",
       "offline.fonts",
@@ -208,7 +208,7 @@ describe("renderOfflinePage", () => {
     expect(html).toContain("html:lang(ja)");
     expect(html).not.toMatch(/\son[a-z]+=/iu);
     expect(html).not.toMatch(/%(copy|offline)\.[\w-]+%/u);
-    expect(inlineScriptHashes(html)).toEqual(inlineScriptHashes(read("src/app.html")));
+    expect(inlineScriptHashes(html)).toStrictEqual(inlineScriptHashes(read("src/app.html")));
   });
 
   it.each(LOCALE_CODES)("gives the real %s page the app's lang, dir & messages", (locale) => {

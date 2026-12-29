@@ -71,7 +71,7 @@ describe("domains", () => {
     const names = new Set(DOMAINS.map(({ name }) => name));
     const claimed = Object.values(COVERAGE).flatMap((value) => (value === "none" ? [] : value));
 
-    expect(new Set(claimed)).toEqual(names);
+    expect(new Set(claimed)).toStrictEqual(names);
   });
 });
 
@@ -82,12 +82,12 @@ describe("compareData", () => {
     expect(comparison.baseVersion).toBe("1.0.0");
 
     for (const domain of comparison.domains) {
-      expect([domain.name, domain.added, domain.removed]).toEqual([domain.name, [], []]);
+      expect([domain.name, domain.added, domain.removed]).toStrictEqual([domain.name, [], []]);
       expect(domain.baseCount).toBe(domain.headCount);
     }
 
-    expect(comparison.topLevelAdded).toEqual([]);
-    expect(comparison.topLevelRemoved).toEqual([]);
+    expect(comparison.topLevelAdded).toStrictEqual([]);
+    expect(comparison.topLevelRemoved).toStrictEqual([]);
   });
 
   it("lists added & removed IDs per domain, in sorted order", () => {
@@ -156,7 +156,7 @@ describe("compareData", () => {
     const comparison = compareData(data(), head);
 
     expect(row(comparison, "perks")).toMatchObject({ added: ["farming/deep_roots"], headCount: 2 });
-    expect(comparison.containers.find(({ name }) => name === "mines")).toEqual({
+    expect(comparison.containers.find(({ name }) => name === "mines")).toStrictEqual({
       added: ["extra"],
       name: "mines",
       removed: [],
@@ -174,8 +174,8 @@ describe("compareData", () => {
       data({ villagers: { adeline: { birthday: 1, dateable: true } } }),
     );
 
-    expect(comparison.topLevelAdded).toEqual(["mount"]);
-    expect(row(comparison, "villagers").fieldsAdded).toEqual(["dateable"]);
+    expect(comparison.topLevelAdded).toStrictEqual(["mount"]);
+    expect(row(comparison, "villagers").fieldsAdded).toStrictEqual(["dateable"]);
     expect(row(comparison, "mount appearances")).toMatchObject({
       added: ["mistmare"],
       baseCount: 0,
@@ -183,8 +183,8 @@ describe("compareData", () => {
 
     const reverse = compareData(data(), withoutMount);
 
-    expect(reverse.topLevelRemoved).toEqual(["mount"]);
-    expect(row(reverse, "villagers").fieldsRemoved).toEqual([]);
+    expect(reverse.topLevelRemoved).toStrictEqual(["mount"]);
+    expect(row(reverse, "villagers").fieldsRemoved).toStrictEqual([]);
   });
 
   it("throws on a domain of the wrong shape instead of guessing", () => {
@@ -370,7 +370,7 @@ describe("command line", () => {
   it("prints the report from a baseline ref & exits 0 with the sprite check skipped", async () => {
     const result = await run(["base", "--skip-sprites"]);
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
     expect(result.stdout).toContain("`1.0.0` (`base`) to `1.1.0`");
     expect(result.stdout).toContain("| items | 2 | 2 | 1 | 1 |");
   });
@@ -379,7 +379,7 @@ describe("command line", () => {
     const out = path.join(repository, "update-report.md");
     const result = await run(["base", "--skip-sprites", `--out=${out}`]);
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
     expect(result.stdout).toBe("");
     expect(readFileSync(out, "utf8")).toContain("## Game update review report");
   });
@@ -444,7 +444,7 @@ describe("command line", () => {
       present.add("/sprites/items/trout.webp");
       const clean = await run(["base", `--sprites=${sprites}`], { ASSET_ORIGIN: origin });
 
-      expect([clean.status, clean.stderr]).toEqual([0, expect.any(String)]);
+      expect([clean.status, clean.stderr]).toStrictEqual([0, expect.any(String)]);
       expect(clean.stdout).toContain("production has all 1 staged sprites");
     } finally {
       server.close();

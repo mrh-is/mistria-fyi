@@ -20,7 +20,7 @@ describe("extractPetCosmetics", () => {
 
     const { cosmetics, localeNames } = extractPetCosmetics(fiddle, localizer);
 
-    expect(cosmetics).toEqual({
+    expect(cosmetics).toStrictEqual({
       flower_crown: { sources: [] },
       halo: { sources: [] },
     });
@@ -30,13 +30,13 @@ describe("extractPetCosmetics", () => {
   it("returns empty record when no cosmetic_sets exist", () => {
     const fiddle = makeFiddle({ pets: {} });
 
-    expect(extractPetCosmetics(fiddle, localizer).cosmetics).toEqual({});
+    expect(extractPetCosmetics(fiddle, localizer).cosmetics).toStrictEqual({});
   });
 
   it("returns empty record when no pets key exists", () => {
     const fiddle = makeFiddle({});
 
-    expect(extractPetCosmetics(fiddle, localizer).cosmetics).toEqual({});
+    expect(extractPetCosmetics(fiddle, localizer).cosmetics).toStrictEqual({});
   });
 });
 
@@ -80,13 +80,13 @@ describe("extractPetSkins", () => {
 
     const result = extractPetSkins(fiddle, itemLocaleNames);
 
-    expect(result.skins).toEqual({
+    expect(result.skins).toStrictEqual({
       mushroom: { sources: [] },
       sapling: { sources: [] },
     });
-    expect(result.localeNames.en).toEqual({ mushroom: "Mushroom", sapling: "Sapling" });
-    expect(result.localeNames.fr).toEqual({ mushroom: "Mushroom", sapling: "Jeune pousse" });
-    expect(result.localeNames.ja).toEqual({ mushroom: "Mushroom", sapling: "ナエネミー" });
+    expect(result.localeNames.en).toStrictEqual({ mushroom: "Mushroom", sapling: "Sapling" });
+    expect(result.localeNames.fr).toStrictEqual({ mushroom: "Mushroom", sapling: "Jeune pousse" });
+    expect(result.localeNames.ja).toStrictEqual({ mushroom: "Mushroom", sapling: "ナエネミー" });
   });
 
   it("throws when a locale's pet skin item name has no prefix", () => {
@@ -106,6 +106,6 @@ describe("extractPetSkins", () => {
   it("returns empty record when no pet skin items exist", () => {
     const fiddle = makeFiddle({ items: {} });
 
-    expect(extractPetSkins(fiddle, {} as never).skins).toEqual({});
+    expect(extractPetSkins(fiddle, {} as never).skins).toStrictEqual({});
   });
 });

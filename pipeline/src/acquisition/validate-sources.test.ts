@@ -26,7 +26,7 @@ describe("validateAcquisitionSources", () => {
     };
     const references = AcquisitionReferenceIndex.from({ emitted: { quests: trackerData.quests } });
 
-    expect(captureDiagnostics(trackerData, references)).toEqual(
+    expect(captureDiagnostics(trackerData, references)).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           fieldPath: "quests.story.example.startCondition.itemId",
@@ -43,7 +43,7 @@ describe("validateAcquisitionSources", () => {
       excluded: { cosmetics: getExcludedCosmeticIds(makeFiddle()) },
     });
 
-    expect(captureDiagnostics(trackerData, references)).toEqual([
+    expect(captureDiagnostics(trackerData, references)).toStrictEqual([
       expect.objectContaining({
         fieldPath: "cosmetics.head_flower_hat",
         kind: "excluded-id-reference",
@@ -362,7 +362,7 @@ describe("validateAcquisitionSources", () => {
     const diagnostics = captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references);
 
     expect(diagnostics).toHaveLength(conditions.length);
-    expect(diagnostics.map(({ fieldPath, message }) => ({ fieldPath, message }))).toEqual(
+    expect(diagnostics.map(({ fieldPath, message }) => ({ fieldPath, message }))).toStrictEqual(
       conditions.map((condition, index) => ({
         fieldPath: `items.item_${String(index).padStart(2, "0")}.sources[0].availability.extra`,
         message: `Unexpected field for ${condition.type} availability`,
@@ -382,7 +382,7 @@ describe("validateAcquisitionSources", () => {
       emitted: { items, stores: { general: {} } },
     });
 
-    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toStrictEqual([
       {
         fieldPath: "items.hidden_type.sources[0].availability.type",
         kind: "malformed-payload",
@@ -414,7 +414,7 @@ describe("validateAcquisitionSources", () => {
       emitted: { items, stores: { general: {} } },
     });
 
-    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toStrictEqual([
       {
         fieldPath: "items.accessor_value.sources[0].availability.value",
         kind: "malformed-payload",
@@ -458,7 +458,7 @@ describe("validateAcquisitionSources", () => {
       emitted: { items, stores: { general: {} } },
     });
 
-    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toStrictEqual([
       {
         fieldPath: "items.null_conditions.sources[0].availability.conditions",
         kind: "malformed-payload",
@@ -530,11 +530,11 @@ describe("validateAcquisitionSources", () => {
       validationError = error;
     }
 
-    expect(inheritedCalls).toEqual({ every: 0, forEach: 0 });
+    expect(inheritedCalls).toStrictEqual({ every: 0, forEach: 0 });
 
     assert.instanceOf(validationError, AcquisitionSourceValidationError);
 
-    expect(validationError.diagnostics).toEqual([
+    expect(validationError.diagnostics).toStrictEqual([
       {
         fieldPath: "items.custom_conditions.sources[0].availability.conditions",
         kind: "malformed-payload",
@@ -586,7 +586,7 @@ describe("validateAcquisitionSources", () => {
       emitted: { items, stores: { general: {} } },
     });
 
-    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toStrictEqual([
       {
         fieldPath: "items.invalid_array.sources[0].availability.conditions",
         kind: "malformed-payload",
@@ -612,7 +612,7 @@ describe("validateAcquisitionSources", () => {
     const recipes = { malformed_recipe: { sources: null } };
     const references = AcquisitionReferenceIndex.from({ emitted: { recipes } });
 
-    expect(captureDiagnostics({ cosmetics: {}, items: {}, recipes }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items: {}, recipes }, references)).toStrictEqual([
       {
         fieldPath: "recipes.malformed_recipe.sources",
         kind: "malformed-payload",
@@ -659,7 +659,7 @@ describe("validateAcquisitionSources", () => {
           sourcePath,
         }),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       {
         fieldPath: "cosmetics.shared.sources[0].availability.value",
         sourceFieldPath: "cosmetics.stock[0]",
@@ -689,7 +689,7 @@ describe("validateAcquisitionSources", () => {
       },
     });
 
-    expect(captureDiagnostics(trackerData, references)).toEqual([
+    expect(captureDiagnostics(trackerData, references)).toStrictEqual([
       {
         fieldPath: "recipes.orphan_recipe.sources",
         kind: "missing-source",
@@ -744,7 +744,7 @@ describe("validateAcquisitionSources", () => {
       excluded: { items: ["debug_item"] },
     });
 
-    expect(captureDiagnostics(trackerData, references)).toEqual([
+    expect(captureDiagnostics(trackerData, references)).toStrictEqual([
       {
         fieldPath: "cosmetics.empty_cosmetic.sources",
         kind: "missing-source",
@@ -1178,7 +1178,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       value: [{ monsterId: "sapling", type: "monster" }],
     },
   ])("reports $name", ({ expected, path, value }) => {
-    expect(captureDiagnostics(withPatch(path, value), references)).toEqual([
+    expect(captureDiagnostics(withPatch(path, value), references)).toStrictEqual([
       { ...expected, targetId: expect.any(String) as unknown },
     ]);
   });

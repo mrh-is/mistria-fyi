@@ -27,7 +27,7 @@ describe("createSpoilerGuard", () => {
     guard.requestGuardedAction(FLOOR_CONDITION, action);
 
     expect(guard.open).toBe(true);
-    expect(guard.condition).toEqual(FLOOR_CONDITION);
+    expect(guard.condition).toStrictEqual(FLOOR_CONDITION);
     expect(action).not.toHaveBeenCalled();
   });
 

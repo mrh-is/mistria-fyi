@@ -42,8 +42,8 @@ describe("createAppJwt", () => {
     const jwt = await createAppJwt("123456", privateKeyPem, NOW_MS);
     const [header, payload, signature] = jwt.split(".");
 
-    expect(decodeSegment(header)).toEqual({ alg: "RS256", typ: "JWT" });
-    expect(decodeSegment(payload)).toEqual({
+    expect(decodeSegment(header)).toStrictEqual({ alg: "RS256", typ: "JWT" });
+    expect(decodeSegment(payload)).toStrictEqual({
       exp: NOW_SECONDS + 9 * 60,
       iat: NOW_SECONDS - 60,
       iss: "123456",
@@ -127,7 +127,7 @@ describe("createInstallationTokenProvider", () => {
     expect(decodeSegment(payload)).toMatchObject({ iss: "123456" });
     expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(headers.get("Content-Type")).toBe("application/json");
-    expect(JSON.parse(init.body as string)).toEqual({
+    expect(JSON.parse(init.body as string)).toStrictEqual({
       permissions: { issues: "write" },
       repositories: ["mistria-fyi"],
     });
@@ -202,7 +202,7 @@ describe("createInstallationTokenProvider", () => {
 
       const results = await Promise.all([first, second]);
 
-      expect(results.toSorted()).toEqual(tokens);
+      expect(results.toSorted()).toStrictEqual(tokens);
       await expect(provider.getToken(credentials())).resolves.toBe(tokens[lastSettled]);
       expect(fetchMock).toHaveBeenCalledTimes(2);
     },

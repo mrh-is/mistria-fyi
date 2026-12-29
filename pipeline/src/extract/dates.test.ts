@@ -39,7 +39,7 @@ describe("extractDates", () => {
 
     const { dates, localeNames } = extractDates(fiddle, localizer);
 
-    expect(dates).toEqual({
+    expect(dates).toStrictEqual({
       inn_meal: {
         sources: [{ itemId: "inn_menu", type: "date_inspiration" }],
       },
@@ -57,7 +57,7 @@ describe("extractDates", () => {
 
     const { dates } = extractDates(fiddle, localizer);
 
-    expect(Object.keys(dates)).toEqual(["inn_meal"]);
+    expect(Object.keys(dates)).toStrictEqual(["inn_meal"]);
   });
 
   it("skips unlisted dates", () => {
@@ -70,11 +70,11 @@ describe("extractDates", () => {
 
     const { dates } = extractDates(fiddle, localizer);
 
-    expect(Object.keys(dates)).toEqual(["inn_meal"]);
+    expect(Object.keys(dates)).toStrictEqual(["inn_meal"]);
   });
 
   it("returns an empty object when there is no dates data", () => {
-    expect(extractDates(makeFiddle({ dates: undefined }), localizer).dates).toEqual({});
+    expect(extractDates(makeFiddle({ dates: undefined }), localizer).dates).toStrictEqual({});
   });
 
   it("throws when a date has no name", () => {
@@ -106,8 +106,8 @@ describe("extractDates", () => {
 
     const { dates } = extractDates(fiddle, localizer);
 
-    expect(Object.keys(dates)).toEqual(["deep_woods_picnic", "inn_meal"]);
-    expect(dates["deep_woods_picnic" as DateId]).toEqual({
+    expect(Object.keys(dates)).toStrictEqual(["deep_woods_picnic", "inn_meal"]);
+    expect(dates["deep_woods_picnic" as DateId]).toStrictEqual({
       sources: [{ itemId: "picnic_set", type: "date_inspiration" }],
     });
   });

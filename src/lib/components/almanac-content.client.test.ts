@@ -134,7 +134,7 @@ describe("<AlmanacContent>", () => {
     // Six rows share each name; the word & the name each match half of the query.
     const subtitles = await view.findAllByText("Oak");
 
-    expect(subtitles.map((subtitle) => subtitle.parentElement?.textContent.trim())).toEqual(
+    expect(subtitles.map((subtitle) => subtitle.parentElement?.textContent.trim())).toStrictEqual(
       expect.arrayContaining([
         expect.stringMatching(/^Animated Clouds Window\s*Oak$/u),
         expect.stringMatching(/^Animated Clouds Window Seat\s*Oak$/u),

@@ -35,7 +35,7 @@ const restoreWithUnknownProvenance = (
     progress: { ...backup.progress, ...fields, lastSavePlaytime: playtime, provenance },
   });
 
-  expect(userState.restoreBackup(json)).toEqual({ ok: true });
+  expect(userState.restoreBackup(json)).toStrictEqual({ ok: true });
 };
 
 beforeEach(async () => {
@@ -47,13 +47,16 @@ describe("provenance", () => {
   it("records a manual tick & untick, with no playtime before any save", async () => {
     userState.toggleAlmanacItem(TURNIP);
 
-    expect(userState.provenanceOf("almanac/turnip")).toEqual({ source: "manual" });
+    expect(userState.provenanceOf("almanac/turnip")).toStrictEqual({ source: "manual" });
 
     await userState.mergeFromSave({ mineFloor: 10 }, { playtime: 3600 });
     userState.toggleAlmanacItem(TURNIP);
 
     expect(userState.state.progress.almanac.has(TURNIP)).toBe(false);
-    expect(userState.provenanceOf("almanac/turnip")).toEqual({ playtime: 3600, source: "manual" });
+    expect(userState.provenanceOf("almanac/turnip")).toStrictEqual({
+      playtime: 3600,
+      source: "manual",
+    });
   });
 
   it("records a save's facts with its playtime, which later edits are stamped with", async () => {
@@ -61,8 +64,8 @@ describe("provenance", () => {
     userState.setRenown(3);
 
     expect(userState.lastSavePlaytime).toBe(3600);
-    expect(userState.provenanceOf("mineFloor")).toEqual({ playtime: 3600, source: "save" });
-    expect(userState.provenanceOf("renown")).toEqual({ playtime: 3600, source: "manual" });
+    expect(userState.provenanceOf("mineFloor")).toStrictEqual({ playtime: 3600, source: "save" });
+    expect(userState.provenanceOf("renown")).toStrictEqual({ playtime: 3600, source: "manual" });
   });
 
   it("records only the facts a save changes", async () => {
@@ -70,14 +73,17 @@ describe("provenance", () => {
 
     await userState.mergeFromSave({ almanac: new Set([POTATO, TURNIP]) }, { playtime: 60 });
 
-    expect(userState.provenanceOf("almanac/turnip")).toEqual({ source: "manual" });
-    expect(userState.provenanceOf("almanac/potato")).toEqual({ playtime: 60, source: "save" });
+    expect(userState.provenanceOf("almanac/turnip")).toStrictEqual({ source: "manual" });
+    expect(userState.provenanceOf("almanac/potato")).toStrictEqual({
+      playtime: 60,
+      source: "save",
+    });
   });
 
   it("restores unknown provenance & the last save's playtime from a backup", () => {
     restoreWithUnknownProvenance({ renown: 4 }, ["renown"], 100);
 
-    expect(userState.provenanceOf("renown")).toEqual({ playtime: 100, source: "unknown" });
+    expect(userState.provenanceOf("renown")).toStrictEqual({ playtime: 100, source: "unknown" });
     expect(userState.lastSavePlaytime).toBe(100);
   });
 
@@ -86,7 +92,7 @@ describe("provenance", () => {
 
     await userState.mergeFromSave({ renown: 4 });
 
-    expect(userState.provenanceOf("renown")).toEqual({ source: "save" });
+    expect(userState.provenanceOf("renown")).toStrictEqual({ source: "save" });
     expect(userState.lastSavePlaytime).toBe(100);
   });
 
@@ -95,20 +101,20 @@ describe("provenance", () => {
     await userState.mergeFromSave({ renown: 4 });
     userState.toggleAlmanacItem(TURNIP);
 
-    expect(userState.provenanceOf("almanac/turnip")).toEqual({ source: "manual" });
+    expect(userState.provenanceOf("almanac/turnip")).toStrictEqual({ source: "manual" });
 
     // The unordered state survives the stored format.
-    expect(userState.restoreBackup(userState.exportBackup())).toEqual({ ok: true });
+    expect(userState.restoreBackup(userState.exportBackup())).toStrictEqual({ ok: true });
 
     userState.toggleAlmanacItem(POTATO);
 
-    expect(userState.provenanceOf("almanac/potato")).toEqual({ source: "manual" });
+    expect(userState.provenanceOf("almanac/potato")).toStrictEqual({ source: "manual" });
     expect(userState.lastSavePlaytime).toBe(100);
 
     await userState.mergeFromSave({ mineFloor: 11 }, { playtime: 110 });
     userState.setRenown(5);
 
-    expect(userState.provenanceOf("renown")).toEqual({ playtime: 110, source: "manual" });
+    expect(userState.provenanceOf("renown")).toStrictEqual({ playtime: 110, source: "manual" });
   });
 
   it("records the relationship set by hand as manual & its marriage cascade as inferred", () => {
@@ -129,7 +135,7 @@ describe("provenance", () => {
     completeQuest(ONE_REWARD_QUEST);
     const completion = completeQuest(ONE_REWARD_QUEST);
 
-    expect(completion.newlyAdded).toEqual([ONE_REWARD_RECIPE]);
+    expect(completion.newlyAdded).toStrictEqual([ONE_REWARD_RECIPE]);
     expect(userState.provenanceOf(`questStates/${ONE_REWARD_QUEST}`)?.source).toBe("manual");
     expect(userState.provenanceOf(`almanacRecipes/${ONE_REWARD_RECIPE}`)?.source).toBe("inferred");
 
@@ -138,11 +144,11 @@ describe("provenance", () => {
     userState.undoQuestWithRecipes(ONE_REWARD_QUEST, completion);
 
     expect(userState.state.progress.almanacRecipes.has(ONE_REWARD_RECIPE)).toBe(false);
-    expect(userState.provenanceOf(`questStates/${ONE_REWARD_QUEST}`)).toEqual({
+    expect(userState.provenanceOf(`questStates/${ONE_REWARD_QUEST}`)).toStrictEqual({
       playtime: 5,
       source: "manual",
     });
-    expect(userState.provenanceOf(`almanacRecipes/${ONE_REWARD_RECIPE}`)).toEqual({
+    expect(userState.provenanceOf(`almanacRecipes/${ONE_REWARD_RECIPE}`)).toStrictEqual({
       playtime: 5,
       source: "inferred",
     });
@@ -155,11 +161,11 @@ describe("provenance", () => {
       { playtime: 5 },
     );
 
-    expect(userState.provenanceOf(key)).toEqual({ playtime: 5, source: "save" });
+    expect(userState.provenanceOf(key)).toStrictEqual({ playtime: 5, source: "save" });
 
     const completion = completeQuest(ONE_REWARD_QUEST);
 
-    expect(userState.provenanceOf(key)).toEqual({
+    expect(userState.provenanceOf(key)).toStrictEqual({
       obtainedSource: "save",
       playtime: 5,
       source: "manual",
@@ -168,14 +174,14 @@ describe("provenance", () => {
     // Undoing the finish is a manual edit, so the slash is the player's now.
     userState.undoQuestWithRecipes(ONE_REWARD_QUEST, completion);
 
-    expect(userState.provenanceOf(key)).toEqual({ playtime: 5, source: "manual" });
+    expect(userState.provenanceOf(key)).toStrictEqual({ playtime: 5, source: "manual" });
   });
 
   it("records no obtained source when one source obtains & finishes a quest", () => {
     completeQuest(ONE_REWARD_QUEST);
     completeQuest(ONE_REWARD_QUEST);
 
-    expect(userState.provenanceOf(`questStates/${ONE_REWARD_QUEST}`)).toEqual({
+    expect(userState.provenanceOf(`questStates/${ONE_REWARD_QUEST}`)).toStrictEqual({
       source: "manual",
     });
   });
@@ -186,12 +192,12 @@ describe("provenance", () => {
       "almanac/potato",
     ]);
 
-    expect(userState.provenanceOf("almanac/turnip")).toEqual({ source: "unknown" });
+    expect(userState.provenanceOf("almanac/turnip")).toStrictEqual({ source: "unknown" });
 
     await userState.mergeFromSave({ almanac: new Set([TURNIP]) }, { playtime: 5 });
 
-    expect(userState.provenanceOf("almanac/turnip")).toEqual({ playtime: 5, source: "save" });
-    expect(userState.provenanceOf("almanac/potato")).toEqual({ source: "unknown" });
+    expect(userState.provenanceOf("almanac/turnip")).toStrictEqual({ playtime: 5, source: "save" });
+    expect(userState.provenanceOf("almanac/potato")).toStrictEqual({ source: "unknown" });
   });
 
   it("promotes an inferred fact a save agrees with", async () => {
@@ -206,7 +212,7 @@ describe("provenance", () => {
       { playtime: 5 },
     );
 
-    expect(userState.provenanceOf(recipe)).toEqual({ playtime: 5, source: "save" });
+    expect(userState.provenanceOf(recipe)).toStrictEqual({ playtime: 5, source: "save" });
   });
 
   it("stamps a guessed slash under a pen X when a save agrees with the finish", async () => {
@@ -214,14 +220,17 @@ describe("provenance", () => {
     restoreWithUnknownProvenance({ questStates: { [ONE_REWARD_QUEST]: "obtained" } }, [key]);
     completeQuest(ONE_REWARD_QUEST);
 
-    expect(userState.provenanceOf(key)).toEqual({ obtainedSource: "unknown", source: "manual" });
+    expect(userState.provenanceOf(key)).toStrictEqual({
+      obtainedSource: "unknown",
+      source: "manual",
+    });
 
     await userState.mergeFromSave(
       { questStates: { [ONE_REWARD_QUEST]: "completed" } },
       { playtime: 5 },
     );
 
-    expect(userState.provenanceOf(key)).toEqual({ obtainedSource: "save", source: "manual" });
+    expect(userState.provenanceOf(key)).toStrictEqual({ obtainedSource: "save", source: "manual" });
   });
 
   it("keeps a pen slash under a save's finish through later saves", async () => {
@@ -232,7 +241,7 @@ describe("provenance", () => {
     await userState.mergeFromSave(completed, { playtime: 5 });
     await userState.mergeFromSave(completed, { playtime: 6 });
 
-    expect(userState.provenanceOf(key)).toEqual({
+    expect(userState.provenanceOf(key)).toStrictEqual({
       obtainedSource: "manual",
       playtime: 5,
       source: "save",
@@ -248,7 +257,7 @@ describe("provenance", () => {
       { playtime: 5 },
     );
 
-    expect(userState.provenanceOf(key)).toEqual({ playtime: 5, source: "save" });
+    expect(userState.provenanceOf(key)).toStrictEqual({ playtime: 5, source: "save" });
   });
 
   it("doesn't promote a fact the save reports differently", async () => {
@@ -260,14 +269,14 @@ describe("provenance", () => {
       { playtime: 5 },
     );
 
-    expect(userState.provenanceOf(key)).toEqual({ source: "unknown" });
+    expect(userState.provenanceOf(key)).toStrictEqual({ source: "unknown" });
   });
 
   it("leaves a manual fact manual when a save agrees with it", async () => {
     userState.toggleAlmanacItem(TURNIP);
     await userState.mergeFromSave({ almanac: new Set([TURNIP]) }, { playtime: 5 });
 
-    expect(userState.provenanceOf("almanac/turnip")).toEqual({ source: "manual" });
+    expect(userState.provenanceOf("almanac/turnip")).toStrictEqual({ source: "manual" });
   });
 
   it("records default unlocks & everything recordInferred changes as inferred", () => {
@@ -317,7 +326,7 @@ describe("resolutions", () => {
     });
     await userState.mergeFromSave({ renown: 5 }, { playtime: 10 });
 
-    expect(userState.resolutionOf("renown")).toEqual({ saveValue: 9 });
+    expect(userState.resolutionOf("renown")).toStrictEqual({ saveValue: 9 });
   });
 });
 
@@ -342,14 +351,14 @@ describe("history in backups", () => {
 
     userState.resetAll();
 
-    expect(userState.restoreBackup(json)).toEqual({ ok: true });
+    expect(userState.restoreBackup(json)).toStrictEqual({ ok: true });
 
     expect(userState.exportBackup()).toBe(json);
-    expect(userState.provenanceOf("almanac/turnip")).toEqual({
+    expect(userState.provenanceOf("almanac/turnip")).toStrictEqual({
       playtime: 7200.5,
       source: "manual",
     });
-    expect(userState.resolutionOf("mineFloor")).toEqual({ saveValue: 12 });
+    expect(userState.resolutionOf("mineFloor")).toStrictEqual({ saveValue: 12 });
     expect(userState.lastSavePlaytime).toBe(7200.5);
   });
 
@@ -360,9 +369,9 @@ describe("history in backups", () => {
     await userState.mergeFromSave({ mineFloor: 10 }, { playtime: 50 });
     userState.keepMine("mineFloor", 12);
 
-    expect(userState.restoreBackup(backup)).toEqual({ ok: true });
+    expect(userState.restoreBackup(backup)).toStrictEqual({ ok: true });
 
-    expect(userState.provenanceOf("renown")).toEqual({ source: "manual" });
+    expect(userState.provenanceOf("renown")).toStrictEqual({ source: "manual" });
     expect(userState.provenanceOf("mineFloor")).toBeUndefined();
     expect(userState.resolutionOf("mineFloor")).toBeUndefined();
     expect(userState.lastSavePlaytime).toBeUndefined();

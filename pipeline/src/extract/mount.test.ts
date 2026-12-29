@@ -66,7 +66,7 @@ describe("extractMount", () => {
   it("emits each unacquirable horse variant as a mount appearance", () => {
     const { localeNames, mount } = extract(makeMountFiddle());
 
-    expect(mount.appearances).toEqual({
+    expect(mount.appearances).toStrictEqual({
       giant_chicken_gold: {
         sources: [{ type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" }],
       },
@@ -77,7 +77,7 @@ describe("extractMount", () => {
         sources: [{ cost: 100, questId: "find_the_weathervane", type: "horse_statue" }],
       },
     });
-    expect(localeNames.en).toEqual({
+    expect(localeNames.en).toStrictEqual({
       giant_chicken_gold: "Big Gold Chicken",
       giant_chicken_white: "Big White Chicken",
       mistmare: "Mistmare",
@@ -112,7 +112,7 @@ describe("extractMount", () => {
   it("emits each Mistmare perk with its essence cost, bought once the player has the Mistmare", () => {
     const { mount, perkLocaleNames } = extract(makeMountFiddle());
 
-    expect(mount.perks).toEqual({
+    expect(mount.perks).toStrictEqual({
       harvest_horse: {
         sources: [{ cost: 190, mountAppearanceId: "mistmare", type: "horse_statue" }],
       },
@@ -120,7 +120,7 @@ describe("extractMount", () => {
         sources: [{ cost: 200, mountAppearanceId: "mistmare", type: "horse_statue" }],
       },
     });
-    expect(perkLocaleNames.en).toEqual({
+    expect(perkLocaleNames.en).toStrictEqual({
       harvest_horse: "Harvest Horse",
       horsepower: "Horsepower",
     });

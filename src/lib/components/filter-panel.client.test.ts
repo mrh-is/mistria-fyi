@@ -93,7 +93,7 @@ describe("<FilterPanel> interactions", () => {
     await fireEvent.click(gathering);
 
     expect(gathering).toHaveAttribute("aria-pressed", "false");
-    expect([...toolbarState.enabledSourceFilterIds]).toEqual(["stores"]);
+    expect([...toolbarState.enabledSourceFilterIds]).toStrictEqual(["stores"]);
 
     await fireEvent.click(gathering);
 
@@ -186,7 +186,7 @@ describe("<FilterPanel> interactions", () => {
       summaries.push(sourceTypes.textContent.replaceAll(/\s+/gu, " ").trim());
     }
 
-    expect(summaries).toEqual([
+    expect(summaries).toStrictEqual([
       "Source types 4 of 5",
       "Source types Gathering, museum, & stores",
       "Source types Museum & stores",

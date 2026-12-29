@@ -136,7 +136,7 @@ describe("persistence lifecycle", () => {
     userState.setEverythingGrouping("source");
     await vi.runAllTimersAsync();
 
-    expect(JSON.parse(storage.getItem("mistria-fyi:preferences") ?? "null")).toEqual({
+    expect(JSON.parse(storage.getItem("mistria-fyi:preferences") ?? "null")).toStrictEqual({
       everythingGrouping: "source",
       showSpoilers: true,
     });
@@ -389,7 +389,7 @@ describe("persistence lifecycle", () => {
     userState.setRenown(3);
     userState.resetAll();
 
-    expect(userState.restoreBackup(buildMinimalState(25))).toEqual({ ok: true });
+    expect(userState.restoreBackup(buildMinimalState(25))).toStrictEqual({ ok: true });
 
     vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS);
     await vi.runAllTimersAsync();
@@ -424,7 +424,7 @@ describe("persistence lifecycle", () => {
 
     expect(userState.exportBackup()).toBe(later);
     // The newer build reads it back; this build refuses it rather than restoring defaults.
-    expect(userState.restoreBackup(userState.exportBackup())).toEqual({
+    expect(userState.restoreBackup(userState.exportBackup())).toStrictEqual({
       error: "newer-version",
       ok: false,
     });
@@ -586,7 +586,7 @@ describe("persistence lifecycle", () => {
     const { PERSIST_DEBOUNCE_MS, userState } = await import("#lib/stores/user-state.svelte.js");
     userState.loadFromStorage();
 
-    expect(userState.restoreBackup(buildMinimalState(25))).toEqual({ ok: true });
+    expect(userState.restoreBackup(buildMinimalState(25))).toStrictEqual({ ok: true });
 
     const expected = JSON.stringify({
       local: { trackingLane: "manual" },
@@ -675,7 +675,7 @@ describe("persistence lifecycle", () => {
     const { PERSIST_DEBOUNCE_MS, userState } = await import("#lib/stores/user-state.svelte.js");
     userState.loadFromStorage();
 
-    expect(userState.restoreBackup(buildMinimalState(25))).toEqual({ ok: true });
+    expect(userState.restoreBackup(buildMinimalState(25))).toStrictEqual({ ok: true });
 
     vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS);
     await vi.runAllTimersAsync();

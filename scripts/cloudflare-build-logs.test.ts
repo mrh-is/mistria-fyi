@@ -64,13 +64,13 @@ describe("fetchBuildLogs", () => {
       Promise.resolve(Response.json({ result: pages.shift() })),
     );
 
-    await expect(fetchBuildLogs("https://example.com/logs", undefined, fetchMock)).resolves.toEqual(
-      [
-        [1, "one"],
-        [2, "two"],
-      ],
-    );
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    await expect(
+      fetchBuildLogs("https://example.com/logs", undefined, fetchMock),
+    ).resolves.toStrictEqual([
+      [1, "one"],
+      [2, "two"],
+    ]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
       "https://example.com/logs",
       "https://example.com/logs?cursor=a%2Bb",
       "https://example.com/logs?cursor=c",

@@ -55,9 +55,9 @@ describe("projectAlmanac", () => {
     expect(
       hidden.sections.flatMap(({ visibleRows }) => visibleRows).every((row) => row.obtainable),
     ).toBe(true);
-    expect(shown.totals).toEqual(hidden.totals);
+    expect(shown.totals).toStrictEqual(hidden.totals);
     // Revealed rows render but never count, so section totals match too.
-    expect(shown.sections.map(({ progress }) => progress.total)).toEqual(
+    expect(shown.sections.map(({ progress }) => progress.total)).toStrictEqual(
       hidden.sections.map(({ progress }) => progress.total),
     );
     expect(
@@ -82,7 +82,7 @@ describe("projectAlmanac", () => {
 
     expect(
       shown.sections.flatMap(({ visibleRows }) => visibleRows).map((row) => row.canonicalId),
-    ).toEqual([id]);
+    ).toStrictEqual([id]);
 
     const noSources = projectAlmanac(ctx, { ...options, showsSource: () => false });
 
@@ -129,7 +129,7 @@ describe("projectAlmanac", () => {
     expect(
       search.sections.flatMap(({ visibleRows }) => visibleRows).every((row) => !row.spoilered),
     ).toBe(true);
-    expect(search.totals).toEqual(page.totals);
+    expect(search.totals).toStrictEqual(page.totals);
   });
 
   it("property: canonical section progress sums to the header for generated contexts", () => {
@@ -164,8 +164,8 @@ describe("projectAlmanac", () => {
       });
       const sum = addProgress(projection.sections.map(({ progress }) => progress));
 
-      expect(sum).toEqual(projection.totals);
-      expect(sum).toEqual(getCategoryProgress("almanac", projectionContext, { showsSource }));
+      expect(sum).toStrictEqual(projection.totals);
+      expect(sum).toStrictEqual(getCategoryProgress("almanac", projectionContext, { showsSource }));
 
       const applicableRows = projection.sections
         .flatMap(({ rows }) => rows)

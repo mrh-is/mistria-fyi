@@ -63,7 +63,7 @@ describe("extractSprites", () => {
           zip,
         );
 
-        expect(result.staged[0]?.data).toEqual(disk.staged[0]?.data);
+        expect(result.staged[0]?.data).toStrictEqual(disk.staged[0]?.data);
       }),
     );
   });
@@ -80,7 +80,7 @@ describe("extractSprites", () => {
     const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, outputDir);
 
     expect(result.extracted).toBe(1);
-    expect(result.missing).toEqual([]);
+    expect(result.missing).toStrictEqual([]);
     expect(result.total).toBe(1);
     expect(result.source).toBe("filesystem");
 
@@ -138,7 +138,7 @@ describe("extractSprites", () => {
     );
 
     expect(result.extracted).toBe(1);
-    expect(result.missing).toEqual([]);
+    expect(result.missing).toStrictEqual([]);
   });
 
   it("reports missing sprites", async () => {
@@ -157,7 +157,7 @@ describe("extractSprites", () => {
     );
 
     expect(result.extracted).toBe(1);
-    expect(result.missing).toEqual(["spr_ui_item_ghost"]);
+    expect(result.missing).toStrictEqual(["spr_ui_item_ghost"]);
     expect(result.total).toBe(2);
 
     // Conversions are staged in memory, not written — the caller must not publish on failure.
@@ -182,11 +182,11 @@ describe("extractSprites", () => {
 
     publishSprites(result.staged);
 
-    expect(readFileSync(path)).toEqual(result.staged[0]?.data);
+    expect(readFileSync(path)).toStrictEqual(result.staged[0]?.data);
 
     const repeated = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, outputDir);
 
-    expect(repeated.staged).toEqual([]);
+    expect(repeated.staged).toStrictEqual([]);
     expect(repeated.skipped).toBe(1);
   });
 
@@ -256,7 +256,7 @@ describe("extractSprites", () => {
     );
 
     expect(result.extracted).toBe(1);
-    expect(result.missing).toEqual([]);
+    expect(result.missing).toStrictEqual([]);
     expect(result.overridden).toBe(1);
     expect(result.total).toBe(1);
   });
@@ -279,7 +279,7 @@ describe("extractVillagerSprites", () => {
     );
 
     expect(result.extracted).toBe(1);
-    expect(result.missing).toEqual([]);
+    expect(result.missing).toStrictEqual([]);
     expect(result.total).toBe(1);
     expect(result.source).toBe("filesystem");
 
@@ -312,7 +312,7 @@ describe("extractVillagerSprites", () => {
     );
 
     expect(result.extracted).toBe(1);
-    expect(result.missing).toEqual(["spr_ui_generic_icon_npc_ghost"]);
+    expect(result.missing).toStrictEqual(["spr_ui_generic_icon_npc_ghost"]);
     expect(result.total).toBe(2);
   });
 
@@ -395,9 +395,9 @@ describe("extractEntitySprites", () => {
       outputDir,
     );
 
-    expect(result.missing).toEqual([]);
-    expect(result.staleNoArt).toEqual([]);
-    expect(result.staged.map(({ outPath }) => outPath).toSorted()).toEqual(
+    expect(result.missing).toStrictEqual([]);
+    expect(result.staleNoArt).toStrictEqual([]);
+    expect(result.staged.map(({ outPath }) => outPath).toSorted()).toStrictEqual(
       [
         join(outputDir, "animal-cosmetics", "alpaca/bowtie.webp"),
         join(outputDir, "cosmetics", "hair_afro.webp"),
@@ -431,15 +431,15 @@ describe("extractEntitySprites", () => {
       makeTempDir(),
     );
 
-    expect(result.missing).toEqual([
+    expect(result.missing).toStrictEqual([
       "animal-variants/cow/white (no art named)",
       "spells/growth (spr_ui_journal_magic_growth_spell_icon_main)",
     ]);
-    expect(result.staleNoArt).toEqual([
+    expect(result.staleNoArt).toStrictEqual([
       "animal-variants/cow/plaid (no such entity)",
       "animal-variants/cow/gold (has spr_ui_icon_animal_cow_gold_female)",
     ]);
-    expect(result.staged).toEqual([]);
+    expect(result.staged).toStrictEqual([]);
   });
 
   it("reads the same icons from assets.zip, preferring item icons over menu art", async () => {
@@ -462,7 +462,7 @@ describe("extractEntitySprites", () => {
 
     expect(result.source).toBe("zip");
     // Outside the search directories, so not found.
-    expect(result.missing).toEqual(["pet-cosmetics/halo (spr_ui_item_pet_cosmetic_halo)"]);
+    expect(result.missing).toStrictEqual(["pet-cosmetics/halo (spr_ui_item_pet_cosmetic_halo)"]);
     expect(result.staged).toHaveLength(1);
   });
 });

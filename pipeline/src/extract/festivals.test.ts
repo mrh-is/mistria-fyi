@@ -30,11 +30,11 @@ describe("extractFestivals", () => {
 
     const { festivals, localeNames } = extractFestivals(fiddle, localizer);
 
-    expect(festivals).toEqual({
+    expect(festivals).toStrictEqual({
       spring_festival: { date: { day: 1, season: "spring" } },
       winter_festival: { date: { day: 5, season: "winter" } },
     });
-    expect(Object.keys(festivals)).toEqual(["spring_festival", "winter_festival"]);
+    expect(Object.keys(festivals)).toStrictEqual(["spring_festival", "winter_festival"]);
     expect(localeNames.ja["spring_festival" as FestivalId]).toBe("Spring Festival");
   });
 
@@ -46,13 +46,13 @@ describe("extractFestivals", () => {
       },
     });
 
-    expect(extractFestivals(fiddle, localizer).festivals).toEqual({
+    expect(extractFestivals(fiddle, localizer).festivals).toStrictEqual({
       spring_festival: { date: { day: 1, season: "spring" } },
     });
   });
 
   it("returns an empty object when there is no festivals data", () => {
-    expect(extractFestivals(makeFiddle(), localizer).festivals).toEqual({});
+    expect(extractFestivals(makeFiddle(), localizer).festivals).toStrictEqual({});
   });
 
   it("extracts festival date when present", () => {
@@ -66,7 +66,7 @@ describe("extractFestivals", () => {
     });
     const { festivals: result } = extractFestivals(fiddle, localizer);
 
-    expect(result["harvest_festival" as FestivalId]).toEqual({
+    expect(result["harvest_festival" as FestivalId]).toStrictEqual({
       date: { day: 10, season: "fall" },
     });
   });

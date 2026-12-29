@@ -28,7 +28,7 @@ describe("extractRecipeScrollUnlocks", () => {
       },
     });
 
-    expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toEqual({
+    expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toStrictEqual({
       furniture_scroll: ["chair"],
       ring_scroll: ["ring"],
     });
@@ -47,7 +47,7 @@ describe("extractRecipeScrollUnlocks", () => {
   it("does not infer a recipe from acquisition of a generic runtime-target scroll", () => {
     const fiddle = makeFiddle({ items: { other: { misc: { recipe_scroll: {} } } } });
 
-    expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toEqual({});
+    expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toStrictEqual({});
   });
 
   it("rejects malformed native scroll tags instead of dropping them", () => {

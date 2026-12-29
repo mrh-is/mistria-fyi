@@ -22,7 +22,7 @@ describe("<MineFloorRecord>", () => {
       expect(segment).toHaveStyle("width: 33.33333333333333%");
     }
 
-    expect([...progress].map((segment) => (segment as HTMLElement).style.width)).toEqual([
+    expect([...progress].map((segment) => (segment as HTMLElement).style.width)).toStrictEqual([
       "100%",
       "5%",
       "0%",

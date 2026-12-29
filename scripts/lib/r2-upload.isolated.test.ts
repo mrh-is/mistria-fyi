@@ -32,7 +32,7 @@ describe("runWrangler", () => {
       return child;
     });
 
-    await expect(runWrangler(["r2", "bucket", "list"])).resolves.toEqual({
+    await expect(runWrangler(["r2", "bucket", "list"])).resolves.toStrictEqual({
       ok: true,
       output: "",
     });

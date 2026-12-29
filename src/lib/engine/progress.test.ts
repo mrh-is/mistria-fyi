@@ -157,7 +157,7 @@ describe("getAllProgress", () => {
       "skills",
     ];
 
-    expect(Object.keys(progress).toSorted()).toEqual(expectedCategories.toSorted());
+    expect(Object.keys(progress).toSorted()).toStrictEqual(expectedCategories.toSorted());
   });
 
   it("reports zero completed when nothing is marked", () => {
@@ -196,7 +196,7 @@ describe("getOverallProgress", () => {
       expected.waiting += p.waiting;
     }
 
-    expect(getOverallProgress(all)).toEqual(expected);
+    expect(getOverallProgress(all)).toStrictEqual(expected);
   });
 });
 
@@ -207,7 +207,7 @@ describe("getCategoryProgress", () => {
     const c = ctx();
     const all = getAllProgress(c);
     for (const key of recordKeys(all)) {
-      expect(getCategoryProgress(key, c)).toEqual(all[key]);
+      expect(getCategoryProgress(key, c)).toStrictEqual(all[key]);
     }
   });
 });
@@ -216,15 +216,15 @@ describe("isCategoryComplete", () => {
   it("is false for every category on a fresh save", () => {
     const c = ctx();
     for (const key of recordKeys(getAllProgress(c))) {
-      expect([key, isCategoryComplete(key, c)]).toEqual([key, false]);
+      expect([key, isCategoryComplete(key, c)]).toStrictEqual([key, false]);
     }
   });
 
   it("is true for every category on a fully completed save", () => {
     const c = { ...ctx(), progress: fullyCompletedState() };
     for (const [key, progress] of recordEntries(getAllProgress(c))) {
-      expect([key, progress.completed]).toEqual([key, progress.total]);
-      expect([key, isCategoryComplete(key, c)]).toEqual([key, true]);
+      expect([key, progress.completed]).toStrictEqual([key, progress.total]);
+      expect([key, isCategoryComplete(key, c)]).toStrictEqual([key, true]);
     }
   });
 
@@ -257,8 +257,8 @@ describe("isCategoryComplete", () => {
       const c = { ...ctx(), completed };
       const progress = getCategoryProgress(key, c);
 
-      expect([key, progress.completed < progress.total]).toEqual([key, true]);
-      expect([key, isCategoryComplete(key, c)]).toEqual([key, false]);
+      expect([key, progress.completed < progress.total]).toStrictEqual([key, true]);
+      expect([key, isCategoryComplete(key, c)]).toStrictEqual([key, false]);
     }
   });
 

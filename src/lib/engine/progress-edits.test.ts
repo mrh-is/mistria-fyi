@@ -46,9 +46,9 @@ test("changes an animal's collection without changing the input or the other col
   const after = setAnimalVariant(before, animal, variant, true);
   const removed = setAnimalVariant(after, animal, variant, false);
 
-  expect(before.animals[animal]).toEqual(new Set());
-  expect(after.animals[animal]).toEqual(new Set([variant]));
-  expect(removed.animals[animal]).toEqual(new Set());
+  expect(before.animals[animal]).toStrictEqual(new Set());
+  expect(after.animals[animal]).toStrictEqual(new Set([variant]));
+  expect(removed.animals[animal]).toStrictEqual(new Set());
   expect(after.almanac).toBe(before.almanac);
 });
 
@@ -64,10 +64,10 @@ test("completes and undoes a quest using separate snapshots and only its newly a
   const undone = undoQuestWithRecipes(after, quest, completion);
 
   expect(before.questStates[quest]).toBe("obtained");
-  expect(before.almanacRecipes).toEqual(new Set([known]));
+  expect(before.almanacRecipes).toStrictEqual(new Set([known]));
   expect(after.questStates[quest]).toBe("completed");
-  expect(after.almanacRecipes).toEqual(new Set([known, reward]));
-  expect(undone).toEqual(before);
+  expect(after.almanacRecipes).toStrictEqual(new Set([known, reward]));
+  expect(undone).toStrictEqual(before);
 });
 
 test.each([false, true])(
@@ -81,12 +81,12 @@ test.each([false, true])(
     const after = setVillagerRelationship(before, ADELINE, "married");
 
     expect(after.childChoice).toBe("undeclared");
-    expect(after.villagerRelationships).toEqual({
+    expect(after.villagerRelationships).toStrictEqual({
       [ADELINE]: "married",
       [CELINE]: disabled ? "romantic" : "platonic",
     });
     expect(before.childChoice).toBe("yes");
-    expect(before.villagerRelationships).toEqual({ [CELINE]: "romantic" });
+    expect(before.villagerRelationships).toStrictEqual({ [CELINE]: "romantic" });
   },
 );
 
@@ -103,9 +103,12 @@ test.each([
 
     const after = setVillagerRelationship(before, id, "undecided");
 
-    expect(after.villagerRelationships).toEqual(remaining);
+    expect(after.villagerRelationships).toStrictEqual(remaining);
     expect(after.childChoice).toBe(choice);
-    expect(before.villagerRelationships).toEqual({ [ADELINE]: "married", [CELINE]: "romantic" });
+    expect(before.villagerRelationships).toStrictEqual({
+      [ADELINE]: "married",
+      [CELINE]: "romantic",
+    });
   },
 );
 
@@ -119,7 +122,7 @@ test("ends other romances when break-ups are re-enabled without changing the exi
 
   expect(after.breakUpsDisabled).toBe(false);
   expect(after.childChoice).toBe("yes");
-  expect(after.villagerRelationships).toEqual({ [ADELINE]: "married", [CELINE]: "platonic" });
+  expect(after.villagerRelationships).toStrictEqual({ [ADELINE]: "married", [CELINE]: "platonic" });
   expect(before.breakUpsDisabled).toBe(true);
   expect(before.villagerRelationships[CELINE]).toBe("romantic");
 });
@@ -133,10 +136,12 @@ test("reports only newly added starter items and removes only the requested keys
   const { keys, progress } = addStarterItems(before);
   const facts = progressFacts(progress);
 
-  expect(progressFacts(before)).toEqual(new Map([[ownedFact, "1"]]));
+  expect(progressFacts(before)).toStrictEqual(new Map([[ownedFact, "1"]]));
   expect(facts.has(ownedFact)).toBe(true);
   expect(keys).toHaveLength(facts.size - 1);
-  expect(new Set(keys)).toEqual(new Set([...facts.keys()].filter((key) => key !== ownedFact)));
+  expect(new Set(keys)).toStrictEqual(
+    new Set([...facts.keys()].filter((key) => key !== ownedFact)),
+  );
 
   const removed = ["almanacRecipes/", "animals/", "cosmetics/"].flatMap((prefix) =>
     keys.filter((key) => key.startsWith(prefix)).slice(0, 1),
@@ -144,10 +149,10 @@ test("reports only newly added starter items and removes only the requested keys
 
   expect(removed).toHaveLength(3);
   expect(keys.length).toBeGreaterThan(removed.length);
-  expect(progressFacts(removeStarterItems(progress, removed))).toEqual(
+  expect(progressFacts(removeStarterItems(progress, removed))).toStrictEqual(
     new Map([...facts].filter(([key]) => !removed.includes(key))),
   );
-  expect(progressFacts(progress)).toEqual(facts);
+  expect(progressFacts(progress)).toStrictEqual(facts);
 });
 
 const LEVEL_EDITS = [
@@ -171,7 +176,7 @@ test.each(LEVEL_EDITS)("bounds the %s and leaves the input untouched", (_name, e
   expect(edit(before, max + 1)).toBe(max);
   expect(edit(before, -1)).toBe(0);
   expect(edit(before, 3.9)).toBe(3);
-  expect(before).toEqual(createDefaultProgress(Set, []));
+  expect(before).toStrictEqual(createDefaultProgress(Set, []));
 });
 
 test.each([
@@ -211,11 +216,11 @@ test.each([
       [unchanged, "1"],
     ]);
 
-    expect(Object.fromEntries(editProvenance(history, before, after, primary, 120))).toEqual({
+    expect(Object.fromEntries(editProvenance(history, before, after, primary, 120))).toStrictEqual({
       [quest]: { obtainedSource: "save", playtime: 120, source },
       [removed]: { playtime: 120, source: "inferred" },
       [reward]: { playtime: 120, source: "inferred" },
     });
-    expect(history.provenance).toEqual({ [quest]: { source: "save" } });
+    expect(history.provenance).toStrictEqual({ [quest]: { source: "save" } });
   },
 );

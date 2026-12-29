@@ -21,7 +21,7 @@ test("keeps generated modules out of the dev config's restart dependencies", asy
   expect(dependencies.some((file) => file.endsWith("/i18n/bare-path-stub.ts"))).toBe(true);
   expect(
     dependencies.filter((file) => /\/(?:i18n\/catalogs\/\.wuchale|\.svelte-kit)\//u.test(file)),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test("disables automatic dependency discovery only for dev SSR", async () => {
@@ -40,7 +40,7 @@ test("disables automatic dependency discovery only for dev SSR", async () => {
     { cwd: new URL("..", import.meta.url) },
   );
 
-  expect(JSON.parse(stdout.trim())).toEqual({
+  expect(JSON.parse(stdout.trim())).toStrictEqual({
     clientNoDiscovery: false,
     ssrNoDiscovery: true,
   });

@@ -18,7 +18,7 @@ describe("loadOpSecrets", () => {
       read,
     );
 
-    expect(env).toEqual({ EXISTING: "from-shell", UNSET: "from-vault" });
+    expect(env).toStrictEqual({ EXISTING: "from-shell", UNSET: "from-vault" });
     expect(read).toHaveBeenCalledTimes(1);
   });
 

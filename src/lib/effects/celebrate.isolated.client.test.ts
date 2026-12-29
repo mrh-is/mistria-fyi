@@ -30,8 +30,8 @@ describe("confetti colors", () => {
       ([options]) => options as { colors: string[] },
     );
 
-    expect(burst.colors).toEqual(["#000001", "#000002", "#000003", "#000004", "#000005"]);
-    expect(category[0].colors).toEqual([
+    expect(burst.colors).toStrictEqual(["#000001", "#000002", "#000003", "#000004", "#000005"]);
+    expect(category[0].colors).toStrictEqual([
       "#000001",
       "#000002",
       "#000003",

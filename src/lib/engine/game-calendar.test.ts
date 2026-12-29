@@ -13,6 +13,6 @@ describe("gameDateAt", () => {
     ["the first day of year two", 9_676_800, { day: 1, season: "spring", year: 2 }],
     ["a late v1.0.9 save", 43_891_200, { day: 5, season: "fall", year: 5 }],
   ] as const)("reads %s", (_name, seconds, date) => {
-    expect(gameDateAt(seconds)).toEqual(date);
+    expect(gameDateAt(seconds)).toStrictEqual(date);
   });
 });

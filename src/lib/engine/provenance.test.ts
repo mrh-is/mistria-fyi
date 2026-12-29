@@ -49,7 +49,7 @@ describe("factKey", () => {
 
 describe("progressFacts", () => {
   it("is empty at the defaults", () => {
-    expect(progressFacts(progress())).toEqual(new Map());
+    expect(progressFacts(progress())).toStrictEqual(new Map());
   });
 
   it("lists every non-default fact with a comparable value", () => {
@@ -69,7 +69,7 @@ describe("progressFacts", () => {
       } as unknown as Partial<ProgressState>),
     );
 
-    expect(Object.fromEntries(facts)).toEqual({
+    expect(Object.fromEntries(facts)).toStrictEqual({
       "almanac/turnip": "1",
       "animals/chicken/red": "1",
       childChoice: "no",
@@ -97,7 +97,7 @@ describe("changedFacts", () => {
       ["spells/summon_rain", "1"],
     ]);
 
-    expect(changedFacts(before, after).toSorted()).toEqual([
+    expect(changedFacts(before, after).toSorted()).toStrictEqual([
       "heartLevels/balor",
       "museum/turnip",
       "spells/summon_rain",
@@ -160,7 +160,7 @@ describe("confirmedBySave", () => {
     ],
   ])("%s", (_name, record, expected) => {
     expect(holdsGuess(record)).toBe(true);
-    expect(confirmedBySave(record, PLAYTIME)).toEqual(expected);
+    expect(confirmedBySave(record, PLAYTIME)).toStrictEqual(expected);
   });
 
   it.each<FactProvenance>([
@@ -170,11 +170,11 @@ describe("confirmedBySave", () => {
     { obtainedSource: "manual", playtime: 5, source: "save" },
   ])("holds no guess in %j", (record) => {
     expect(holdsGuess(record)).toBe(false);
-    expect(confirmedBySave(record, PLAYTIME)).toEqual(record);
+    expect(confirmedBySave(record, PLAYTIME)).toStrictEqual(record);
   });
 
   it("omits the playtime of a save that couldn't be read", () => {
-    expect(confirmedBySave({ source: "inferred" }, undefined)).toEqual({ source: "save" });
+    expect(confirmedBySave({ source: "inferred" }, undefined)).toStrictEqual({ source: "save" });
   });
 });
 

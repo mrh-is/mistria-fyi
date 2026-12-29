@@ -314,7 +314,7 @@ describe("sync relay in the local Workers runtime", () => {
     await expect(status(create(mf, mailboxId, TOKEN, "invalid"))).resolves.toBe(403);
     await expect(status(create(mf, mailboxId, TOKEN, "wrong-host"))).resolves.toBe(403);
     await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(404);
-    await expect(inspect(mf)).resolves.toEqual({});
+    await expect(inspect(mf)).resolves.toStrictEqual({});
   });
 
   it("fails closed when Siteverify is unavailable or its action differs", async () => {
@@ -322,8 +322,10 @@ describe("sync relay in the local Workers runtime", () => {
 
     await expect(status(create(mf, mailboxId, TOKEN, "wrong-action"))).resolves.toBe(403);
     await expect(status(create(mf, mailboxId, TOKEN, "unavailable"))).resolves.toBe(503);
-    await expect(inspect(mf)).resolves.toEqual({});
-    await expect(failures(mf, 1)).resolves.toEqual({ [today()]: { "siteverify-unreachable": 1 } });
+    await expect(inspect(mf)).resolves.toStrictEqual({});
+    await expect(failures(mf, 1)).resolves.toStrictEqual({
+      [today()]: { "siteverify-unreachable": 1 },
+    });
     await expect(inspectControl(mf)).resolves.not.toHaveProperty("usage");
   });
 
@@ -337,8 +339,8 @@ describe("sync relay in the local Workers runtime", () => {
     const empty = await request(mf, "GET", `mailboxes/${mailboxId}`);
 
     expect(empty.status).toBe(200);
-    await expect(empty.json()).resolves.toEqual({ state: "empty" });
-    await expect(inspect(mf)).resolves.toEqual(before);
+    await expect(empty.json()).resolves.toStrictEqual({ state: "empty" });
+    await expect(inspect(mf)).resolves.toStrictEqual(before);
     await expect(status(request(mf, "DELETE", `mailboxes/${mailboxId}`, TOKEN))).resolves.toBe(200);
     await expect(status(create(mf))).resolves.toBe(410);
     await expect(status(create(mf, mailboxId, OTHER_TOKEN))).resolves.toBe(410);
@@ -346,9 +348,9 @@ describe("sync relay in the local Workers runtime", () => {
 
     const tombstone = await inspect(mf);
 
-    expect(tombstone).toEqual({ meta: { retired: true } });
-    await expect(inspect(mf, { alarmAt: true })).resolves.toEqual({ alarm: null });
-    await expect(inspect(mf, { alarm: true })).resolves.toEqual(tombstone);
+    expect(tombstone).toStrictEqual({ meta: { retired: true } });
+    await expect(inspect(mf, { alarmAt: true })).resolves.toStrictEqual({ alarm: null });
+    await expect(inspect(mf, { alarm: true })).resolves.toStrictEqual(tombstone);
   });
 
   it("keeps the counter high-water mark and makes only identical retries idempotent", async () => {
@@ -360,7 +362,7 @@ describe("sync relay in the local Workers runtime", () => {
     const saved = await inspect(mf);
 
     await expect(status(upload(mf, 10))).resolves.toBe(200);
-    await expect(inspect(mf)).resolves.toEqual(saved);
+    await expect(inspect(mf)).resolves.toStrictEqual(saved);
     await expect(status(upload(mf, 9))).resolves.toBe(409);
     await expect(status(upload(mf, 10, TOKEN, new Uint8Array(32).fill(8)))).resolves.toBe(409);
     await expect(status(upload(mf, 11))).resolves.toBe(429);
@@ -369,7 +371,7 @@ describe("sync relay in the local Workers runtime", () => {
 
     expect(read.headers.get("X-Sync-Counter")).toBe("10");
     expect(read.headers.get("X-Sync-Version")).toBe("1");
-    expect(new Uint8Array(await read.arrayBuffer())).toEqual(new Uint8Array(32).fill(7));
+    expect(new Uint8Array(await read.arrayBuffer())).toStrictEqual(new Uint8Array(32).fill(7));
     expect(read.headers.get("ETag")).toMatch(/^"10-[\da-f]{64}"$/u);
 
     const cached = await mf.dispatchFetch(`https://relay.mistria.fyi/v1/mailboxes/${mailboxId}`, {
@@ -380,7 +382,7 @@ describe("sync relay in the local Workers runtime", () => {
     });
 
     expect(cached.status).toBe(304);
-    await expect(inspect(mf)).resolves.toEqual(saved);
+    await expect(inspect(mf)).resolves.toStrictEqual(saved);
   });
 
   it("pauses new reads, handshakes, creates, & uploads while preserving retirement, then lifts automatically", async () => {
@@ -457,7 +459,7 @@ describe("sync relay in the local Workers runtime", () => {
     await upload(mf, 20);
     const uploaded = (await inspect(mf)) as { meta: { lastUpload: number } };
 
-    await expect(inspect(mf, { alarmAt: true })).resolves.toEqual({
+    await expect(inspect(mf, { alarmAt: true })).resolves.toStrictEqual({
       alarm: uploaded.meta.lastUpload + 30 * DAY,
     });
 
@@ -465,8 +467,8 @@ describe("sync relay in the local Workers runtime", () => {
     const before = await inspect(mf);
     const empty = await request(mf, "GET", `mailboxes/${mailboxId}`);
 
-    await expect(empty.json()).resolves.toEqual({ state: "empty" });
-    await expect(inspect(mf)).resolves.toEqual(before);
+    await expect(empty.json()).resolves.toStrictEqual({ state: "empty" });
+    await expect(inspect(mf)).resolves.toStrictEqual(before);
 
     const expired = await inspect(mf, { alarm: true });
 
@@ -474,18 +476,18 @@ describe("sync relay in the local Workers runtime", () => {
 
     const aged = expired as { meta: { lastUpload: number } };
 
-    await expect(inspect(mf, { alarmAt: true })).resolves.toEqual({
+    await expect(inspect(mf, { alarmAt: true })).resolves.toStrictEqual({
       alarm: aged.meta.lastUpload + 365 * DAY,
     });
     await expect(status(upload(mf, 20))).resolves.toBe(200);
-    await expect(inspect(mf)).resolves.toEqual(expired);
+    await expect(inspect(mf)).resolves.toStrictEqual(expired);
     await expect(status(upload(mf, 19))).resolves.toBe(409);
     await expect(status(upload(mf, 21))).resolves.toBe(200);
 
     await inspect(mf, { age: 366 * DAY });
 
     await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(410);
-    await expect(inspect(mf, { alarm: true })).resolves.toEqual({ meta: { retired: true } });
+    await expect(inspect(mf, { alarm: true })).resolves.toStrictEqual({ meta: { retired: true } });
     await expect(status(upload(mf, 22))).resolves.toBe(410);
     await expect(status(create(mf))).resolves.toBe(410);
   });
@@ -506,7 +508,7 @@ describe("sync relay in the local Workers runtime", () => {
     await inspect(mf, { patch: { createdAt: Date.now() - 366 * DAY } });
 
     await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(410);
-    await expect(inspect(mf, { alarm: true })).resolves.toEqual({ meta: { retired: true } });
+    await expect(inspect(mf, { alarm: true })).resolves.toStrictEqual({ meta: { retired: true } });
     await expect(status(create(mf))).resolves.toBe(410);
   });
 
@@ -523,7 +525,7 @@ describe("sync relay in the local Workers runtime", () => {
     // A new counter must be rejected before digesting or validating the buffered envelope.
     await expect(status(upload(mf, 2, TOKEN, new Uint8Array(0)))).resolves.toBe(429);
     await expect(status(upload(mf, 2, OTHER_TOKEN))).resolves.toBe(403);
-    await expect(inspect(mf)).resolves.toEqual(saved);
+    await expect(inspect(mf)).resolves.toStrictEqual(saved);
 
     await inspect(mf, { patch: { lastUpload: Date.now() - 61_000, uploadCount: 59 } });
 
@@ -554,7 +556,7 @@ describe("sync relay in the local Workers runtime", () => {
 
     expect(limited.status).toBe(429);
     expect(limited.headers.get("Retry-After")).toBe("60");
-    await expect(inspectControl(mf, { requests: true })).resolves.toEqual(before);
+    await expect(inspectControl(mf, { requests: true })).resolves.toStrictEqual(before);
 
     const control = (await inspectControl(mf)) as {
       usage: { clients: Record<string, number>; count: number };
@@ -596,7 +598,7 @@ describe("sync relay in the local Workers runtime", () => {
       usage: { clients: { [client]: 1 }, count: 200, day, hour: hour - 1 },
     });
 
-    await expect(inspectControl(mf, { alarm: true })).resolves.toEqual({
+    await expect(inspectControl(mf, { alarm: true })).resolves.toStrictEqual({
       usage: { clients: {}, count: 200, day, hour },
     });
 
@@ -628,7 +630,7 @@ describe("sync relay in the local Workers runtime", () => {
 
     const next = (await inspectControl(mf)) as typeof initial;
 
-    expect(next.usage.clients).toEqual({ [buckets[0]]: 2 });
+    expect(next.usage.clients).toStrictEqual({ [buckets[0]]: 2 });
 
     await inspectControl(mf, { usage: { ...next.usage, clients: { [buckets[0]]: 3 } } });
     const hourly = await create(mf, "CCCCCCCCCCCCCCCCCCCCCC", TOKEN, "valid", `${prefix}::3`);
@@ -687,11 +689,11 @@ describe("sync relay in the local Workers runtime", () => {
       }),
     );
 
-    expect(results).toEqual(Array.from({ length: 60 }, () => 404));
+    expect(results).toStrictEqual(Array.from({ length: 60 }, () => 404));
 
     const before = await inspectControl(mf, { requests: true });
 
-    expect(before).toEqual({ gateRequests: 1, mailboxRequests: 61 });
+    expect(before).toStrictEqual({ gateRequests: 1, mailboxRequests: 61 });
 
     for (const upgrade of [false, true]) {
       // oxlint-disable-next-line no-await-in-loop -- Both request variants must use the exhausted budget.
@@ -709,8 +711,8 @@ describe("sync relay in the local Workers runtime", () => {
       expect(limited.headers.get("Retry-After")).toBe("60");
     }
 
-    await expect(inspectControl(mf, { requests: true })).resolves.toEqual(before);
-    await expect(inspectControl(mf)).resolves.toEqual({});
+    await expect(inspectControl(mf, { requests: true })).resolves.toStrictEqual(before);
+    await expect(inspectControl(mf)).resolves.toStrictEqual({});
     await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(404);
   });
 
@@ -732,14 +734,14 @@ describe("sync relay in the local Workers runtime", () => {
     await expect(
       status(request(mf, "PUT", "admin/pause", ADMIN, JSON.stringify({ until: until + DAY }))),
     ).resolves.toBe(400);
-    await expect(inspectControl(mf)).resolves.toEqual(before);
+    await expect(inspectControl(mf)).resolves.toStrictEqual(before);
   });
 
   it("reports misconfigured Siteverify secrets as unavailable without consuming admission", async () => {
     const mf = runtime();
 
     await expect(status(create(mf, mailboxId, TOKEN, "invalid-input-secret"))).resolves.toBe(503);
-    await expect(failures(mf, 1)).resolves.toEqual({
+    await expect(failures(mf, 1)).resolves.toStrictEqual({
       [today()]: { "siteverify-secret-rejected": 1 },
     });
 
@@ -748,16 +750,16 @@ describe("sync relay in the local Workers runtime", () => {
 
     await expect(status(create(mf, mailboxId, TOKEN, "missing-input-secret"))).resolves.toBe(503);
     await expect(status(create(mf, mailboxId, TOKEN, "unavailable"))).resolves.toBe(503);
-    await expect(inspect(mf)).resolves.toEqual({});
-    await expect(inspectControl(mf, { failureReports: true })).resolves.toEqual({
+    await expect(inspect(mf)).resolves.toStrictEqual({});
+    await expect(inspectControl(mf, { failureReports: true })).resolves.toStrictEqual({
       failureReports: 1,
     });
 
     // Only inspection requests follow the burst. The Worker must send both counts on its own.
-    await expect(failures(mf, 3)).resolves.toEqual({
+    await expect(failures(mf, 3)).resolves.toStrictEqual({
       [today()]: { "siteverify-secret-rejected": 2, "siteverify-unreachable": 1 },
     });
-    await expect(inspectControl(mf, { failureReports: true })).resolves.toEqual({
+    await expect(inspectControl(mf, { failureReports: true })).resolves.toStrictEqual({
       failureReports: 2,
     });
     await expect(inspectControl(mf)).resolves.not.toHaveProperty("usage");
@@ -801,9 +803,9 @@ describe("sync relay in the local Workers runtime", () => {
         }),
       ]);
 
-      await expect(read.json()).resolves.toEqual({ state: "empty" });
+      await expect(read.json()).resolves.toStrictEqual({ state: "empty" });
       // Only the create asks the singleton; the upload & read reuse its pause check.
-      await expect(inspectControl(mf, { requests: true })).resolves.toEqual({
+      await expect(inspectControl(mf, { requests: true })).resolves.toStrictEqual({
         gateRequests: 1,
         mailboxRequests: 2,
       });
@@ -820,7 +822,7 @@ describe("sync relay in the local Workers runtime", () => {
 
     expect(
       responses.map((response) => response.status).toSorted((left, right) => left - right),
-    ).toEqual([201, 409]);
+    ).toStrictEqual([201, 409]);
 
     const winner = responses[0].status === 201 ? TOKEN : OTHER_TOKEN;
     const loser = winner === TOKEN ? OTHER_TOKEN : TOKEN;
@@ -852,7 +854,7 @@ describe("sync relay in the local Workers runtime", () => {
       400,
     );
     await expect(status(request(mf, "POST", "admin/pause", ADMIN, "{}"))).resolves.toBe(404);
-    await expect(inspect(mf)).resolves.toEqual(before);
+    await expect(inspect(mf)).resolves.toStrictEqual(before);
   });
 
   it("pushes envelopes over a hibernating read-only WebSocket & closes it on retire", async () => {
@@ -889,7 +891,7 @@ describe("sync relay in the local Workers runtime", () => {
       );
     });
 
-    expect(JSON.parse(messages[0] as string)).toEqual({ state: "empty" });
+    expect(JSON.parse(messages[0] as string)).toStrictEqual({ state: "empty" });
 
     const before = await inspect(mf);
     await mf.unsafeEvictDurableObject("", "TestMailbox", {
@@ -897,7 +899,7 @@ describe("sync relay in the local Workers runtime", () => {
       webSockets: "hibernate",
     });
 
-    await expect(inspect(mf)).resolves.toEqual(before);
+    await expect(inspect(mf)).resolves.toStrictEqual(before);
 
     const next = new Promise<void>((resolve) => {
       socket.addEventListener(
@@ -948,14 +950,14 @@ describe("sync relay in the local Workers runtime", () => {
 
     expect(refused.status).toBe(429);
     expect(refused.headers.get("Retry-After")).toBe("60");
-    await expect(inspect(mf, { sockets: true })).resolves.toEqual({ sockets: 20 });
+    await expect(inspect(mf, { sockets: true })).resolves.toStrictEqual({ sockets: 20 });
 
     // The next handshake ends expired sockets before counting, even before the alarm runs.
     await inspect(mf, { ageSockets: 6 * HOUR });
     const admitted = await follow(mf);
 
     expect(admitted.status).toBe(101);
-    await expect(inspect(mf, { sockets: true })).resolves.toEqual({ sockets: 1 });
+    await expect(inspect(mf, { sockets: true })).resolves.toStrictEqual({ sockets: 1 });
 
     for (const socket of [...sockets, admitted.webSocket]) {
       socket?.close();
@@ -977,17 +979,17 @@ describe("sync relay in the local Workers runtime", () => {
     expect(alarm).toBeLessThanOrEqual(Date.now() + 6 * HOUR);
     // An upload's 30-day alarm doesn't push the socket deadline back.
     await expect(status(upload(mf))).resolves.toBe(200);
-    await expect(inspect(mf, { alarmAt: true })).resolves.toEqual({ alarm });
+    await expect(inspect(mf, { alarmAt: true })).resolves.toStrictEqual({ alarm });
 
     await inspect(mf, { ageSockets: 6 * HOUR });
     const saved = await inspect(mf, { alarm: true });
 
     expect(saved).toHaveProperty("envelope");
-    await expect(inspect(mf, { sockets: true })).resolves.toEqual({ sockets: 0 });
+    await expect(inspect(mf, { sockets: true })).resolves.toStrictEqual({ sockets: 0 });
 
     const uploaded = saved as { meta: { lastUpload: number } };
 
-    await expect(inspect(mf, { alarmAt: true })).resolves.toEqual({
+    await expect(inspect(mf, { alarmAt: true })).resolves.toStrictEqual({
       alarm: uploaded.meta.lastUpload + 30 * DAY,
     });
 
@@ -1007,9 +1009,9 @@ describe("sync relay in the local Workers runtime", () => {
     const response = await upload(mf);
 
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ state: "unavailable" });
+    await expect(response.json()).resolves.toStrictEqual({ state: "unavailable" });
     expect(response.headers.has("X-Relay-Failure")).toBe(false);
-    await expect(failures(mf, 1)).resolves.toEqual({ [today()]: { "code-error": 1 } });
+    await expect(failures(mf, 1)).resolves.toStrictEqual({ [today()]: { "code-error": 1 } });
 
     const recorded = JSON.stringify(await inspectControl(mf));
     for (const fragment of ["leak", TOKEN, "192.0.2.", mailboxId]) {
@@ -1034,7 +1036,7 @@ describe("sync relay in the local Workers runtime", () => {
       ).resolves.toBe(400);
     }
 
-    await expect(inspectControl(mf)).resolves.toEqual({});
+    await expect(inspectControl(mf)).resolves.toStrictEqual({});
     await expect(
       status(
         stub.fetch("https://control/failure", {
@@ -1044,7 +1046,7 @@ describe("sync relay in the local Workers runtime", () => {
       ),
     ).resolves.toBe(204);
     // Counting schedules the alarm that drops today's counts once they leave the window.
-    await expect(inspectControl(mf, { alarmAt: true })).resolves.toEqual({
+    await expect(inspectControl(mf, { alarmAt: true })).resolves.toStrictEqual({
       alarm: Date.parse(today()) + 14 * DAY,
     });
 
@@ -1068,11 +1070,11 @@ describe("sync relay in the local Workers runtime", () => {
     const read = await request(mf, "GET", "admin/failures", ADMIN);
 
     expect(read.status).toBe(200);
-    await expect(read.json()).resolves.toEqual({
+    await expect(read.json()).resolves.toStrictEqual({
       failures: { [kept]: { "object-transient": 2 }, [today()]: { "code-error": 1 } },
     });
     // The control alarm drops expired days without waiting for a failure or a read.
-    await expect(inspectControl(mf, { alarm: true })).resolves.toEqual({
+    await expect(inspectControl(mf, { alarm: true })).resolves.toStrictEqual({
       failures: { [kept]: { "object-transient": 2 }, [today()]: { "code-error": 1 } },
     });
   });
@@ -1130,8 +1132,10 @@ describe("the app's relay client against the real worker", () => {
     const { key, token } = share.code;
     const { mailboxId: id } = await deriveFollowKeys(key);
 
-    await expect(openFollowKey(relay, key)).resolves.toEqual({ kind: "empty" });
-    await expect(relay.upload(id, token, await sealed(key))).resolves.toEqual({ kind: "stored" });
+    await expect(openFollowKey(relay, key)).resolves.toStrictEqual({ kind: "empty" });
+    await expect(relay.upload(id, token, await sealed(key))).resolves.toStrictEqual({
+      kind: "stored",
+    });
 
     const opened = await openFollowKey(relay, key);
     if (opened.kind !== "save") {
@@ -1139,12 +1143,12 @@ describe("the app's relay client against the real worker", () => {
     }
 
     expect(opened).toMatchObject({ counter: 1, mailboxId: id });
-    expect(opened.payload.save).toEqual(save);
+    expect(opened.payload.save).toStrictEqual(save);
     expect(opened.payload.header.fileName).toBe("game-1-autosave.sav");
 
-    await expect(relay.retire(id, token)).resolves.toEqual({ kind: "retired" });
-    await expect(openFollowKey(relay, key)).resolves.toEqual({ kind: "retired" });
-    await expect(relay.upload(id, token, await sealed(key, 2))).resolves.toEqual({
+    await expect(relay.retire(id, token)).resolves.toStrictEqual({ kind: "retired" });
+    await expect(openFollowKey(relay, key)).resolves.toStrictEqual({ kind: "retired" });
+    await expect(relay.upload(id, token, await sealed(key, 2))).resolves.toStrictEqual({
       kind: "retired",
     });
   });
@@ -1153,10 +1157,10 @@ describe("the app's relay client against the real worker", () => {
     const relay = integrationClient();
     const { mailboxId: id } = await deriveFollowKeys(generateFollowKey());
 
-    await expect(relay.create(id, generateWriteToken(), "invalid")).resolves.toEqual({
+    await expect(relay.create(id, generateWriteToken(), "invalid")).resolves.toStrictEqual({
       kind: "refused",
     });
-    await expect(shareNewCode(relay, () => Promise.resolve("invalid"))).resolves.toEqual({
+    await expect(shareNewCode(relay, () => Promise.resolve("invalid"))).resolves.toStrictEqual({
       kind: "refused",
     });
   });
@@ -1167,19 +1171,19 @@ describe("the app's relay client against the real worker", () => {
     const key = generateFollowKey();
     const { mailboxId: id } = await deriveFollowKeys(key);
 
-    await expect(relay.create(id, generateWriteToken(), "valid")).resolves.toEqual({
+    await expect(relay.create(id, generateWriteToken(), "valid")).resolves.toStrictEqual({
       kind: "created",
     });
-    await expect(openFollowKey(relay, key)).resolves.toEqual({ kind: "empty" });
+    await expect(openFollowKey(relay, key)).resolves.toStrictEqual({ kind: "empty" });
 
     const until = Date.now() + HOUR;
     await inspectControl(mf, { pausedUntil: until });
 
-    await expect(openFollowKey(relay, key)).resolves.toEqual({ kind: "empty" });
+    await expect(openFollowKey(relay, key)).resolves.toStrictEqual({ kind: "empty" });
 
     await inspectControl(mf, { pauseCheckAge: 30_000 });
 
-    await expect(openFollowKey(relay, key)).resolves.toEqual({ kind: "paused", until });
+    await expect(openFollowKey(relay, key)).resolves.toStrictEqual({ kind: "paused", until });
   });
 
   it("reports a 429 with the relay's retry delay", async () => {
@@ -1188,10 +1192,10 @@ describe("the app's relay client against the real worker", () => {
     const token = generateWriteToken();
     for (let attempt = 0; attempt < 3; attempt++) {
       // oxlint-disable-next-line no-await-in-loop -- Fill the same address's creation budget.
-      await expect(relay.create(id, token, "valid")).resolves.toEqual({ kind: "created" });
+      await expect(relay.create(id, token, "valid")).resolves.toStrictEqual({ kind: "created" });
     }
 
-    await expect(relay.create(id, token, "valid")).resolves.toEqual({
+    await expect(relay.create(id, token, "valid")).resolves.toStrictEqual({
       kind: "rate-limited",
       retryAfterSeconds: 60,
     });
@@ -1201,7 +1205,7 @@ describe("the app's relay client against the real worker", () => {
     const mf = runtime();
     const relay = integrationClient();
 
-    await expect(relay.create(mailboxId, generateWriteToken(), "valid")).resolves.toEqual({
+    await expect(relay.create(mailboxId, generateWriteToken(), "valid")).resolves.toStrictEqual({
       kind: "created",
     });
 
@@ -1218,8 +1222,8 @@ describe("the app's relay client against the real worker", () => {
     });
     deadline.abort(new DOMException("Read deadline expired", "TimeoutError"));
 
-    await expect(reading).resolves.toEqual({ kind: "unreachable" });
-    await expect(relay.read(mailboxId)).resolves.toEqual({ kind: "empty" });
+    await expect(reading).resolves.toStrictEqual({ kind: "unreachable" });
+    await expect(relay.read(mailboxId)).resolves.toStrictEqual({ kind: "empty" });
   });
 
   it("reports a wrong token as a refusal on upload & retire", async () => {
@@ -1227,16 +1231,16 @@ describe("the app's relay client against the real worker", () => {
     const key = generateFollowKey();
     const { mailboxId: id } = await deriveFollowKeys(key);
 
-    await expect(relay.create(id, generateWriteToken(), "valid")).resolves.toEqual({
+    await expect(relay.create(id, generateWriteToken(), "valid")).resolves.toStrictEqual({
       kind: "created",
     });
 
     const stranger = generateWriteToken();
 
-    await expect(relay.upload(id, stranger, await sealed(key))).resolves.toEqual({
+    await expect(relay.upload(id, stranger, await sealed(key))).resolves.toStrictEqual({
       kind: "refused",
     });
-    await expect(relay.retire(id, stranger)).resolves.toEqual({ kind: "refused" });
+    await expect(relay.retire(id, stranger)).resolves.toStrictEqual({ kind: "refused" });
   });
 
   it("reports a malformed token as a refusal", async () => {
@@ -1244,7 +1248,7 @@ describe("the app's relay client against the real worker", () => {
     const key = generateFollowKey();
     const { mailboxId: id } = await deriveFollowKeys(key);
 
-    await expect(relay.upload(id, "short", await sealed(key))).resolves.toEqual({
+    await expect(relay.upload(id, "short", await sealed(key))).resolves.toStrictEqual({
       kind: "refused",
     });
   });
@@ -1257,7 +1261,7 @@ describe("the app's relay client against the real worker", () => {
     await relay.create(id, token, "valid");
     const envelope = await sealed(key);
 
-    await expect(relay.upload(id, token, { ...envelope, version: 2 })).resolves.toEqual({
+    await expect(relay.upload(id, token, { ...envelope, version: 2 })).resolves.toStrictEqual({
       kind: "unsupported-version",
     });
   });
@@ -1268,20 +1272,22 @@ describe("the app's relay client against the real worker", () => {
     const token = generateWriteToken();
     const { mailboxId: id } = await deriveFollowKeys(key);
 
-    await expect(openFollowKey(relay, key)).resolves.toEqual({ kind: "invalid" });
-    await expect(relay.upload(id, token, await sealed(key))).resolves.toEqual({ kind: "retired" });
+    await expect(openFollowKey(relay, key)).resolves.toStrictEqual({ kind: "invalid" });
+    await expect(relay.upload(id, token, await sealed(key))).resolves.toStrictEqual({
+      kind: "retired",
+    });
 
     await relay.create(id, token, "valid");
 
-    await expect(relay.upload(id, token, await sealed(key, 5))).resolves.toEqual({
+    await expect(relay.upload(id, token, await sealed(key, 5))).resolves.toStrictEqual({
       kind: "stored",
     });
-    await expect(relay.upload(id, token, await sealed(key, 4))).resolves.toEqual({
+    await expect(relay.upload(id, token, await sealed(key, 4))).resolves.toStrictEqual({
       kind: "conflict",
     });
 
     const tooLarge = { counter: 6, envelope: new Uint8Array(256 * 1024 + 1), version: 1 };
 
-    await expect(relay.upload(id, token, tooLarge)).resolves.toEqual({ kind: "too-large" });
+    await expect(relay.upload(id, token, tooLarge)).resolves.toStrictEqual({ kind: "too-large" });
   });
 });

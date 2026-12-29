@@ -48,7 +48,7 @@ describe("collectStoreSources", () => {
     const acc = new SourceAccumulator("items");
     collectStoreSources(fiddle, defaultContext, acc);
 
-    expect(acc.get("wood" as ItemId)).toEqual([{ storeId: "general", type: "store" }]);
+    expect(acc.get("wood" as ItemId)).toStrictEqual([{ storeId: "general", type: "store" }]);
   });
 
   it("adds seasonal availability for seasonal stock", () => {
@@ -69,7 +69,7 @@ describe("collectStoreSources", () => {
     const acc = new SourceAccumulator("items");
     collectStoreSources(fiddle, defaultContext, acc);
 
-    expect(acc.get("seed_turnip" as ItemId)).toEqual([
+    expect(acc.get("seed_turnip" as ItemId)).toStrictEqual([
       {
         availability: { seasons: ["spring"], type: "season" },
         storeId: "general",
@@ -98,7 +98,7 @@ describe("collectStoreSources", () => {
 
     const sources = acc.get("seed_carrot" as ItemId);
 
-    expect(sources).toEqual([
+    expect(sources).toStrictEqual([
       {
         availability: {
           conditions: expect.arrayContaining([{ seasons: ["spring"], type: "season" }]) as unknown,
@@ -172,7 +172,7 @@ describe("collectStoreSources", () => {
     const cosmetics = new SourceAccumulator("cosmetics");
     collectStoreSources(fiddle, defaultContext, acc, cosmetics);
 
-    expect(cosmetics.get("fancy_hat" as CosmeticId)).toEqual([
+    expect(cosmetics.get("fancy_hat" as CosmeticId)).toStrictEqual([
       { storeId: "clothing", type: "store" },
     ]);
   });
@@ -192,7 +192,7 @@ describe("collectStoreSources", () => {
     const acc = new SourceAccumulator("items");
     collectStoreSources(fiddle, defaultContext, acc);
 
-    expect(acc.get("skip_me" as ItemId)).toEqual([]);
+    expect(acc.get("skip_me" as ItemId)).toStrictEqual([]);
     expect(acc.get("keep_me" as ItemId)).toHaveLength(1);
   });
 });

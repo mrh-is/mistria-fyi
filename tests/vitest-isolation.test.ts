@@ -48,11 +48,11 @@ describe("shared module registries", () => {
     expect(
       offenders,
       "Rename these to *.isolated.test.ts or *.isolated.client.test.ts (in pipeline/, add an isolated project)",
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it("finds the files it guards", () => {
-    expect(sharedRegistryFiles()).toEqual(
+    expect(sharedRegistryFiles()).toStrictEqual(
       expect.arrayContaining([
         "src/lib/engine/progress.test.ts",
         "src/routes/data/backup-card.client.test.ts",

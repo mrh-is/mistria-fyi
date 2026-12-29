@@ -23,8 +23,8 @@ const project = (expression: RequirementExpression) =>
 
 describe("projectRequirementExpressionToAvailability", () => {
   it("handles empty conjunctions and disjunctions without fabricating nonempty arrays", () => {
-    expect(project({ all: [] })).toEqual({ type: "always" });
-    expect(project({ any: [] })).toEqual({ condition: { type: "always" }, type: "not" });
+    expect(project({ all: [] })).toStrictEqual({ type: "always" });
+    expect(project({ any: [] })).toStrictEqual({ condition: { type: "always" }, type: "not" });
   });
 
   it("preserves mixed sibling requirements as an all condition", () => {
@@ -35,7 +35,7 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "is_season", value: "spring" },
         ],
       }),
-    ).toEqual({
+    ).toStrictEqual({
       conditions: [
         { perkId: "steady_supplies", type: "perkUnlocked" },
         { seasons: ["spring"], type: "season" },
@@ -52,7 +52,7 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "is_season", value: "summer" },
         ],
       }),
-    ).toEqual({
+    ).toStrictEqual({
       conditions: [
         { seasons: ["spring"], type: "season" },
         { seasons: ["summer"], type: "season" },
@@ -62,7 +62,7 @@ describe("projectRequirementExpressionToAvailability", () => {
   });
 
   it("preserves inverted requirements as not conditions", () => {
-    expect(project({ not: { predicate: "has_perk", value: "steady_supplies" } })).toEqual({
+    expect(project({ not: { predicate: "has_perk", value: "steady_supplies" } })).toStrictEqual({
       condition: { perkId: "steady_supplies", type: "perkUnlocked" },
       type: "not",
     });
@@ -74,7 +74,7 @@ describe("projectRequirementExpressionToAvailability", () => {
         predicate: "is_season",
         value: ["spring", "summer", "fall", "winter"],
       }),
-    ).toEqual({ type: "always" });
+    ).toStrictEqual({ type: "always" });
   });
 
   it("maps weather and time predicates to typed leaves", () => {
@@ -85,7 +85,7 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "in_time_range", value: [18, 26] },
         ],
       }),
-    ).toEqual({
+    ).toStrictEqual({
       conditions: [
         { type: "weather", weathers: ["inclement", "heavy_inclement"] },
         { end: 26, start: 18, type: "time" },
@@ -102,7 +102,7 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "has_perk", value: "deep_delver" },
         ],
       }),
-    ).toEqual({
+    ).toStrictEqual({
       conditions: [
         { floor: 60, type: "mineFloor" },
         { perkId: "deep_delver", type: "perkUnlocked" },
@@ -120,7 +120,7 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "seen_cutscene", value: "completed_scene" },
         ],
       }),
-    ).toEqual({
+    ).toStrictEqual({
       conditions: [
         { questId: "repair_the_general_store", state: "completed", type: "quest" },
         { questId: "meet_the_vendors", state: "available", type: "quest" },
@@ -138,7 +138,7 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "reached_heart_level", value: { celine: 4, march: 6 } },
         ],
       }),
-    ).toEqual({
+    ).toStrictEqual({
       conditions: [
         {
           level: 20,
@@ -166,7 +166,7 @@ describe("projectRequirementExpressionToAvailability", () => {
   });
 
   it("maps reached_date with season string to reachedSeason", () => {
-    expect(project({ predicate: "reached_date", value: "summer" })).toEqual({
+    expect(project({ predicate: "reached_date", value: "summer" })).toStrictEqual({
       season: "summer",
       type: "reachedSeason",
     });
@@ -178,7 +178,7 @@ describe("projectRequirementExpressionToAvailability", () => {
         predicate: "reached_date",
         value: { day: 28, exact: true, season: "summer", year: 2 },
       }),
-    ).toEqual({
+    ).toStrictEqual({
       predicate: "reached_date",
       type: "gamePredicate",
       value: { day: 28, exact: true, season: "summer", year: 2 },
@@ -186,19 +186,19 @@ describe("projectRequirementExpressionToAvailability", () => {
   });
 
   it("maps has_upper_floor to hasUpperFloor", () => {
-    expect(project({ predicate: "has_upper_floor", value: true })).toEqual({
+    expect(project({ predicate: "has_upper_floor", value: true })).toStrictEqual({
       type: "hasUpperFloor",
     });
   });
 
   it("maps is_dating_someone to isDating", () => {
-    expect(project({ predicate: "is_dating_someone", value: true })).toEqual({
+    expect(project({ predicate: "is_dating_someone", value: true })).toStrictEqual({
       type: "isDating",
     });
   });
 
   it("maps unlocked_animal to repair_haydens_barn quest", () => {
-    expect(project({ predicate: "unlocked_animal", value: "duck" })).toEqual({
+    expect(project({ predicate: "unlocked_animal", value: "duck" })).toStrictEqual({
       questId: "repair_haydens_barn",
       state: "completed",
       type: "quest",
@@ -206,13 +206,15 @@ describe("projectRequirementExpressionToAvailability", () => {
   });
 
   it("maps seen_cutscene elsie_dating_tutorial to isDating", () => {
-    expect(project({ predicate: "seen_cutscene", value: "elsie_dating_tutorial" })).toEqual({
+    expect(project({ predicate: "seen_cutscene", value: "elsie_dating_tutorial" })).toStrictEqual({
       type: "isDating",
     });
   });
 
   it("falls back to reviewed cutscene overrides absent from the extracted map", () => {
-    expect(project({ predicate: "seen_cutscene", value: "destroy_vines_eastern_road" })).toEqual({
+    expect(
+      project({ predicate: "seen_cutscene", value: "destroy_vines_eastern_road" }),
+    ).toStrictEqual({
       questId: "breaking_the_fire_seal",
       state: "completed",
       type: "quest",
@@ -225,7 +227,7 @@ describe("projectRequirementExpressionToAvailability", () => {
         predicate: "future_gate",
         value: { alternatives: [{ flags: ["alpha", false] }], minimum: 3 },
       }),
-    ).toEqual({
+    ).toStrictEqual({
       predicate: "future_gate",
       type: "gamePredicate",
       value: { alternatives: [{ flags: ["alpha", false] }], minimum: 3 },
@@ -255,7 +257,7 @@ describe("projectRequirementExpressionToAvailability", () => {
   it.each(["reached_skill_level", "reached_heart_level"])(
     "preserves null %s payloads and diagnoses undefined payloads",
     (predicate) => {
-      expect(project({ predicate, value: null })).toEqual({
+      expect(project({ predicate, value: null })).toStrictEqual({
         predicate,
         type: "gamePredicate",
         value: null,
@@ -271,7 +273,7 @@ describe("projectRequirementExpressionToAvailability", () => {
     ["is_season", ["spring", "monsoon"]],
     ["is_weather", ["inclement", "sandstorm"]],
   ])("preserves invalid or non-unique %s members as game predicates", (predicate, value) => {
-    expect(project({ predicate, value })).toEqual({
+    expect(project({ predicate, value })).toStrictEqual({
       predicate,
       type: "gamePredicate",
       value,

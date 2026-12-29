@@ -95,7 +95,7 @@ test("submits only reviewed text and existing versions by default", async () => 
   const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
 
   expect(url).toBe("/api/feedback");
-  expect(JSON.parse(options.body as string)).toEqual({
+  expect(JSON.parse(options.body as string)).toStrictEqual({
     appVersion: "test-app-version",
     gameDataVersion: trackerData.version,
     message: "My reviewed report",
@@ -150,7 +150,7 @@ test.each([true, false])(
       (fetchMock.mock.calls[0][1] as RequestInit).body as string,
     ) as Record<string, unknown>;
 
-    expect(payload.saveData).toEqual(include ? { renown: 7 } : undefined);
+    expect(payload.saveData).toStrictEqual(include ? { renown: 7 } : undefined);
     expect(payload.email).toBe(include ? "reporter@example.com" : undefined);
   },
 );

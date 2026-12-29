@@ -183,7 +183,7 @@ describe("simplifyAvailabilityCondition", () => {
       type: "all",
     };
 
-    expect(simplifyAvailabilityCondition(condition)).toEqual({
+    expect(simplifyAvailabilityCondition(condition)).toStrictEqual({
       seasons: ["summer"],
       type: "season",
     });
@@ -207,7 +207,7 @@ describe("simplifyAvailabilityCondition", () => {
       type: "not",
     });
 
-    expect(simplified).toEqual({ condition: { type: "always" }, type: "not" });
+    expect(simplified).toStrictEqual({ condition: { type: "always" }, type: "not" });
     expect(evaluateAvailabilityCondition(simplified, {})).toBe(false);
   });
 

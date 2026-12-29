@@ -113,7 +113,7 @@ describe("dropping", () => {
     await fireEvent.click(screen.getByRole("button", { name: /On Linux, Steam Deck, or a Mac/u }));
     await fireEvent.click(screen.getByRole("radio", { name }));
 
-    expect(screen.getAllByRole("radio", { checked: true })).toEqual([
+    expect(screen.getAllByRole("radio", { checked: true })).toStrictEqual([
       screen.getByRole("radio", { name }),
     ]);
     expect(screen.getByText(folder)).toBeVisible();

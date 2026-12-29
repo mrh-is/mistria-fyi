@@ -21,8 +21,8 @@ describe("vendored asset check", () => {
   it("allows the open-licensed app fonts & rejects any other font file", () => {
     const [allowed] = ALLOWED_FONT_FILES;
 
-    expect(check({ [allowed]: "" })).toEqual([]);
-    expect(check({ "static/fonts/satoshi-regular.woff2": "" })).toEqual([
+    expect(check({ [allowed]: "" })).toStrictEqual([]);
+    expect(check({ "static/fonts/satoshi-regular.woff2": "" })).toStrictEqual([
       expect.objectContaining({ file: "static/fonts/satoshi-regular.woff2" }),
     ]);
     expect(check({ "docs/design/Satoshi.OTF": "", "fonts/game.ttc": "" })).toHaveLength(2);
@@ -33,13 +33,13 @@ describe("vendored asset check", () => {
       findVendoredAssets(["static/fonts/satoshi-regular.woff2"], () => {
         throw new Error("ENOENT");
       }),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it("rejects a font inlined as a data URI, once per line", () => {
     const css = `@font-face { src: url(${dataUri("font/woff2")}${body("d09GMk9UVE8", 200)}); }`;
 
-    expect(check({ "mockup.html": `<style>\n${css}\n</style>` })).toEqual([
+    expect(check({ "mockup.html": `<style>\n${css}\n</style>` })).toStrictEqual([
       expect.objectContaining({
         file: "mockup.html",
         line: 2,
@@ -65,13 +65,13 @@ describe("vendored asset check", () => {
   it("rejects long base64 sprites without a data: prefix", () => {
     const sprites = `const SPRS = ${JSON.stringify({ a: { c: body("UklGRoAAAABXRUJQ", 400) } })};`;
 
-    expect(check({ "round-ten.html": sprites })).toEqual([
+    expect(check({ "round-ten.html": sprites })).toStrictEqual([
       expect.objectContaining({ line: 1, problem: expect.stringMatching(/image/u) as unknown }),
     ]);
   });
 
   it("rejects line-wrapped & URL-safe base64 images", () => {
-    expect(check({ "wrapped.txt": `header\n${wrap(body("iVBORw0KGgo", 3000))}\n` })).toEqual([
+    expect(check({ "wrapped.txt": `header\n${wrap(body("iVBORw0KGgo", 3000))}\n` })).toStrictEqual([
       expect.objectContaining({ line: 2 }),
     ]);
     expect(check({ "url-safe.json": `"${body("_9j_", 400).replaceAll("+", "-")}"` })).toHaveLength(
@@ -87,6 +87,6 @@ describe("vendored asset check", () => {
         "icon.svg": "<svg><path d='M0 0h24v24H0z'/></svg>",
         "sprite.webp": "binary",
       }),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 });

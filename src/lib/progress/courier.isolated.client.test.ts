@@ -552,7 +552,7 @@ describe("uploading", () => {
 
     const payload = await opened(sealed);
 
-    expect(payload.header).toEqual({ fileName: FILE_NAME, modified: 5000, playtime: 4321 });
+    expect(payload.header).toStrictEqual({ fileName: FILE_NAME, modified: 5000, playtime: 4321 });
 
     const text = inflateSync(payload.save).toString("utf8");
 
@@ -648,7 +648,7 @@ describe("uploading", () => {
     await until(() => relay.upload.mock.calls.length === 3);
     const counters = relay.upload.mock.calls.map((call) => call[2].counter);
 
-    expect(counters).toEqual([1, 2, 3]);
+    expect(counters).toStrictEqual([1, 2, 3]);
     expect(relay.upload.mock.calls[2]?.[0]).toBe(await mailboxIdFor(OTHER_KEY));
     await expect(opened(relay.upload.mock.calls[2]?.[2], OTHER_KEY)).resolves.toBeDefined();
 
@@ -1557,7 +1557,7 @@ describe("the sync log", () => {
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await until(() => log.mock.calls.length === 3);
 
-    expect(log.mock.calls.map(([outcome]) => outcome)).toEqual([
+    expect(log.mock.calls.map(([outcome]) => outcome)).toStrictEqual([
       "upload-unreachable",
       "upload-rate-limited",
       "uploaded",
@@ -1579,7 +1579,7 @@ describe("the sync log", () => {
     await courier.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
     await until(() => log.mock.calls.length >= 3);
 
-    expect(log.mock.calls.slice(0, 3).map(([outcome]) => outcome)).toEqual([
+    expect(log.mock.calls.slice(0, 3).map(([outcome]) => outcome)).toStrictEqual([
       "upload-unreachable",
       "uploaded",
       "upload-unreachable",
@@ -1600,7 +1600,7 @@ describe("the sync log", () => {
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
 
-    expect(log.mock.calls.map(([outcome]) => outcome)).toEqual([
+    expect(log.mock.calls.map(([outcome]) => outcome)).toStrictEqual([
       "upload-unreachable",
       "upload-unreachable",
     ]);
@@ -1713,7 +1713,7 @@ describe("the sync log", () => {
     await courier.take({ file: new File([saveBytes(100)], FILE_NAME), kind: "file" });
     await courier.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
 
-    expect(log.mock.calls.map(([outcome]) => outcome)).toEqual([
+    expect(log.mock.calls.map(([outcome]) => outcome)).toStrictEqual([
       "upload-too-large",
       "upload-too-large",
     ]);
@@ -1768,14 +1768,14 @@ describe("the sync log", () => {
     const { events } = syncDiagnostics.snapshot("build", "computer");
 
     // The renewal & the resend under the new code both land after the retire, in either order.
-    expect(events.map((event) => event.outcome).toSorted()).toEqual([
+    expect(events.map((event) => event.outcome).toSorted()).toStrictEqual([
       "code-renewed",
       "upload-paused",
       "uploaded",
     ]);
 
     for (const event of events) {
-      expect(event).toEqual({
+      expect(event).toStrictEqual({
         farmHash: null,
         gameVersion: null,
         outcome: event.outcome,

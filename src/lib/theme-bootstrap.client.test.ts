@@ -78,7 +78,7 @@ describe("theme bootstrap", () => {
         <script src="external.js"></script>
         <ScRiPt>second()</sCrIpT>
       `),
-    ).toEqual(["first()", "second()"]);
+    ).toStrictEqual(["first()", "second()"]);
   });
 
   it("applies dark class when stored preference is dark", () => {

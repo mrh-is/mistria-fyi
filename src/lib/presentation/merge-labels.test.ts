@@ -36,7 +36,7 @@ describe("merge count labels", () => {
     const labelKeys = Object.keys(MERGE_COUNT_LABELS).toSorted();
     const countKeys = Object.keys(zeroCounts()).toSorted();
 
-    expect(labelKeys).toEqual(countKeys);
+    expect(labelKeys).toStrictEqual(countKeys);
   });
 });
 

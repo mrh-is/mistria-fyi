@@ -92,9 +92,9 @@ describe("parseSavArchive", () => {
     const file = await compressToFile(raw);
     const bundle = await parseSavArchive(file);
 
-    expect(bundle.player).toEqual(player);
-    expect(bundle.gamedata).toEqual(gamedata);
-    expect(bundle.quests).toEqual(quests);
+    expect(bundle.player).toStrictEqual(player);
+    expect(bundle.gamedata).toStrictEqual(gamedata);
+    expect(bundle.quests).toStrictEqual(quests);
   });
 
   it("ignores non-recognized entries", async () => {
@@ -103,7 +103,7 @@ describe("parseSavArchive", () => {
     const file = await compressToFile(raw);
     const bundle = await parseSavArchive(file);
 
-    expect(bundle.player).toEqual(player);
+    expect(bundle.player).toStrictEqual(player);
     expect(bundle).not.toHaveProperty("settings");
     expect(bundle).not.toHaveProperty("world");
   });
@@ -113,7 +113,7 @@ describe("parseSavArchive", () => {
     const file = await compressToFile(raw);
     const bundle = await parseSavArchive(file);
 
-    expect(bundle.player).toEqual({ name: "Solo" });
+    expect(bundle.player).toStrictEqual({ name: "Solo" });
     expect(bundle.gamedata).toBeUndefined();
     expect(bundle.quests).toBeUndefined();
   });
@@ -123,7 +123,7 @@ describe("parseSavArchive", () => {
     const file = await compressToFile(raw);
     const bundle = await parseSavArchive(file);
 
-    expect(bundle.gamedata).toEqual({ day: 1 });
+    expect(bundle.gamedata).toStrictEqual({ day: 1 });
   });
 
   it("keeps the header & info entries that identify the save", async () => {
@@ -132,21 +132,23 @@ describe("parseSavArchive", () => {
     const raw = buildRawSav({ header, info, player: { name: "Solo" } });
     const bundle = await parseSavArchive(await compressToFile(raw));
 
-    expect(bundle.header).toEqual(header);
-    expect(bundle.info).toEqual(info);
+    expect(bundle.header).toStrictEqual(header);
+    expect(bundle.info).toStrictEqual(info);
   });
 
   it("leaves out an unreadable identity entry rather than rejecting the save", async () => {
     const raw = buildRawSav({ header: "{not json", info: "[1, 2]", player: { name: "Solo" } });
     const bundle = await parseSavArchive(await compressToFile(raw));
 
-    expect(bundle).toEqual({ player: { name: "Solo" } });
+    expect(bundle).toStrictEqual({ player: { name: "Solo" } });
   });
 
   it("needs a progress entry beside the identity entries", async () => {
     const raw = buildRawSav({ header: { playtime: 1 }, info: {} });
 
-    await expect(savArchiveFailure(parseSavArchive(await compressToFile(raw)))).resolves.toEqual({
+    await expect(
+      savArchiveFailure(parseSavArchive(await compressToFile(raw))),
+    ).resolves.toStrictEqual({
       detail: {
         code: "no-save-data",
       },
@@ -158,7 +160,7 @@ describe("parseSavArchive", () => {
     const raw = buildRawSav({ settings: { volume: 0.5 } });
     const file = await compressToFile(raw);
 
-    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toStrictEqual({
       detail: { code: "no-save-data" },
       message: expect.stringContaining("No recognized save data") as unknown,
     });
@@ -168,7 +170,7 @@ describe("parseSavArchive", () => {
     const raw = new Uint8Array([1, 2, 3]);
     const file = await compressToFile(raw);
 
-    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toStrictEqual({
       detail: {
         code: "corrupt",
       },
@@ -180,7 +182,7 @@ describe("parseSavArchive", () => {
     const raw = u64LE(0);
     const file = await compressToFile(raw);
 
-    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toStrictEqual({
       detail: { code: "no-save-data" },
       message: expect.stringContaining("No recognized save data") as unknown,
     });
@@ -199,7 +201,7 @@ describe("parseSavArchive", () => {
     const file = await compressToFile(raw);
     const bundle = await parseSavArchive(file);
 
-    expect(bundle.player).toEqual(player);
+    expect(bundle.player).toStrictEqual(player);
   });
 });
 
@@ -211,7 +213,7 @@ describe("parseSavArchive size bounds", () => {
     Object.defineProperty(file, "size", { value: MAX_COMPRESSED_SIZE + 1 });
     const arrayBuffer = vi.spyOn(file, "arrayBuffer");
 
-    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toStrictEqual({
       detail: {
         code: "too-large",
         maxBytes: MAX_COMPRESSED_SIZE,
@@ -241,7 +243,7 @@ describe("parseSavArchive size bounds", () => {
           maxDecompressedSize: testDecompressedLimit,
         }),
       ),
-    ).resolves.toEqual({
+    ).resolves.toStrictEqual({
       detail: { code: "decompressed-too-large", maxBytes: testDecompressedLimit },
       message: expect.stringContaining(
         "Decompressed save data exceeds the maximum supported size",
@@ -254,7 +256,7 @@ describe("parseSavArchive size bounds", () => {
     const file = await compressToFile(raw);
     const bundle = await parseSavArchive(file);
 
-    expect(bundle.player).toEqual({ name: "Normal" });
+    expect(bundle.player).toStrictEqual({ name: "Normal" });
   });
 
   it("reports corrupt non-deflate data as corrupt", async () => {
@@ -262,7 +264,7 @@ describe("parseSavArchive size bounds", () => {
     const garbage = new Uint8Array([0xde, 0xad, 0xbe, 0xef, 0x01, 0x02, 0x03, 0x04]);
     const file = new File([garbage], "corrupt.sav");
 
-    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toStrictEqual({
       detail: {
         code: "corrupt",
       },
@@ -276,7 +278,7 @@ describe("parseSavArchive size bounds", () => {
   ])("reports a recognized entry that %s as an invalid entry", async (_, text) => {
     const file = await compressToFile(buildRawSav({ quests: text }));
 
-    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toStrictEqual({
       detail: {
         code: "invalid-entry",
         entry: "quests",
@@ -307,8 +309,8 @@ describe("pruneSavArchive", () => {
 
     const bundle = await parseSavArchive(result);
 
-    expect(bundle.gamedata).toEqual({ date: 4 });
-    expect(bundle.quests).toEqual(keptQuests);
+    expect(bundle.gamedata).toStrictEqual({ date: 4 });
+    expect(bundle.quests).toStrictEqual(keptQuests);
 
     const stream = result.stream().pipeThrough(new DecompressionStream("deflate"));
     const text = new TextDecoder().decode(await new Response(stream).arrayBuffer());
@@ -331,14 +333,16 @@ describe("pruneSavArchive", () => {
   });
 
   it("refuses what isn't a save", async () => {
-    await expect(savArchiveFailure(pruneSavArchive(new File(["nope"], "a.sav")))).resolves.toEqual({
+    await expect(
+      savArchiveFailure(pruneSavArchive(new File(["nope"], "a.sav"))),
+    ).resolves.toStrictEqual({
       detail: { code: "corrupt" },
       message: expect.stringMatching(/./u) as unknown,
     });
 
     const noProgress = await compressToFile(buildRawSav({ farm: {} }));
 
-    await expect(savArchiveFailure(pruneSavArchive(noProgress))).resolves.toEqual({
+    await expect(savArchiveFailure(pruneSavArchive(noProgress))).resolves.toStrictEqual({
       detail: {
         code: "no-save-data",
       },

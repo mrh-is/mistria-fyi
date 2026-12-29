@@ -90,8 +90,8 @@ describe("the sync widget", () => {
     });
     held.fail();
 
-    await expect(failed).resolves.toEqual({ kind: "unreachable" });
-    expect(held.scripts()).toEqual([]);
+    await expect(failed).resolves.toStrictEqual({ kind: "unreachable" });
+    expect(held.scripts()).toStrictEqual([]);
 
     const shared = sharing.shareCode();
     await vi.waitFor(() => {
@@ -125,13 +125,13 @@ describe("sharing codes", () => {
     const failed = await sharing.shareCode();
 
     expect(failed.kind).toBe("unreachable");
-    expect(userState.syncLane).toEqual({ kind: "computer" });
+    expect(userState.syncLane).toStrictEqual({ kind: "computer" });
 
     create.mockResolvedValue({ kind: "created" });
     const shared = await sharing.shareCode();
 
     expect(shared.kind).toBe("shared");
-    expect(userState.syncLane).toEqual(
+    expect(userState.syncLane).toStrictEqual(
       shared.kind === "shared" ? { code: shared.code, kind: "computer" } : undefined,
     );
   });
@@ -142,10 +142,10 @@ describe("sharing codes", () => {
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ create, retire }));
     const result = await sharing.makeNewCode();
 
-    expect(result).toEqual({ kind: "paused", until: 9 });
+    expect(result).toStrictEqual({ kind: "paused", until: 9 });
     expect(sharing.shareFailureCopy({ kind: "paused" })).toBe("paused");
-    expect(userState.syncLane).toEqual(COMPUTER);
-    expect(userState.syncPendingRetires).toEqual([]);
+    expect(userState.syncLane).toStrictEqual(COMPUTER);
+    expect(userState.syncPendingRetires).toStrictEqual([]);
     expect(retire).not.toHaveBeenCalled();
   });
 
@@ -158,7 +158,7 @@ describe("sharing codes", () => {
     const lane = userState.syncLane;
 
     expect(lane?.kind === "computer" && lane.code?.key).not.toBe(OLD_KEY);
-    expect(userState.syncPendingRetires).toEqual([]);
+    expect(userState.syncPendingRetires).toStrictEqual([]);
   });
 });
 
@@ -175,7 +175,7 @@ describe("writes that don't land", () => {
       setItem(name, value);
     };
 
-    await expect(sharing.makeNewCode()).resolves.toEqual({ kind: "unreachable" });
+    await expect(sharing.makeNewCode()).resolves.toStrictEqual({ kind: "unreachable" });
     // Only the never-stored new mailbox is retired; the old code was never queued.
     expect(retire).toHaveBeenCalledTimes(1);
 
@@ -183,7 +183,7 @@ describe("writes that don't land", () => {
     const oldId = await mailboxIdFor(OLD_KEY as FollowKey);
 
     expect(retiredId).not.toBe(oldId);
-    expect(userState.syncLane).toEqual(COMPUTER);
+    expect(userState.syncLane).toStrictEqual(COMPUTER);
   });
 });
 
@@ -200,7 +200,7 @@ describe("stopping", () => {
     retire.mockResolvedValue({ kind: "retired" });
     await sharing.retryPendingRetires();
 
-    expect(userState.syncPendingRetires).toEqual([]);
+    expect(userState.syncPendingRetires).toStrictEqual([]);
   });
 
   it("retries a failed retire on a timer, without a reload", async () => {
@@ -220,7 +220,7 @@ describe("stopping", () => {
     await vi.advanceTimersByTimeAsync(1);
 
     expect(retire).toHaveBeenCalledTimes(2);
-    expect(userState.syncPendingRetires).toEqual([]);
+    expect(userState.syncPendingRetires).toStrictEqual([]);
 
     // Nothing pending, so nothing more is scheduled.
     expect(vi.getTimerCount()).toBe(0);
@@ -252,7 +252,7 @@ describe("stopping", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(retire).toHaveBeenCalledTimes(calls + 3);
-    expect(userState.syncPendingRetires).toEqual([]);
+    expect(userState.syncPendingRetires).toStrictEqual([]);
 
     stop();
   });
@@ -281,7 +281,7 @@ describe("stopping", () => {
     await vi.advanceTimersByTimeAsync(20_000);
 
     expect(retire).toHaveBeenCalledTimes(4);
-    expect(userState.syncPendingRetires).toEqual([]);
+    expect(userState.syncPendingRetires).toStrictEqual([]);
   });
 
   it("waits as long as the relay asks before retrying a rate-limited retire", async () => {
@@ -325,7 +325,7 @@ describe("stopping", () => {
     await sharing.makeNewCode();
 
     expect(retire).toHaveBeenCalledTimes(2);
-    expect(userState.syncPendingRetires).toEqual([stuck]);
+    expect(userState.syncPendingRetires).toStrictEqual([stuck]);
 
     // An attempt leaves the stalled mailbox alone rather than stacking a second request on it.
     await sharing.retryPendingRetires();
@@ -378,7 +378,7 @@ describe("stopping", () => {
     await vi.advanceTimersByTimeAsync(55_000);
 
     expect(retire).toHaveBeenCalledTimes(4);
-    expect(userState.syncPendingRetires).toEqual([]);
+    expect(userState.syncPendingRetires).toStrictEqual([]);
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -418,7 +418,7 @@ describe("stopping", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(retire).toHaveBeenCalledTimes(2);
-    expect(userState.syncPendingRetires).toEqual([]);
+    expect(userState.syncPendingRetires).toStrictEqual([]);
 
     stop();
   });
@@ -566,7 +566,7 @@ describe("following a code", () => {
     const { sharing, userState } = await load({}, relay({ read }));
     const before = localStorage.getItem(PROGRESS_KEY);
 
-    await expect(sharing.followCode(key)).resolves.toEqual({ kind: "unreachable" });
+    await expect(sharing.followCode(key)).resolves.toStrictEqual({ kind: "unreachable" });
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
     expect(userState.syncLane).toBeUndefined();
     expect(userState.state.progress.renown).toBe(3);
@@ -579,8 +579,8 @@ describe("following a code", () => {
       .mockResolvedValueOnce({ kind: "retired" });
     const { sharing, userState } = await load({}, relay({ read }));
 
-    await expect(sharing.followCode(key)).resolves.toEqual({ kind: "empty" });
-    await expect(sharing.followCode(key)).resolves.toEqual({ kind: "retired" });
+    await expect(sharing.followCode(key)).resolves.toStrictEqual({ kind: "empty" });
+    await expect(sharing.followCode(key)).resolves.toStrictEqual({ kind: "retired" });
     expect(userState.syncLane).toBeUndefined();
     expect(userState.state.progress.renown).toBe(3);
   });
@@ -595,15 +595,15 @@ describe("following a code", () => {
     const { sharing, userState } = await load({ syncLane: currentLane }, relay({ read }));
     const before = localStorage.getItem(PROGRESS_KEY);
 
-    await expect(sharing.switchCode(key)).resolves.toEqual({ kind: "empty" });
-    expect(userState.syncLane).toEqual(currentLane);
+    await expect(sharing.switchCode(key)).resolves.toStrictEqual({ kind: "empty" });
+    expect(userState.syncLane).toStrictEqual(currentLane);
     expect(userState.state.progress.renown).toBe(3);
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
 
     const switched = await sharing.switchCode(key);
 
     expect(switched.kind).toBe("applied");
-    expect(userState.syncLane).toEqual({ key, kind: "following" });
+    expect(userState.syncLane).toStrictEqual({ key, kind: "following" });
     expect(userState.state.progress.renown).toBe(3);
   });
 
@@ -617,7 +617,7 @@ describe("following a code", () => {
     const outcome = await sharing.followCode(key);
 
     expect(outcome.kind).toBe("applied");
-    expect(userState.syncLane).toEqual({ key, kind: "following" });
+    expect(userState.syncLane).toStrictEqual({ key, kind: "following" });
     expect(userState.state.progress.renown).toBe(0);
     expect(userState.state.lastImport?.playerName).toBe("Robin");
 
@@ -626,7 +626,7 @@ describe("following a code", () => {
     };
 
     // The receipt lands in that same write, so the receiver doesn't apply this envelope again.
-    expect(stored.local).toEqual({
+    expect(stored.local).toStrictEqual({
       syncFreshness: { gaps: [], modified: 1_700_000_000_000 },
       syncLane: { key, kind: "following" },
       syncReceipt: {
@@ -656,7 +656,7 @@ describe("following a code", () => {
     await vi.advanceTimersByTimeAsync(PERSIST_DEBOUNCE_MS);
     pendingRead.resolve(response);
 
-    await expect(following).resolves.toEqual({ kind: "unreachable" });
+    await expect(following).resolves.toStrictEqual({ kind: "unreachable" });
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
     expect(userState.syncLane).toBeUndefined();
     expect(userState.state.progress.renown).toBe(3);
@@ -668,7 +668,7 @@ describe("following a code", () => {
       .mockResolvedValue(await envelopeRead(key, new Uint8Array([1, 2, 3])));
     const { sharing, userState } = await load({}, relay({ read }));
 
-    await expect(sharing.followCode(key)).resolves.toEqual({ kind: "unreadable" });
+    await expect(sharing.followCode(key)).resolves.toStrictEqual({ kind: "unreadable" });
     expect(userState.syncLane).toBeUndefined();
   });
 });

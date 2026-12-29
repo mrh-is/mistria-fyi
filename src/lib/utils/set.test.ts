@@ -16,14 +16,14 @@ describe("unionInto", () => {
     const target = new Set(["a", "b"]);
 
     expect(unionInto(target, ["b", "c", "d"])).toBe(2);
-    expect([...target]).toEqual(["a", "b", "c", "d"]);
+    expect([...target]).toStrictEqual(["a", "b", "c", "d"]);
   });
 
   it("returns zero and leaves the target alone when nothing is new", () => {
     const target = new Set(["a"]);
 
     expect(unionInto(target, ["a", "a"])).toBe(0);
-    expect([...target]).toEqual(["a"]);
+    expect([...target]).toStrictEqual(["a"]);
   });
 
   it("counts a value repeated in the source once", () => {

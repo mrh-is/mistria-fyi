@@ -9,7 +9,7 @@ describe("parseAtlasCliOptions", () => {
   it("parses a root, versions, & an output directory", () => {
     expect(
       parseAtlasCliOptions(["--", "input", "--version=v1.0.8", "--compare=1.0.7", "--out=atlas"]),
-    ).toEqual({ assetsDir: "input", compare: "1.0.7", outDir: "atlas", version: "1.0.8" });
+    ).toStrictEqual({ assetsDir: "input", compare: "1.0.7", outDir: "atlas", version: "1.0.8" });
   });
 
   it("resolves the current version", () => {

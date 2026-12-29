@@ -16,13 +16,13 @@ describe("recipePlacements", () => {
       .filter((id) => !placed.has(id))
       .map((id) => getName("recipes", id, "en"));
 
-    expect(missing).toEqual([]);
+    expect(missing).toStrictEqual([]);
   });
 
   it("places both pet treat recipes in Ranching", () => {
     const ranching = placements.find(({ categoryId }) => categoryId === "ranching");
 
-    expect(ranching?.recipes).toEqual(
+    expect(ranching?.recipes).toStrictEqual(
       expect.arrayContaining([
         { itemId: "cat_treat", recipeId: "cat_treat" },
         { itemId: "dog_treat", recipeId: "dog_treat" },
@@ -35,7 +35,7 @@ describe("recipePlacements", () => {
     const ids = placements.map(({ categoryId }) => categoryId);
 
     expect(ids.length).toBeGreaterThan(0);
-    expect(ids).toEqual(order.filter((id) => ids.includes(id as (typeof ids)[number])));
+    expect(ids).toStrictEqual(order.filter((id) => ids.includes(id as (typeof ids)[number])));
 
     for (const { recipes } of placements) {
       expect(recipes.length).toBeGreaterThan(0);
@@ -46,7 +46,7 @@ describe("recipePlacements", () => {
     for (const { categoryId, recipes } of placements) {
       const ids = recipes.map(({ recipeId }) => recipeId);
 
-      expect([categoryId, new Set(ids).size]).toEqual([categoryId, ids.length]);
+      expect([categoryId, new Set(ids).size]).toStrictEqual([categoryId, ids.length]);
 
       for (const { itemId, recipeId } of recipes) {
         expect(recipeForItem(trackerData.items[itemId])).toBe(recipeId);

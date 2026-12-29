@@ -158,7 +158,6 @@ const vitestConflicts: Rules = {
 const vitestBacklog: Rules = {
   "vitest/max-expects": "off",
   "vitest/no-conditional-in-test": "off",
-  "vitest/prefer-strict-equal": "off",
 };
 
 const vitestPreferences: Rules = {

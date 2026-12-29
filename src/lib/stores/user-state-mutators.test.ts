@@ -80,19 +80,19 @@ describe("collection toggles", () => {
     userState.markDefaultUnlocksComplete();
     userState.starterItems?.undo();
 
-    expect(read()).toEqual([]);
+    expect(read()).toStrictEqual([]);
 
     toggle();
 
-    expect(read()).toEqual([value]);
+    expect(read()).toStrictEqual([value]);
 
     toggle();
 
-    expect(read()).toEqual([]);
+    expect(read()).toStrictEqual([]);
 
     toggle();
 
-    expect(read()).toEqual([value]);
+    expect(read()).toStrictEqual([value]);
   });
 
   it.each(COLLECTIONS)("round-trips $name through exportBackup & restoreBackup", (collection) => {
@@ -103,10 +103,10 @@ describe("collection toggles", () => {
 
     userState.resetAll();
 
-    expect(collection.read()).toEqual([]);
-    expect(userState.restoreBackup(json)).toEqual({ ok: true });
+    expect(collection.read()).toStrictEqual([]);
+    expect(userState.restoreBackup(json)).toStrictEqual({ ok: true });
 
-    expect(collection.read()).toEqual([collection.value]);
+    expect(collection.read()).toStrictEqual([collection.value]);
   });
 
   it("reports progress after a lazily created animal set gains its first entry", () => {
@@ -130,9 +130,12 @@ describe("world state & availability", () => {
 
     userState.resetAll();
 
-    expect(userState.restoreBackup(json)).toEqual({ ok: true });
+    expect(userState.restoreBackup(json)).toStrictEqual({ ok: true });
 
-    expect(userState.state.worldState).toEqual({ season: "winter", weather: "heavy_inclement" });
+    expect(userState.state.worldState).toStrictEqual({
+      season: "winter",
+      weather: "heavy_inclement",
+    });
   });
 
   it("leaves weather untouched when it's rejected for the season", () => {

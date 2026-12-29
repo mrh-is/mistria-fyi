@@ -8,13 +8,16 @@ const owner = { checkout: "/repo/.worktrees/other", startedAt: "2026-09-19T12:00
 
 describe("classifyOwnerResponse", () => {
   it("recognizes a stamped preview", () => {
-    expect(classifyOwnerResponse(200, owner)).toEqual({ kind: "owner", owner });
+    expect(classifyOwnerResponse(200, owner)).toStrictEqual({ kind: "owner", owner });
   });
 
   it("treats a missing or malformed owner file as a foreign server", () => {
-    expect(classifyOwnerResponse(404, null)).toEqual({ kind: "foreign", status: 404 });
-    expect(classifyOwnerResponse(200, { checkout: 1 })).toEqual({ kind: "foreign", status: 200 });
-    expect(classifyOwnerResponse(200, "<html>")).toEqual({ kind: "foreign", status: 200 });
+    expect(classifyOwnerResponse(404, null)).toStrictEqual({ kind: "foreign", status: 404 });
+    expect(classifyOwnerResponse(200, { checkout: 1 })).toStrictEqual({
+      kind: "foreign",
+      status: 200,
+    });
+    expect(classifyOwnerResponse(200, "<html>")).toStrictEqual({ kind: "foreign", status: 200 });
   });
 });
 

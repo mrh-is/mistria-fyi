@@ -30,7 +30,7 @@ afterEach(() => {
 
 describe("sprite manifest", () => {
   it("lists every item & villager as a sorted sprite key", () => {
-    expect(spriteKeys({ items: { a: {}, b: {} }, villagers: { c: {} } })).toEqual([
+    expect(spriteKeys({ items: { a: {}, b: {} }, villagers: { c: {} } })).toStrictEqual([
       "items/a",
       "items/b",
       "villagers/c",
@@ -42,7 +42,7 @@ describe("sprite manifest", () => {
 
     await expect(
       buildSpriteManifest(root, ["items/acorn", "items/mob_coin", "villagers/adeline"]),
-    ).resolves.toEqual({
+    ).resolves.toStrictEqual({
       "items/acorn": "18x18",
       "items/mob_coin": null,
       "villagers/adeline": "24x20",
@@ -56,7 +56,7 @@ describe("sprite manifest", () => {
         "items/a",
         "animal-variants/cow/gold",
       ]),
-    ).toEqual(["animal-variants/cow/gold", "cosmetics/hat", "items/a"]);
+    ).toStrictEqual(["animal-variants/cow/gold", "cosmetics/hat", "items/a"]);
   });
 
   it("refuses a sprite tree missing a kind its keys name", async () => {
@@ -78,6 +78,6 @@ describe("sprite manifest", () => {
   it("names sizes the browser fixture can't serve", () => {
     expect(
       missingFixtureSizes({ a: "18x18", b: "32x32", c: null, d: "32x32" }, FIXTURE_DIR),
-    ).toEqual(["32x32"]);
+    ).toStrictEqual(["32x32"]);
   });
 });

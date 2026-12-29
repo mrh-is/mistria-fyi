@@ -49,7 +49,7 @@ describe("one asset origin", () => {
       .filter((path) => !path.endsWith(".test.ts") && path !== "src/lib/asset-origin.ts")
       .filter((path) => read(path).includes(PRODUCTION_ASSET_ORIGIN));
 
-    expect(offenders).toEqual([]);
+    expect(offenders).toStrictEqual([]);
   });
 
   it("matches the copies in stylesheets, which can't import it", () => {
@@ -60,7 +60,10 @@ describe("one asset origin", () => {
         .map((name) => `src/lib/fonts/${name}`),
     ];
     for (const path of stylesheets) {
-      expect([path, [...stylesheetOrigins(read(path))]]).toEqual([path, [PRODUCTION_ASSET_ORIGIN]]);
+      expect([path, [...stylesheetOrigins(read(path))]]).toStrictEqual([
+        path,
+        [PRODUCTION_ASSET_ORIGIN],
+      ]);
     }
   });
 

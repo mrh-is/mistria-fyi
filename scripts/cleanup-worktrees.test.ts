@@ -213,7 +213,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     expect(existsSync(merged)).toBe(false);
     expect(existsSync(closed)).toBe(false);
     expect(existsSync(primary)).toBe(true);
-    expect(branches()).toEqual(["main"]);
+    expect(branches()).toStrictEqual(["main"]);
   });
 
   it("keeps worktrees with an open PR, no PR, or uncommitted changes", () => {
@@ -358,7 +358,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("deleted branch merged (PR MERGED)");
     expect(result.stdout).toContain("deleted branch closed (PR CLOSED)");
-    expect(branches().toSorted()).toEqual([
+    expect(branches().toSorted()).toStrictEqual([
       "broken",
       "checked-out",
       "main",
@@ -436,7 +436,7 @@ exec "${git}" "$@"
     expect(preview.stdout).toContain("would delete branch old-main (reachable from origin/main)");
     expect(branches()).toContain("review-alias");
     expect(run(["--apply"]).status).toBe(0);
-    expect(branches().toSorted()).toEqual(["main", "open", "published", "stale"]);
+    expect(branches().toSorted()).toStrictEqual(["main", "open", "published", "stale"]);
   });
 
   it("clears aliases and older tips of merged PRs, and requires an exact match for closed PRs", () => {
@@ -474,7 +474,7 @@ exec "${git}" "$@"
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("deleted branch old-merged (contained in a merged PR)");
     expect(result.stdout).toContain("deleted branch closed-alias (matches a finished PR)");
-    expect(branches().toSorted()).toEqual(["diverged", "main", "old-closed"]);
+    expect(branches().toSorted()).toStrictEqual(["diverged", "main", "old-closed"]);
   });
 
   it("keeps branches and worktrees explicitly marked to keep", () => {

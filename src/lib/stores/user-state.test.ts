@@ -73,7 +73,7 @@ describe("quest recipe rewards", () => {
     const { newlyAdded } = completeQuest(ONE_REWARD_QUEST);
 
     expect(userState.state.progress.questStates[ONE_REWARD_QUEST]).toBe("obtained");
-    expect(newlyAdded).toEqual([]);
+    expect(newlyAdded).toStrictEqual([]);
     expect(userState.state.progress.almanacRecipes.has(ONE_REWARD_RECIPE)).toBe(false);
   });
 
@@ -83,7 +83,7 @@ describe("quest recipe rewards", () => {
     const { newlyAdded } = completeQuest(MULTIPLE_REWARD_QUEST);
 
     expect(userState.state.progress.questStates[MULTIPLE_REWARD_QUEST]).toBe("completed");
-    expect(newlyAdded).toEqual([PREVIOUSLY_COMPLETE_RECIPE, NEWLY_COMPLETE_RECIPE]);
+    expect(newlyAdded).toStrictEqual([PREVIOUSLY_COMPLETE_RECIPE, NEWLY_COMPLETE_RECIPE]);
     expect(userState.state.progress.almanacRecipes.has(PREVIOUSLY_COMPLETE_RECIPE)).toBe(true);
     expect(userState.state.progress.almanacRecipes.has(NEWLY_COMPLETE_RECIPE)).toBe(true);
   });
@@ -94,7 +94,7 @@ describe("quest recipe rewards", () => {
 
     const { newlyAdded } = completeQuest(MULTIPLE_REWARD_QUEST);
 
-    expect(newlyAdded).toEqual([NEWLY_COMPLETE_RECIPE]);
+    expect(newlyAdded).toStrictEqual([NEWLY_COMPLETE_RECIPE]);
     expect(userState.state.progress.almanacRecipes.has(PREVIOUSLY_COMPLETE_RECIPE)).toBe(true);
   });
 
@@ -105,8 +105,8 @@ describe("quest recipe rewards", () => {
 
     const { newlyAdded } = completeQuest(NO_REWARD_QUEST);
 
-    expect(newlyAdded).toEqual([]);
-    expect([...userState.state.progress.almanacRecipes]).toEqual(recipesBefore);
+    expect(newlyAdded).toStrictEqual([]);
+    expect([...userState.state.progress.almanacRecipes]).toStrictEqual(recipesBefore);
   });
 
   it("resets a completed quest without removing its recipe rewards", () => {
@@ -116,7 +116,7 @@ describe("quest recipe rewards", () => {
     const { newlyAdded } = completeQuest(ONE_REWARD_QUEST);
 
     expect(userState.state.progress.questStates[ONE_REWARD_QUEST]).toBe("none");
-    expect(newlyAdded).toEqual([]);
+    expect(newlyAdded).toStrictEqual([]);
     expect(userState.state.progress.almanacRecipes.has(ONE_REWARD_RECIPE)).toBe(true);
   });
 

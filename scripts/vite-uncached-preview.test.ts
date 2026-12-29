@@ -11,7 +11,7 @@ describe("dropValidators", () => {
     };
     dropValidators(request);
 
-    expect(request).toEqual({
+    expect(request).toStrictEqual({
       headers: { accept: "*/*" },
       rawHeaders: ["Accept", "*/*", "X-Last", "If-None-Match"],
     });

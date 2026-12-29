@@ -16,7 +16,7 @@ const pageRoutes = (): string[] =>
 
 describe("prerender entries", () => {
   it("prerenders every page route except the development-only tools", () => {
-    expect([...PRERENDERED_ROUTES].toSorted()).toEqual(
+    expect([...PRERENDERED_ROUTES].toSorted()).toStrictEqual(
       pageRoutes()
         .filter((route) => route !== "/dev" && !route.startsWith("/dev/"))
         .toSorted(),
@@ -28,7 +28,7 @@ describe("prerender entries", () => {
       PRERENDERED_ROUTES.map((route) => localizePath(route || "/", locale)),
     );
 
-    expect(PRERENDER_ENTRIES.filter((entry) => entry !== "/sitemap.xml").toSorted()).toEqual(
+    expect(PRERENDER_ENTRIES.filter((entry) => entry !== "/sitemap.xml").toSorted()).toStrictEqual(
       localized.toSorted(),
     );
   });

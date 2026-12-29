@@ -60,5 +60,5 @@ test("fails a missing reviewed override target before publishing any output", ()
   expect(result.status).toBe(1);
   expect(result.stderr).toMatch(/missing-target.*items.big_egg/u);
   expect(result.stdout).not.toContain("Publishing outputs");
-  expect(outputHashes(appData)).toEqual(before);
+  expect(outputHashes(appData)).toStrictEqual(before);
 }, 20_000);

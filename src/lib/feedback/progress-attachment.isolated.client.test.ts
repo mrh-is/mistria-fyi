@@ -30,8 +30,8 @@ test("projects a newer build’s raw backup without publishing its unclassified 
   userState.loadFromStorage();
   const backup = JSON.parse(userState.exportBackup()) as { progress: Record<string, unknown> };
 
-  expect(backup.progress).toEqual(progress);
-  expect(progressAttachment(backup.progress)).toEqual({
+  expect(backup.progress).toStrictEqual(progress);
+  expect(progressAttachment(backup.progress)).toStrictEqual({
     almanac: ["future_game_item"],
     provenance: { renown: { source: "save" } },
     renown: 7,

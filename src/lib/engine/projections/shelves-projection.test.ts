@@ -75,7 +75,7 @@ describe("shelves across the real tracker data", () => {
       throw new Error("Expected a Cat Void drop");
     }
 
-    expect(source).toEqual({ monsterId: "cat_void", type: "monster" });
+    expect(source).toStrictEqual({ monsterId: "cat_void", type: "monster" });
     expect(isSourceDoable(source, context("fall", { mineFloor: 79 }))).toBe(false);
     expect(isSourceDoable(source, context("fall", { mineFloor: 80 }))).toBe(true);
   });
@@ -189,7 +189,9 @@ describe("shelves across the real tracker data", () => {
     const springCorn = shelfFacts({ sources: corn }, false, spring);
 
     expect(springCorn.sourceDisclosure.hiddenCount).toBe(2);
-    expect(springCorn.sourceDisclosure.visibleSources.map(({ type }) => type)).toEqual(["crop"]);
+    expect(springCorn.sourceDisclosure.visibleSources.map(({ type }) => type)).toStrictEqual([
+      "crop",
+    ]);
     expect(rowShelf(springCorn)).toBe("notNow");
 
     const summerDateOnly = {
@@ -205,7 +207,7 @@ describe("shelves across the real tracker data", () => {
     const summerCorn = shelfFacts({ sources: corn }, false, summer);
 
     expect(summerCorn.sourceDisclosure.hiddenCount).toBe(1);
-    expect(summerCorn.sourceDisclosure.visibleSources.map(({ type }) => type)).toEqual([
+    expect(summerCorn.sourceDisclosure.visibleSources.map(({ type }) => type)).toStrictEqual([
       "store",
       "crop",
     ]);
@@ -282,6 +284,6 @@ describe("the craving quest before marriage", () => {
     const facts = cravingFacts({ completed: false }, ctx);
 
     expect(rowShelf(facts)).toBe("notNow");
-    expect(filteredCounts([facts])).toEqual({ completed: 0, notNow: 0, todo: 0 });
+    expect(filteredCounts([facts])).toStrictEqual({ completed: 0, notNow: 0, todo: 0 });
   });
 });
