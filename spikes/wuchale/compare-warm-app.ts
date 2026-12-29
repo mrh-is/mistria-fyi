@@ -30,32 +30,48 @@ const candidate = { client: candidateClient, name: "Wuchale", origin: candidateO
 const builds = [baseline, candidate];
 const browser = await chromium.launch();
 
-const measureWarm = async (build: (typeof builds)[number], serviceWorkers: "allow" | "block") => {
-  const page = await browser.newPage({ reducedMotion: "reduce", serviceWorkers });
+/** Times one visit to the Almanac from the home page, then goes back. */
+const measureAlmanac = async (page: Page) => {
+  const almanac = page.locator('a[href="/en/almanac"]').first();
+  const elapsed = await measureClick(almanac, "/en/almanac", "h1");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en$/u);
+  return elapsed;
+};
+
+const measureSwitchToSpanish = async (page: Page) => {
+  await page.getByRole("button", { name: "Quick settings" }).click();
+  await page.getByRole("button", { name: "Choose language" }).click();
+  const elapsed = await measureClick(
+    page.getByRole("button", { name: /^Español/u }),
+    "/es",
+    '[aria-label="Ajustes rápidos"]',
+  );
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  return elapsed;
+};
+
+const watchErrors = (page: Page): string[] => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  return errors;
+};
+
+const measureWarm = async (build: (typeof builds)[number], serviceWorkers: "allow" | "block") => {
+  const page = await browser.newPage({ reducedMotion: "reduce", serviceWorkers });
+  const errors = watchErrors(page);
   try {
     await loadHome(page, build.origin, "en");
     if (serviceWorkers === "allow") {
       await waitForOfflineAssets(page, localeAssets(build.client, "en"));
     }
-    const almanac = page.locator('a[href="/en/almanac"]').first();
-    const firstAlmanacMs = await measureClick(almanac, "/en/almanac", "h1");
-    await page.goBack();
-    await expect(page).toHaveURL(/\/en$/u);
-    const revisitAlmanacMs = await measureClick(almanac, "/en/almanac", "h1");
-    await page.goBack();
-    await expect(page).toHaveURL(/\/en$/u);
-    await page.getByRole("button", { name: "Quick settings" }).click();
-    await page.getByRole("button", { name: "Choose language" }).click();
-    const switchToSpanishMs = await measureClick(
-      page.getByRole("button", { name: /^Español/u }),
-      "/es",
-      '[aria-label="Ajustes rápidos"]',
-    );
-    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    const times = {
+      firstAlmanacMs: await measureAlmanac(page),
+      revisitAlmanacMs: await measureAlmanac(page),
+      switchToSpanishMs: await measureSwitchToSpanish(page),
+    };
     assert.deepEqual(errors, []);
-    return { firstAlmanacMs, revisitAlmanacMs, switchToSpanishMs };
+    return times;
   } finally {
     await page.context().close();
   }
@@ -64,31 +80,25 @@ const measureWarm = async (build: (typeof builds)[number], serviceWorkers: "allo
 /** Time from the DOM click to a rendered destination, using the browser clock. */
 const measureClick = async (target: Locator, pathname: string, selector: string) =>
   target.evaluate(
-    async (element, destination) => {
-      if (!(element instanceof HTMLElement)) {
-        throw new TypeError("Expected a clickable HTML element");
-      }
-      const SAMPLE_MS = 20_000;
+    async (element: HTMLElement, destination) => {
+      const isRendered = (): boolean =>
+        location.pathname === destination.pathname &&
+        (document.querySelector(destination.selector)?.getClientRects().length ?? 0) > 0;
       const start = performance.now();
       // Activate the control without hover preloading.
       element.click();
-      while (performance.now() - start < SAMPLE_MS) {
+      while (!isRendered()) {
+        if (performance.now() - start > destination.timeoutMs) {
+          throw new Error(`Destination did not render: ${destination.pathname}`);
+        }
         const frame = Promise.withResolvers<number>();
         requestAnimationFrame(frame.resolve);
         // oxlint-disable-next-line eslint/no-await-in-loop -- Sample after each animation frame.
         await frame.promise;
-        const content = document.querySelector(destination.selector);
-        if (
-          location.pathname === destination.pathname &&
-          content &&
-          content.getClientRects().length > 0
-        ) {
-          return performance.now() - start;
-        }
       }
-      throw new Error(`Destination did not render: ${destination.pathname}`);
+      return performance.now() - start;
     },
-    { pathname, selector },
+    { pathname, selector, timeoutMs: 20_000 },
   );
 
 const localeAssets = (client: string, locale: "en" | "es") => {

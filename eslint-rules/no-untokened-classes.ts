@@ -21,41 +21,48 @@ const PALETTE_CLASS = new RegExp(
 );
 const ARBITRARY_FONT_SIZE = /(?:^|:)text-\[(?:-?\d+(?:\.\d+)?(?:px|rem|em|pt)|length:[^\]]+)\]$/u;
 
+/** A call's arguments or an array's elements. */
+const listedExpressions = (expression: Expression) => {
+  if (expression.type === "CallExpression") {
+    return expression.arguments;
+  }
+  return expression.type === "ArrayExpression" ? expression.elements : [];
+};
+
+/** The expressions inside one whose static text can reach the class attribute. */
+const nestedExpressions = (expression: Expression): (Expression | null)[] => {
+  if (expression.type === "ConditionalExpression") {
+    return [expression.consequent, expression.alternate];
+  }
+  if (expression.type === "LogicalExpression" || expression.type === "BinaryExpression") {
+    const { left, right } = expression;
+    return left.type === "PrivateIdentifier" ? [right] : [left, right];
+  }
+  if (expression.type === "ObjectExpression") {
+    // In `cn({ "text-red-700": danger })`, the keys are the classes; the values are conditions.
+    return expression.properties.map((property) =>
+      property.type === "Property" && property.key.type === "Literal" ? property.key : null,
+    );
+  }
+  return listedExpressions(expression).map((item) =>
+    item?.type === "SpreadElement" ? item.argument : item,
+  );
+};
+
 // Walks the static parts of a class expression. Identifiers, member access, & other dynamic
 // values yield runtime strings the rule can't see, so they're skipped.
 const classTextIn = function* classTextIn(expression: Expression): Generator<ClassText> {
-  if (expression.type === "Literal") {
-    if (typeof expression.value === "string") {
-      yield { loc: expression.loc, text: expression.value };
-    }
-  } else if (expression.type === "TemplateLiteral") {
+  if (expression.type === "Literal" && typeof expression.value === "string") {
+    yield { loc: expression.loc, text: expression.value };
+  }
+  if (expression.type === "TemplateLiteral") {
     for (const quasi of expression.quasis) {
       yield { loc: quasi.loc, text: quasi.value.cooked ?? "" };
     }
-  } else if (expression.type === "ConditionalExpression") {
-    yield* classTextIn(expression.consequent);
-    yield* classTextIn(expression.alternate);
-  } else if (expression.type === "LogicalExpression" || expression.type === "BinaryExpression") {
-    if (expression.left.type !== "PrivateIdentifier") {
-      yield* classTextIn(expression.left);
-    }
-    yield* classTextIn(expression.right);
-  } else if (expression.type === "CallExpression") {
-    for (const argument of expression.arguments) {
-      yield* classTextIn(argument.type === "SpreadElement" ? argument.argument : argument);
-    }
-  } else if (expression.type === "ArrayExpression") {
-    for (const element of expression.elements) {
-      if (element) {
-        yield* classTextIn(element.type === "SpreadElement" ? element.argument : element);
-      }
-    }
-  } else if (expression.type === "ObjectExpression") {
-    // In `cn({ "text-red-700": danger })`, the keys are the classes; the values are conditions.
-    for (const property of expression.properties) {
-      if (property.type === "Property" && property.key.type === "Literal") {
-        yield* classTextIn(property.key);
-      }
+  }
+  for (const nested of nestedExpressions(expression)) {
+    if (nested) {
+      yield* classTextIn(nested);
     }
   }
 };
