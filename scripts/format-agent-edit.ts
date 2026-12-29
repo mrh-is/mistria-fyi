@@ -34,7 +34,7 @@ const formatFiles = (cwd: string, targets: string[]): string[] => {
   });
 };
 
-export const formatEdit = (input: HookInput, run: RunCommand = runPnpm): string | undefined => {
+const formatEdit = (input: HookInput, run: RunCommand = runPnpm): string | undefined => {
   const eventCwd = input.cwd ?? process.cwd();
   // Tool paths are relative to the event cwd; formatter arguments are relative to the repo root.
   const targets = editPaths(input).map((file) => canonicalPath(eventCwd, file));
@@ -67,3 +67,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 2;
   }
 }
+
+export { formatEdit };

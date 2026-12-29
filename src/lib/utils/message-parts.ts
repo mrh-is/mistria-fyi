@@ -1,5 +1,5 @@
 /** A run of literal text, or the position a named placeholder landed in. */
-export type MessagePart<Slot extends string = string> = { slot: Slot } | string;
+type MessagePart<Slot extends string = string> = { slot: Slot } | string;
 
 const SLOT_OPEN = "";
 const SLOT_CLOSE = "";
@@ -12,7 +12,7 @@ const SLOT_PATTERN = /(?<slot>[^]*)/u;
  * is split back apart at the markers, and each locale's word order decides where the slots land.
  * A message that drops a placeholder throws, since a silently missing link is a translation bug.
  */
-export const messageParts = <Slot extends string>(
+const messageParts = <Slot extends string>(
   render: (slot: (name: Slot) => string) => string,
 ): MessagePart<Slot>[] => {
   const requested = new Set<Slot>();
@@ -42,3 +42,6 @@ export const messageParts = <Slot extends string>(
   }
   return parts;
 };
+
+export { messageParts };
+export type { MessagePart };

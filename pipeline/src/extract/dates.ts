@@ -10,7 +10,7 @@ import { toDateId, toItemId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export const extractDates = (
+const extractDates = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
@@ -68,3 +68,5 @@ const buildDateUnlockMap = (fiddle: ParsedGameData): Map<string, string> => {
   });
   return map;
 };
+
+export { extractDates };

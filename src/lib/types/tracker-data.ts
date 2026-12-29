@@ -3,17 +3,6 @@ import type { Brand, InferOutput } from "valibot";
 // oxlint-disable-next-line import/no-namespace -- every type below is derived from the schema of the same name
 import type * as schemas from "./tracker-data-schema.js";
 
-export type {
-  ActivityId,
-  AvailabilityCondition,
-  JsonValue,
-  LocationId,
-  MonsterId,
-  Source,
-  StationId,
-  WaterType,
-} from "./acquisition.js";
-
 type AlmanacCategoryId = Brand<"AlmanacCategoryId"> & string;
 type AnimalId = Brand<"AnimalId"> & string;
 type AnimalVariantId = Brand<"AnimalVariantId"> & string;
@@ -168,6 +157,16 @@ const WEATHERS = ["calm", "heavy_inclement", "inclement", "special"] as const;
 type VillagerRelationship = (typeof VILLAGER_RELATIONSHIPS)[number];
 type Weather = (typeof WEATHERS)[number];
 
+export type {
+  ActivityId,
+  AvailabilityCondition,
+  JsonValue,
+  LocationId,
+  MonsterId,
+  Source,
+  StationId,
+  WaterType,
+} from "./acquisition.js";
 export {
   CRAFTING_STATION_IDS,
   ITEM_VARIANTS,

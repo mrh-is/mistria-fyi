@@ -32,8 +32,6 @@ for (const size of new Set(Object.values(spriteDimensions))) {
   }
 }
 
-export { expect } from "@playwright/test";
-
 /** Installs before any page opens, including pages created by the service-worker tests. */
 const isolateNetwork = async (
   context: BrowserContext,
@@ -133,4 +131,5 @@ const test = base.extend<{ allowTurnstile: boolean; networkIsolation: undefined 
   ],
 });
 
+export { expect } from "@playwright/test";
 export { isolateNetwork, test };

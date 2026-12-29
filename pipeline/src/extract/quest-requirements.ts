@@ -54,7 +54,7 @@ const QUEST_PREDICATES = new Set([
  * list. Several letters/scenes can start the same quest: those are alternatives, never siblings
  * of an AND. Stage requirements describe finishing a quest, so they aren't extracted here.
  */
-export const assignQuestRequirements = (
+const assignQuestRequirements = (
   fiddle: ParsedGameData,
   quests: TrackerData["quests"],
   cutsceneMap: CutsceneQuestMap,
@@ -257,3 +257,5 @@ const combine = (type: "all" | "any", all: AvailabilityCondition[]): Availabilit
 
 const isNever = (condition: AvailabilityCondition): boolean =>
   condition.type === "not" && condition.condition.type === "always";
+
+export { assignQuestRequirements };

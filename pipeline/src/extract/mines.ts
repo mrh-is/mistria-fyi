@@ -29,7 +29,7 @@ import { BIOME_ENGLISH_NAMES } from "../overrides/ordinal-names.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export interface MinesExtraction {
+interface MinesExtraction {
   biomeLocaleNames: Record<LocaleCode, Record<MinesBiomeId, string>>;
   mines: TrackerData["mines"];
   spellLocaleNames: Record<LocaleCode, Record<SpellId, string>>;
@@ -104,7 +104,7 @@ const extractMonsterBiomes = (
   return Object.fromEntries(spawns);
 };
 
-export const extractMines = (fiddle: ParsedGameData, localizer: Localizer): MinesExtraction => {
+const extractMines = (fiddle: ParsedGameData, localizer: Localizer): MinesExtraction => {
   const biomeLocaleNames = recordFromKeys<LocaleCode, Record<MinesBiomeId, string>>(
     LOCALE_CODES,
     () => ({}),
@@ -206,3 +206,6 @@ export const extractMines = (fiddle: ParsedGameData, localizer: Localizer): Mine
     spellLocaleNames,
   };
 };
+
+export { extractMines };
+export type { MinesExtraction };

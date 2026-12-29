@@ -22,7 +22,7 @@ const runJobs = object<RunJobs>({
 const mainRuns = arrayOf(object<MainRun>({ conclusion: string, databaseId: number }));
 
 /** A job name match is context for an investigation, never evidence that a PR is safe. */
-export const summarizeFailureContext = async (options: {
+const summarizeFailureContext = async (options: {
   repository: string;
   run?: CommandRunner;
   runId: string;
@@ -121,3 +121,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.warn("Couldn’t write CI failure context:", error);
   }
 }
+
+export { summarizeFailureContext };

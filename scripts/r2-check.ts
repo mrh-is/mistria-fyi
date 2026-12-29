@@ -14,7 +14,7 @@ import { pathToFileURL } from "node:url";
 import { loadR2UploadSecrets, r2UploadOptionsFromEnv, runWrangler } from "#scripts/lib/r2-upload";
 import type { WranglerResult } from "#scripts/lib/r2-upload";
 
-export const checkR2Upload = async (
+const checkR2Upload = async (
   run: (args: string[]) => Promise<WranglerResult> = runWrangler,
 ): Promise<number> => {
   const options = r2UploadOptionsFromEnv();
@@ -54,3 +54,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   await loadR2UploadSecrets();
   process.exitCode = await checkR2Upload();
 }
+
+export { checkR2Upload };

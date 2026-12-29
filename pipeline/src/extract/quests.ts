@@ -17,7 +17,7 @@ import { isPregnancyQuest } from "../overrides/game-facts.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export const extractQuests = (
+const extractQuests = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   recipeIdByItemId?: Map<string, RecipeId>,
@@ -187,3 +187,5 @@ const extractStageQueryVillager = (quest: Record<string, unknown>): string | und
   }
   return undefined;
 };
+
+export { extractQuests };
