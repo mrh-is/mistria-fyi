@@ -72,7 +72,7 @@ describe("source filters in ToolbarState", () => {
     expect(state.sourceFilters.map(({ id }) => id)).toStrictEqual(["gathering", "stores"]);
   });
 
-  it("reports isSourceFilterNarrowing when some groups are hidden", () => {
+  it("reports that source filters narrow the view when some groups are hidden", () => {
     const state = new ToolbarState();
 
     expect(state.isSourceFilterNarrowing).toBe(false);

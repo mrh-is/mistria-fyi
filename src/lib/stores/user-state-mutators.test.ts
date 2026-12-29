@@ -95,7 +95,7 @@ describe("collection toggles", () => {
     expect(read()).toStrictEqual([value]);
   });
 
-  it.each(COLLECTIONS)("round-trips $name through exportBackup & restoreBackup", (collection) => {
+  it.each(COLLECTIONS)("round-trips $name through backup export & restore", (collection) => {
     userState.markDefaultUnlocksComplete();
     userState.starterItems?.undo();
     collection.toggle();
@@ -123,7 +123,7 @@ describe("world state & availability", () => {
     userState.resetAll();
   });
 
-  it("round-trips season & weather through exportBackup & restoreBackup", () => {
+  it("round-trips season & weather through backup export & restore", () => {
     userState.setSeason("winter");
     userState.setWeather("heavy_inclement");
     const json = userState.exportBackup();

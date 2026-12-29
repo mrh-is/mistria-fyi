@@ -68,17 +68,36 @@ const tearDown = () => {
   vi.useRealTimers();
 };
 
+const partialMapsWithExistingProgress = () => {
+  const { animalCosmetics, animals } = buildPartialAnimalMaps();
+  const progressAnimal = KEPT_ANIMALS.find(
+    (id) => recordKeys(trackerData.animals[id].cosmetics).length > 0,
+  );
+  if (progressAnimal === undefined) {
+    throw new Error("tracker data must contain an animal cosmetic");
+  }
+  const [progressVariant] = trackerData.animals[progressAnimal].variantTiers.flatMap(recordKeys);
+  const [progressCosmetic] = recordKeys(trackerData.animals[progressAnimal].cosmetics);
+  animals[progressAnimal] = [progressVariant];
+  animalCosmetics[progressAnimal] = [progressCosmetic];
+  return { animalCosmetics, animals, progressAnimal, progressCosmetic, progressVariant };
+};
+
+const openStore = async (json: string) => {
+  vi.useFakeTimers();
+  vi.stubGlobal("window", {});
+  vi.stubGlobal("localStorage", makeStorage(json));
+  vi.resetModules();
+  const { userState } = await import("#lib/stores/user-state.svelte.js");
+  userState.loadFromStorage();
+  return userState;
+};
+
 describe("animal map backfill on deserialization", () => {
   afterEach(tearDown);
 
   it("backfills missing animals with empty sets after restoring older state", async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal("window", {});
-    vi.stubGlobal("localStorage", makeStorage(buildStoredState()));
-    vi.resetModules();
-
-    const { userState } = await import("#lib/stores/user-state.svelte.js");
-    userState.loadFromStorage();
+    const userState = await openStore(buildStoredState());
 
     for (const animalId of OMITTED_ANIMALS) {
       expect(
@@ -96,25 +115,10 @@ describe("animal map backfill on deserialization", () => {
   });
 
   it("preserves existing animal progress when backfilling", async () => {
-    const { animalCosmetics, animals } = buildPartialAnimalMaps();
-    const progressAnimal = KEPT_ANIMALS.find(
-      (id) => recordKeys(trackerData.animals[id].cosmetics).length > 0,
-    );
-    if (progressAnimal === undefined) {
-      throw new Error("tracker data must contain an animal cosmetic");
-    }
-    const [progressVariant] = trackerData.animals[progressAnimal].variantTiers.flatMap(recordKeys);
-    const [progressCosmetic] = recordKeys(trackerData.animals[progressAnimal].cosmetics);
-    animals[progressAnimal] = [progressVariant];
-    animalCosmetics[progressAnimal] = [progressCosmetic];
+    const { animalCosmetics, animals, progressAnimal, progressVariant, progressCosmetic } =
+      partialMapsWithExistingProgress();
 
-    vi.useFakeTimers();
-    vi.stubGlobal("window", {});
-    vi.stubGlobal("localStorage", makeStorage(buildStoredState({ animalCosmetics, animals })));
-    vi.resetModules();
-
-    const { userState } = await import("#lib/stores/user-state.svelte.js");
-    userState.loadFromStorage();
+    const userState = await openStore(buildStoredState({ animalCosmetics, animals }));
 
     expect(userState.state.progress.animals[progressAnimal]?.has(progressVariant)).toBe(true);
     expect(userState.state.progress.animalCosmetics[progressAnimal]?.has(progressCosmetic)).toBe(
@@ -145,16 +149,7 @@ describe("animal map backfill on merge", () => {
   afterEach(tearDown);
 
   it("backfills missing animals after merging imported data", async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal("window", {});
-    vi.stubGlobal(
-      "localStorage",
-      makeStorage(buildStoredState({ animalCosmetics: {}, animals: {} })),
-    );
-    vi.resetModules();
-
-    const { userState } = await import("#lib/stores/user-state.svelte.js");
-    userState.loadFromStorage();
+    const userState = await openStore(buildStoredState({ animalCosmetics: {}, animals: {} }));
 
     // Merge data that also lacks some animals
     const partialImport = {
@@ -195,7 +190,7 @@ const getBackfilledState = async (): Promise<DeepReadonly<ProgressState>> => {
 describe("downstream consumers after backfill", () => {
   afterEach(tearDown);
 
-  it("getAllProgress does not throw on backfilled state", async () => {
+  it("reads all progress after backfilling animal maps", async () => {
     const completed = await getBackfilledState();
 
     expect(() =>
@@ -207,7 +202,7 @@ describe("downstream consumers after backfill", () => {
     ).not.toThrow();
   });
 
-  it("searchAllCategories does not throw when searching animals on backfilled state", async () => {
+  it("searches all categories for animals after backfilling", async () => {
     const completed = await getBackfilledState();
     const progression = deriveProgressionState(completed, trackerData, false);
 

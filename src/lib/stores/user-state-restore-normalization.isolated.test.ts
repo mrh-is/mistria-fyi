@@ -207,16 +207,30 @@ const expectUnknownIdsRetained = (store: {
   );
 };
 
+const ID_SET_FIELDS = [
+  "almanac",
+  "almanacRecipes",
+  "cosmetics",
+  "spells",
+  "museum",
+  "petCosmetics",
+  "petSkins",
+  "mountAppearances",
+  "unlockedPerks",
+] as const;
+
+const ID_RECORD_FIELDS = [
+  "questStates",
+  "skillLevels",
+  "heartLevels",
+  "villagerRelationships",
+] as const;
+
 const expectUnknownIdsOutOfProgress = (completed: DeepReadonly<ProgressState>): void => {
-  expect(completed.almanac).not.toContain(UNKNOWN_ID);
-  expect(completed.almanacRecipes).not.toContain(UNKNOWN_ID);
-  expect(completed.cosmetics).not.toContain(UNKNOWN_ID);
-  expect(completed.spells).not.toContain(UNKNOWN_ID);
-  expect(completed.museum).not.toContain(UNKNOWN_ID);
-  expect(completed.petCosmetics).not.toContain(UNKNOWN_ID);
-  expect(completed.petSkins).not.toContain(UNKNOWN_ID);
-  expect(completed.mountAppearances).not.toContain(UNKNOWN_ID);
-  expect(completed.unlockedPerks).not.toContain(UNKNOWN_ID);
+  expect(
+    ID_SET_FIELDS.filter((field) => (completed[field] as ReadonlySet<unknown>).has(UNKNOWN_ID)),
+  ).toStrictEqual([]);
+
   expect(completed.animals).not.toHaveProperty(UNKNOWN_ID);
   expect(completed.animalCosmetics).not.toHaveProperty(UNKNOWN_ID);
   expect((completed.animals as Record<string, Set<unknown>>)[knownAnimal.animalId]).not.toContain(
@@ -225,10 +239,10 @@ const expectUnknownIdsOutOfProgress = (completed: DeepReadonly<ProgressState>): 
   expect(
     (completed.animalCosmetics as Record<string, Set<unknown>>)[knownAnimal.animalId],
   ).not.toContain(UNKNOWN_ID);
-  expect(completed.questStates).not.toHaveProperty(UNKNOWN_ID);
-  expect(completed.skillLevels).not.toHaveProperty(UNKNOWN_ID);
-  expect(completed.heartLevels).not.toHaveProperty(UNKNOWN_ID);
-  expect(completed.villagerRelationships).not.toHaveProperty(UNKNOWN_ID);
+
+  expect(
+    ID_RECORD_FIELDS.filter((field) => Object.hasOwn(completed[field], UNKNOWN_ID)),
+  ).toStrictEqual([]);
 };
 
 const makeStorage = (json: string): Storage => memoryStorage({ [PROGRESS_STORAGE_KEY]: json });
@@ -238,14 +252,30 @@ const tearDown = () => {
   vi.resetModules();
 };
 
+const preferenceStorage = (stored: string | undefined) =>
+  memoryStorage(stored === undefined ? {} : { [PREFERENCES_STORAGE_KEY]: stored });
+
+const loadOutOfRangeProgress = async () => {
+  vi.stubGlobal("window", {});
+  vi.stubGlobal("localStorage", makeStorage(buildStoredState({ invalidDomains: true })));
+  const { userState } = await import("#lib/stores/user-state.svelte.js");
+  userState.loadFromStorage();
+  return userState;
+};
+
 describe("stored preferences", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
 
-  it.each([undefined, "invalid", "category", "source"])(
+  it.each([
+    [undefined, "category"],
+    ["invalid", "category"],
+    ["category", "category"],
+    ["source", "source"],
+  ])(
     "loads grouping %s without changing progress",
-    async (everythingGrouping) => {
+    async (everythingGrouping, expectedGrouping) => {
       vi.stubGlobal("window", {});
       vi.stubGlobal(
         "localStorage",
@@ -254,9 +284,7 @@ describe("stored preferences", () => {
       const { userState } = await import("#lib/stores/user-state.svelte.js");
       userState.loadFromStorage();
 
-      expect(userState.state.everythingGrouping).toBe(
-        everythingGrouping === "source" ? "source" : "category",
-      );
+      expect(userState.state.everythingGrouping).toBe(expectedGrouping);
       expect(userState.state.progress.mineFloor).toBe(0);
     },
   );
@@ -267,10 +295,7 @@ describe("stored preferences", () => {
     ["retired windows", '{"availabilityWindows":["later"],"showSpoilers":true}', true],
   ] as const)("reads %s values field by field", async (_label, stored, showSpoilers) => {
     vi.stubGlobal("window", {});
-    vi.stubGlobal(
-      "localStorage",
-      memoryStorage(stored === undefined ? {} : { [PREFERENCES_STORAGE_KEY]: stored }),
-    );
+    vi.stubGlobal("localStorage", preferenceStorage(stored));
 
     const { userState } = await import("#lib/stores/user-state.svelte.js");
     userState.loadFromStorage();
@@ -286,26 +311,35 @@ describe("persisted-state normalization", () => {
 
   afterEach(tearDown);
 
-  it("salvages local state when current domain limits reject individual values", async () => {
-    vi.stubGlobal("window", {});
-    vi.stubGlobal("localStorage", makeStorage(buildStoredState({ invalidDomains: true })));
-
-    const { userState } = await import("#lib/stores/user-state.svelte.js");
-    userState.loadFromStorage();
+  it("repairs invalid world & progress values during hydration", async () => {
+    const userState = await loadOutOfRangeProgress();
 
     expect(userState.persistenceFailed).toBe(false);
     expect(userState.state.worldState).toStrictEqual({ season: "spring", weather: "calm" });
-    expect(userState.state.progress.childChoice).toBe("undeclared");
-    expect(userState.state.progress.reachedSeason).toBe("spring");
-    expect(userState.state.progress.mineFloor).toBe(getMaxMineFloor());
-    expect(userState.state.progress.skillLevels[known.skill]).toBe(MAX_SKILL_LEVEL);
-    expect(userState.state.progress.heartLevels[known.villager]).toBe(MAX_HEART_LEVEL);
-    expect(userState.state.progress.questStates).not.toHaveProperty(known.questWithInvalidState);
-    expect(userState.state.progress.skillLevels).not.toHaveProperty(known.skillWithInvalidLevel);
-    expect(userState.state.progress.heartLevels).not.toHaveProperty(known.villagerWithInvalidData);
-    expect(userState.state.progress.villagerRelationships).not.toHaveProperty(
-      known.villagerWithInvalidData,
-    );
+    expect({
+      childChoice: userState.state.progress.childChoice,
+      reachedSeason: userState.state.progress.reachedSeason,
+    }).toStrictEqual({ childChoice: "undeclared", reachedSeason: "spring" });
+  });
+
+  it("clamps numeric progress to current domain limits", async () => {
+    const {
+      state: { progress },
+    } = await loadOutOfRangeProgress();
+
+    expect(progress.mineFloor).toBe(getMaxMineFloor());
+    expect(progress.skillLevels[known.skill]).toBe(MAX_SKILL_LEVEL);
+    expect(progress.heartLevels[known.villager]).toBe(MAX_HEART_LEVEL);
+  });
+
+  it("drops invalid known records & keeps unknown IDs in the backup", async () => {
+    const userState = await loadOutOfRangeProgress();
+    const { progress } = userState.state;
+
+    expect(progress.questStates).not.toHaveProperty(known.questWithInvalidState);
+    expect(progress.skillLevels).not.toHaveProperty(known.skillWithInvalidLevel);
+    expect(progress.heartLevels).not.toHaveProperty(known.villagerWithInvalidData);
+    expect(progress.villagerRelationships).not.toHaveProperty(known.villagerWithInvalidData);
 
     expectUnknownIdsRetained(userState);
   });

@@ -15,7 +15,7 @@ const mergeFromSave = async (...args: Parameters<typeof userState.mergeFromSave>
   return outcome.result;
 };
 
-describe("mergeFromSave household policy", () => {
+describe("marriage & child choices", () => {
   beforeEach(async () => {
     // Hand edits wait for a tracking lane; these tests record them straight away.
     await userState.startTrackingByHand();
@@ -66,8 +66,13 @@ describe("mergeFromSave household policy", () => {
     expect(userState.state.progress.villagerRelationships[ADELINE]).toBe("married");
     expect(userState.state.progress.villagerRelationships[CELINE]).toBe("platonic");
     expect(userState.state.progress.childChoice).toBe("yes");
-    expect(counts.villagerRelationships).toBe(1);
-    expect(counts.childChoice).toBe(1);
+    expect({
+      childChoice: counts.childChoice,
+      villagerRelationships: counts.villagerRelationships,
+    }).toStrictEqual({
+      childChoice: 1,
+      villagerRelationships: 1,
+    });
     expect(conflicts).toStrictEqual([]);
   });
 
@@ -118,6 +123,13 @@ describe("mergeFromSave household policy", () => {
     expect(counts.childChoice).toBe(0);
     expect(conflicts).toStrictEqual([]);
   });
+});
+
+describe("conflicting spouses & omitted villagers", () => {
+  beforeEach(async () => {
+    // Hand edits wait for a tracking lane; these tests record them straight away.
+    await userState.startTrackingByHand();
+  });
 
   it("treats a different incoming spouse as one household conflict and keeps the local marriage", async () => {
     userState.setVillagerRelationship(ADELINE, "married");
@@ -131,8 +143,13 @@ describe("mergeFromSave household policy", () => {
     expect(userState.state.progress.villagerRelationships[ADELINE]).toBe("married");
     expect(userState.state.progress.villagerRelationships[BALOR]).toBeUndefined();
     expect(userState.state.progress.childChoice).toBe("yes");
-    expect(counts.villagerRelationships).toBe(0);
-    expect(counts.childChoice).toBe(0);
+    expect({
+      childChoice: counts.childChoice,
+      villagerRelationships: counts.villagerRelationships,
+    }).toStrictEqual({
+      childChoice: 0,
+      villagerRelationships: 0,
+    });
     expect(conflicts).toStrictEqual([
       { incomingVillagerId: BALOR, kind: "spouse", localVillagerId: ADELINE },
     ]);
@@ -192,6 +209,13 @@ describe("mergeFromSave household policy", () => {
     expect(userState.state.progress.childChoice).toBe("undeclared");
     expect(counts.childChoice).toBe(0);
     expect(conflicts).toStrictEqual([]);
+  });
+});
+
+describe("relationship branches & marriage cascades", () => {
+  beforeEach(async () => {
+    // Hand edits wait for a tracking lane; these tests record them straight away.
+    await userState.startTrackingByHand();
   });
 
   it("applies a forward move within a branch silently when no spouse is involved", async () => {

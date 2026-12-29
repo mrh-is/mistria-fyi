@@ -30,20 +30,26 @@ describe("device preferences", () => {
 
   afterEach(tearDown);
 
-  it("keeps Everything grouping on this device across restore and reset, but outside backups", () => {
-    expect(userState.state.everythingGrouping).toBe("category");
-
+  it("keeps everything grouping when restoring a backup", () => {
     const backup = userState.exportBackup();
     userState.setEverythingGrouping("source");
 
     expect(userState.restoreBackup(backup)).toStrictEqual({ ok: true });
     expect(userState.state.everythingGrouping).toBe("source");
+  });
 
+  it("keeps everything grouping through a progress reset & out of the backup", () => {
+    userState.setEverythingGrouping("source");
     userState.resetProgress();
 
     expect(userState.state.everythingGrouping).toBe("source");
     expect(JSON.parse(userState.exportBackup())).not.toHaveProperty("everythingGrouping");
+  });
 
+  it("defaults to category grouping & restores it on a full reset", () => {
+    expect(userState.state.everythingGrouping).toBe("category");
+
+    userState.setEverythingGrouping("source");
     userState.resetAll();
 
     expect(userState.state.everythingGrouping).toBe("category");

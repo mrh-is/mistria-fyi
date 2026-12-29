@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SyncedSave } from "#lib/sync/lane-state.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
+import { readStored } from "#lib/test-utils/read-stored.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
 
 const key = "mistria-fyi:progress";
@@ -15,29 +16,51 @@ const openStore = async () => {
   return userState;
 };
 
+const holdFirstEdit = async () => {
+  const store = await openStore();
+  store.toggleAlmanacItem(item);
+  return store;
+};
+
+const setUp = () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  storage = memoryStorage({});
+  vi.stubGlobal("localStorage", storage);
+  vi.stubGlobal("navigator", {});
+  vi.stubGlobal("window", { addEventListener: () => {} });
+};
+
+const tearDown = () => {
+  // A store from this test must not auto-save against the next test's storage.
+  vi.clearAllTimers();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+};
+
 describe("choosing a tracking lane", () => {
-  beforeEach(() => {
-    storage = memoryStorage({});
-    vi.stubGlobal("localStorage", storage);
-    vi.stubGlobal("navigator", {});
-    vi.stubGlobal("window", { addEventListener: () => {} });
-  });
+  beforeEach(setUp);
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  afterEach(tearDown);
 
-  it("holds the first edit until a manual lane is durable, then survives a fresh load", async () => {
-    const store = await openStore();
-    store.toggleAlmanacItem(item);
+  it("holds the first edit until a manual lane is durable", async () => {
+    const store = await holdFirstEdit();
 
     expect(store.trackingLaneNeeded).toBe(true);
     expect(store.state.progress.almanac.has(item)).toBe(false);
     expect(storage.getItem(key)).toBeNull();
+  });
+
+  it("replays the first edit when the manual lane is saved", async () => {
+    const store = await holdFirstEdit();
+
     await expect(store.startTrackingByHand()).resolves.toBe(true);
     expect(store.trackingLane).toBe("manual");
     expect(store.state.progress.almanac.has(item)).toBe(true);
+  });
 
+  it("loads the saved manual lane & its first edit", async () => {
+    const store = await holdFirstEdit();
+    await store.startTrackingByHand();
     // An explicit backup restore flushes the held edit without depending on a timer.
     store.restoreBackup(store.exportBackup());
     const fresh = await openStore();
@@ -101,7 +124,7 @@ describe("choosing a tracking lane", () => {
     const result = await store.mergeFromSave({ renown: 3 });
 
     expect(result.kind).toBe("applied");
-    expect(JSON.parse(storage.getItem(key) ?? "null")).toMatchObject({
+    expect(readStored(storage, key)).toMatchObject({
       local: { trackingLane: "manual" },
       progress: { renown: 3 },
     });
@@ -110,10 +133,19 @@ describe("choosing a tracking lane", () => {
 
     expect(fresh.trackingLane).toBe("manual");
   });
+});
 
-  it.each([false, true])(
+describe("first edits while choosing sync", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
+  it.each([
+    [false, []],
+    [true, [item]],
+  ] as const)(
     "preserves the first check-off through sync even when already saved: %s",
-    async (alreadySaved) => {
+    async (_alreadySaved, almanac) => {
       const store = await openStore();
       store.toggleAlmanacItem(item);
 
@@ -125,7 +157,7 @@ describe("choosing a tracking lane", () => {
       expect(store.state.progress.almanac.has(item)).toBe(false);
 
       const save: SyncedSave = {
-        completed: { almanac: new Set(alreadySaved ? [item] : []) },
+        completed: { almanac: new Set<ItemId>(almanac) },
         day: { season: "spring", weather: "calm" },
         metadata: {
           farmName: null,
@@ -137,8 +169,10 @@ describe("choosing a tracking lane", () => {
       };
 
       await expect(store.startSyncLane({ kind: "computer" }, save)).resolves.toBe(true);
-      expect(store.trackingLane).toBe("sync");
-      expect(store.state.progress.almanac.has(item)).toBe(true);
+      expect({
+        checked: store.state.progress.almanac.has(item),
+        lane: store.trackingLane,
+      }).toStrictEqual({ checked: true, lane: "sync" });
     },
   );
 

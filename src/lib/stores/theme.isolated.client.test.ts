@@ -28,6 +28,11 @@ const loadStore = async () => {
 const themeColor = (): null | string =>
   document.querySelector('meta[name="theme-color"]')?.getAttribute("content") ?? null;
 
+const changeOsTheme = (dark: boolean) => {
+  query.flip(dark);
+  flushSync();
+};
+
 describe("theme store", () => {
   beforeEach(() => {
     query = new FakeColorSchemeQuery();
@@ -49,15 +54,15 @@ describe("theme store", () => {
 
     expect(theme.resolved).toBe("light");
 
-    query.flip(true);
-    flushSync();
+    changeOsTheme(true);
 
-    expect(theme.resolved).toBe("dark");
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(themeColor()).toBe(THEME_COLORS.dark);
+    expect({
+      color: themeColor(),
+      darkClass: document.documentElement.classList.contains("dark"),
+      resolved: theme.resolved,
+    }).toStrictEqual({ color: THEME_COLORS.dark, darkClass: true, resolved: "dark" });
 
-    query.flip(false);
-    flushSync();
+    changeOsTheme(false);
 
     expect(theme.resolved).toBe("light");
     expect(themeColor()).toBe(THEME_COLORS.light);
@@ -67,8 +72,7 @@ describe("theme store", () => {
     localStorage.setItem(THEME_STORAGE_KEY, "light");
     const theme = await loadStore();
 
-    query.flip(true);
-    flushSync();
+    changeOsTheme(true);
 
     expect(theme.resolved).toBe("light");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
