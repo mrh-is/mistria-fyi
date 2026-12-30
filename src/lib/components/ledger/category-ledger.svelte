@@ -26,6 +26,7 @@
   import type { LedgerColumn } from "#lib/presentation/ledger.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
+  import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
@@ -266,7 +267,7 @@
     reportCategory={placement.reportCategory}
     {searchMiss}
     {shelf}
-    sprite={placement.sprite}
+    sprite={placement.sprite ? itemSprite(placement.sprite) : undefined}
     subtitle={placement.subtitle}
   />
 {/snippet}

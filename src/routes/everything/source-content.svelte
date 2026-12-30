@@ -402,7 +402,8 @@
                     variant={entry.category === "almanac" ? entry.subtitle : undefined}
                     subtitle={entry.category === "quests" ? undefined : entry.subtitle}
                     reportCategory={entry.reportCategory}
-                    sprite={entry.sprite}
+                    sprite={entry.art?.kind === "sprite" ? entry.art.sprite : undefined}
+                    spritePlaceholder={entry.art?.kind === "none"}
                     lookups={{ ...lookups, entityVisibility: entry.visibility }}
                     onToggle={(covered) => toggle(entry, covered)}
                   />

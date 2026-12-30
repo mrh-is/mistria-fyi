@@ -106,6 +106,13 @@
     transition: opacity 140ms ease-out;
   }
 
+  /* Preflight's `height: auto` would let a sprite that isn't square leave the slot & its mask. */
+  .ledger-sprite > img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+
   /* Plain treatments wait for the image; masked ones also wait for the mask. */
   .ledger-sprite[data-loaded]:not([data-sprite-treatment="todo"], [data-sprite-treatment="spoiler"]),
   /* The mask attachment sets data-mask-ready from script, so Svelte can't see it in the markup. */

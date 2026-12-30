@@ -2,10 +2,14 @@ import { fireEvent, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SourceChecklistRow } from "#lib/controllers/source-checklist/checklist-row.js";
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
 import { MAX_HEART_LEVEL, MAX_SKILL_LEVEL, getMaxRenownLevel } from "#lib/engine/progress.js";
 import { perksOfSkill } from "#lib/engine/projections/skills.js";
+import type { RowArt } from "#lib/sprites/everything-sprites.js";
+import { spriteUrl } from "#lib/sprites/sprite-url.js";
+import type { SpriteRef } from "#lib/sprites/sprite-url.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
@@ -297,5 +301,42 @@ describe("a villager with full hearts in the source view", () => {
     await search("");
 
     expect(completed.getByRole("slider", ADELINE_HEARTS)).toBe(finishedMark);
+  });
+});
+
+const artRow = (id: string, name: string, art: RowArt): SourceChecklistRow => ({
+  art,
+  category: "cosmetics",
+  completed: false,
+  fact: `cosmetics/${id}`,
+  id,
+  key: `cosmetics:cosmetic:${id}`,
+  name,
+  obtainable: true,
+  reportCategory: "cosmetic",
+  sources: [{ storeId: "balor" as StoreId, type: "store" }],
+  toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
+});
+
+const renderArtRow = async (name: string, art: RowArt) => {
+  await userState.startTrackingByHand();
+  vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([artRow("art", name, art)]);
+  const view = await renderSources("store-balor");
+  return view.getByRole("button", { name: `Check ${name}` }).closest("[data-ledger-row]");
+};
+
+describe("row art in the source view", () => {
+  it("shows the sprite of a row that isn't an item", async () => {
+    const sprite: SpriteRef = { id: "hair_afro", kind: "cosmetics" };
+    const row = await renderArtRow("Afro", { kind: "sprite", sprite });
+
+    expect(row?.querySelector("img")).toHaveAttribute("src", spriteUrl(sprite));
+  });
+
+  it("shows a placeholder for a row the game has no art for", async () => {
+    const row = await renderArtRow("Errand", { kind: "none", reason: "no art" });
+
+    expect(row?.querySelector("img")).toBeNull();
+    expect(row?.querySelector('[data-sprite-placeholder="cosmetics"]')).not.toBeNull();
   });
 });

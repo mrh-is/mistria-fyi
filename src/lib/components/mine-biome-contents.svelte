@@ -9,6 +9,7 @@
   import { ledgerPlacement, ledgerShelf } from "#lib/presentation/ledger.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
+  import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
@@ -80,7 +81,7 @@
       {placement}
       reportCategory={row.reportCategory}
       shelf={ledgerShelf(placement, toolbarState.showsSource)}
-      sprite={row.sprite}
+      sprite={row.sprite ? itemSprite(row.sprite) : undefined}
       variant={row.subtitle}
     />
   {/each}
