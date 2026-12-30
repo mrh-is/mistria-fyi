@@ -33,7 +33,7 @@ const ADMIN = TEST_ADMIN;
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
-/** Far longer than any rate-limit test takes. */
+/** Room for a rate-limit test to finish. The slowest took 70 ms alone. */
 const RATE_TEST_TIME = 3000;
 const runtimes: Miniflare[] = [];
 const directories: string[] = [];
@@ -165,7 +165,8 @@ const modules = await relayTestModules({
 const leaveEndingMinute = async (): Promise<void> => {
   const remaining = MINUTE - (Date.now() % MINUTE);
   if (remaining < RATE_TEST_TIME) {
-    await delay(remaining);
+    // A timer can fire slightly early, so go a little past the minute.
+    await delay(remaining + 50);
   }
 };
 
