@@ -43,9 +43,23 @@ const datedFestival = (section: ReturnType<typeof sectionsFor>[number]) => {
     : [];
 };
 
+const isFestivalLetter = ({ source }: ReturnType<typeof sectionsFor>[number]): boolean =>
+  source?.type === "reach_day" && "festivalId" in source;
+
 describe("source labels", () => {
   beforeEach(() => {
     userState.resetAll();
+  });
+
+  it("names a letter dated by a festival as a letter, not as the festival", () => {
+    const names = sectionsFor("en")
+      .filter((section) => isFestivalLetter(section))
+      .map(
+        (section) => sourceSectionLabel(section, lookupsFor("en"), userState.progressionState).name,
+      );
+
+    expect(names).not.toHaveLength(0);
+    expect(names.every((name) => name.startsWith("Receive in a letter after reaching"))).toBe(true);
   });
 
   it("retains the localized source name behind the spoiler mask for an explicit reveal", () => {

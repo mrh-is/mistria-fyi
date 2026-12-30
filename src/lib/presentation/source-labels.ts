@@ -64,7 +64,8 @@ const placeName = (source: Source, lookups: SegmentLookups): string | undefined 
   if ("storeId" in source && source.type !== "festival") {
     return lookups.stores[source.storeId]?.name;
   }
-  if ("festivalId" in source) {
+  // A letter dated by a festival comes in the mail, not from the festival.
+  if ("festivalId" in source && source.type !== "reach_day") {
     return lookups.festivals[source.festivalId]?.name;
   }
   if ("biomeId" in source && source.biomeId !== undefined) {

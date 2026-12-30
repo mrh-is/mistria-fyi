@@ -1,6 +1,7 @@
 <script module lang="ts">
   const watchers = new WeakMap<Element, (entry: IntersectionObserverEntry) => void>();
   let observer: IntersectionObserver | undefined;
+  let watchedCount = 0;
 </script>
 
 <script lang="ts">
@@ -91,10 +92,16 @@
       { rootMargin: "600px 0px" },
     );
     watchers.set(element, measure);
+    watchedCount += 1;
     observer.observe(element);
     return () => {
       observer?.unobserve(element);
       watchers.delete(element);
+      watchedCount -= 1;
+      if (watchedCount === 0) {
+        observer?.disconnect();
+        observer = undefined;
+      }
       listeners.abort();
     };
   };
