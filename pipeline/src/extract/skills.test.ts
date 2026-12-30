@@ -261,6 +261,7 @@ describe("extractSkills: perk records", () => {
   });
 
   it.each([
+    ["the same tier", { farming: { tier_1: [{ perk: "shared" }, { perk: "shared" }] } }],
     ["the same skill", { farming: { tier_1: [{ perk: "shared" }], tier_4: [{ perk: "shared" }] } }],
     [
       "another skill",
@@ -274,7 +275,7 @@ describe("extractSkills: perk records", () => {
     });
 
     expect(() => extractSkills(fiddle, localizer)).toThrow(
-      'Perk "shared" is listed in more than one skill tier',
+      'Perk "shared" is listed more than once in the skill tiers',
     );
   });
 

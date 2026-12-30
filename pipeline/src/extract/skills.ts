@@ -186,7 +186,7 @@ const populatePerkTiers = (
 
       // Every perk extracted so far already has a name here, whichever skill it belongs to.
       if (hasKey(perkLocaleNames.en, perkId)) {
-        throw new Error(`Perk "${perkId}" is listed in more than one skill tier`);
+        throw new Error(`Perk "${perkId}" is listed more than once in the skill tiers`);
       }
 
       const name = readPerkName(perksData, perkId);

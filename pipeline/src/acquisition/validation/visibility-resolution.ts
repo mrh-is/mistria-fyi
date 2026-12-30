@@ -69,7 +69,8 @@ const checkGatesIn = (
     for (const [index, child] of value.entries()) {
       checkGatesIn(child, data, { ...target, fieldPath: `${target.fieldPath}[${index}]` });
     }
-  } else if (isRecord(value)) {
+  } else if (isRecord(value) && value.type !== "gamePredicate") {
+    // A game predicate carries arbitrary game data, so nothing inside one is a gate.
     for (const field of Object.entries(value)) {
       checkField(field, data, target);
     }

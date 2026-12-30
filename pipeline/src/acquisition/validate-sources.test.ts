@@ -1282,6 +1282,21 @@ describe("validateAcquisitionSources: visibility references", () => {
     }).not.toThrow();
   });
 
+  it("ignores a visibility field inside a game predicate's payload", () => {
+    const data = gatedBy({ questId: "rank_quest", type: "previousTownRank" });
+    const availability = {
+      predicate: "native_flag",
+      type: "gamePredicate",
+      value: { visibility: { recipeId: "berry_tart", type: "recipeVisible" } },
+    };
+    const source = { availability, questId: "bridge", questType: "story", trigger: "completion" };
+    const recipes = { berry_tart: { sources: [{ ...source, type: "quest" }] } };
+
+    expect(() => {
+      validateAcquisitionSources(assembly({ ...data, recipes }), references);
+    }).not.toThrow();
+  });
+
   it.each([
     { questId: "bridge", type: "previousTownRank" },
     { questId: "first_rank_quest", type: "previousTownRank" },
