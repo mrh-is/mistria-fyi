@@ -15,34 +15,10 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
 import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
+import { canPlanConditionMutations } from "./can-plan-condition.js";
 import type { ConditionByType } from "./conditions.js";
-
-const canPlanConditionMutations = (condition: VisibilityCondition): boolean => {
-  switch (condition.type) {
-    case "always":
-    case "hasUpperFloor":
-    case "heartLevel":
-    case "married":
-    case "mineFloor":
-    case "perkUnlocked":
-    case "questAvailable":
-    case "questCompleted":
-    case "reachedSeason":
-    case "renownLevel":
-    case "skillLevel":
-    case "station": {
-      return true;
-    }
-    case "and":
-    case "or": {
-      return condition.conditions.every(canPlanConditionMutations);
-    }
-    case "isDating":
-    case "villagerKnown": {
-      return false;
-    }
-  }
-};
+import type { ReferenceCondition } from "./references.js";
+import { resolveReference } from "./references.js";
 
 type ConditionDraft = Pick<
   ProgressState,
@@ -171,6 +147,17 @@ const planConditionMutationsInDraft = (
   planConditionMutationsInDraftByType(condition.type, condition, { completed, trackerData });
 };
 
+const planReference = (
+  condition: ReferenceCondition,
+  completed: Mutable<ConditionDraft>,
+  trackerData: TrackerData,
+): void => {
+  const target = resolveReference(condition, trackerData);
+  if (target) {
+    planConditionMutationsInDraft(target, completed, trackerData);
+  }
+};
+
 const conditionPlanners: {
   [Type in keyof ConditionByType]: (
     condition: ConditionByType[Type],
@@ -184,6 +171,7 @@ const conditionPlanners: {
       planConditionMutationsInDraft(sub, completed, trackerData);
     }
   },
+  biomeReached: planReference,
   hasUpperFloor: (_condition, completed) => {
     completed.hasUpperFloor = true;
   },
@@ -193,6 +181,7 @@ const conditionPlanners: {
       condition.level,
     );
   },
+  heartQuestLevel: planReference,
   isDating: () => {},
   married: (condition, completed) => {
     if (getSpouseId(completed.villagerRelationships) === undefined) {
@@ -203,21 +192,26 @@ const conditionPlanners: {
   mineFloor: (condition, completed) => {
     completed.mineFloor = Math.max(completed.mineFloor, condition.floor);
   },
+  mountVisible: planReference,
   or: (condition, completed, trackerData) => {
     // The UI is expected to let the user pick a branch and call `planConditionMutations` with just
     // that branch. If handed the whole `or`, fall back to the first invertible branch.
     const branch =
-      condition.conditions.find(canPlanConditionMutations) ?? condition.conditions.at(0);
+      condition.conditions.find((child) => canPlanConditionMutations(child, trackerData)) ??
+      condition.conditions.at(0);
     if (branch) {
       planConditionMutationsInDraft(branch, completed, trackerData);
     }
   },
+  perkTierReached: planReference,
   perkUnlocked: (condition, completed) => {
     completed.unlockedPerks.add(condition.perkId);
   },
+  previousTownRank: planReference,
   questAvailable: (condition, completed, trackerData) => {
     markQuestPrerequisitesCompleted(condition.questId, completed, trackerData);
   },
+  questCategoryVisible: planReference,
   questCompleted: (condition, completed, trackerData) => {
     markQuestCompleted(condition.questId, completed, trackerData);
   },
@@ -226,6 +220,7 @@ const conditionPlanners: {
       completed.reachedSeason = condition.season;
     }
   },
+  recipeVisible: planReference,
   renownLevel: (condition, completed) => {
     completed.renown = Math.max(completed.renown, condition.level);
   },
@@ -241,6 +236,7 @@ const conditionPlanners: {
       markQuestCompleted(questId, completed, trackerData);
     }
   },
+  storeUnlock: planReference,
   villagerKnown: () => {},
 };
 
@@ -305,5 +301,5 @@ const markQuestPrerequisitesCompleted = (
   }
 };
 
-export { canPlanConditionMutations, planConditionMutations };
+export { planConditionMutations };
 export type { ConditionMutation };

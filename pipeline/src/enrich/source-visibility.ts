@@ -1,21 +1,15 @@
-import type { MinesBiomeId, SkillId, StoreId, TrackerData } from "#lib/types/tracker-data.js";
+import type { StoreId, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { lookup } from "#lib/utils/record.js";
 
 import type { PipelineSource as AcquisitionSource } from "../acquisition/pipeline-source.js";
 import { ALWAYS_VISIBLE, visibilityOf } from "./visibility-condition.js";
 
-interface FlatPerkInfo {
-  readonly skillId: SkillId;
-  readonly tier: number;
-}
-
 interface SourceVisibilityContext {
-  readonly biomeFloor: (biomeId: MinesBiomeId) => number | undefined;
-  readonly perks: Readonly<Record<string, FlatPerkInfo>>;
-  readonly perkTierLevels: TrackerData["perkTierLevels"];
+  readonly perks: ReadonlySet<string>;
   readonly recipes: TrackerData["recipes"];
   readonly stations: TrackerData["stations"];
-  readonly storeVisibility: Readonly<Record<StoreId, VisibilityCondition>>;
+  readonly stores: TrackerData["stores"];
 }
 
 type SourcesByType = {
@@ -44,8 +38,10 @@ const orSimplify = (conditions: readonly VisibilityCondition[]): VisibilityCondi
 
 const storeGateCondition = (
   storeId: StoreId,
-  storeVisibility: Readonly<Record<StoreId, VisibilityCondition>>,
-): VisibilityCondition => storeVisibility[storeId] ?? ALWAYS_VISIBLE;
+  stores: TrackerData["stores"],
+  state: "available" | "completed" = "completed",
+): VisibilityCondition =>
+  lookup(stores, storeId)?.visibility ? { state, storeId, type: "storeUnlock" } : ALWAYS_VISIBLE;
 
 export { andSimplify, orSimplify, storeGateCondition };
-export type { FlatPerkInfo, SourcesByType, SourceVisibilityContext };
+export type { SourcesByType, SourceVisibilityContext };

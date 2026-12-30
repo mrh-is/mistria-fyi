@@ -208,7 +208,13 @@ const SOURCE_FORMATTERS: {
   },
   quest: (source, lookups) => buildQuestSegments(source, lookups),
   reach_day: (source, lookups) => {
-    const { day, season, year } = source.triggerDate;
+    const { day, season, year } =
+      "festivalId" in source
+        ? {
+            ...requireEntry(lookups.festivals, source.festivalId, "festivals").date,
+            year: undefined,
+          }
+        : source.triggerDate;
     const date =
       year !== undefined && year !== 0
         ? `${lookups.seasonNames[season]} ${String(day)}, Year ${String(year)}`

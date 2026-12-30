@@ -935,9 +935,12 @@ const assembly = (partial: Record<string, unknown>): AcquisitionSourceAssembly =
     mines: { biomes: [], spells: {} },
     mount: { appearances: {}, perks: {} },
     museum: {},
+    perkTierLevels: [1, 15, 30, 45, 60],
     pets: { cosmetics: {}, skins: {} },
     quests: {},
     recipes: {},
+    renown: { rewards: [], townRanks: [] },
+    skills: {},
     stores: {},
     villagers: {},
     ...partial,
@@ -1132,6 +1135,16 @@ const assembledReferenceCases = [
   },
   {
     expected: {
+      fieldPath: "items.honey.visibility.biomeId",
+      kind: "unresolved-reference",
+      message: 'Unknown biome ID "missing_biome"',
+    },
+    name: "an unknown biome in item visibility",
+    path: ["items", "honey", "visibility"],
+    value: { biomeId: "missing_biome", type: "biomeReached" },
+  },
+  {
+    expected: {
       fieldPath: "items.honey.sources[0].visibility.questId",
       kind: "unresolved-reference",
       message: 'Unknown quest ID "missing_quest"',
@@ -1228,6 +1241,93 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
   it.each(assembledReferenceCases)("reports $name", ({ expected, path, value }) => {
     expect(captureDiagnostics(withPatch(path, value), references)).toStrictEqual([
       { ...expected, targetId: expect.any(String) as unknown },
+    ]);
+  });
+});
+
+const gatedBy = (visibility: unknown) => ({
+  categoryVisibility: { story: visibility },
+  quests: {
+    heart: {},
+    story: {
+      bridge: { sources: [] },
+      first_rank_quest: { sources: [], townRankLevel: 0 },
+      rank_quest: { sources: [], townRankLevel: 10 },
+    },
+  },
+  recipes: { berry_tart: { sources: [{ type: "default" }] } },
+  renown: {
+    rewards: [],
+    townRanks: [{ levels: { end: 9, start: 0 } }, { levels: { end: 19, start: 10 } }],
+  },
+});
+
+describe("validateAcquisitionSources: visibility references", () => {
+  const questTypes = ["cooking", "crown", "heart", "story"];
+  const references = AcquisitionReferenceIndex.from({
+    emitted: { recipes: ["berry_tart"] },
+    native: {
+      questTypes,
+      quests: ["bridge", "rank_quest", "first_rank_quest"],
+      villagers: ["balor"],
+    },
+  });
+
+  it("accepts a reference that resolves to a gate", () => {
+    expect(() => {
+      validateAcquisitionSources(
+        assembly(gatedBy({ questId: "rank_quest", type: "previousTownRank" })),
+        references,
+      );
+    }).not.toThrow();
+  });
+
+  it("ignores a visibility field inside a game predicate's payload", () => {
+    const data = gatedBy({ questId: "rank_quest", type: "previousTownRank" });
+    const availability = {
+      predicate: "native_flag",
+      type: "gamePredicate",
+      value: { visibility: { recipeId: "berry_tart", type: "recipeVisible" } },
+    };
+    const source = { availability, questId: "bridge", questType: "story", trigger: "completion" };
+    const recipes = { berry_tart: { sources: [{ ...source, type: "quest" }] } };
+
+    expect(() => {
+      validateAcquisitionSources(assembly({ ...data, recipes }), references);
+    }).not.toThrow();
+  });
+
+  it.each([
+    { questId: "bridge", type: "previousTownRank" },
+    { questId: "first_rank_quest", type: "previousTownRank" },
+    { questId: "bridge", type: "heartQuestLevel", villagerId: "balor" },
+    { recipeId: "berry_tart", type: "recipeVisible" },
+    { questType: "crown", type: "questCategoryVisible" },
+  ])("rejects a reference with no gate to resolve to: %j", (visibility) => {
+    expect(captureDiagnostics(gatedBy(visibility), references)).toStrictEqual([
+      {
+        fieldPath: "categoryVisibility.story",
+        kind: "malformed-payload",
+        message: expect.stringContaining("has no gate to resolve to") as unknown,
+        targetId: "categoryVisibility",
+      },
+    ]);
+  });
+
+  it("rejects a category gate that refers to itself inside a condition list", () => {
+    const visibility = {
+      conditions: [
+        { level: 40, type: "renownLevel" },
+        { questType: "story", type: "questCategoryVisible" },
+      ],
+      type: "and",
+    };
+
+    expect(captureDiagnostics(gatedBy(visibility), references)).toMatchObject([
+      {
+        fieldPath: "categoryVisibility.story",
+        message: expect.stringContaining("Visibility reference cycle") as unknown,
+      },
     ]);
   });
 });

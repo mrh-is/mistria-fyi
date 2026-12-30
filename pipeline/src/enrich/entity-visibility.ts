@@ -1,11 +1,17 @@
-import type { SourcedEntity, SpellId, StoreId, TrackerData } from "#lib/types/tracker-data.js";
+import { skillPerkIds } from "#lib/engine/perk-ids.js";
+import type {
+  MountAppearanceId,
+  SourcedEntity,
+  SpellId,
+  TrackerData,
+} from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import type { Stateful } from "#lib/utils/mutable.js";
-import { lookup, mapNonEmpty } from "#lib/utils/record.js";
+import { lookup, mapNonEmpty, recordEntries } from "#lib/utils/record.js";
 
 import type { PipelineSource as AcquisitionSource } from "../acquisition/pipeline-source.js";
 import { tableAt } from "../data-shapes.js";
-import { toAlmanacCategoryId, toSkillId, toStoreId } from "../ids.js";
+import { toAlmanacCategoryId } from "../ids.js";
 import {
   ALMANAC_SECTION_UNLOCK_QUESTS,
   HAYDENS_BARN_GATE,
@@ -19,9 +25,9 @@ import type { EditableTrackerData } from "./editable-tracker-data.js";
 import type { QuestVisibilityInputs } from "./quest-visibility.js";
 import { assignQuestVisibility } from "./quest-visibility.js";
 import { computeSourceConditions } from "./source-gates.js";
-import type { FlatPerkInfo, SourceVisibilityContext } from "./source-visibility.js";
+import type { SourceVisibilityContext } from "./source-visibility.js";
 import { andSimplify, orSimplify } from "./source-visibility.js";
-import { stripAllAlwaysVisibility } from "./strip-visibility.js";
+import { isAlwaysVisible, stripAllAlwaysVisibility } from "./strip-visibility.js";
 import { ALWAYS_VISIBLE } from "./visibility-condition.js";
 
 /**
@@ -53,13 +59,10 @@ const assignEntityVisibility = (
   { cutsceneMap, questChains }: QuestVisibilityInputs,
 ): void => {
   const ctx: SourceVisibilityContext = {
-    biomeFloor: (biomeId) =>
-      trackerData.mines.biomes.find((biome) => biome.id === biomeId)?.floors.start,
-    perkTierLevels: trackerData.perkTierLevels,
-    perks: buildFlatPerks(trackerData.skills),
+    perks: new Set(skillPerkIds(trackerData)),
     recipes: trackerData.recipes,
     stations: trackerData.stations,
-    storeVisibility: buildStoreVisibilityMap(trackerData.stores),
+    stores: trackerData.stores,
   };
 
   assignRecipeVisibility(trackerData, ctx);
@@ -131,6 +134,15 @@ const assignItemVisibility = (
 const isMount = (appearance: SourcedEntity): boolean =>
   appearance.sources.some((source) => source.type === "horse_statue" && "questId" in source);
 
+/** Points at the mount's own gate, or at nothing when the mount is always visible. */
+const mountGateCondition = (
+  mountAppearanceId: MountAppearanceId,
+  appearances: TrackerData["mount"]["appearances"],
+): VisibilityCondition =>
+  isAlwaysVisible(lookup(appearances, mountAppearanceId)?.visibility)
+    ? ALWAYS_VISIBLE
+    : { mountAppearanceId, type: "mountVisible" };
+
 const assignMountPerkVisibility = (
   trackerData: EditableTrackerData,
   ctx: SourceVisibilityContext,
@@ -140,10 +152,7 @@ const assignMountPerkVisibility = (
     assignSourcedEntityVisibility(perk, ctx);
     const mountGates = perk.sources.flatMap((source) =>
       source.type === "horse_statue" && "mountAppearanceId" in source
-        ? [
-            lookup(trackerData.mount.appearances, source.mountAppearanceId)?.visibility ??
-              ALWAYS_VISIBLE,
-          ]
+        ? [mountGateCondition(source.mountAppearanceId, trackerData.mount.appearances)]
         : [],
     );
     perk.visibility = andSimplify([perk.visibility ?? ALWAYS_VISIBLE, ...mountGates]);
@@ -151,16 +160,17 @@ const assignMountPerkVisibility = (
 };
 
 const assignMountAppearanceVisibility = (
-  appearances: readonly Stateful<SourcedEntity>[],
+  appearancesById: EditableTrackerData["mount"]["appearances"],
   ctx: SourceVisibilityContext,
 ): void => {
+  const appearances = Object.values(appearancesById);
   for (const appearance of appearances) {
     assignSourcedEntityVisibility(appearance, ctx);
   }
   const mountGate = orSimplify(
-    appearances
-      .filter((appearance) => isMount(appearance))
-      .map((appearance) => appearance.visibility ?? ALWAYS_VISIBLE),
+    recordEntries(appearancesById)
+      .filter(([, appearance]) => isMount(appearance))
+      .map(([id]) => mountGateCondition(id, appearancesById)),
   );
   const petAppearances = appearances.filter((appearance) => !isMount(appearance));
   for (const appearance of petAppearances) {
@@ -176,8 +186,7 @@ const assignMountVisibility = (
   trackerData: EditableTrackerData,
   ctx: SourceVisibilityContext,
 ): void => {
-  const appearances = Object.values(trackerData.mount.appearances);
-  assignMountAppearanceVisibility(appearances, ctx);
+  assignMountAppearanceVisibility(trackerData.mount.appearances, ctx);
   assignMountPerkVisibility(trackerData, ctx);
 };
 
@@ -249,30 +258,6 @@ const assignSpellVisibility = (
   for (const [spellId, spell] of Object.entries(trackerData.mines.spells)) {
     setSpellSource(spellId, spell);
   }
-};
-
-const buildFlatPerks = (skills: TrackerData["skills"]): Record<string, FlatPerkInfo> => {
-  const result: Record<string, FlatPerkInfo> = {};
-  for (const [skillId, skill] of Object.entries(skills)) {
-    for (const [tierIdx, tier] of skill.perkTiers.entries()) {
-      for (const perkId of Object.keys(tier)) {
-        result[perkId] = { skillId: toSkillId(skillId), tier: tierIdx + 1 };
-      }
-    }
-  }
-  return result;
-};
-
-const buildStoreVisibilityMap = (
-  stores: TrackerData["stores"],
-): Record<StoreId, VisibilityCondition> => {
-  const result: Record<StoreId, VisibilityCondition> = {};
-  for (const [storeId, store] of Object.entries(stores)) {
-    if (store.visibility) {
-      result[toStoreId(storeId)] = store.visibility;
-    }
-  }
-  return result;
 };
 
 export { assignEntityVisibility, stampStoreVisibility, stampVillagerVisibility };

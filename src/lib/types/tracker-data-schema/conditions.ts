@@ -16,24 +16,48 @@ import type { GenericSchema } from "valibot";
 
 import type { AvailabilityCondition, JsonValue } from "../acquisition.js";
 import type { VisibilityCondition } from "../visibility.js";
-import { craftingStationId, finiteNumber, id, nonEmpty, season, weather } from "./fields.js";
+import {
+  craftingStationId,
+  finiteNumber,
+  id,
+  nonEmpty,
+  questType,
+  season,
+  weather,
+} from "./fields.js";
 
 // Only the recursive edges need explicit types (TypeScript cannot infer a lazy cycle).
 // Leaf fields and every nonrecursive entity are inferred directly from their schemas.
 const VisibilityLeafSchema = variant("type", [
   strictObject({ type: literal("always") }),
+  strictObject({ biomeId: id("MinesBiomeId"), type: literal("biomeReached") }),
   strictObject({ type: literal("hasUpperFloor") }),
   strictObject({ level: finiteNumber, type: literal("heartLevel"), villagerId: id("VillagerId") }),
+  strictObject({
+    questId: id("QuestId"),
+    type: literal("heartQuestLevel"),
+    villagerId: id("VillagerId"),
+  }),
   strictObject({ type: literal("isDating") }),
   strictObject({ type: literal("married"), villagerId: id("VillagerId") }),
   strictObject({ floor: finiteNumber, type: literal("mineFloor") }),
+  strictObject({ mountAppearanceId: id("MountAppearanceId"), type: literal("mountVisible") }),
+  strictObject({ perkId: id("PerkId"), type: literal("perkTierReached") }),
   strictObject({ perkId: id("PerkId"), type: literal("perkUnlocked") }),
+  strictObject({ questId: id("QuestId"), type: literal("previousTownRank") }),
   strictObject({ questId: id("QuestId"), type: literal("questAvailable") }),
+  strictObject({ questType, type: literal("questCategoryVisible") }),
   strictObject({ questId: id("QuestId"), type: literal("questCompleted") }),
   strictObject({ season, type: literal("reachedSeason") }),
+  strictObject({ recipeId: id("RecipeId"), type: literal("recipeVisible") }),
   strictObject({ level: finiteNumber, type: literal("renownLevel") }),
   strictObject({ level: finiteNumber, skillId: id("SkillId"), type: literal("skillLevel") }),
   strictObject({ stationId: craftingStationId, type: literal("station") }),
+  strictObject({
+    state: picklist(["available", "completed"]),
+    storeId: id("StoreId"),
+    type: literal("storeUnlock"),
+  }),
   strictObject({ type: literal("villagerKnown"), villagerId: id("VillagerId") }),
 ]);
 

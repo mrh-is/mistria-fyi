@@ -3,7 +3,7 @@ import type { LocaleCode } from "#lib/types/locale.js";
 import type { PerkId, PerkTier, Skill, SkillId, TrackerData } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
 import type { Mutable, Stateful } from "#lib/utils/mutable.js";
-import { recordFromKeys } from "#lib/utils/record.js";
+import { hasKey, recordFromKeys } from "#lib/utils/record.js";
 
 import {
   expectNonEmptyString,
@@ -182,6 +182,11 @@ const populatePerkTiers = (
       const perkId = optionalString(entry, "perk");
       if (!hasText(perkId)) {
         return;
+      }
+
+      // Every perk extracted so far already has a name here, whichever skill it belongs to.
+      if (hasKey(perkLocaleNames.en, perkId)) {
+        throw new Error(`Perk "${perkId}" is listed more than once in the skill tiers`);
       }
 
       const name = readPerkName(perksData, perkId);

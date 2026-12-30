@@ -11,7 +11,8 @@
   } from "#lib/components/ui/alert-dialog/index.js";
   import { buttonVariants } from "#lib/components/ui/button/button.svelte";
   import type { GuardSubject } from "#lib/controllers/spoiler-guard.svelte.js";
-  import { canPlanConditionMutations } from "#lib/engine/visibility/condition-mutations.js";
+  import { trackerData } from "#lib/data/index.js";
+  import { canPlanConditionMutations } from "#lib/engine/visibility/can-plan-condition.js";
   import type { VisibilityCondition } from "#lib/types/visibility.js";
 
   let {
@@ -31,7 +32,7 @@
     subject?: GuardSubject;
   } = $props();
 
-  const invertible = $derived(canPlanConditionMutations(condition));
+  const invertible = $derived(canPlanConditionMutations(condition, trackerData));
   // Checking off an item whose name is still covered gets the playful wording; anything the player
   // can see gets the plain question. Without the update button, "just this" has nothing to
   // contrast with.

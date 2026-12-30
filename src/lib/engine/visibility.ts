@@ -34,6 +34,7 @@ const deriveProgressionState = (
     mineFloor: recorded.mineFloor,
     questVisibility,
     reachedSeason: recorded.reachedSeason,
+    references: trackerData,
     renown: recorded.renown,
     showSpoilers,
     skillLevels: recorded.skillLevels,
@@ -114,6 +115,7 @@ const recordedProgressContext = (
       }
     },
     reachedSeason: completed.reachedSeason,
+    references: trackerData,
     renown: completed.renown,
     skillLevels: completed.skillLevels,
     stations: trackerData.stations,

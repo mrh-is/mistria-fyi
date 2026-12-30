@@ -6,6 +6,7 @@ import { toQuestId } from "../ids.js";
 import { SECRET_CHEST_UNLOCK_QUESTS } from "../overrides/game-facts.js";
 import type { SourceVisibilityContext, SourcesByType } from "./source-visibility.js";
 import { andSimplify, storeGateCondition } from "./source-visibility.js";
+import { isAlwaysVisible } from "./strip-visibility.js";
 import { ALWAYS_VISIBLE } from "./visibility-condition.js";
 
 const unconditionalEntitySource = (): VisibilityCondition => ALWAYS_VISIBLE;
@@ -23,7 +24,10 @@ const entityGateForSecretChest = (
 const entityGateForRecipe = (
   source: Extract<AcquisitionSource, { type: "recipe" }>,
   ctx: SourceVisibilityContext,
-): VisibilityCondition => lookup(ctx.recipes, source.recipeId)?.visibility ?? ALWAYS_VISIBLE;
+): VisibilityCondition =>
+  isAlwaysVisible(lookup(ctx.recipes, source.recipeId)?.visibility)
+    ? ALWAYS_VISIBLE
+    : { recipeId: source.recipeId, type: "recipeVisible" };
 
 const entityGateForBaitFish = (): VisibilityCondition => ({
   questId: toQuestId("apiaries_and_terrariums"),
@@ -40,17 +44,12 @@ const entityGateForFestival = (
   source: Extract<AcquisitionSource, { type: "festival" }>,
   ctx: SourceVisibilityContext,
 ): VisibilityCondition =>
-  source.storeId === undefined
-    ? ALWAYS_VISIBLE
-    : storeGateCondition(source.storeId, ctx.storeVisibility);
+  source.storeId === undefined ? ALWAYS_VISIBLE : storeGateCondition(source.storeId, ctx.stores);
 
 const entityGateForMine = (
   source: Extract<AcquisitionSource, { type: "mine_fish" | "mine" }>,
-  ctx: SourceVisibilityContext,
-): VisibilityCondition => {
-  const floor = source.biomeId === undefined ? undefined : ctx.biomeFloor(source.biomeId);
-  return floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
-};
+): VisibilityCondition =>
+  source.biomeId === undefined ? ALWAYS_VISIBLE : { biomeId: source.biomeId, type: "biomeReached" };
 
 const entityGateForMineFloor = (
   source: Extract<AcquisitionSource, { type: "mine_floor" }>,
@@ -58,14 +57,10 @@ const entityGateForMineFloor = (
 
 const entityGateForMinesChest = (
   source: Extract<AcquisitionSource, { type: "mines_chest" | "mines_dig_site" }>,
-  ctx: SourceVisibilityContext,
 ): VisibilityCondition => {
-  const floor = ctx.biomeFloor(source.biomeId);
-  const minesCondition: VisibilityCondition =
-    floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
   const perkCondition: VisibilityCondition =
     source.perkId === undefined ? ALWAYS_VISIBLE : { perkId: source.perkId, type: "perkUnlocked" };
-  return andSimplify([minesCondition, perkCondition]);
+  return andSimplify([{ biomeId: source.biomeId, type: "biomeReached" }, perkCondition]);
 };
 
 const entityGateForPerk = (
@@ -83,12 +78,12 @@ const entityGateForRenown = (
 const entityGateForScrollBundle = (
   source: Extract<AcquisitionSource, { type: "scroll_bundle" }>,
   ctx: SourceVisibilityContext,
-): VisibilityCondition => storeGateCondition(source.storeId, ctx.storeVisibility);
+): VisibilityCondition => storeGateCondition(source.storeId, ctx.stores);
 
 const entityGateForStore = (
   source: Extract<AcquisitionSource, { type: "store" | "upgrade" }>,
   ctx: SourceVisibilityContext,
-): VisibilityCondition => storeGateCondition(source.storeId, ctx.storeVisibility);
+): VisibilityCondition => storeGateCondition(source.storeId, ctx.stores);
 
 const ENTITY_SOURCE_GATES: {
   [Tag in keyof SourcesByType]: (

@@ -5,10 +5,14 @@ import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import { deepMerge } from "#lib/test-utils/deep-partial.js";
 import type { DeepPartial } from "#lib/test-utils/deep-partial.js";
 import type {
+  MinesBiomeId,
+  MountAppearanceId,
   PerkId,
   QuestId,
   QuestType,
+  RecipeId,
   SkillId,
+  StoreId,
   StoryQuest,
   TrackerData,
   VillagerId,
@@ -19,10 +23,8 @@ import type { Mutable } from "#lib/utils/mutable.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import { deriveProgressionState } from "./visibility.js";
-import {
-  canPlanConditionMutations,
-  planConditionMutations as planCondition,
-} from "./visibility/condition-mutations.js";
+import { canPlanConditionMutations } from "./visibility/can-plan-condition.js";
+import { planConditionMutations as planCondition } from "./visibility/condition-mutations.js";
 import type { ConditionMutation } from "./visibility/condition-mutations.js";
 import { isConditionVisible } from "./visibility/conditions.js";
 import type { UserProgressionState } from "./visibility/conditions.js";
@@ -87,6 +89,134 @@ const makeTrackerData = (overrides: DeepPartial<TrackerData> = {}): TrackerData 
   return deepMerge(defaults, overrides);
 };
 
+const makeStoreGatedData = () => {
+  const questId = "test_unlock" as QuestId;
+  const completion = {
+    state: "completed",
+    storeId: "test_store" as StoreId,
+    type: "storeUnlock",
+  } as const;
+  const recipe = { recipeId: "test_recipe" as RecipeId, type: "recipeVisible" } as const;
+  const data = makeTrackerData({
+    quests: { story: { [questId]: { sources: [] } } },
+    recipes: { [recipe.recipeId]: { visibility: completion } },
+    stores: { [completion.storeId]: { visibility: { questId, type: "questCompleted" } } },
+  });
+  return { completion, data, questId, recipe };
+};
+
+describe("isConditionVisible: references to owning records", () => {
+  it("resolves the first floor of a biome for both disclosure and progress recording", () => {
+    const biomeId = "test_biome" as MinesBiomeId;
+    const data = makeTrackerData({
+      mines: { biomes: [{ floors: { end: 56, start: 37 }, id: biomeId }] },
+    });
+    const condition: VisibilityCondition = { biomeId, type: "biomeReached" };
+    const before = makeCompletedState({ mineFloor: 36 });
+    const at = makeCompletedState({ mineFloor: 37 });
+
+    expect(isConditionVisible(condition, deriveProgressionState(before, data, false))).toBe(false);
+    expect(isConditionVisible(condition, deriveProgressionState(at, data, false))).toBe(true);
+    expect(planCondition(condition, before, data)).toStrictEqual([
+      { floor: 37, type: "mineFloor" },
+    ]);
+  });
+
+  it("distinguishes an offered store unlock from a completed one", () => {
+    const { completion, data, questId } = makeStoreGatedData();
+    const obtained = makeCompletedState({ questStates: { [questId]: "obtained" } });
+    const offered = deriveProgressionState(obtained, data, false);
+
+    expect(isConditionVisible({ ...completion, state: "available" }, offered)).toBe(true);
+    expect(isConditionVisible(completion, offered)).toBe(false);
+  });
+
+  it("resolves a recipe gate through its store for disclosure and progress recording", () => {
+    const { data, questId, recipe } = makeStoreGatedData();
+    const obtained = makeCompletedState({ questStates: { [questId]: "obtained" } });
+    const completed = makeCompletedState({ questStates: { [questId]: "completed" } });
+
+    expect(isConditionVisible(recipe, deriveProgressionState(obtained, data, false))).toBe(false);
+    expect(isConditionVisible(recipe, deriveProgressionState(completed, data, false))).toBe(true);
+    expect(canPlanConditionMutations(recipe, data)).toBe(true);
+    expect(planCondition(recipe, obtained, data)).toStrictEqual([
+      { questId, type: "questCompleted" },
+    ]);
+  });
+
+  it("resolves a rank quest’s preceding rank when rank widths differ", () => {
+    const questId = "test_rank_quest" as QuestId;
+    const condition = { questId, type: "previousTownRank" } as const;
+    const data = makeTrackerData({
+      quests: { story: { [questId]: { sources: [], townRankLevel: 20 } } },
+      renown: {
+        townRanks: [
+          { levels: { end: 6, start: 0 } },
+          { levels: { end: 19, start: 7 } },
+          { levels: { end: 20, start: 20 } },
+        ],
+      },
+    });
+    const before = makeCompletedState({ renown: 6 });
+    const at = makeCompletedState({ renown: 7 });
+
+    expect(isConditionVisible(condition, deriveProgressionState(before, data, false))).toBe(false);
+    expect(isConditionVisible(condition, deriveProgressionState(at, data, false))).toBe(true);
+    expect(planCondition(condition, before, data)).toStrictEqual([
+      { level: 7, type: "renownLevel" },
+    ]);
+  });
+
+  it.each<[VisibilityCondition, ConditionMutation]>([
+    [
+      {
+        questId: "heart_quest" as QuestId,
+        type: "heartQuestLevel",
+        villagerId: "villager" as VillagerId,
+      },
+      { level: 4, type: "heartLevel", villagerId: "villager" as VillagerId },
+    ],
+    [
+      { mountAppearanceId: "mount" as MountAppearanceId, type: "mountVisible" },
+      { floor: 12, type: "mineFloor" },
+    ],
+    [
+      { perkId: "perk" as PerkId, type: "perkTierReached" },
+      { level: 15, skillId: "skill" as SkillId, type: "skillLevel" },
+    ],
+    [
+      { questType: "crown", type: "questCategoryVisible" },
+      { level: 40, type: "renownLevel" },
+    ],
+  ])("resolves %j from its owning record", (condition, mutation) => {
+    const heartQuests = { ["heart_quest" as QuestId]: { heartLevel: 4, sources: [] } };
+    const mount = { sources: [], visibility: { floor: 12, type: "mineFloor" } } as const;
+    const skill = { perkTiers: [{}, { ["perk" as PerkId]: {} }] } as const;
+    const data = makeTrackerData({
+      categoryVisibility: { crown: { level: 40, type: "renownLevel" } },
+      mount: { appearances: { ["mount" as MountAppearanceId]: mount } },
+      quests: { heart: heartQuests },
+      skills: { ["skill" as SkillId]: skill },
+      villagers: { ["villager" as VillagerId]: {} },
+    });
+    const progress = makeCompletedState({});
+
+    expect(isConditionVisible(condition, deriveProgressionState(progress, data, false))).toBe(
+      false,
+    );
+    expect(planCondition(condition, progress, data)).toStrictEqual([mutation]);
+  });
+
+  it("keeps a gate hidden & unplannable when its record is missing", () => {
+    const data = makeTrackerData();
+    const condition = { recipeId: "missing" as RecipeId, type: "recipeVisible" } as const;
+    const state = deriveProgressionState(makeCompletedState({}), data, false);
+
+    expect(isConditionVisible(condition, state)).toBe(false);
+    expect(canPlanConditionMutations(condition, data)).toBe(false);
+  });
+});
+
 describe("isConditionVisible: quest gates", () => {
   it.each([
     ["stone_refinery", "stone_refinery"],
@@ -137,18 +267,15 @@ describe("isConditionVisible: quest gates", () => {
 
       const level = (index + 1) * 10;
 
-      expect([id, isConditionVisible(quest.visibility, makeState({ renown: 0 }))]).toStrictEqual([
-        id,
-        false,
-      ]);
-      expect([
-        id,
-        isConditionVisible(quest.visibility, makeState({ renown: level - 1 })),
-      ]).toStrictEqual([id, false]);
-      expect([
-        id,
-        isConditionVisible(quest.visibility, makeState({ renown: level })),
-      ]).toStrictEqual([id, true]);
+      const visibleAt = (renown: number) =>
+        isConditionVisible(
+          quest.visibility,
+          deriveProgressionState(makeCompletedState({ renown }), actualTrackerData, false),
+        );
+
+      expect([id, visibleAt(0)]).toStrictEqual([id, false]);
+      expect([id, visibleAt(level - 1)]).toStrictEqual([id, false]);
+      expect([id, visibleAt(level)]).toStrictEqual([id, true]);
     }
   });
 

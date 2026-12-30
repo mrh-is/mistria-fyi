@@ -374,6 +374,17 @@ describe("collectRewardSources: letter rewards: unknown gates & triggers", () =>
   });
 });
 
+const makeFestivalLetterFiddle = (reachedDate: Readonly<Record<string, unknown>>) =>
+  makeFiddle({
+    festivals: { shooting_star: { date: { day: 28, season: "summer" } } },
+    letters: {
+      shooting_star_morning_letter: {
+        items: [{ count: 1, item_name: "gift_box" }],
+        requirements: { reached_date: reachedDate },
+      },
+    },
+  });
+
 describe("collectRewardSources: letter rewards: date, spouse, & world facts", () => {
   it("adds a letter source for reached_date trigger", () => {
     const fiddle = makeFiddle({
@@ -394,6 +405,24 @@ describe("collectRewardSources: letter rewards: date, spouse, & world facts", ()
         type: "reach_day",
       },
     ]);
+  });
+
+  it("points the Shooting Star letter at the festival’s date", () => {
+    const acc = new SourceAccumulator("items");
+    collectRewardSources(makeFestivalLetterFiddle({ day: 28, season: "summer" }), acc);
+
+    expect(acc.get("gift_box" as ItemId)).toStrictEqual([
+      { festivalId: "shooting_star", type: "reach_day" },
+    ]);
+  });
+
+  it.each([
+    { day: 27, season: "summer" },
+    { day: 28, season: "summer", year: 1 },
+  ])("rejects a Shooting Star letter dated %j", (reachedDate) => {
+    expect(() => {
+      collectRewardSources(makeFestivalLetterFiddle(reachedDate), new SourceAccumulator("items"));
+    }).toThrow(/date differs from festival "shooting_star"/u);
   });
 
   it("classifies every item in an is_spouse letter as a spouseGift source", () => {
