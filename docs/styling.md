@@ -108,6 +108,9 @@ offline use only when it was fetched with CORS.
 The rules live in `src/app.css`, next to the tracker row contract. Not now must never look like the
 silhouette: “out of season” isn’t “never discovered”.
 
+A row the game has no art for shows its category’s glyph in the sprite slot, never a silhouette. The
+glyph takes the category’s color on To do, muted ink when completed, & a faded muted ink on Not now.
+
 ### Meters
 
 A meter’s frame is printed, and only its fill is the player’s. The fill is the category color with

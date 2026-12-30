@@ -37,7 +37,8 @@
   import { sourcePlaceName } from "#lib/presentation/source-labels.js";
   import { buildSourceSegments } from "#lib/sources/source-segments.js";
   import type { SegmentLookups } from "#lib/sources/source-segments/segments.js";
-  import { itemSpriteUrl } from "#lib/sprites/sprite-url.js";
+  import { spriteUrl as urlOf } from "#lib/sprites/sprite-url.js";
+  import type { SpriteRef } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { Source } from "#lib/types/acquisition.js";
@@ -64,6 +65,7 @@
     searchMiss = false,
     shelf,
     sprite,
+    spritePlaceholder = false,
     subtitle,
     variant,
   }: {
@@ -86,7 +88,9 @@
     reportCategory: ReportCategory;
     searchMiss?: boolean;
     shelf: Shelf;
-    sprite?: string;
+    sprite?: SpriteRef;
+    /** Without a sprite: the category’s glyph stands in for art the game doesn’t have. */
+    spritePlaceholder?: boolean;
     subtitle?: string;
     variant?: string;
   } = $props();
@@ -115,7 +119,7 @@
     placement.spoilered && !(active && revealed) && !userState.state.showSpoilers,
   );
   let nameWithVariant = $derived(variant ? /* @wc-include */ `${name}, ${variant}` : name);
-  let spriteUrl = $derived(sprite ? itemSpriteUrl(sprite) : undefined);
+  let spriteUrl = $derived(sprite ? urlOf(sprite) : undefined);
   let treatment = $derived.by((): LedgerSpriteTreatment => {
     if (covered) {
       return "spoiler";
@@ -365,6 +369,15 @@
       />
       {#if spriteUrl && !covered}
         <LedgerSprite name={nameWithVariant} url={spriteUrl} {treatment} />
+      {:else if spritePlaceholder && !covered}
+        <span
+          class="sprite placeholder"
+          data-sprite-placeholder={category}
+          data-placeholder-treatment={treatment}
+          aria-hidden="true"
+        >
+          <Icon.Category {category} class="placeholder-glyph" stroke={1.5} />
+        </span>
       {:else}
         <span class="sprite" aria-hidden="true"></span>
       {/if}
@@ -558,6 +571,27 @@
   .sprite {
     display: block;
     inline-size: 30px;
+  }
+
+  /* No game art: a quiet glyph in the shelf's ink, never a silhouette. */
+  .placeholder {
+    display: grid;
+    block-size: 30px;
+    place-items: center;
+    color: var(--color-ink-muted);
+  }
+
+  .placeholder[data-placeholder-treatment="todo"] {
+    color: var(--sprite-tint);
+  }
+
+  .placeholder[data-placeholder-treatment="not-now"] {
+    opacity: 0.55;
+  }
+
+  .placeholder :global(.placeholder-glyph) {
+    inline-size: 18px;
+    block-size: 18px;
   }
 
   .item {

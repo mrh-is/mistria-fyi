@@ -26,6 +26,7 @@
   import { ledgerPlacement } from "#lib/presentation/ledger.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
+  import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
@@ -227,7 +228,7 @@
           {placement}
           reportCategory="almanac-item"
           {shelf}
-          sprite={key}
+          sprite={itemSprite(key)}
           subtitle={variant}
           {variant}
           {searchMiss}
