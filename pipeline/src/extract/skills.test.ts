@@ -260,6 +260,24 @@ describe("extractSkills: perk records", () => {
     );
   });
 
+  it.each([
+    ["the same skill", { farming: { tier_1: [{ perk: "shared" }], tier_4: [{ perk: "shared" }] } }],
+    [
+      "another skill",
+      { farming: { tier_1: [{ perk: "shared" }] }, mining: { tier_2: [{ perk: "shared" }] } },
+    ],
+  ])("throws when a perk is listed again in %s", (_case, menus) => {
+    const fiddle = makeFiddle({
+      perks: { shared: { name: "Shared" } },
+      skills: { farming: { name: "Farming" }, mining: { name: "Mining" } },
+      ui: { skill_menu: menus },
+    });
+
+    expect(() => extractSkills(fiddle, localizer)).toThrow(
+      'Perk "shared" is listed in more than one skill tier',
+    );
+  });
+
   it("handles multiple perks in the same tier", () => {
     const fiddle = makeFiddle({
       perks: {

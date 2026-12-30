@@ -88,6 +88,9 @@ const resolveReferenceByType = <Type extends ReferenceType>(
   data: VisibilityReferences,
 ): undefined | VisibilityCondition => referenceResolvers[type](condition, data);
 
+const isReferenceCondition = (condition: VisibilityCondition): condition is ReferenceCondition =>
+  hasKey(referenceResolvers, condition.type);
+
 /** Expands a reference into the owning record's condition, or `undefined` if no record matches. */
 const resolveReference = (
   condition: ReferenceCondition,
@@ -95,5 +98,5 @@ const resolveReference = (
 ): undefined | VisibilityCondition =>
   data && resolveReferenceByType(condition.type, condition, data);
 
-export { resolveReference };
+export { isReferenceCondition, resolveReference };
 export type { ReferenceCondition, VisibilityReferences };
