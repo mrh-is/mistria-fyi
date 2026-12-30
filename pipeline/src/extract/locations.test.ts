@@ -7,7 +7,7 @@ const localizer = stubLocalizer((input, locale) =>
   locale === "fr" ? `FR ${input.englishValue}` : undefined,
 );
 
-describe("extractLocationNames", () => {
+describe(extractLocationNames, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -26,11 +26,12 @@ describe("extractLocationNames", () => {
     });
 
     const names = extractLocationNames(fiddle, localizer);
-    expect(names.en).toEqual({ beach: "The Beach" });
-    expect(names.fr).toEqual({ beach: "FR The Beach" });
+
+    expect(names.en).toStrictEqual({ beach: "The Beach" });
+    expect(names.fr).toStrictEqual({ beach: "FR The Beach" });
   });
 
   it("throws when the fiddle has no locations table", () => {
-    expect(() => extractLocationNames(makeFiddle({}), localizer)).toThrow(/locations table/);
+    expect(() => extractLocationNames(makeFiddle({}), localizer)).toThrow(/locations table/u);
   });
 });

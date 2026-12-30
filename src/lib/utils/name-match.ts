@@ -15,10 +15,12 @@ const WORD_SEPARATORS = /[\s\p{Pd}]+/u;
  * hiragana. Deliberately looser than `nameCollator`'s sort order: a filter that over-matches
  * costs a glance, while one that misses a name hides it.
  */
-export function foldName(text: string, locale: LocaleCode): string {
+const foldName = (text: string, locale: LocaleCode): string => {
   // Printable ASCII needs no normalization, mark removal, or kana conversion. All supported locales use
   // the same ASCII case mapping, so avoid the Unicode pipeline for these common names & queries.
-  if (/^[\u0020-\u007E]*$/.test(text)) return text.toLowerCase();
+  if (/^[\u0020-\u007E]*$/u.test(text)) {
+    return text.toLowerCase();
+  }
 
   return text
     .normalize("NFKC")
@@ -29,24 +31,23 @@ export function foldName(text: string, locale: LocaleCode): string {
       String.fromCodePoint((kana.codePointAt(0) ?? 0) - KATAKANA_TO_HIRAGANA_OFFSET),
     )
     .normalize("NFC");
-}
+};
 
 /**
  * The form name matching compares: {@link foldName} without spaces or hyphens, so “bluegill” finds
  * “Blue Gill” & “blue gill” finds “Bluegill”.
  */
-export function matchKey(text: string, locale: LocaleCode): string {
-  return foldName(text, locale).replaceAll(WORD_SEPARATOR, "");
-}
+const matchKey = (text: string, locale: LocaleCode): string =>
+  foldName(text, locale).replaceAll(WORD_SEPARATOR, "");
 
 /**
  * Whether `name` contains `query` once both are folded per {@link matchKey}. A query with nothing
  * left to match, such as a blank one, matches every name.
  */
-export function matchesName(name: string, query: string, locale: LocaleCode): boolean {
+const matchesName = (name: string, query: string, locale: LocaleCode): boolean => {
   const key = matchKey(query, locale);
   return !key || matchKey(name, locale).includes(key);
-}
+};
 
 /**
  * Whether `query` finds a row through its secondary `terms`, such as a variant word: every word of
@@ -54,14 +55,15 @@ export function matchesName(name: string, query: string, locale: LocaleCode): bo
  * window” finds “Animated Clouds Window” (variant “White”), while a reordered name alone (“window
  * clouds”) doesn’t match. Callers rank these matches below name matches.
  */
-export function matchesTerms(
+const matchesTerms = (
   names: readonly string[],
   terms: readonly string[],
-  query: string,
-  locale: LocaleCode,
-): boolean {
+  { locale, query }: Readonly<{ locale: LocaleCode; query: string }>,
+): boolean => {
   const words = foldName(query, locale).split(WORD_SEPARATORS).filter(Boolean);
-  if (words.length === 0 || terms.length === 0) return false;
+  if (words.length === 0 || terms.length === 0) {
+    return false;
+  }
   const foldedNames = names.map((name) => matchKey(name, locale));
   const foldedTerms = terms.map((term) => matchKey(term, locale));
   const inTerm = (word: string): boolean => foldedTerms.some((term) => term.includes(word));
@@ -69,4 +71,6 @@ export function matchesTerms(
     words.some((word) => inTerm(word)) &&
     words.every((word) => inTerm(word) || foldedNames.some((name) => name.includes(word)))
   );
-}
+};
+
+export { foldName, matchesName, matchesTerms, matchKey };

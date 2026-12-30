@@ -1,21 +1,19 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { pageMetadata } from "#lib/data/page-metadata.js";
 import { loadAboutCatalog } from "#lib/i18n/about-ui.js";
 
 import AboutPage from "./+page.svelte";
 
-describe("About page navigation and disclosures", () => {
-  let aboutCatalog: Awaited<ReturnType<typeof loadAboutCatalog>>;
-  const metadata = pageMetadata({ description: "About the Field Guide", title: "About" });
+const aboutCatalog = await loadAboutCatalog("en");
 
-  beforeAll(async () => {
-    aboutCatalog = await loadAboutCatalog("en");
-  });
+describe("about page navigation and disclosures", () => {
+  const metadata = pageMetadata({ description: "About the Field Guide", title: "About" });
 
   it("links the header arrow to home", () => {
     render(AboutPage, { data: { aboutCatalog, locale: "en", metadata } });
+
     expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/en");
   });
 
@@ -28,13 +26,19 @@ describe("About page navigation and disclosures", () => {
     );
   });
 
-  it("opens the AI disclosure from the About footer", async () => {
+  const openAiDisclosureFromAbout = async () => {
     render(AboutPage, { data: { aboutCatalog, locale: "en", metadata } });
 
     await fireEvent.click(screen.getByRole("button", { name: "AI disclosure" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Built with AI assistance" });
+    return dialog;
+  };
+
+  it("opens the AI disclosure from the About footer", async () => {
+    const dialog = await openAiDisclosureFromAbout();
     const repo = within(dialog).getByRole("link", { name: "the GitHub repo" });
+
     expect(repo).toHaveAttribute("href", "https://github.com/mrh-is/mistria-fyi");
     expect(within(dialog).getByRole("link", { name: "drop me a line" })).toHaveAttribute(
       "href",
@@ -45,7 +49,9 @@ describe("About page navigation and disclosures", () => {
     );
 
     const close = within(dialog).getByRole("button", { name: "Close" });
+
     expect(within(dialog).getAllByRole("button", { name: /close/iu })).toHaveLength(1);
+
     await fireEvent.click(close);
     await waitFor(() => {
       expect(dialog).not.toBeInTheDocument();
@@ -58,8 +64,12 @@ describe("About page navigation and disclosures", () => {
 
     await fireEvent.click(screen.getByRole("button", { name: "Aviso sobre IA" }));
 
-    expect(await screen.findByRole("heading", { name: "Creado con ayuda de IA" })).toBeVisible();
+    await expect(
+      screen.findByRole("heading", { name: "Creado con ayuda de IA" }),
+    ).resolves.toBeVisible();
+
     const repo = screen.getByRole("link", { name: "el repositorio de GitHub" });
+
     expect(repo).toHaveAttribute("href", "https://github.com/mrh-is/mistria-fyi");
     expect(repo.closest("p")).toHaveTextContent(
       /puedes consultar el repositorio de GitHub o escribirme\.$/u,

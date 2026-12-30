@@ -1,7 +1,9 @@
+<script lang="ts" module>
+  export type StatusNoteTone = "error" | "success" | "warning";
+</script>
+
 <script lang="ts">
   import type { Snippet } from "svelte";
-
-  export type StatusNoteTone = "error" | "success" | "warning";
 
   let {
     children,

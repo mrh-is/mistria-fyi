@@ -1,13 +1,17 @@
+<script lang="ts" module>
+  /** `h2` through `h4`; the page's own title is the `h1`. */
+  export type HeadingLevel = 2 | 3 | 4;
+</script>
+
 <script lang="ts">
+  import { page } from "$app/state";
   import IconInfoCircle from "@tabler/icons-svelte-runes/icons/info-circle";
 
   import { Icon } from "#lib/components/icon/index.js";
   import ShelfExplainer from "#lib/components/shelf-explainer.svelte";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
 
   /**
    * A shelf's name. Given `onToggle` it's the disclosure of a fold; without it, a plain heading, as
@@ -28,7 +32,7 @@
     expanded?: boolean;
     /** Offers the explainer. Folds inside a section leave it to the page's own headings. */
     explains?: boolean;
-    level?: 2 | 3 | 4;
+    level?: HeadingLevel;
     onToggle?: () => void;
     shelf: Shelf;
   } = $props();
@@ -68,8 +72,10 @@
       class="shelf-heading__info"
       type="button"
       aria-label={`About the ${label} shelf`}
-      onclick={() => (explainerOpen = true)}><IconInfoCircle class="size-3.5" /></button
+      onclick={() => (explainerOpen = true)}
     >
+      <IconInfoCircle class="size-3.5" />
+    </button>
   {/if}
   {#if count !== undefined}
     <span class="shelf-heading__count">{formatNumber(count, page.data.locale)}</span>

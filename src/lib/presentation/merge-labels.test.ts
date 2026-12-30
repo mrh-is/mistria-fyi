@@ -1,48 +1,48 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatMergeCount,
   MERGE_COUNT_LABELS,
+  formatMergeCount,
   totalMergeCounts,
 } from "#lib/presentation/merge-labels.js";
-
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import type { MergeCounts } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
-function zeroCounts(): MergeCounts {
-  return {
-    almanac: 0,
-    almanacRecipes: 0,
-    animalCosmetics: 0,
-    animals: 0,
-    breakUpsDisabled: 0,
-    childChoice: 0,
-    cosmetics: 0,
-    hasUpperFloor: 0,
-    heartLevels: 0,
-    mineFloor: 0,
-    mountAppearances: 0,
-    museum: 0,
-    perks: 0,
-    petCosmetics: 0,
-    petSkins: 0,
-    quests: 0,
-    reachedSeason: 0,
-    renown: 0,
-    skillLevels: 0,
-    spells: 0,
-    villagerRelationships: 0,
-  };
-}
+const zeroCounts = (): Mutable<MergeCounts> => ({
+  almanac: 0,
+  almanacRecipes: 0,
+  animalCosmetics: 0,
+  animals: 0,
+  breakUpsDisabled: 0,
+  childChoice: 0,
+  cosmetics: 0,
+  hasUpperFloor: 0,
+  heartLevels: 0,
+  mineFloor: 0,
+  mountAppearances: 0,
+  museum: 0,
+  perks: 0,
+  petCosmetics: 0,
+  petSkins: 0,
+  quests: 0,
+  reachedSeason: 0,
+  renown: 0,
+  skillLevels: 0,
+  spells: 0,
+  villagerRelationships: 0,
+});
 
-describe("MERGE_COUNT_LABELS", () => {
+describe("merge count labels", () => {
   it("covers every key in MergeCounts", () => {
     const labelKeys = Object.keys(MERGE_COUNT_LABELS).toSorted();
     const countKeys = Object.keys(zeroCounts()).toSorted();
-    expect(labelKeys).toEqual(countKeys);
+
+    expect(labelKeys).toStrictEqual(countKeys);
   });
 });
 
-describe("totalMergeCounts", () => {
+describe(totalMergeCounts, () => {
   it("returns zero for all-zero counts", () => {
     expect(totalMergeCounts(zeroCounts())).toBe(0);
   });
@@ -50,6 +50,7 @@ describe("totalMergeCounts", () => {
   it("sums all fields including previously omitted ones", () => {
     const counts = zeroCounts();
     counts.perks = 3;
+
     expect(totalMergeCounts(counts)).toBe(3);
   });
 
@@ -65,14 +66,15 @@ describe("totalMergeCounts", () => {
     for (const field of previouslyOmitted) {
       const counts = zeroCounts();
       counts[field] = 1;
+
       expect(totalMergeCounts(counts), `field "${field}" should contribute to total`).toBe(1);
     }
   });
 });
 
-describe("formatMergeCount", () => {
-  it("returns null for zero count", () => {
-    expect(formatMergeCount("almanac", 0, "en")).toBeNull();
+describe(formatMergeCount, () => {
+  it("returns undefined for zero count", () => {
+    expect(formatMergeCount("almanac", 0, "en")).toBeUndefined();
   });
 
   it("formats a plain count field", () => {
@@ -123,10 +125,12 @@ describe("formatMergeCount", () => {
 
     for (const field of previouslyOmitted) {
       const result = formatMergeCount(field, 1, "en");
-      expect(result, `field "${field}" should produce a non-null label`).toBeTruthy();
-      expect((result ?? "").length, `field "${field}" label should be non-empty`).toBeGreaterThan(
-        0,
-      );
+
+      expect(result, `field "${field}" should produce a non-null label`).toMatch(/\S/u);
+      expect(
+        requireFixture(result, `Missing label for ${field}`).length,
+        `field "${field}" label should be non-empty`,
+      ).toBeGreaterThan(0);
     }
   });
 });

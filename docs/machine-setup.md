@@ -81,8 +81,8 @@ Each item names the doctor section that checks it.
    macOS, Firefox otherwise reads `~/Library/Application Support/Firefox`, which macOS denies to
    processes without Full Disk Access, and it exits with “Could not find profile folder” (#287).
 2. **Game assets** (`pipeline`) for pipeline work: place or link them at `pipeline/input/` (see
-   [game-version-update-protocol.md](game-version-update-protocol.md)). `pnpm run game-assets:share`
-   copies them to the maintainer's shared drive.
+   [Local game files](game-version-update-protocol.md#local-game-files)). Where the game is
+   installed, `pnpm run game-assets:share` extracts them.
 3. **1Password agent** (`release`) for maintainer-only upload, feedback, & wiki credentials. Install
    the dotfiles `op-agent` wrapper & store repo credentials in the `Agent secrets` vault.
    `.dev.vars.op` is a checked-in reference template; it contains `op://` paths, not secret values.
@@ -93,8 +93,8 @@ Each item names the doctor section that checks it.
 4. **R2 upload token** (`release`) for `sprites:upload` & `fonts:upload`, which run Wrangler against
    the `mistria-fyi-assets` bucket. The upload scripts hand `R2_UPLOAD_TOKEN` to Wrangler as its
    `CLOUDFLARE_API_TOKEN`, for that child process only, so no `wrangler login` is needed. The
-   separate name keeps the R2 token from replacing the read-only Pages token that `cloudflare:logs`
-   & cloud agents read from `CLOUDFLARE_API_TOKEN`
+   separate name keeps the R2 token from replacing the read-only build-log token that
+   `cloudflare:logs` & cloud agents read from `CLOUDFLARE_API_TOKEN`
    ([cloud-agent-environments.md](cloud-agent-environments.md)). The maintainer creates the token
    once per machine:
    1. In the Cloudflare dashboard, open **R2 → Manage API tokens → Create API token**.

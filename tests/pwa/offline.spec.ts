@@ -1,29 +1,34 @@
+import type { BrowserContext, Page } from "@playwright/test";
+
 import { expect, test } from "../browser/test.js";
 import { goOffline, waitForControl } from "./service-worker.js";
-
-import type { BrowserContext, Page } from "@playwright/test";
 
 test("registers, activates, and precaches static & build assets", async ({ page }) => {
   await page.goto("/");
 
   const serviceWorker = await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise<void>((resolve) => {
-        navigator.serviceWorker.addEventListener(
-          "controllerchange",
-          () => {
-            resolve();
-          },
-          {
-            once: true,
-          },
-        );
-      });
+    const workerContainer = navigator.serviceWorker;
+    const registration = await workerContainer.ready;
+    const waitForController = async (): Promise<void> => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      workerContainer.addEventListener(
+        "controllerchange",
+        () => {
+          resolve();
+        },
+        {
+          once: true,
+        },
+      );
+      await promise;
+    };
+    if (!workerContainer.controller) {
+      await waitForController();
     }
     const activeWorker = registration.active;
     if (activeWorker && activeWorker.state !== "activated") {
-      await new Promise<void>((resolve) => {
+      const waitForActivation = async (): Promise<void> => {
+        const { promise, resolve } = Promise.withResolvers<void>();
         const handleStateChange = () => {
           if (activeWorker.state === "activated") {
             activeWorker.removeEventListener("statechange", handleStateChange);
@@ -32,7 +37,9 @@ test("registers, activates, and precaches static & build assets", async ({ page 
         };
         activeWorker.addEventListener("statechange", handleStateChange);
         handleStateChange();
-      });
+        await promise;
+      };
+      await waitForActivation();
     }
     return {
       activeState: registration.active?.state,
@@ -60,11 +67,7 @@ test("registers, activates, and precaches static & build assets", async ({ page 
   expect(cachedPaths).toContain("/favicon.png");
   expect(cachedPaths.some((path) => path.startsWith("/_app/immutable/"))).toBe(true);
 });
-
-test("serves cached routes and assets offline, then falls back for an uncached navigation", async ({
-  context,
-  page,
-}) => {
+const cacheAnimalRoute = async (page: Page) => {
   await page.goto("/");
   await page.evaluate(async () => navigator.serviceWorker.ready);
   await page.goto("/animals");
@@ -84,19 +87,23 @@ test("serves cached routes and assets offline, then falls back for an uncached n
       ),
     )
     .toEqual({ asset: true, route: true });
+};
 
+const verifyCachedAnimalPageAndIcon = async (context: BrowserContext, page: Page) => {
   await context.setOffline(true);
   await page.reload();
-  await expect(page).toHaveURL(/\/animals$/);
+  await expect(page).toHaveURL(/\/animals$/u);
   await expect(page.getByRole("main")).toBeVisible();
   const faviconOk = await page.evaluate(async () => {
     const response = await fetch("/favicon.png");
     return response.ok;
   });
   expect(faviconOk).toBe(true);
+};
 
+const openOfflineFallbackAndFindRetry = async (page: Page) => {
   await page.goto("/pwa-uncached-offline-probe");
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeVisible();
 
   // The site CSP blocks inline handlers, so retrying must work without script.
   const retry = page.getByRole("link", { name: "Try again" });
@@ -108,10 +115,20 @@ test("serves cached routes and assets offline, then falls back for an uncached n
       ),
     ),
   ).toBe(false);
+  return retry;
+};
+
+test("serves cached routes and assets offline, then falls back for an uncached navigation", async ({
+  context,
+  page,
+}) => {
+  await cacheAnimalRoute(page);
+  await verifyCachedAnimalPageAndIcon(context, page);
+  const retry = await openOfflineFallbackAndFindRetry(page);
 
   await context.setOffline(false);
   await retry.click();
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeHidden();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
 });
 
 test("styles the offline page with the app's fonts & the player's saved theme", async ({
@@ -128,7 +145,7 @@ test("styles the offline page with the app's fonts & the player's saved theme", 
 
   await goOffline(context);
   await page.goto("/pwa-uncached-offline-probe");
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeVisible();
 
   const style = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
@@ -142,16 +159,36 @@ test("styles the offline page with the app's fonts & the player's saved theme", 
   expect(style).toEqual({
     background: "rgb(34, 34, 38)",
     dark: true,
-    font: expect.stringMatching(/^"?Petrona"?,/) as unknown,
+    font: expect.stringMatching(/^"?Petrona"?,/u) as unknown,
     themeColor: "#222226",
   });
   // Petrona is a precached static font, so it renders offline on first sight.
   await expect.poll(() => page.evaluate(() => document.fonts.check('16px "Petrona"'))).toBe(true);
 });
 
-function isCached(page: Page, path: string): Promise<boolean> {
-  return page.evaluate(async (key) => (await caches.match(key)) !== undefined, path);
-}
+const isCached = (page: Page, path: string): Promise<boolean> =>
+  page.evaluate(async (key) => (await caches.match(key)) !== undefined, path);
+const openMuseumFromHome = async (page: Page) => {
+  await page
+    .getByRole("link", { name: /^Museum/u })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/en\/museum$/u);
+};
+
+const returnHomeWhileOffline = async (page: Page) => {
+  // Back to the entry the first document's client-side navigation left behind.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en$/u);
+  await expect(page.getByRole("main")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
+};
+const verifyQueryRouteRemainsAvailableOffline = async (page: Page) => {
+  // The welcome card links the data page with a query, which a reload keeps.
+  await page.goto("/en/data?section=import");
+  await expect(page).toHaveURL(/\/en\/data\?section=import$/u);
+  await expect(page.getByRole("heading", { level: 1, name: "Data management" })).toBeVisible();
+};
 
 // Browsing is client-side, so no page reached by tapping loads through the worker. It caches every
 // page of the player's languages instead, so an offline reload finds each one (#204).
@@ -162,27 +199,14 @@ test("reloads a page reached only by tapping while offline, then goes back", asy
   await page.goto("/en");
   await waitForControl(page);
   await expect.poll(() => isCached(page, "/en/museum")).toBe(true);
-  await page
-    .getByRole("link", { name: /^Museum/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/en\/museum$/);
+  await openMuseumFromHome(page);
 
   await goOffline(context);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Museum" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeHidden();
-
-  // Back to the entry the first document's client-side navigation left behind.
-  await page.goBack();
-  await expect(page).toHaveURL(/\/en$/);
-  await expect(page.getByRole("main")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeHidden();
-
-  // The welcome card links the data page with a query, which a reload keeps.
-  await page.goto("/en/data?section=import");
-  await expect(page).toHaveURL(/\/en\/data\?section=import$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Data management" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
+  await returnHomeWhileOffline(page);
+  await verifyQueryRouteRemainsAvailableOffline(page);
 });
 
 test("speaks the uncached URL's locale on the offline page", async ({ context, page }) => {
@@ -194,33 +218,33 @@ test("speaks the uncached URL's locale on the offline page", async ({ context, p
   await expect(page.getByRole("heading", { name: "オフラインです" })).toBeVisible();
   await expect(page.getByRole("link", { name: "もう一度試す" })).toHaveAttribute("href", "");
 
-  const document_ = await page.evaluate(() => ({
+  const documentState = await page.evaluate(() => ({
     dir: document.documentElement.dir,
     font: getComputedStyle(document.body).fontFamily,
     fontStylesheet: document.querySelector<HTMLLinkElement>('link[rel="stylesheet"]')?.href,
     lang: document.documentElement.lang,
     title: document.title,
   }));
-  expect(document_).toEqual({
+  expect(documentState).toEqual({
     dir: "ltr",
-    // app.css's `html:lang(ja)` stack: Petrona for Latin, then the Japanese face.
-    font: expect.stringMatching(/^"?Petrona"?, "?BIZ UDPMincho"?,/) as unknown,
+    // `app.css`'s `html:lang(ja)` stack: Petrona for Latin, then the Japanese face.
+    font: expect.stringMatching(/^"?Petrona"?, "?BIZ UDPMincho"?,/u) as unknown,
     // Its faces, which apply once the stylesheet is cached from an online visit in Japanese.
-    fontStylesheet: expect.stringMatching(/\/locale-fonts-ja\.[^/.]+\.css$/) as unknown,
+    fontStylesheet: expect.stringMatching(/\/locale-fonts-ja\.[^/.]+\.css$/u) as unknown,
     lang: "ja",
     title: "Mistria Field Guide · オフライン",
   });
 });
 
-async function startUrl(page: Page): Promise<string> {
+const startUrl = async (page: Page): Promise<string> => {
   const response = await page.request.get("/manifest.json");
   const manifest = (await response.json()) as { start_url: string };
   return manifest.start_url;
-}
+};
 
 /** Whether `path` is cached and the worker has recorded `locale` as the last one used. */
-function readyOffline(page: Page, path: string, locale: string): Promise<boolean> {
-  return page.evaluate(
+const readyOffline = (page: Page, path: string, locale: string): Promise<boolean> =>
+  page.evaluate(
     async ([home, expected]) => {
       const record = await caches.match("/__last-locale");
       const stored: unknown = await record?.json();
@@ -229,14 +253,13 @@ function readyOffline(page: Page, path: string, locale: string): Promise<boolean
     },
     [path, locale],
   );
-}
 
-async function launchOffline(context: BrowserContext, page: Page, url: string): Promise<void> {
+const launchOffline = async (context: BrowserContext, page: Page, url: string): Promise<void> => {
   await goOffline(context);
   await page.goto(url);
   await expect(page.getByRole("main")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeHidden();
-}
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
+};
 
 test.describe("offline launch from start_url", () => {
   // The installed app's first online launch loads its page before the worker exists, and browsing
@@ -250,14 +273,14 @@ test.describe("offline launch from start_url", () => {
     await page.goto(url);
     await waitForControl(page);
     await page
-      .getByRole("link", { name: /^Animals/ })
+      .getByRole("link", { name: /^Animals/u })
       .first()
       .click();
-    await expect(page).toHaveURL(/\/en\/animals$/);
+    await expect(page).toHaveURL(/\/en\/animals$/u);
     await expect.poll(() => readyOffline(page, "/en", "en")).toBe(true);
 
     await launchOffline(context, page, url);
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en$/u);
   });
 
   test("opens the language last chosen in the picker", async ({ context, page }) => {
@@ -266,12 +289,12 @@ test.describe("offline launch from start_url", () => {
     await waitForControl(page);
     await page.getByRole("button", { name: "Quick settings" }).click();
     await page.getByRole("button", { name: "Choose language" }).click();
-    await page.getByRole("button", { name: /^Français/ }).click();
-    await expect(page).toHaveURL(/\/fr$/);
+    await page.getByRole("button", { name: /^Français/u }).click();
+    await expect(page).toHaveURL(/\/fr$/u);
     await expect.poll(() => readyOffline(page, "/fr", "fr")).toBe(true);
 
     await launchOffline(context, page, url);
-    await expect(page).toHaveURL(/\/fr$/);
+    await expect(page).toHaveURL(/\/fr$/u);
   });
 });
 

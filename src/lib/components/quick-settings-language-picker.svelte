@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconBeta from "@tabler/icons-svelte-runes/icons/beta";
   import IconChevronRight from "@tabler/icons-svelte-runes/icons/chevron-right";
   import IconLanguage from "@tabler/icons-svelte-runes/icons/language";
@@ -7,13 +8,11 @@
   import localeManifest from "#lib/data/locales.json";
   import { getName } from "#lib/data/names.js";
   import { localePreference } from "#lib/stores/locale-preference.svelte.js";
-  import { page } from "$app/state";
-
   import type { LocaleCode, LocaleManifest } from "#lib/types/locale.js";
 
   let open = $state(false);
   /** A locale the player tried to switch to while offline, before it was downloaded. */
-  let unavailableLocale = $state<LocaleCode | null>(null);
+  let unavailableLocale = $state<LocaleCode>();
   const locales = localeManifest as LocaleManifest;
   let currentLocale = $derived(page.data.locale);
   let currentLocaleName = $derived(
@@ -22,17 +21,19 @@
   // Named in the reader's own language ("Japanese", not "日本語"), since it sits inside a sentence.
   let languageNames = $derived(new Intl.DisplayNames([currentLocale], { type: "language" }));
 
-  async function select(locale: LocaleCode): Promise<void> {
-    unavailableLocale = null;
-    if (!(await localePreference.select(locale))) unavailableLocale = locale;
-  }
+  const select = async (locale: LocaleCode): Promise<void> => {
+    unavailableLocale = undefined;
+    if (!(await localePreference.select(locale))) {
+      unavailableLocale = locale;
+    }
+  };
 </script>
 
 <div class="language-setting">
   <div class="language-setting__row">
-    <span class="language-setting__label"
-      ><IconLanguage class="size-3.5" />{getName("ui", "language", page.data.locale)}</span
-    >
+    <span class="language-setting__label">
+      <IconLanguage class="size-3.5" />{getName("ui", "language", page.data.locale)}
+    </span>
     <button
       aria-controls="language-picker-options"
       aria-expanded={open}
@@ -59,8 +60,10 @@
       {#each locales as locale (locale.tag)}
         <button
           aria-current={locale.tag === currentLocale ? "true" : undefined}
-          class:language-setting__option--current={locale.tag === currentLocale}
-          class="language-setting__option"
+          class={[
+            "language-setting__option",
+            { "language-setting__option--current": locale.tag === currentLocale },
+          ]}
           type="button"
           onclick={() => void select(locale.tag)}
         >
@@ -73,8 +76,10 @@
         </button>
       {/each}
       <p
-        class="language-setting__offline"
-        class:language-setting__offline--shown={unavailableLocale}
+        class={[
+          "language-setting__offline",
+          { "language-setting__offline--shown": unavailableLocale },
+        ]}
         role="status"
       >
         {#if unavailableLocale}

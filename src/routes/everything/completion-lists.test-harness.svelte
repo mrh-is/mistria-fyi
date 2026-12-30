@@ -1,11 +1,10 @@
 <script lang="ts">
   import { createSharedReveals } from "#lib/controllers/completion-scope.svelte.js";
   import { getAllProgress } from "#lib/engine/categories.js";
+  import type { CategoryKey } from "#lib/engine/categories.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
 
   import CategorySection from "./category-section.svelte";
-
-  import type { CategoryKey } from "#lib/engine/categories.js";
 
   /** The page's two lists for a few categories, since rendering all of them is slow. */
   let { categories }: { categories: readonly CategoryKey[] } = $props();

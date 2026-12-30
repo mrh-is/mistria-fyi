@@ -1,18 +1,18 @@
 import plural from "#lib/i18n/catalogs/plural.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-import { formatNumber } from "#lib/utils/format.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { MergeCounts } from "#lib/types/user-progress.js";
+import { formatNumber } from "#lib/utils/format.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 interface MergeCountLabel {
   /**
    * When true, the field is boolean-like (0 or 1) and displays just the
    * localized label with no numeric prefix when non-zero.
    */
-  boolean?: boolean;
+  readonly boolean?: boolean;
   /** Localized display text for this entry, given its non-zero count. */
-  format: (count: number, countText: string) => string;
+  readonly format: (count: number, countText: string) => string;
 }
 
 /**
@@ -20,7 +20,7 @@ interface MergeCountLabel {
  * The `satisfies` clause ensures a compile-time error if `MergeCounts` gains
  * or loses a field.
  */
-export const MERGE_COUNT_LABELS = {
+const MERGE_COUNT_LABELS = {
   almanac: { format: (_count, countText) => `Almanac: +${countText}` },
   almanacRecipes: { format: (_count, countText) => `Recipes: +${countText}` },
   animalCosmetics: { format: (_count, countText) => `Animal cosmetics: +${countText}` },
@@ -70,26 +70,31 @@ export const MERGE_COUNT_LABELS = {
   },
 } as const satisfies Record<keyof MergeCounts, MergeCountLabel>;
 
-export type MergeCountKey = keyof typeof MERGE_COUNT_LABELS;
+type MergeCountKey = keyof typeof MERGE_COUNT_LABELS;
 
 /**
  * Format a single merge-count entry for display.
- * Returns `null` when the count is zero.
+ * Returns `undefined` when the count is zero.
  */
-export function formatMergeCount(
+const formatMergeCount = (
   key: MergeCountKey,
   count: number,
   locale: LocaleCode,
-): null | string {
-  if (count === 0) return null;
+): string | undefined => {
+  if (count === 0) {
+    return undefined;
+  }
   return inLocale(locale, () => MERGE_COUNT_LABELS[key].format(count, formatNumber(count, locale)));
-}
+};
 
 /** Sum all values in a `MergeCounts` object. */
-export function totalMergeCounts(counts: MergeCounts): number {
+const totalMergeCounts = (counts: MergeCounts): number => {
   let total = 0;
-  for (const key of Object.keys(MERGE_COUNT_LABELS) as MergeCountKey[]) {
+  for (const key of recordKeys(MERGE_COUNT_LABELS)) {
     total += counts[key];
   }
   return total;
-}
+};
+
+export { formatMergeCount, MERGE_COUNT_LABELS, totalMergeCounts };
+export type { MergeCountKey };

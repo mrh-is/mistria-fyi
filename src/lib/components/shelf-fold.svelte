@@ -1,12 +1,13 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
   import { slide } from "svelte/transition";
 
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
-
-  import type { Snippet } from "svelte";
-
+  import type { HeadingLevel } from "#lib/components/shelf-heading.svelte";
   import type { Shelf } from "#lib/engine/shelves.js";
+
+  const DEFAULT_LEVEL = 4;
 
   /** A shelf that starts closed and renders nothing until opened. Navigating away resets it. */
   let {
@@ -14,7 +15,7 @@
     count,
     explains = false,
     forceOpen = false,
-    level = 4,
+    level = DEFAULT_LEVEL,
     shelf,
   }: {
     children: Snippet;
@@ -22,7 +23,7 @@
     explains?: boolean;
     /** Opens the fold for as long as it holds, as a search does. */
     forceOpen?: boolean;
-    level?: 2 | 3 | 4;
+    level?: HeadingLevel;
     shelf: Shelf;
   } = $props();
 

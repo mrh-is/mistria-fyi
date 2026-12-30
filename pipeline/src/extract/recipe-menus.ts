@@ -1,16 +1,22 @@
-import { expectArray, expectRecord, expectStringArray } from "../data-shapes.js";
+import type { CraftingStationId, ItemId, RecipeId, TrackerData } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
+import { recordKeys } from "#lib/utils/record.js";
+
+import {
+  expectRecord,
+  expectRecordArray,
+  expectStringArray,
+  stringsIn,
+  tableAt,
+} from "../data-shapes.js";
 import { forEachItem } from "../extractor-helpers.js";
+import { toQuestId } from "../ids.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
-
-import type {
-  CraftingStationId,
-  ItemId,
-  QuestId,
-  RecipeId,
-  TrackerData,
-} from "#lib/types/tracker-data.js";
-
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+
+/** The kitchen ranks & tiers its recipe lists cover, counting from 1. */
+const KITCHEN_RANKS = Array.from({ length: 5 }, (_value, index) => index + 1);
+const KITCHEN_TIERS = Array.from({ length: 3 }, (_value, index) => index + 1);
 
 const STATION_MENUS = {
   blacksmithing: "blacksmithing",
@@ -21,31 +27,35 @@ const STATION_MENUS = {
   woodcrafting: "woodcrafting",
 } satisfies Record<CraftingStationId, string>;
 
-export const CRAFTING_STATIONS = {
+const CRAFTING_STATIONS = {
   blacksmithing: {},
-  dragon_forge: { unlockQuestId: "find_the_magic_key" as QuestId },
+  dragon_forge: { unlockQuestId: toQuestId("find_the_magic_key") },
   kitchen: {},
   mill: {},
-  stone_refinery: { unlockQuestId: "stone_refinery" as QuestId },
+  stone_refinery: { unlockQuestId: toQuestId("stone_refinery") },
   woodcrafting: {},
 } satisfies Required<TrackerData["stations"]>;
 
 /** Full extraction requires the shipped station definitions. */
-export function requireCraftingMenus(fiddle: ParsedGameData): void {
-  for (const menu of Object.values(STATION_MENUS)) sourceFileFor(fiddle, `ui.crafting.${menu}`);
-}
+const requireCraftingMenus = (fiddle: ParsedGameData): void => {
+  for (const menu of Object.values(STATION_MENUS)) {
+    sourceFileFor(fiddle, `ui.crafting.${menu}`);
+  }
+};
 
-export function assignRecipeStations(
+const assignRecipeStations = (
   fiddle: ParsedGameData,
-  recipeMemberItems: Map<RecipeId, ItemId[]>,
-): Map<RecipeId, CraftingStationId> {
-  const menus = (Object.keys(STATION_MENUS) as CraftingStationId[]).map((stationId) => ({
+  recipeMemberItems: ReadonlyMap<RecipeId, readonly ItemId[]>,
+): Map<RecipeId, CraftingStationId> => {
+  const menus = recordKeys(STATION_MENUS).map((stationId) => ({
     products: craftingMenuProducts(fiddle, STATION_MENUS[stationId]),
     stationId,
   }));
   const stationByRecipe = new Map<RecipeId, CraftingStationId>();
   for (const [recipeId, itemIds] of recipeMemberItems) {
-    const matches = menus.filter(({ products }) => itemIds.some((id) => products?.has(id)));
+    const matches = menus.filter(({ products }) =>
+      itemIds.some((id) => products?.has(id) === true),
+    );
     if (matches.length !== 1) {
       throw new Error(
         `Recipe "${recipeId}" must have exactly one station, found: ${matches.map(({ stationId }) => stationId).join(", ") || "none"}`,
@@ -54,28 +64,21 @@ export function assignRecipeStations(
     stationByRecipe.set(recipeId, matches[0].stationId);
   }
   return stationByRecipe;
-}
+};
 
-/** Mirrors the item selection in CraftingMenu.gml. Partial fiddles can omit the menu data. */
-export function craftingMenuProducts(
+const collectCraftingMenuEntries = (
   fiddle: ParsedGameData,
-  station?: string,
-): Set<string> | undefined {
-  const ui = fiddle.ui as Record<string, unknown> | undefined;
-  if (ui?.crafting === undefined) return undefined;
-
-  const products = new Set<string>();
-  const tags = new Set<string>();
-  const menus = expectRecord(ui.crafting, { fieldPath: "crafting", sourcePath: "ui/crafting/" });
-  for (const [name, menu] of Object.entries(menus)) {
-    if (name === "layout" || (station !== undefined && name !== station)) continue;
+  stationMenus: readonly (readonly [string, unknown])[],
+  { products, tags }: Readonly<{ products: Mutable<Set<string>>; tags: Mutable<Set<string>> }>,
+): void => {
+  for (const [name, menu] of stationMenus) {
     const sourcePath = sourceFileFor(fiddle, `ui.crafting.${name}`);
     const { categories } = expectRecord(menu, { fieldPath: name, sourcePath });
-    for (const category of expectArray<Record<string, unknown>>(categories, {
+    for (const category of expectRecordArray(categories, {
       fieldPath: "categories",
       sourcePath,
     })) {
-      for (const subcategory of expectArray<Record<string, unknown>>(category.sub_categories, {
+      for (const subcategory of expectRecordArray(category.sub_categories, {
         fieldPath: "categories.sub_categories",
         sourcePath,
       })) {
@@ -94,18 +97,43 @@ export function craftingMenuProducts(
       }
     }
   }
+};
+
+/** Mirrors the item selection in CraftingMenu.gml. Partial fiddles can omit the menu data. */
+const craftingMenuProducts = (
+  fiddle: ParsedGameData,
+  station?: string,
+): Set<string> | undefined => {
+  const ui = tableAt(fiddle, "ui");
+  if (ui?.crafting === undefined) {
+    return undefined;
+  }
+
+  const products = new Set<string>();
+  const tags = new Set<string>();
+  const menus = expectRecord(ui.crafting, { fieldPath: "crafting", sourcePath: "ui/crafting/" });
+  const stationMenus = Object.entries(menus).filter(
+    ([name]) => name !== "layout" && (station === undefined || name === station),
+  );
+  collectCraftingMenuEntries(fiddle, stationMenus, { products, tags });
 
   forEachItem(fiddle, (id, item) => {
-    if (!Array.isArray(item.recipe)) return;
-    const itemTags = Array.isArray(item.tags) ? item.tags : [];
+    if (!Array.isArray(item.recipe)) {
+      return;
+    }
+    const itemTags = stringsIn(item.tags);
     // The kitchen adds separate rank and tier lists after loading its TOML menu.
     const inKitchen =
       (station === undefined || station === "cooking") &&
       Object.hasOwn(menus, "cooking") &&
-      ([1, 2, 3, 4, 5].includes(item.stars as number) ||
-        [1, 2, 3].includes(item.kitchen_tier_requirement as number));
-    if (inKitchen || itemTags.some((tag) => tags.has(tag as string))) products.add(id);
+      (KITCHEN_RANKS.some((rank) => rank === item.stars) ||
+        KITCHEN_TIERS.some((tier) => tier === item.kitchen_tier_requirement));
+    if (inKitchen || itemTags.some((tag) => tags.has(tag))) {
+      products.add(id);
+    }
   });
 
   return products;
-}
+};
+
+export { assignRecipeStations, CRAFTING_STATIONS, craftingMenuProducts, requireCraftingMenus };

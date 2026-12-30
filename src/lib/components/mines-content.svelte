@@ -18,13 +18,12 @@
   import { mineFloorProgress, sealsBefore } from "#lib/engine/projections/mines.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { countShelfRows, filteredCounts, rowShelf } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SpellId } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
 
   const sectionGrouping = createSectionGrouping<"floors" | "spells">();
   // Floor seals and spell spoilers share one dialog, which this page owns.
@@ -39,10 +38,10 @@
     },
   });
 
-  function isSpellSpoilered(spellId: SpellId): boolean {
-    const visibility = trackerData.mines.spells[spellId].visibility;
+  const isSpellSpoilered = (spellId: SpellId): boolean => {
+    const { visibility } = trackerData.mines.spells[spellId];
     return !isConditionVisible(visibility, userState.progressionState);
-  }
+  };
 
   let {
     compact = false,
@@ -54,25 +53,26 @@
     locale: LocaleCode;
   } = $props();
 
-  const biomes = trackerData.mines.biomes;
+  const { biomes } = trackerData.mines;
   const maxFloors = getMaxMineFloor();
 
-  function allSpellsComplete(): boolean {
-    return Object.keys(trackerData.mines.spells).every((id) =>
+  const allSpellsComplete = (): boolean =>
+    Object.keys(trackerData.mines.spells).every((id) =>
       userState.state.progress.spells.has(id as SpellId),
     );
-  }
 
   let currentBiome = $derived.by(() => {
     const floor = userState.state.progress.mineFloor;
-    let biome = trackerData.mines.biomes[0];
-    for (const b of trackerData.mines.biomes) {
-      if (b.floors.start <= floor) biome = b;
+    let [biome] = trackerData.mines.biomes;
+    for (const mineBiome of trackerData.mines.biomes) {
+      if (mineBiome.floors.start <= floor) {
+        biome = mineBiome;
+      }
     }
     return biome;
   });
 
-  function setFloorWithCelebration(floor: number): void {
+  const setFloorWithCelebration = (floor: number): void => {
     sectionGrouping.hold("floors");
     celebrateProgress(
       "mines",
@@ -81,9 +81,9 @@
       },
       [() => userState.state.progress.mineFloor >= maxFloors],
     );
-  }
+  };
 
-  function requestFloor(floor: number): void {
+  const requestFloor = (floor: number): void => {
     const seals = sealsBefore(userState.state.progress, floor);
     if (seals) {
       spoilerGuard.requestGuardedAction(
@@ -96,17 +96,18 @@
     } else {
       setFloorWithCelebration(floor);
     }
-  }
+  };
 
   let spells = $derived(
     Object.entries(trackerData.mines.spells)
-      .map(([id, spell]) => ({
-        id: id as SpellId,
-        name: getName("spells", id as SpellId, locale),
-        sources: spell.sources,
-        ...pageShelfFacts(spell, userState.state.progress.spells.has(id as SpellId)),
-      }))
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      .map(([id, spell]) =>
+        Object.assign(pageShelfFacts(spell, userState.state.progress.spells.has(id as SpellId)), {
+          id: id as SpellId,
+          name: getName("spells", id as SpellId, locale),
+          sources: spell.sources,
+        }),
+      )
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
   );
 
   registerSourceFilters("mines", () => trackerIndex.categorySourceTypes.mines);

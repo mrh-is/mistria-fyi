@@ -1,38 +1,38 @@
 import { celebrateProgress } from "#lib/controllers/celebration.js";
 import { createLeavingSet } from "#lib/controllers/leaving-set.svelte.js";
-import { createSpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
-import { showUndoToast } from "#lib/effects/undo-toast.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
-import { userState } from "#lib/stores/user-state.svelte.js";
-import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
 import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
+import { createSpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
 import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
+import { showUndoToast } from "#lib/effects/undo-toast.js";
 import type { CategoryKey } from "#lib/engine/categories.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
+import { userState } from "#lib/stores/user-state.svelte.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import type { Stateful } from "#lib/utils/mutable.js";
+import { trackerRowDisplay } from "#lib/utils/row-display.js";
 import type { TrackerRowDisplay } from "#lib/utils/row-display.js";
 
 /** What a tracker row hands the check-off controller when the player toggles it. */
-export interface CheckOffRequest<Id, SectionKey> {
-  id: Id;
+interface CheckOffRequest<Id, SectionKey> {
+  readonly id: Id;
   /** The row’s display name, for the undo toast and the spoiler dialog. */
-  name: string;
+  readonly name: string;
   /** Sections to celebrate if this check-off finishes them. */
-  sectionChecks?: readonly (() => boolean)[];
+  readonly sectionChecks?: readonly (() => boolean)[];
   /** The section that stays open while the row leaves its shelf. */
-  sectionKey: SectionKey;
+  readonly sectionKey: SectionKey;
   /** What reveals the row. The controller derives whether it’s still spoilered from this. */
-  visibility: undefined | VisibilityCondition;
+  readonly visibility: undefined | VisibilityCondition;
 }
 
-export interface CheckOff<Id, SectionKey> {
+interface CheckOff<Id, SectionKey> {
   readonly guard: SpoilerGuard;
   /** Whether `id` just completed & is still playing its leave animation. */
-  isLeaving: (id: Id) => boolean;
+  readonly isLeaving: (id: Id) => boolean;
   /** Handle a row's toggle: guard it if spoilered, else toggle, celebrate, offer undo, & leave. */
-  onToggle: (request: CheckOffRequest<Id, SectionKey>, covered: boolean) => void;
+  readonly onToggle: (request: CheckOffRequest<Id, SectionKey>, covered: boolean) => void;
   /** How the row for `id` presents itself, given what reveals it. */
-  rowDisplay: (id: Id, visibility: undefined | VisibilityCondition) => TrackerRowDisplay;
+  readonly rowDisplay: (id: Id, visibility: undefined | VisibilityCondition) => TrackerRowDisplay;
 }
 
 interface RowCheckOffOptions {
@@ -40,45 +40,44 @@ interface RowCheckOffOptions {
    * Play the leave animation when a check-off completes a row. Defaults to true; a page whose rows
    * don’t animate out of their shelf turns it off.
    */
-  animateLeaving?: boolean;
+  readonly animateLeaving?: boolean;
   /** A guard the page also uses for other prompts, such as mines’ floor seals. */
-  guard?: SpoilerGuard;
+  readonly guard?: Stateful<SpoilerGuard>;
 }
 
 interface CheckOffOptions<Id, SectionKey> extends RowCheckOffOptions {
-  category: CategoryKey;
-  grouping: Pick<SectionGrouping<SectionKey>, "hold">;
-  isCompleted: (id: Id) => boolean;
-  toggle: (id: Id) => void;
+  readonly category: CategoryKey;
+  readonly grouping: Pick<SectionGrouping<SectionKey>, "hold">;
+  readonly isCompleted: (id: Id) => boolean;
+  readonly toggle: (id: Id) => void;
 }
 
-function isSpoilered(visibility: undefined | VisibilityCondition): boolean {
-  return !isConditionVisible(visibility, userState.progressionState);
-}
+const isSpoilered = (visibility: undefined | VisibilityCondition): boolean =>
+  !isConditionVisible(visibility, userState.progressionState);
 
 interface RowCheckOffAction<Id, Result> {
-  category: CategoryKey;
-  covered: boolean;
-  finish: (result: Result) => boolean;
-  hold: () => readonly (() => boolean)[] | undefined;
-  id: Id;
-  name: string;
-  needsGuard: boolean;
-  toggle: () => Result;
-  visibility: undefined | VisibilityCondition;
+  readonly category: CategoryKey;
+  readonly covered: boolean;
+  readonly finish: (result: Result) => boolean;
+  readonly hold: () => readonly (() => boolean)[] | undefined;
+  readonly id: Id;
+  readonly name: string;
+  readonly needsGuard: boolean;
+  readonly toggle: () => Result;
+  readonly visibility: undefined | VisibilityCondition;
 }
 
 interface RowCheckOff<Id> {
-  guard: SpoilerGuard;
-  isLeaving: (id: Id) => boolean;
-  run: <Result>(action: RowCheckOffAction<Id, Result>) => void;
+  readonly guard: SpoilerGuard;
+  readonly isLeaving: (id: Id) => boolean;
+  readonly run: <Result>(action: RowCheckOffAction<Id, Result>) => void;
 }
 
 /** Shared interaction for rows whose progress actions have different undo results. */
-export function createRowCheckOff<Id>({
+const createRowCheckOff = <Id>({
   animateLeaving = true,
   guard = createSpoilerGuard(),
-}: RowCheckOffOptions = {}): RowCheckOff<Id> {
+}: RowCheckOffOptions = {}): RowCheckOff<Id> => {
   const leaving = createLeavingSet<Id>();
   return {
     guard,
@@ -97,7 +96,9 @@ export function createRowCheckOff<Id>({
       const perform = () => {
         const sectionChecks = hold();
         const completed = finish(celebrateProgress(category, toggle, sectionChecks));
-        if (completed && animateLeaving) leaving.markLeaving(id);
+        if (completed && animateLeaving) {
+          leaving.markLeaving(id);
+        }
       };
       if (needsGuard) {
         guard.requestGuardedAction(visibility, perform, covered ? undefined : { name });
@@ -106,12 +107,12 @@ export function createRowCheckOff<Id>({
       }
     },
   };
-}
+};
 
 /** Connects a category’s binary progress toggle to its row display, spoiler guard, & undo toast. */
-export function createCheckOff<Id, SectionKey>(
+const createCheckOff = <Id, SectionKey>(
   options: CheckOffOptions<Id, SectionKey>,
-): CheckOff<Id, SectionKey> {
+): CheckOff<Id, SectionKey> => {
   const checkOff = createRowCheckOff<Id>(options);
   return {
     guard: checkOff.guard,
@@ -148,4 +149,7 @@ export function createCheckOff<Id, SectionKey>(
         spoilered: isSpoilered(visibility),
       }),
   };
-}
+};
+
+export { createCheckOff, createRowCheckOff };
+export type { CheckOff, CheckOffRequest };

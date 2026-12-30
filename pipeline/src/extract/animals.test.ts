@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFiddle as makeFiddleBase, stubLocalizer } from "../test-helpers.js";
 import { extractAnimals as extractLocalizedAnimals } from "./animals.js";
 
-function extractAnimals(fiddle: ReturnType<typeof makeFiddleBase>) {
+const extractAnimals = (fiddle: ReturnType<typeof makeFiddleBase>) => {
   const { animals, localeNames } = extractLocalizedAnimals(fiddle, stubLocalizer());
   return Object.fromEntries(
     Object.entries(animals).map(([animalId, animal]) => [
@@ -28,20 +28,20 @@ function extractAnimals(fiddle: ReturnType<typeof makeFiddleBase>) {
       },
     ]),
   );
-}
+};
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ ranching: { animals: {} }, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ ranching: { animals: {} }, ...overrides });
 
-describe("extractAnimals", () => {
+describe("extractAnimals: animal records", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("returns empty record when ranching data is absent", () => {
     const fiddle = makeFiddle();
-    expect(extractAnimals(fiddle)).toEqual({});
+
+    expect(extractAnimals(fiddle)).toStrictEqual({});
   });
 
   it("extracts a basic animal with variants and cosmetics", () => {
@@ -62,7 +62,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       chicken: {
         cosmetics: {
           chicken_hat: { name: "Hat", sources: [] },
@@ -112,7 +112,8 @@ describe("extractAnimals", () => {
     });
 
     const result = extractAnimals(fiddle);
-    expect(result).toEqual({
+
+    expect(result).toStrictEqual({
       cow: {
         cosmetics: {},
         name: "Cow",
@@ -122,6 +123,12 @@ describe("extractAnimals", () => {
         ],
       },
     });
+  });
+});
+
+describe("extractAnimals: variant tiers & cosmetic filtering", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("groups variants by tier and sorts tiers numerically", () => {
@@ -141,7 +148,8 @@ describe("extractAnimals", () => {
     });
 
     const result = extractAnimals(fiddle);
-    expect(result).toEqual({
+
+    expect(result).toStrictEqual({
       sheep: {
         cosmetics: {},
         name: "Sheep",
@@ -170,7 +178,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       duck: {
         cosmetics: {},
         name: "Duck",
@@ -195,7 +203,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       chicken: {
         cosmetics: {
           chicken_hat: { name: "Hat", sources: [] },
@@ -223,7 +231,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       goat: {
         cosmetics: {
           bell: { name: "Bell", sources: [] },
@@ -232,6 +240,12 @@ describe("extractAnimals", () => {
         variantTiers: [],
       },
     });
+  });
+});
+
+describe("extractAnimals: breeding sources & missing fields", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("assigns breed source to non-default-unlocked variants", () => {
@@ -248,7 +262,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       cow: {
         cosmetics: {},
         name: "Cow",
@@ -271,7 +285,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       pig: {
         cosmetics: {},
         name: "Pig",
@@ -309,7 +323,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       lonely: {
         cosmetics: {},
         name: "Lonely Animal",

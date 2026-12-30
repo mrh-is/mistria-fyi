@@ -1,301 +1,143 @@
 import type { VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
-import type { ChildChoice, MergeConflict } from "#lib/types/user-progress.js";
+import type { ChildChoice } from "#lib/types/user-progress.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 /** The relationship facts a save merge treats as one unit: who the player is with, and kids. */
-export interface Household {
-  breakUpsDisabled: boolean;
-  childChoice: ChildChoice;
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>;
+interface Household {
+  readonly breakUpsDisabled: boolean;
+  readonly childChoice: ChildChoice;
+  readonly villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>;
 }
 
-/** The merged household, with what changed and what was skipped as a conflict. */
-export interface HouseholdMergeResult extends Household {
-  conflicts: MergeConflict[];
-  counts: { breakUpsDisabled: number; childChoice: number; villagerRelationships: number };
+type RelationshipActionValue = "married" | "no" | "platonic" | "proposed" | "romantic" | "yes";
+
+interface RelationshipPresentation {
+  readonly actions: readonly RelationshipActionValue[];
+  readonly prompt?: RelationshipPrompt;
+  readonly showsProposalWarning?: boolean;
+  readonly status?: RelationshipStatus;
 }
 
-export type RelationshipActionValue =
-  | "married"
-  | "no"
-  | "platonic"
-  | "proposed"
-  | "romantic"
-  | "yes";
+type RelationshipPrompt = "choose_path" | "household" | "next_note";
 
-export interface RelationshipPresentation {
-  actions: RelationshipActionValue[];
-  prompt?: RelationshipPrompt;
-  showsProposalWarning?: boolean;
-  status?: RelationshipStatus;
-}
-
-export type RelationshipPrompt = "choose_path" | "household" | "next_note";
-
-export type RelationshipStatus =
+type RelationshipStatus =
   | "best_friends"
   | "dating"
   | "engaged"
-  | "married"
   | "married_child_free"
   | "married_kids"
+  | "married"
   | "path_not_chosen";
 
 interface RelationshipPresentationInput {
-  breakUpsDisabled: boolean;
-  childChoice: ChildChoice;
-  level: number;
-  partnerVillager: null | VillagerId;
-  relationship: VillagerRelationship;
-  villagerId: VillagerId;
+  readonly breakUpsDisabled: boolean;
+  readonly childChoice: ChildChoice;
+  readonly level: number;
+  readonly partnerVillager: undefined | VillagerId;
+  readonly relationship: VillagerRelationship;
+  readonly villagerId: VillagerId;
 }
 
-export function getSpouseId(
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
-): null | VillagerId {
-  for (const [villagerId, rel] of Object.entries(villagerRelationships)) {
-    if (rel === "married") return villagerId as VillagerId;
+const getSpouseId = (
+  villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>,
+): undefined | VillagerId => {
+  for (const [villagerId, rel] of recordEntries(villagerRelationships)) {
+    if (rel === "married") {
+      return villagerId;
+    }
   }
-  return null;
-}
+  return undefined;
+};
 
 /** A spouse takes precedence over an engagement left in inconsistent input. */
-export function getPartnerId(
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
-): null | VillagerId {
+const getPartnerId = (
+  villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>,
+): undefined | VillagerId => {
   const spouse = getSpouseId(villagerRelationships);
-  if (spouse !== null) return spouse;
-  for (const [villagerId, relationship] of Object.entries(villagerRelationships)) {
-    if (relationship === "proposed") return villagerId as VillagerId;
+  if (spouse !== undefined) {
+    return spouse;
   }
-  return null;
-}
+  for (const [villagerId, relationship] of recordEntries(villagerRelationships)) {
+    if (relationship === "proposed") {
+      return villagerId;
+    }
+  }
+  return undefined;
+};
 
-export function isRomantic(
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
+const isRomantic = (
+  villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>,
   villagerId: VillagerId,
-): boolean {
+): boolean => {
   const rel = villagerRelationships[villagerId];
   return rel === "romantic" || rel === "proposed" || rel === "married";
-}
+};
 
-/**
- * Merges an imported household into the local one without mutating either. The policy:
- *
- * - No local spouse: an incoming marriage applies silently. With break-ups enabled, other
- *   romances become platonic; undecided paths stay open.
- * - Different spouses: one spouse conflict; the incoming marriage and child choice are skipped,
- *   while other villagers still merge.
- * - Same spouse: an incoming non-married value for the local spouse is a conflict, and disputes
- *   the household its child choice would apply to.
- * - Everyone else: a forward move within a branch (undecided → anything, romantic → proposed) is
- *   silent; a move between branches or backward is a conflict. An incoming "undecided" or an
- *   omitted villager is a no-op.
- * - Child choice applies only against a settled household, and conflicts when both sides declared
- *   different choices.
- */
-export function mergeHousehold(
-  local: Readonly<Household>,
-  incoming: Partial<Household>,
-): HouseholdMergeResult {
-  const conflicts: MergeConflict[] = [];
-  const breakUpsDisabled = incoming.breakUpsDisabled ?? local.breakUpsDisabled;
-  const correctOldCascade =
-    breakUpsDisabled &&
-    !local.breakUpsDisabled &&
-    getPartnerId(local.villagerRelationships) !== null;
-  const counts = {
-    breakUpsDisabled: Number(breakUpsDisabled !== local.breakUpsDisabled),
-    childChoice: 0,
-    villagerRelationships: 0,
-  };
-  const villagerRelationships = { ...local.villagerRelationships };
-  let childChoice = local.childChoice;
+/** The hearts at which a dateable villager offers the choice between friendship & romance. */
+const CHOOSE_PATH_HEARTS = 8;
 
-  const localMarried = getSpouseId(villagerRelationships);
-  // The spouse whose household the incoming child choice may apply to, if that household is settled.
-  let householdVillagerId: null | VillagerId = localMarried;
+/** The hearts at which the player can propose. */
+const PROPOSAL_HEARTS = 10;
 
-  if (incoming.villagerRelationships) {
-    const importedRelationships = incoming.villagerRelationships;
-    const importedMarried = getSpouseId(importedRelationships);
-    // Spouses, past or present, that the general per-villager pass must not touch.
-    const skipVillagerIds = new Set<VillagerId>();
-
-    if (localMarried === null && importedMarried !== null) {
-      villagerRelationships[importedMarried] = "married";
-      counts.villagerRelationships++;
-      householdVillagerId = importedMarried;
-      skipVillagerIds.add(importedMarried);
-      applyEngagementCascade(villagerRelationships, breakUpsDisabled);
-    } else if (
-      localMarried !== null &&
-      importedMarried !== null &&
-      importedMarried !== localMarried
-    ) {
-      conflicts.push({
-        incomingVillagerId: importedMarried,
-        kind: "spouse",
-        localVillagerId: localMarried,
-      });
-      skipVillagerIds.add(localMarried);
-      skipVillagerIds.add(importedMarried);
-      householdVillagerId = null;
-    } else if (localMarried !== null) {
-      const importedLocalSpouseRel = importedRelationships[localMarried];
-      if (importedLocalSpouseRel && importedLocalSpouseRel !== "married") {
-        conflicts.push({
-          incomingRelationship: importedLocalSpouseRel,
-          kind: "relationship",
-          localRelationship: "married",
-          villagerId: localMarried,
-        });
-        householdVillagerId = null;
-      }
-      skipVillagerIds.add(localMarried);
-    }
-
-    for (const [villagerIdStr, importedRel] of Object.entries(importedRelationships)) {
-      const villagerId = villagerIdStr as VillagerId;
-      if (!importedRel || importedRel === "undecided" || skipVillagerIds.has(villagerId)) {
-        continue;
-      }
-
-      const localRel = villagerRelationships[villagerId] ?? "undecided";
-      if (localRel === importedRel) continue;
-
-      const movesForward =
-        localRel === "undecided" ||
-        (correctOldCascade && localRel === "platonic" && importedRel === "romantic") ||
-        (relationshipBranch(localRel) === relationshipBranch(importedRel) &&
-          relationshipRank(importedRel) > relationshipRank(localRel));
-      if (movesForward) {
-        villagerRelationships[villagerId] = importedRel;
-        counts.villagerRelationships++;
-      } else {
-        conflicts.push({
-          incomingRelationship: importedRel,
-          kind: "relationship",
-          localRelationship: localRel,
-          villagerId,
-        });
-      }
-    }
-  }
-
-  const importedChoice = incoming.childChoice;
-  if (
-    householdVillagerId !== null &&
-    importedChoice !== undefined &&
-    importedChoice !== "undeclared"
-  ) {
-    if (childChoice === "undeclared") {
-      childChoice = importedChoice;
-      counts.childChoice = 1;
-    } else if (childChoice !== importedChoice) {
-      conflicts.push({
-        incomingChildChoice: importedChoice,
-        kind: "childChoice",
-        localChildChoice: childChoice,
-        villagerId: householdVillagerId,
-      });
-    }
-  }
-
-  applyEngagementCascade(villagerRelationships, breakUpsDisabled);
-  return { breakUpsDisabled, childChoice, conflicts, counts, villagerRelationships };
-}
-
-/** Ends existing romances when a partner exists and break-ups are enabled. Mutates in place. */
-export function applyEngagementCascade(
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
-  breakUpsDisabled: boolean,
-): void {
-  if (breakUpsDisabled) return;
-  const partnerVillager = getPartnerId(villagerRelationships);
-  if (!partnerVillager) return;
-  for (const [villagerId, rel] of Object.entries(villagerRelationships)) {
-    if (villagerId !== partnerVillager && (rel === "romantic" || rel === "proposed")) {
-      villagerRelationships[villagerId as VillagerId] = "platonic";
-    }
-  }
-}
-
-/**
- * Which branch of the relationship tree `rel` belongs to: `undecided` splits into a `platonic`
- * branch and a `romantic` branch (romantic → proposed → married). Used to tell a lateral move
- * (a household merge conflict) from a forward move up a branch (silent).
- */
-export function relationshipBranch(
-  rel: VillagerRelationship,
-): "platonic" | "romantic" | "undecided" {
-  if (rel === "platonic") return "platonic";
-  if (rel === "undecided") return "undecided";
-  return "romantic";
-}
-
-export function relationshipPresentation({
+const relationshipPresentation = ({
   breakUpsDisabled,
   childChoice,
   level,
   partnerVillager,
   relationship,
   villagerId,
-}: RelationshipPresentationInput): RelationshipPresentation {
-  const hasOtherPartner = partnerVillager !== null && partnerVillager !== villagerId;
+}: RelationshipPresentationInput): RelationshipPresentation => {
+  const hasOtherPartner = partnerVillager !== undefined && partnerVillager !== villagerId;
 
-  if (relationship === "undecided") {
-    if (level < 8) return { actions: [] };
+  return relationshipPresentations[relationship]({
+    breakUpsDisabled,
+    childChoice,
+    hasOtherPartner,
+    level,
+  });
+};
+
+interface PresentationContext {
+  readonly breakUpsDisabled: boolean;
+  readonly childChoice: Household["childChoice"];
+  readonly hasOtherPartner: boolean;
+  readonly level: number;
+}
+
+const relationshipPresentations: Record<
+  VillagerRelationship,
+  (context: PresentationContext) => RelationshipPresentation
+> = {
+  married: ({ childChoice }) =>
+    childChoice === "undeclared"
+      ? { actions: ["yes", "no"], prompt: "household", status: "married" }
+      : { actions: [], status: childChoice === "yes" ? "married_kids" : "married_child_free" },
+  platonic: () => ({ actions: [], status: "best_friends" }),
+  proposed: () => ({ actions: ["married"], prompt: "next_note", status: "engaged" }),
+  romantic: ({ breakUpsDisabled, hasOtherPartner, level }) => {
+    const canPropose = level >= PROPOSAL_HEARTS && !hasOtherPartner;
     return {
-      actions: hasOtherPartner && !breakUpsDisabled ? ["platonic"] : ["platonic", "romantic"],
-      prompt: "choose_path",
-      status: "path_not_chosen",
-    };
-  }
-
-  if (relationship === "platonic") return { actions: [], status: "best_friends" };
-
-  if (relationship === "romantic") {
-    return {
-      actions: level >= 10 && !hasOtherPartner ? ["proposed"] : [],
-      prompt: level >= 10 && !hasOtherPartner ? "next_note" : undefined,
-      showsProposalWarning: level >= 10 && !hasOtherPartner && !breakUpsDisabled,
+      actions: canPropose ? ["proposed"] : [],
+      prompt: canPropose ? "next_note" : undefined,
+      showsProposalWarning: canPropose && !breakUpsDisabled,
       status: "dating",
     };
-  }
+  },
+  undecided: ({ breakUpsDisabled, hasOtherPartner, level }) =>
+    level < CHOOSE_PATH_HEARTS
+      ? { actions: [] }
+      : {
+          actions: hasOtherPartner && !breakUpsDisabled ? ["platonic"] : ["platonic", "romantic"],
+          prompt: "choose_path",
+          status: "path_not_chosen",
+        },
+};
 
-  if (relationship === "proposed") {
-    return {
-      actions: ["married"],
-      prompt: "next_note",
-      status: "engaged",
-    };
-  }
-
-  if (childChoice === "undeclared") {
-    return {
-      actions: ["yes", "no"],
-      prompt: "household",
-      status: "married",
-    };
-  }
-
-  return {
-    actions: [],
-    status: childChoice === "yes" ? "married_kids" : "married_child_free",
-  };
-}
-
-/** Progress within a relationship branch; only meaningful when comparing two values on the same branch. */
-export function relationshipRank(rel: VillagerRelationship): number {
-  switch (rel) {
-    case "married":
-      return 3;
-    case "platonic":
-    case "romantic":
-      return 1;
-    case "proposed":
-      return 2;
-    case "undecided":
-      return 0;
-  }
-}
+export { getPartnerId, getSpouseId, isRomantic, relationshipPresentation };
+export type {
+  Household,
+  RelationshipActionValue,
+  RelationshipPresentation,
+  RelationshipPrompt,
+  RelationshipStatus,
+};

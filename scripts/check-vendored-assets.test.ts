@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ALLOWED_FONT_FILES, findVendoredAssets } from "./check-vendored-assets.js";
 
-const check = (files: Record<string, string>) =>
+const check = (files: Partial<Record<string, string>>) =>
   findVendoredAssets(Object.keys(files), (file) => {
     const text = files[file];
     if (text === undefined) {
@@ -15,13 +15,14 @@ const check = (files: Record<string, string>) =>
 // assembled at runtime so this file doesn't trip the check it tests.
 const body = (magic: string, length: number) => magic + "Ab0+".repeat(Math.ceil(length / 4));
 const dataUri = (type: string) => ["data", `${type};base64,`].join(":");
-const wrap = (text: string) => (text.match(/.{1,76}/g) ?? []).join("\n");
+const wrap = (text: string) => (text.match(/.{1,76}/gu) ?? []).join("\n");
 
 describe("vendored asset check", () => {
   it("allows the open-licensed app fonts & rejects any other font file", () => {
     const [allowed] = ALLOWED_FONT_FILES;
-    expect(check({ [allowed]: "" })).toEqual([]);
-    expect(check({ "static/fonts/satoshi-regular.woff2": "" })).toEqual([
+
+    expect(check({ [allowed]: "" })).toStrictEqual([]);
+    expect(check({ "static/fonts/satoshi-regular.woff2": "" })).toStrictEqual([
       expect.objectContaining({ file: "static/fonts/satoshi-regular.woff2" }),
     ]);
     expect(check({ "docs/design/Satoshi.OTF": "", "fonts/game.ttc": "" })).toHaveLength(2);
@@ -32,16 +33,17 @@ describe("vendored asset check", () => {
       findVendoredAssets(["static/fonts/satoshi-regular.woff2"], () => {
         throw new Error("ENOENT");
       }),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it("rejects a font inlined as a data URI, once per line", () => {
     const css = `@font-face { src: url(${dataUri("font/woff2")}${body("d09GMk9UVE8", 200)}); }`;
-    expect(check({ "mockup.html": `<style>\n${css}\n</style>` })).toEqual([
+
+    expect(check({ "mockup.html": `<style>\n${css}\n</style>` })).toStrictEqual([
       expect.objectContaining({
         file: "mockup.html",
         line: 2,
-        problem: expect.stringMatching(/font/),
+        problem: expect.stringMatching(/font/u) as unknown,
       }),
     ]);
     expect(
@@ -56,19 +58,24 @@ describe("vendored asset check", () => {
     ["TrueType", "AAEAAA"],
     ["Apple TrueType", "dHJ1ZQ"],
     ["font collection", "dHRjZg"],
-  ])("rejects a raw base64 %s body", (_, magic) => {
-    expect(check({ "fonts.json": JSON.stringify({ font: body(magic, 200) }) })).toHaveLength(1);
+  ])("rejects a raw base64 %s body", (_label, magic) => {
+    const json = JSON.stringify({ font: body(magic, 200) });
+
+    expect(check({ "fonts.json": json })).toHaveLength(1);
   });
 
   it("rejects long base64 sprites without a data: prefix", () => {
-    const sprites = `const SPRS = ${JSON.stringify({ a: { c: body("UklGRoAAAABXRUJQ", 400) } })};`;
-    expect(check({ "round-ten.html": sprites })).toEqual([
-      expect.objectContaining({ line: 1, problem: expect.stringMatching(/image/) }),
+    const sprites = `const SPRS = ${JSON.stringify({ adeline: { idle: body("UklGRoAAAABXRUJQ", 400) } })};`;
+
+    expect(check({ "round-ten.html": sprites })).toStrictEqual([
+      expect.objectContaining({ line: 1, problem: expect.stringMatching(/image/u) as unknown }),
     ]);
   });
 
   it("rejects line-wrapped & URL-safe base64 images", () => {
-    expect(check({ "wrapped.txt": `header\n${wrap(body("iVBORw0KGgo", 3000))}\n` })).toEqual([
+    const wrapped = wrap(body("iVBORw0KGgo", 3000));
+
+    expect(check({ "wrapped.txt": `header\n${wrapped}\n` })).toStrictEqual([
       expect.objectContaining({ line: 2 }),
     ]);
     expect(check({ "url-safe.json": `"${body("_9j_", 400).replaceAll("+", "-")}"` })).toHaveLength(
@@ -84,6 +91,6 @@ describe("vendored asset check", () => {
         "icon.svg": "<svg><path d='M0 0h24v24H0z'/></svg>",
         "sprite.webp": "binary",
       }),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 });

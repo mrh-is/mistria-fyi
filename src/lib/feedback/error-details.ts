@@ -8,11 +8,13 @@ const QUOTED = /"[^"]*"|'[^']*'|`[^`]*`|“[^”]*”/gu;
  * error's name & message, redacts quoted fragments, and caps the length. Returns `undefined` for a
  * thrown value that isn't an `Error`, since there's nothing safe to describe.
  */
-export function describeErrorForReport(error: unknown): string | undefined {
-  if (!(error instanceof Error)) return undefined;
+export const describeErrorForReport = (error: unknown): string | undefined => {
+  if (!(error instanceof Error)) {
+    return undefined;
+  }
   const message = error.message.replaceAll(QUOTED, REDACTED).replaceAll(/\s+/gu, " ").trim();
   const details = message ? `${error.name}: ${message}` : error.name;
   return details.length > MAX_DETAILS_LENGTH
     ? `${details.slice(0, MAX_DETAILS_LENGTH - 1)}…`
     : details;
-}
+};

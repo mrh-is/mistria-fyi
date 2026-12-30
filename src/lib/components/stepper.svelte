@@ -1,7 +1,6 @@
 <script lang="ts">
   import IconMinus from "@tabler/icons-svelte-runes/icons/minus";
   import IconPlus from "@tabler/icons-svelte-runes/icons/plus";
-
   import type { Snippet } from "svelte";
 
   let {
@@ -34,9 +33,11 @@
   class="stepper"
   style:--stepper-accent-color={accentColor}
   role={label ? "group" : undefined}
-  aria-label={label && value
-    ? /* @wc-context: stepper group label */ /* @wc-include */ `${label}, ${value}`
-    : label}
+  aria-label={
+    label && value
+      ? /* @wc-context: stepper group label */ /* @wc-include */ `${label}, ${value}`
+      : label
+  }
 >
   <button
     type="button"

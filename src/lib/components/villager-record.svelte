@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { tick } from "svelte";
 
   import { imageError } from "#lib/attachments/image-error.js";
@@ -7,21 +8,19 @@
   import Stepper from "#lib/components/stepper.svelte";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
   import { getName } from "#lib/data/names.js";
-  import { isVillagerComplete, MAX_HEART_LEVEL } from "#lib/engine/progress.js";
+  import { MAX_HEART_LEVEL, isVillagerComplete } from "#lib/engine/progress.js";
   import { getPartnerId, relationshipPresentation } from "#lib/engine/relationships.js";
-  import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
-  import { villagerSpriteUrl } from "#lib/sprites/sprite-url.js";
-  import { userState } from "#lib/stores/user-state.svelte.js";
-  import { seasonLabel, seasonLabelAbbr } from "#lib/utils/format.js";
-  import { relationshipLevelColor } from "#lib/utils/palette.js";
-  import { page } from "$app/state";
-
   import type {
     RelationshipActionValue,
     RelationshipPrompt,
     RelationshipStatus,
   } from "#lib/engine/relationships.js";
+  import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
+  import { villagerSpriteUrl } from "#lib/sprites/sprite-url.js";
+  import { userState } from "#lib/stores/user-state.svelte.js";
   import type { Villager, VillagerId } from "#lib/types/tracker-data.js";
+  import { seasonLabel, seasonLabelAbbr } from "#lib/utils/format.js";
+  import { relationshipLevelColor } from "#lib/utils/palette.js";
 
   let {
     compact = false,
@@ -96,46 +95,48 @@
   const hiddenVillager = /* @wc-include */ "hidden villager";
   let visibleName = $derived(isSpoilered ? "Hidden villager" : name);
 
-  async function applyAction(value: RelationshipActionValue): Promise<void> {
+  const applyAction = async (value: RelationshipActionValue): Promise<void> => {
     // The roster can unmount this record once the action settles it (completed rows hidden),
     // which nulls `recordElement`, so resolve the fallback focus targets first.
     const record = recordElement;
     const neighbor = record.nextElementSibling ?? record.previousElementSibling;
     const list = record.parentElement;
     mutateWithCelebration(() => {
-      if (value === "yes" || value === "no") userState.setChildChoice(value);
-      else userState.setVillagerRelationship(id, value);
+      if (value === "yes" || value === "no") {
+        userState.setChildChoice(value);
+      } else {
+        userState.setVillagerRelationship(id, value);
+      }
     });
 
     await tick();
     if (record.isConnected) {
-      const nextAction = record.querySelector<HTMLButtonElement>("[data-relationship-action]");
-      if (nextAction) nextAction.focus();
-      else record.focus();
+      (record.querySelector<HTMLElement>("[data-relationship-action]") ?? record).focus();
     } else if (neighbor instanceof HTMLElement && neighbor.isConnected) {
       neighbor.focus();
     } else {
       list?.focus();
     }
-  }
+  };
 
-  function mutateWithCelebration(mutate: () => void): void {
+  const mutateWithCelebration = (mutate: () => void): void => {
     celebrateProgress("villagers", mutate);
-  }
+  };
 
-  function setLevel(level: number): void {
+  const setLevel = (level: number): void => {
     mutateWithCelebration(() => {
       userState.setHeartLevel(id, level);
     });
-  }
+  };
 </script>
 
 <li
   bind:this={recordElement}
   {@attach reportable}
-  class="villager-record"
-  class:villager-record--complete={completed}
-  class:villager-record--spoilered={isSpoilered}
+  class={[
+    "villager-record",
+    { "villager-record--complete": completed, "villager-record--spoilered": isSpoilered },
+  ]}
   data-villager-record
   data-compact={compact}
   id="villager-{id}"
@@ -146,7 +147,7 @@
       {#if !imageFailed}
         <img
           src={villagerSpriteUrl(id)}
-          class:villager-silhouette={isSpoilered}
+          class={{ "villager-silhouette": isSpoilered }}
           alt=""
           width="44"
           height="44"
@@ -204,7 +205,7 @@
     </span>
     <span class="villager-marks" aria-hidden="true">
       {#each { length: MAX_HEART_LEVEL } as _, index (index)}
-        {@const filled = !isSpoilered && index < storedLevel}
+        {const filled = $derived(!isSpoilered && index < storedLevel)}
         <span
           class="villager-mark"
           data-villager-mark
@@ -230,9 +231,9 @@
           <button
             type="button"
             data-relationship-action
-            aria-describedby={action === "proposed" && presentation.showsProposalWarning
-              ? warningId
-              : undefined}
+            aria-describedby={
+              action === "proposed" && presentation.showsProposalWarning ? warningId : undefined
+            }
             onclick={() => applyAction(action)}
           >
             {relationshipActionLabel[action]}

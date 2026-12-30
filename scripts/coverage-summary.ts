@@ -5,42 +5,55 @@
  * `pnpm run test:coverage`.
  */
 import "#scripts/lib/require-pinned-node";
-
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { FULL_PERCENT } from "#lib/utils/units.ts";
+import { number, object, parseJson, recordOf } from "#scripts/lib/check-json";
+import type { Check } from "#scripts/lib/check-json";
 import { toPosixPath } from "#scripts/lib/paths";
 
 interface Metric {
-  covered: number;
-  pct: number;
-  total: number;
+  readonly covered: number;
+  /** Istanbul writes "Unknown" when there was nothing to measure. */
+  readonly pct: "Unknown" | number;
+  readonly total: number;
 }
 
-export interface FileCoverage {
-  branches: Metric;
-  functions: Metric;
-  lines: Metric;
-  statements: Metric;
+interface FileCoverage {
+  readonly branches: Metric;
+  readonly functions: Metric;
+  readonly lines: Metric;
+  readonly statements: Metric;
 }
 
-export type CoverageSummary = Record<string, FileCoverage>;
+type CoverageSummary = Readonly<Record<string, FileCoverage>>;
 
-/** The areas `vite.config.ts` measures, in the order the table lists them. */
+const percentage: Check<Metric["pct"]> = (value, path) =>
+  value === "Unknown" ? value : number(value, path);
+const checkMetric = object<Metric>({ covered: number, pct: percentage, total: number });
+const coverageSummary = recordOf(
+  object<FileCoverage>({
+    branches: checkMetric,
+    functions: checkMetric,
+    lines: checkMetric,
+    statements: checkMetric,
+  }),
+);
+
+/** The areas `vite.config.vitest.ts` measures, in the order the table lists them. */
 const AREAS = ["src/lib/engine/", "src/lib/stores/", "pipeline/src/"] as const;
 const METRICS = ["lines", "branches", "functions", "statements"] as const;
 const LOWEST_FILE_COUNT = 10;
 
-function percent(covered: number, total: number): string {
-  return `${total === 0 ? 100 : Number(((covered / total) * 100).toFixed(1))}%`;
-}
+const percent = (covered: number, total: number): string =>
+  `${total === 0 ? FULL_PERCENT : Number(((covered / total) * FULL_PERCENT).toFixed(1))}%`;
 
-function cell({ covered, total }: Pick<Metric, "covered" | "total">): string {
-  return `${percent(covered, total)} (${covered}/${total})`;
-}
+const cell = ({ covered, total }: Pick<Metric, "covered" | "total">): string =>
+  `${percent(covered, total)} (${covered}/${total})`;
 
-function sumMetrics(files: FileCoverage[]): Record<(typeof METRICS)[number], Metric> {
+const sumMetrics = (files: readonly FileCoverage[]): Record<(typeof METRICS)[number], Metric> => {
   const sum = (metric: (typeof METRICS)[number]) => {
     const covered = files.reduce((total, file) => total + file[metric].covered, 0);
     const total = files.reduce((count, file) => count + file[metric].total, 0);
@@ -52,13 +65,15 @@ function sumMetrics(files: FileCoverage[]): Record<(typeof METRICS)[number], Met
     lines: sum("lines"),
     statements: sum("statements"),
   };
-}
+};
 
-function row(label: string, coverage: Record<(typeof METRICS)[number], Metric>): string {
-  return `| ${label} | ${METRICS.map((metric) => cell(coverage[metric])).join(" | ")} |`;
-}
+/** Nothing to cover counts as fully covered, as it does in `percent`. */
+const sortValue = ({ pct }: Metric): number => (pct === "Unknown" ? FULL_PERCENT : pct);
 
-export function formatCoverageSummary(summary: CoverageSummary, root: string): string {
+const row = (label: string, coverage: Readonly<Record<(typeof METRICS)[number], Metric>>): string =>
+  `| ${label} | ${METRICS.map((metric) => cell(coverage[metric])).join(" | ")} |`;
+
+const formatCoverageSummary = (summary: CoverageSummary, root: string): string => {
   const files = Object.entries(summary)
     .filter(([path]) => path !== "total")
     // Areas are written with `/`, so normalize Windows separators before grouping.
@@ -70,10 +85,10 @@ export function formatCoverageSummary(summary: CoverageSummary, root: string): s
       sumMetrics(files.filter(({ path }) => path.startsWith(area)).map(({ coverage }) => coverage)),
     ),
   );
-  const totalRow = summary.total ? [row("**Total**", summary.total)] : [];
+  const totalRow = "total" in summary ? [row("**Total**", summary.total)] : [];
 
   const lowest = files
-    .toSorted((first, second) => first.coverage.lines.pct - second.coverage.lines.pct)
+    .toSorted((first, second) => sortValue(first.coverage.lines) - sortValue(second.coverage.lines))
     .slice(0, LOWEST_FILE_COUNT)
     .map(({ coverage, path }) => `| \`${path}\` | ${cell(coverage.lines)} |`);
 
@@ -97,12 +112,17 @@ export function formatCoverageSummary(summary: CoverageSummary, root: string): s
     "</details>",
     "",
   ].join("\n");
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = resolve(import.meta.dirname, "..");
-  const summary = JSON.parse(
+  const summary = parseJson(
     readFileSync(resolve(root, "coverage/coverage-summary.json"), "utf8"),
-  ) as CoverageSummary;
+    "coverage-summary.json",
+    coverageSummary,
+  );
   process.stdout.write(formatCoverageSummary(summary, root));
 }
+
+export { coverageSummary, formatCoverageSummary };
+export type { CoverageSummary, FileCoverage };

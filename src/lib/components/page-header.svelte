@@ -1,16 +1,15 @@
 <script lang="ts">
-  import IconArrowLeft from "@tabler/icons-svelte-runes/icons/arrow-left";
-
-  import { Icon } from "#lib/components/icon/index.js";
-  import { formatNumber } from "#lib/utils/format.js";
-  import { localizedHref } from "#lib/utils/localized-href.js";
   import { page } from "$app/state";
-
+  import type { Path } from "$app/types";
+  import IconArrowLeft from "@tabler/icons-svelte-runes/icons/arrow-left";
   import type { Snippet } from "svelte";
 
+  import { Icon } from "#lib/components/icon/index.js";
   import type { CategoryKey } from "#lib/engine/categories.js";
   import type { CategoryProgress } from "#lib/engine/progress.js";
-  import type { Path } from "$app/types";
+  import { formatNumber } from "#lib/utils/format.js";
+  import { localizedHref } from "#lib/utils/localized-href.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   let {
     backHref = "",
@@ -32,24 +31,29 @@
 
   const pct = $derived(
     progress !== undefined && progress.total > 0
-      ? Math.round((progress.completed / progress.total) * 100)
+      ? Math.round((progress.completed / progress.total) * FULL_PERCENT)
       : undefined,
   );
 
   const todoPct = $derived(
-    progress !== undefined && progress.total > 0 ? (progress.todo / progress.total) * 100 : 0,
+    progress !== undefined && progress.total > 0
+      ? (progress.todo / progress.total) * FULL_PERCENT
+      : 0,
   );
 </script>
 
 <header
   bind:this={ref}
-  class="page-header"
-  class:page-header--category={category !== undefined}
-  class:page-header--complete={pct === 100}
+  class={[
+    "page-header",
+    { "page-header--category": category !== undefined, "page-header--complete": pct === 100 },
+  ]}
   data-page-header={category === undefined ? "generic" : "category"}
-  style={category !== undefined && pct !== undefined
-    ? `--category-progress-percent: ${pct}%; --category-todo-percent: ${todoPct}%;`
-    : undefined}
+  style={
+    category !== undefined && pct !== undefined
+      ? `--category-progress-percent: ${pct}%; --category-todo-percent: ${todoPct}%;`
+      : undefined
+  }
 >
   <a class="page-header__back" href={localizedHref(backHref)} aria-label={backLabel}>
     <IconArrowLeft class="size-5" />
@@ -60,21 +64,19 @@
   <h1 class="page-header__title" data-testid="page-header-title">{title}</h1>
   {#if pct !== undefined && progress !== undefined}
     <span class="page-header__count">
-      <span class="sr-only" aria-live="polite"
-        >{`${formatNumber(progress.completed, page.data.locale)} of ${formatNumber(progress.total, page.data.locale)} completed`}</span
-      >
-      <span aria-hidden="true"
-        >{formatNumber(progress.completed, page.data.locale)} / {formatNumber(
-          progress.total,
-          page.data.locale,
-        )}</span
-      >
+      <span class="sr-only" aria-live="polite">
+        {`${formatNumber(progress.completed, page.data.locale)} of ${formatNumber(progress.total, page.data.locale)} completed`}
+      </span>
+      <span aria-hidden="true">
+        {formatNumber(progress.completed, page.data.locale)} /
+        {formatNumber(progress.total, page.data.locale)}
+      </span>
     </span>
   {/if}
   {#if category !== undefined}
-    <span class="page-header__ribbon" data-page-header-ribbon aria-hidden="true"
-      ><Icon.Category {category} class="page-header__icon" /></span
-    >
+    <span class="page-header__ribbon" data-page-header-ribbon aria-hidden="true">
+      <Icon.Category {category} class="page-header__icon" />
+    </span>
 
     <span class="page-header__edge-mask" aria-hidden="true"></span>
     <span class="page-header__progress" aria-hidden="true"><i></i><b></b></span>

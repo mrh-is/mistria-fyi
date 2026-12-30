@@ -9,17 +9,17 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 const waterQuest = trackerData.mines.seals[0].questId;
 
-async function stepDown(): Promise<void> {
+const stepDown = async (): Promise<void> => {
   await fireEvent.click(screen.getByRole("button", { name: "Go down one floor" }));
   await tick();
-}
+};
 
-async function confirm(name: string): Promise<void> {
+const confirm = async (name: string): Promise<void> => {
   await fireEvent.click(screen.getByRole("button", { name }));
   await tick();
-}
+};
 
-describe("MinesContent floor stepper", () => {
+describe("<MinesContent> floor stepper", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
     renderWithFeedback(MinesContent, { compact: true, locale: "en" });
@@ -39,9 +39,11 @@ describe("MinesContent floor stepper", () => {
     flushSync();
     await stepDown();
 
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByRole("alertdialog")).not.toBeNull();
     expect(userState.state.progress.mineFloor).toBe(20);
+
     await confirm("Never mind");
+
     expect(userState.state.progress.mineFloor).toBe(20);
   });
 
@@ -70,9 +72,11 @@ describe("MinesContent floor stepper", () => {
     await fireEvent.change(input, { target: { value: "30" } });
     await tick();
 
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByRole("alertdialog")).not.toBeNull();
     expect(input.value).toBe("0");
+
     await confirm("Never mind");
+
     expect(userState.state.progress.mineFloor).toBe(0);
   });
 });

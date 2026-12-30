@@ -6,14 +6,14 @@
 //
 //   pnpm run fonts:upload [dist-dir]   (DRY_RUN=1 previews without uploading)
 import "#scripts/lib/require-pinned-node";
-
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { loadR2UploadSecrets, r2UploadOptionsFromEnv, r2UploadTree } from "#scripts/lib/r2-upload";
+import { r2UploadOptionsFromEnv, r2UploadTree } from "#scripts/lib/r2-upload";
+import { loadR2UploadSecrets } from "#scripts/lib/r2-upload/wrangler";
 
-export async function uploadLocaleFonts(distDir: string): Promise<number> {
+const uploadLocaleFonts = async (distDir: string): Promise<number> => {
   // Keys are the paths under the dist dir (fonts/...).
   const fontsDir = path.join(distDir, "fonts");
   if (!existsSync(fontsDir)) {
@@ -31,7 +31,7 @@ export async function uploadLocaleFonts(distDir: string): Promise<number> {
     r2UploadOptionsFromEnv(),
   );
   return uploaded ? 0 : 1;
-}
+};
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const defaultDir = path.join(import.meta.dirname, "../.locale-fonts-dist");
@@ -40,3 +40,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   }
   process.exitCode = await uploadLocaleFonts(process.argv[2] ?? defaultDir);
 }
+
+export { uploadLocaleFonts };

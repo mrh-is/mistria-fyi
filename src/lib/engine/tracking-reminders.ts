@@ -1,5 +1,5 @@
 import type { TrackingLane, TrackingReminders } from "#lib/sync/lane-state.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { MS_PER_DAY } from "#lib/utils/units.js";
 
 /**
  * When the data-loss reminders show (`docs/app-architecture.md` § Tracking lanes). Safari can clear
@@ -7,26 +7,27 @@ import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
  * home-screen nudge keeps its own: it returns once this long has passed since it last showed, and
  * only if progress changed meanwhile.
  */
-export const INSTALL_NUDGE_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
+const INSTALL_NUDGE_COOLDOWN_DAYS = 3;
+const INSTALL_NUDGE_COOLDOWN_MS = INSTALL_NUDGE_COOLDOWN_DAYS * MS_PER_DAY;
 
 /** How many more facts tracked by hand earn another backup suggestion. */
-export const BACKUP_SUGGESTION_INTERVAL = 100;
+const BACKUP_SUGGESTION_INTERVAL = 100;
 
 /**
  * What prompts the home-screen nudge: choosing to track by hand, opening the app, or finishing a
  * section or category.
  */
-export type InstallNudgeMoment = "lane-chosen" | "milestone" | "open";
+type InstallNudgeMoment = "lane-chosen" | "milestone" | "open";
 
-export interface InstallNudgeContext {
+interface InstallNudgeContext {
   /** A {@link progressFingerprint} of progress now. */
-  fingerprint: string;
-  hasAnyProgress: boolean;
+  readonly fingerprint: string;
+  readonly hasAnyProgress: boolean;
   /** An iPhone or iPad browser, not the home screen app, which keeps its own storage. */
-  iosBrowser: boolean;
-  lane: TrackingLane | undefined;
-  now: number;
-  reminders: DeepReadonly<TrackingReminders> | undefined;
+  readonly iosBrowser: boolean;
+  readonly lane: TrackingLane | undefined;
+  readonly now: number;
+  readonly reminders: TrackingReminders | undefined;
 }
 
 /**
@@ -35,28 +36,39 @@ export interface InstallNudgeContext {
  * always shows it. Otherwise it shows the first time there's progress to lose, then again only
  * after the cooldown & a change to progress since it last showed.
  */
-export function shouldNudgeInstall(
-  moment: InstallNudgeMoment,
-  context: InstallNudgeContext,
-): boolean {
+const shouldNudgeInstall = (moment: InstallNudgeMoment, context: InstallNudgeContext): boolean => {
   const { iosBrowser, lane, reminders } = context;
-  if (!iosBrowser || lane === undefined) return false;
+  if (!iosBrowser || lane === undefined) {
+    return false;
+  }
   const install = reminders?.install;
-  if (install?.dismissed) return false;
-  if (moment === "lane-chosen") return true;
-  if (!context.hasAnyProgress) return false;
-  if (install?.shownAt === undefined) return true;
+  if (install?.dismissed) {
+    return false;
+  }
+  if (moment === "lane-chosen") {
+    return true;
+  }
+  return context.hasAnyProgress && shouldRepeatInstallNudge(install, context);
+};
+
+const shouldRepeatInstallNudge = (
+  install: NonNullable<InstallNudgeContext["reminders"]>["install"],
+  context: InstallNudgeContext,
+): boolean => {
+  if (install?.shownAt === undefined) {
+    return true;
+  }
   const elapsed = context.now - install.shownAt;
   // A clock set back past the last showing can't prove the cooldown is still running.
   const cooled = elapsed < 0 || elapsed >= INSTALL_NUDGE_COOLDOWN_MS;
   return cooled && install.fingerprint !== context.fingerprint;
-}
+};
 
-export interface BackupSuggestionContext {
+interface BackupSuggestionContext {
   /** How many facts progress holds now. */
-  factCount: number;
-  lane: TrackingLane | undefined;
-  reminders: DeepReadonly<TrackingReminders> | undefined;
+  readonly factCount: number;
+  readonly lane: TrackingLane | undefined;
+  readonly reminders: TrackingReminders | undefined;
 }
 
 /**
@@ -64,26 +76,39 @@ export interface BackupSuggestionContext {
  * progress, once it holds {@link BACKUP_SUGGESTION_INTERVAL} more facts than at the last suggestion
  * or download. A device that never had one counts from zero.
  */
-export function shouldSuggestBackup({
-  factCount,
-  lane,
-  reminders,
-}: BackupSuggestionContext): boolean {
-  if (lane !== "manual") return false;
+const shouldSuggestBackup = ({ factCount, lane, reminders }: BackupSuggestionContext): boolean => {
+  if (lane !== "manual") {
+    return false;
+  }
   return factCount - (reminders?.backupFacts ?? 0) >= BACKUP_SUGGESTION_INTERVAL;
-}
+};
+
+/** FNV-1a's published 32-bit constants. */
+const FNV_OFFSET_BASIS = 0x81_1c_9d_c5;
+const FNV_PRIME = 0x01_00_01_93;
+/** The largest base `toString` writes, so the digest is as short as it can be. */
+const BASE_36 = 36;
 
 /**
  * A short, stable digest of progress facts (`progressFacts`), so a reminder can tell whether
  * progress changed since it showed without storing a copy. FNV-1a over the sorted facts.
  */
-export function progressFingerprint(facts: ReadonlyMap<string, string>): string {
-  let hash = 0x81_1c_9d_c5;
+const progressFingerprint = (facts: ReadonlyMap<string, string>): string => {
+  let hash = FNV_OFFSET_BASIS;
   for (const key of [...facts.keys()].toSorted()) {
     for (const char of `${key}=${facts.get(key)};`) {
       hash ^= char.codePointAt(0) ?? 0;
-      hash = Math.imul(hash, 0x01_00_01_93) >>> 0;
+      hash = Math.imul(hash, FNV_PRIME) >>> 0;
     }
   }
-  return `${facts.size.toString(36)}-${hash.toString(36)}`;
-}
+  return `${facts.size.toString(BASE_36)}-${hash.toString(BASE_36)}`;
+};
+
+export {
+  BACKUP_SUGGESTION_INTERVAL,
+  INSTALL_NUDGE_COOLDOWN_MS,
+  progressFingerprint,
+  shouldNudgeInstall,
+  shouldSuggestBackup,
+};
+export type { BackupSuggestionContext, InstallNudgeContext, InstallNudgeMoment };

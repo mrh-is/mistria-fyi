@@ -1,25 +1,26 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import IconCompletion from "#lib/components/icon/icon-completion.svelte";
   import SkillPerks from "#lib/components/skill-perks.svelte";
   import Stepper from "#lib/components/stepper.svelte";
   import { Input } from "#lib/components/ui/input/index.js";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
+  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import { MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
   import { isSkillComplete } from "#lib/engine/projections/skills.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { page } from "$app/state";
-
-  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SkillId } from "#lib/types/tracker-data.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   /** The level bar's quarters, each spanning an equal share of `MAX_SKILL_LEVEL`. */
   const SEGMENT_COUNT = 4;
   const SEGMENT_SPAN = MAX_SKILL_LEVEL / SEGMENT_COUNT;
-  const SEGMENTS = Array.from({ length: SEGMENT_COUNT }, (_, index) => ({
-    start: index * SEGMENT_SPAN,
+  const SEGMENTS = Array.from({ length: SEGMENT_COUNT }, (_value, index) => ({
     end: (index + 1) * SEGMENT_SPAN,
+    start: index * SEGMENT_SPAN,
   }));
 
   let {
@@ -50,7 +51,7 @@
   );
   let editing = $state(false);
   let editValue = $state("");
-  let editInputRef = $state<HTMLInputElement | null>(null);
+  let editInputRef = $state<HTMLInputElement>();
 
   $effect(() => {
     if (editInputRef) {
@@ -59,35 +60,43 @@
     }
   });
 
-  function commitEdit(): void {
+  const commitEdit = (): void => {
     const value = Number(editValue);
     if (editValue.trim() !== "" && Number.isFinite(value) && Number.isInteger(value)) {
       setLevelWithCelebration(value);
     }
     editing = false;
-  }
+  };
 
-  function handleEditKeydown(event: KeyboardEvent): void {
-    if (event.key === /* @wc-ignore */ "Enter") commitEdit();
-    if (event.key === /* @wc-ignore */ "Escape") editing = false;
-  }
+  const handleEditKeydown = (event: KeyboardEvent): void => {
+    if (event.key === /* @wc-ignore */ "Enter") {
+      commitEdit();
+    }
+    if (event.key === /* @wc-ignore */ "Escape") {
+      editing = false;
+    }
+  };
 
-  function segmentFill(segment: { start: number; end: number }): number {
-    if (level <= segment.start) return 0;
-    if (level >= segment.end) return 100;
-    return ((level - segment.start) / (segment.end - segment.start)) * 100;
-  }
+  const segmentFill = (segment: { end: number; start: number }): number => {
+    if (level <= segment.start) {
+      return 0;
+    }
+    if (level >= segment.end) {
+      return FULL_PERCENT;
+    }
+    return ((level - segment.start) / (segment.end - segment.start)) * FULL_PERCENT;
+  };
 
-  function setLevelWithCelebration(newLevel: number): void {
+  const setLevelWithCelebration = (newLevel: number): void => {
     celebrateProgress("skills", () => {
       userState.setSkillLevel(id, newLevel);
     });
-  }
+  };
 
-  function startEditing(): void {
+  const startEditing = (): void => {
     editing = true;
     editValue = String(level);
-  }
+  };
 </script>
 
 <li

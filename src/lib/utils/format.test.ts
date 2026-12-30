@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { composeDescriptorName, formatNumber, formatPercent, timeRangeLabel } from "./format.js";
 
-describe("composeDescriptorName", () => {
+describe(composeDescriptorName, () => {
   it("puts the descriptor first with a space, in English (Adjective order)", () => {
     expect(composeDescriptorName("Golden Retriever", "Crown", "en")).toBe("Golden Retriever Crown");
   });
@@ -18,7 +18,7 @@ describe("composeDescriptorName", () => {
   });
 });
 
-describe("formatNumber", () => {
+describe(formatNumber, () => {
   it("groups thousands per the English locale", () => {
     expect(formatNumber(5432, "en")).toBe("5,432");
   });
@@ -28,7 +28,7 @@ describe("formatNumber", () => {
   });
 });
 
-describe("formatPercent", () => {
+describe(formatPercent, () => {
   it("formats a 0-100 value with the locale's percent symbol", () => {
     expect(formatPercent(42, "en")).toBe("42%");
   });
@@ -38,7 +38,7 @@ describe("formatPercent", () => {
   });
 });
 
-describe("timeRangeLabel", () => {
+describe(timeRangeLabel, () => {
   it("uses the locale's 12-hour clock", () => {
     expect(timeRangeLabel([6, 20], "en")).toBe("6:00 AM–8:00 PM");
   });

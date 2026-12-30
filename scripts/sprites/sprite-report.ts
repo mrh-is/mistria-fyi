@@ -9,7 +9,6 @@
  * Exits nonzero when a row has neither a sprite nor a no-art entry, or a checked sprite is missing.
  */
 import "#scripts/lib/require-pinned-node";
-
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -20,81 +19,93 @@ import {
   everythingSpriteRows,
   renownRewardSprites,
 } from "#lib/sprites/everything-sprites.js";
-
 import type { EverythingSpriteRow } from "#lib/sprites/everything-sprites.js";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const REMOTE_CONCURRENCY = 16;
 
-/** The report's Markdown: placeholder rows & gaps by category, then the Renown rewards. */
-export function formatSpriteReport(
-  rows: readonly EverythingSpriteRow[],
-  renown: readonly { id: string; level: number; sprite?: { id: string; kind: string } }[],
-  missingKeys: readonly string[] = [],
-): string {
-  const lines = ["# Sprite coverage", ""];
-  const withArt = rows.filter(({ art }) => art?.kind === "sprite").length;
-  lines.push(`${String(withArt)} of ${String(rows.length)} Everything rows have a sprite.`, "");
-
-  const byCategory = Map.groupBy(
-    rows.filter(({ art }) => art?.kind !== "sprite"),
-    ({ category }) => category,
+/** One category's rows without a sprite, grouped by the reason. */
+const formatCategory = (category: string, rows: readonly EverythingSpriteRow[]): string[] => {
+  const byReason = Map.groupBy(rows, ({ art }) =>
+    art?.kind === "none" ? art.reason : "**Gap:** no sprite & no no-art entry.",
   );
-  lines.push("## Rows without a sprite", "");
-  if (byCategory.size === 0) lines.push("None.", "");
-  for (const [category, categoryRows] of [...byCategory].toSorted(([a], [b]) =>
-    a.localeCompare(b),
-  )) {
-    lines.push(`### ${category} (${String(categoryRows.length)})`, "");
-    const byReason = Map.groupBy(categoryRows, ({ art }) =>
-      art?.kind === "none" ? art.reason : "**Gap:** no sprite & no no-art entry.",
-    );
-    for (const [reason, reasonRows] of byReason) {
-      lines.push(
-        `- ${reason} (${String(reasonRows.length)})`,
-        `  - ${reasonRows.map(({ id }) => `\`${id}\``).join(", ")}`,
-      );
-    }
-    lines.push("");
-  }
+  return [
+    `### ${category} (${String(rows.length)})`,
+    "",
+    ...[...byReason].flatMap(([reason, reasonRows]) => [
+      `- ${reason} (${String(reasonRows.length)})`,
+      `  - ${reasonRows.map(({ id }) => `\`${id}\``).join(", ")}`,
+    ]),
+    "",
+  ];
+};
 
-  lines.push("## Renown rewards", "");
-  for (const { id, level, sprite } of renown) {
-    lines.push(
-      `- Level ${String(level)}: \`${id}\` → ${sprite ? `\`${sprite.kind}/${sprite.id}\`` : "no sprite"}`,
-    );
-  }
-  lines.push("");
+const formatMissingFiles = (keys: readonly string[]): string[] =>
+  keys.length === 0
+    ? []
+    : [
+        `## Missing sprite files (${String(keys.length)})`,
+        "",
+        ...keys.map((key) => `- \`${key}\``),
+        "",
+      ];
 
-  if (missingKeys.length > 0) {
-    lines.push(`## Missing sprite files (${String(missingKeys.length)})`, "");
-    for (const key of missingKeys) lines.push(`- \`${key}\``);
-    lines.push("");
-  }
-  return lines.join("\n");
-}
+/** The report's Markdown: placeholder rows & gaps by category, then the Renown rewards. */
+const formatSpriteReport = (
+  rows: readonly EverythingSpriteRow[],
+  renown: readonly Readonly<{
+    id: string;
+    level: number;
+    sprite?: Readonly<{ id: string; kind: string }>;
+  }>[],
+  missingKeys: readonly string[] = [],
+): string => {
+  const withoutArt = rows.filter(({ art }) => art?.kind !== "sprite");
+  const byCategory = [...Map.groupBy(withoutArt, ({ category }) => category)].toSorted(
+    ([left], [right]) => left.localeCompare(right),
+  );
+  return [
+    "# Sprite coverage",
+    "",
+    `${String(rows.length - withoutArt.length)} of ${String(rows.length)} Everything rows have a sprite.`,
+    "",
+    "## Rows without a sprite",
+    "",
+    ...(byCategory.length === 0 ? ["None.", ""] : []),
+    ...byCategory.flatMap(([category, categoryRows]) => formatCategory(category, categoryRows)),
+    "## Renown rewards",
+    "",
+    ...renown.map(
+      ({ id, level, sprite }) =>
+        `- Level ${String(level)}: \`${id}\` → ${sprite ? `\`${sprite.kind}/${sprite.id}\`` : "no sprite"}`,
+    ),
+    "",
+    ...formatMissingFiles(missingKeys),
+  ].join("\n");
+};
 
-function missingStaged(keys: readonly string[], spritesDir: string): string[] {
-  return keys.filter((key) => !existsSync(join(spritesDir, `${key}.webp`)));
-}
+const missingStaged = (keys: readonly string[], spritesDir: string): string[] =>
+  keys.filter((key) => !existsSync(join(spritesDir, `${key}.webp`)));
 
-async function missingRemote(keys: readonly string[]): Promise<string[]> {
+const missingRemote = async (keys: readonly string[]): Promise<string[]> => {
   const missing: string[] = [];
   const queue = [...keys];
-  async function worker(): Promise<void> {
+  const worker = async (): Promise<void> => {
     for (let key = queue.shift(); key !== undefined; key = queue.shift()) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- each worker checks its keys in turn
       const response = await fetch(`${PRODUCTION_ASSET_ORIGIN}/sprites/${key}.webp`, {
         method: "HEAD",
       });
-      if (!response.ok) missing.push(`${key} (HTTP ${String(response.status)})`);
+      if (!response.ok) {
+        missing.push(`${key} (HTTP ${String(response.status)})`);
+      }
     }
-  }
+  };
   await Promise.all(Array.from({ length: REMOTE_CONCURRENCY }, worker));
   return missing.toSorted();
-}
+};
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const args = new Set(process.argv.slice(2));
   const rows = everythingSpriteRows();
   const keys = everythingSpriteKeys();
@@ -105,9 +116,13 @@ async function main(): Promise<void> {
     ...(args.has("--remote") ? await missingRemote(keys) : []),
   ];
   console.log(formatSpriteReport(rows, renownRewardSprites(), missing));
-  if (rows.some(({ art }) => !art) || missing.length > 0) process.exitCode = 1;
-}
+  if (rows.some(({ art }) => !art) || missing.length > 0) {
+    process.exitCode = 1;
+  }
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();
 }
+
+export { formatSpriteReport };

@@ -1,9 +1,8 @@
-import { isConditionVisible } from "#lib/engine/visibility.js";
-
 import type { ShowsSource } from "#lib/engine/availability.js";
 import type { CategoryProgress } from "#lib/engine/progress.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
+import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
 /**
@@ -11,27 +10,28 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
  * totals those rows add up to. Progress, search, & pages read the same projection, so they can't
  * disagree about which rows exist or count.
  */
-export interface CategoryProjection {
-  totals: CategoryProgress;
+interface CategoryProjection {
+  readonly totals: CategoryProgress;
 }
 
 /** Options every projection accepts. Categories may accept more, such as the almanac's filters. */
-export interface CategoryProjectionOptions {
+interface CategoryProjectionOptions {
   /** Flags rows whose visibility condition is unmet; omitted, no row is spoilered. */
-  progressionState?: UserProgressionState;
+  readonly progressionState?: UserProgressionState;
   /** A page's source type filters; omitted, every source shows. */
-  showsSource?: ShowsSource;
+  readonly showsSource?: ShowsSource;
 }
 
 /** A row tracked as one completion step. */
-export interface ChecklistRow extends ShelfRow {
-  spoilered: boolean;
+interface ChecklistRow extends ShelfRow {
+  readonly spoilered: boolean;
 }
 
 /** Whether an entity's visibility condition hides it from the given progression. */
-export function isSpoilered(
+const isSpoilered = (
   visibility: undefined | VisibilityCondition,
   progressionState: undefined | UserProgressionState,
-): boolean {
-  return progressionState !== undefined && !isConditionVisible(visibility, progressionState);
-}
+): boolean => progressionState !== undefined && !isConditionVisible(visibility, progressionState);
+
+export { isSpoilered };
+export type { CategoryProjection, CategoryProjectionOptions, ChecklistRow };

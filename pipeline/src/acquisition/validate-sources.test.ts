@@ -1,32 +1,30 @@
 import { assert, describe, expect, it } from "vitest";
 
+import type { Source } from "#lib/types/acquisition.js";
+
 import { makeFiddle } from "../test-helpers.js";
 import { getExcludedCosmeticIds } from "./exclusions.js";
 import { AcquisitionReferenceIndex } from "./reference-index.js";
-import { CosmeticSourceAccumulator, ItemSourceAccumulator } from "./source-accumulator.js";
-import {
-  AcquisitionSourceValidationError,
-  validateAcquisitionSources,
-} from "./validate-sources.js";
-
-import type { Source } from "#lib/types/acquisition.js";
-
+import { SourceAccumulator } from "./source-accumulator.js";
+import { validateAcquisitionSources } from "./validate-sources.js";
 import type { AcquisitionSourceAssembly } from "./validate-sources.js";
+import { AcquisitionSourceValidationError } from "./validation/diagnostics.js";
 
-describe("validateAcquisitionSources", () => {
+describe("validateAcquisitionSources: quest gates & source types", () => {
   it("validates item references in quest start conditions", () => {
     const trackerData = {
       quests: {
         story: {
           example: {
             sources: [],
-            startCondition: { type: "itemAcquired", itemId: "unknown_item" },
+            startCondition: { itemId: "unknown_item", type: "itemAcquired" },
           },
         },
       },
     };
     const references = AcquisitionReferenceIndex.from({ emitted: { quests: trackerData.quests } });
-    expect(captureDiagnostics(trackerData, references)).toEqual(
+
+    expect(captureDiagnostics(trackerData, references)).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           fieldPath: "quests.story.example.startCondition.itemId",
@@ -42,7 +40,8 @@ describe("validateAcquisitionSources", () => {
       emitted: { cosmetics: trackerData.cosmetics },
       excluded: { cosmetics: getExcludedCosmeticIds(makeFiddle()) },
     });
-    expect(captureDiagnostics(trackerData, references)).toEqual([
+
+    expect(captureDiagnostics(trackerData, references)).toStrictEqual([
       expect.objectContaining({
         fieldPath: "cosmetics.head_flower_hat",
         kind: "excluded-id-reference",
@@ -82,7 +81,7 @@ describe("validateAcquisitionSources", () => {
   });
 
   it.each([
-    { type: "chicken_statue", cost: 10 },
+    { cost: 10, type: "chicken_statue" },
     { type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" },
   ])("accepts a valid Chicken Statue source variant", (source) => {
     const trackerData = {
@@ -99,7 +98,7 @@ describe("validateAcquisitionSources", () => {
 
   it.each([
     { type: "chicken_statue" },
-    { type: "chicken_statue", cost: 10, unlockCondition: "breed_all_chicken_tiers" },
+    { cost: 10, type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" },
     { type: "chicken_statue", unlockCondition: "unknown" },
   ])("rejects an invalid Chicken Statue source variant", (source) => {
     const trackerData = {
@@ -115,7 +114,7 @@ describe("validateAcquisitionSources", () => {
   });
 
   it("accepts a Horse Statue source on a mount appearance", () => {
-    const source = { type: "horse_statue", cost: 100, questId: "known_quest" };
+    const source = { cost: 100, questId: "known_quest", type: "horse_statue" };
     const trackerData = { mount: { appearances: { mistmare: { sources: [source] } }, perks: {} } };
     const references = AcquisitionReferenceIndex.from({
       native: { quests: ["known_quest"] },
@@ -127,7 +126,7 @@ describe("validateAcquisitionSources", () => {
   });
 
   it("accepts a Horse Statue source naming the mount a perk needs", () => {
-    const source = { type: "horse_statue", cost: 200, mountAppearanceId: "mistmare" };
+    const source = { cost: 200, mountAppearanceId: "mistmare", type: "horse_statue" };
     const trackerData = {
       mount: { appearances: {}, perks: { horsepower: { sources: [source] } } },
     };
@@ -139,19 +138,21 @@ describe("validateAcquisitionSources", () => {
       validateAcquisitionSources(assembly(trackerData), references);
     }).not.toThrow();
   });
+});
 
+describe("validateAcquisitionSources: references by source type", () => {
   it.each([
     {
       name: "an unknown mount appearance",
-      source: { type: "horse_statue", cost: 200, mountAppearanceId: "unknown_mount" },
+      source: { cost: 200, mountAppearanceId: "unknown_mount", type: "horse_statue" },
     },
     {
       name: "both a quest & a mount appearance",
       source: {
-        type: "horse_statue",
         cost: 200,
         mountAppearanceId: "mistmare",
         questId: "known_quest",
+        type: "horse_statue",
       },
     },
   ])("rejects a mount perk's Horse Statue source with $name", ({ source }) => {
@@ -168,11 +169,11 @@ describe("validateAcquisitionSources", () => {
   });
 
   it.each([
-    { name: "missing questId", source: { type: "horse_statue", cost: 100 } },
-    { name: "missing cost", source: { type: "horse_statue", questId: "known_quest" } },
+    { name: "missing questId", source: { cost: 100, type: "horse_statue" } },
+    { name: "missing cost", source: { questId: "known_quest", type: "horse_statue" } },
     {
       name: "unknown quest",
-      source: { type: "horse_statue", cost: 100, questId: "unknown_quest" },
+      source: { cost: 100, questId: "unknown_quest", type: "horse_statue" },
     },
   ])("rejects a Horse Statue source with $name", ({ source }) => {
     const trackerData = { mount: { appearances: { mistmare: { sources: [source] } }, perks: {} } };
@@ -186,8 +187,8 @@ describe("validateAcquisitionSources", () => {
   });
 
   it.each([
-    { type: "scroll_bundle", bundleItemId: "bundle", storeId: "general" },
-    { type: "upgrade", storeId: "general", upgradeId: "stairs" },
+    { bundleItemId: "bundle", storeId: "general", type: "scroll_bundle" },
+    { storeId: "general", type: "upgrade", upgradeId: "stairs" },
   ])("accepts a valid $type source", (source) => {
     const trackerData = {
       cosmetics: {},
@@ -206,10 +207,10 @@ describe("validateAcquisitionSources", () => {
 
   it.each([
     [
-      { type: "scroll_bundle", bundleItemId: "Chess Piece Scroll Bundle", storeId: "general" },
+      { bundleItemId: "Chess Piece Scroll Bundle", storeId: "general", type: "scroll_bundle" },
       'Unknown item ID "Chess Piece Scroll Bundle"',
     ],
-    [{ type: "upgrade", storeId: "general", upgradeId: "House Stairs" }, "Expected an upgrade id"],
+    [{ storeId: "general", type: "upgrade", upgradeId: "House Stairs" }, "Expected an upgrade id"],
   ])("rejects a $type source naming its target by English label", (source, message) => {
     const trackerData = {
       cosmetics: {},
@@ -221,7 +222,9 @@ describe("validateAcquisitionSources", () => {
       native: { stores: { general: {} } },
     });
 
-    expect(captureDiagnostics(trackerData, references).map((d) => d.message)).toContain(message);
+    expect(
+      captureDiagnostics(trackerData, references).map((diagnostic) => diagnostic.message),
+    ).toContain(message);
   });
 
   it("accepts an assembled fixture with emitted and non-emitted native references", () => {
@@ -231,12 +234,12 @@ describe("validateAcquisitionSources", () => {
       items: {
         catch: {
           sources: [
-            { type: "festival_activity", activityId: "contest", festivalId: "spring_festival" },
-            { type: "station", stationId: "forge" },
-            { type: "forage", locationIds: ["farm"] },
+            { activityId: "contest", festivalId: "spring_festival", type: "festival_activity" },
+            { stationId: "forge", type: "station" },
+            { locationIds: ["farm"], type: "forage" },
             { type: "fish", waterTypes: ["river"] },
-            { type: "monster", monsterId: "slime" },
-            { type: "quest", questId: "story_quest", trigger: "completion" },
+            { monsterId: "slime", type: "monster" },
+            { questId: "story_quest", trigger: "completion", type: "quest" },
           ],
         },
       },
@@ -264,7 +267,9 @@ describe("validateAcquisitionSources", () => {
       validateAcquisitionSources(assembly(trackerData), references);
     }).not.toThrow();
   });
+});
 
+describe("validateAcquisitionSources: availability fields: typed fields", () => {
   it("rejects a raw native quest group as questType", () => {
     const trackerData = {
       cosmetics: {},
@@ -272,10 +277,10 @@ describe("validateAcquisitionSources", () => {
         scroll: {
           sources: [
             {
-              type: "quest",
               questId: "story_quest",
               questType: "story_quests",
               trigger: "completion",
+              type: "quest",
             },
           ],
         },
@@ -284,7 +289,7 @@ describe("validateAcquisitionSources", () => {
     };
     const references = AcquisitionReferenceIndex.from({
       emitted: { items: trackerData.items },
-      native: { quests: ["story_quest"], questTypes: ["story"] },
+      native: { questTypes: ["story"], quests: ["story_quest"] },
     });
 
     expect(() => {
@@ -299,9 +304,9 @@ describe("validateAcquisitionSources", () => {
         gated_item: {
           sources: [
             {
-              type: "store",
-              availability: { type: "heartLevel", level: 4, villagerId: "missing_villager" },
+              availability: { level: 4, type: "heartLevel", villagerId: "missing_villager" },
               storeId: "general",
+              type: "store",
             },
           ],
         },
@@ -319,18 +324,18 @@ describe("validateAcquisitionSources", () => {
 
   it("rejects unexpected fields on every availability variant", () => {
     const conditions = [
-      { type: "all", conditions: [] },
-      { type: "any", conditions: [] },
-      { type: "not", condition: { type: "always" } },
+      { conditions: [], type: "all" },
+      { conditions: [], type: "any" },
+      { condition: { type: "always" }, type: "not" },
       { type: "always" },
-      { type: "gamePredicate", predicate: "native_flag", value: true },
-      { type: "heartLevel", level: 4, villagerId: "villager" },
-      { type: "mineFloor", floor: 20 },
-      { type: "perkUnlocked", perkId: "perk" },
-      { type: "quest", questId: "quest", state: "completed" },
-      { type: "season", seasons: ["spring"] },
-      { type: "skillLevel", level: 8, skillId: "skill" },
-      { type: "time", start: 600, end: 1200 },
+      { predicate: "native_flag", type: "gamePredicate", value: true },
+      { level: 4, type: "heartLevel", villagerId: "villager" },
+      { floor: 20, type: "mineFloor" },
+      { perkId: "perk", type: "perkUnlocked" },
+      { questId: "quest", state: "completed", type: "quest" },
+      { seasons: ["spring"], type: "season" },
+      { level: 8, skillId: "skill", type: "skillLevel" },
+      { end: 1200, start: 600, type: "time" },
       { type: "weather", weathers: ["calm"] },
     ];
     const items = Object.fromEntries(
@@ -339,9 +344,9 @@ describe("validateAcquisitionSources", () => {
         {
           sources: [
             {
-              type: "store",
               availability: { ...condition, extra: undefined },
               storeId: "general",
+              type: "store",
             },
           ],
         },
@@ -359,28 +364,31 @@ describe("validateAcquisitionSources", () => {
     });
 
     const diagnostics = captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references);
+
     expect(diagnostics).toHaveLength(conditions.length);
-    expect(diagnostics.map(({ fieldPath, message }) => ({ fieldPath, message }))).toEqual(
+    expect(diagnostics.map(({ fieldPath, message }) => ({ fieldPath, message }))).toStrictEqual(
       conditions.map((condition, index) => ({
         fieldPath: `items.item_${String(index).padStart(2, "0")}.sources[0].availability.extra`,
         message: `Unexpected field for ${condition.type} availability`,
       })),
     );
   });
+});
 
+describe("validateAcquisitionSources: availability fields: non-JSON properties", () => {
   it("rejects non-enumerable availability fields that disappear from JSON", () => {
     const availability: Record<string, unknown> = {};
     Object.defineProperty(availability, "type", { value: "always" });
     const items = {
       hidden_type: {
-        sources: [{ type: "store", availability, storeId: "general" }],
+        sources: [{ availability, storeId: "general", type: "store" }],
       },
     };
     const references = AcquisitionReferenceIndex.from({
       emitted: { items, stores: { general: {} } },
     });
 
-    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toStrictEqual([
       {
         fieldPath: "items.hidden_type.sources[0].availability.type",
         kind: "malformed-payload",
@@ -393,8 +401,8 @@ describe("validateAcquisitionSources", () => {
   it("rejects accessor-backed availability fields without executing getters", () => {
     let getterCalls = 0;
     const availability: Record<string, unknown> = {
-      type: "gamePredicate",
       predicate: "native_flag",
+      type: "gamePredicate",
     };
     Object.defineProperty(availability, "value", {
       enumerable: true,
@@ -405,14 +413,14 @@ describe("validateAcquisitionSources", () => {
     });
     const items = {
       accessor_value: {
-        sources: [{ type: "store", availability, storeId: "general" }],
+        sources: [{ availability, storeId: "general", type: "store" }],
       },
     };
     const references = AcquisitionReferenceIndex.from({
       emitted: { items, stores: { general: {} } },
     });
 
-    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toStrictEqual([
       {
         fieldPath: "items.accessor_value.sources[0].availability.value",
         kind: "malformed-payload",
@@ -422,7 +430,63 @@ describe("validateAcquisitionSources", () => {
     ]);
     expect(getterCalls).toBe(0);
   });
+});
 
+const createArraysWithObservablePrototype = (inheritedCalls: {
+  every: number;
+  forEach: number;
+}) => {
+  const customArrayPrototype = {};
+  Object.setPrototypeOf(customArrayPrototype, Array.prototype);
+  Object.defineProperties(customArrayPrototype, {
+    every: {
+      get() {
+        inheritedCalls.every += 1;
+        return Array.prototype.every;
+      },
+    },
+    forEach: {
+      get() {
+        inheritedCalls.forEach += 1;
+        return Array.prototype.forEach;
+      },
+    },
+  });
+  const conditions: unknown[] = [{ type: "always" }];
+  const predicateValue: unknown[] = [true];
+  Object.setPrototypeOf(conditions, customArrayPrototype);
+  Object.setPrototypeOf(predicateValue, customArrayPrototype);
+  return { conditions, predicateValue };
+};
+const captureArrayValidationError = (
+  items: {
+    custom_conditions: {
+      sources: {
+        availability: { conditions: unknown[]; type: string };
+        storeId: string;
+        type: string;
+      }[];
+    };
+    custom_predicate: {
+      sources: {
+        availability: { predicate: string; type: string; value: unknown[] };
+        storeId: string;
+        type: string;
+      }[];
+    };
+  },
+  references: AcquisitionReferenceIndex,
+) => {
+  let validationError: unknown;
+  try {
+    validateAcquisitionSources(assembly({ items }), references);
+  } catch (error) {
+    validationError = error;
+  }
+  return validationError;
+};
+
+describe("validateAcquisitionSources: availability arrays: array prototypes", () => {
   it("rejects null-prototype nested arrays with deterministic diagnostics", () => {
     const conditions: unknown[] = [{ type: "always" }];
     const predicateValue: unknown[] = [true];
@@ -432,22 +496,22 @@ describe("validateAcquisitionSources", () => {
       null_conditions: {
         sources: [
           {
-            type: "store",
-            availability: { type: "all", conditions },
+            availability: { conditions, type: "all" },
             storeId: "general",
+            type: "store",
           },
         ],
       },
       null_predicate: {
         sources: [
           {
-            type: "store",
             availability: {
-              type: "gamePredicate",
               predicate: "native_flag",
+              type: "gamePredicate",
               value: predicateValue,
             },
             storeId: "general",
+            type: "store",
           },
         ],
       },
@@ -456,7 +520,7 @@ describe("validateAcquisitionSources", () => {
       emitted: { items, stores: { general: {} } },
     });
 
-    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toStrictEqual([
       {
         fieldPath: "items.null_conditions.sources[0].availability.conditions",
         kind: "malformed-payload",
@@ -474,46 +538,27 @@ describe("validateAcquisitionSources", () => {
 
   it("rejects custom-prototype nested arrays without executing inherited methods", () => {
     const inheritedCalls = { every: 0, forEach: 0 };
-    const customArrayPrototype = {};
-    Object.setPrototypeOf(customArrayPrototype, Array.prototype);
-    Object.defineProperties(customArrayPrototype, {
-      every: {
-        get() {
-          inheritedCalls.every += 1;
-          return Array.prototype.every;
-        },
-      },
-      forEach: {
-        get() {
-          inheritedCalls.forEach += 1;
-          return Array.prototype.forEach;
-        },
-      },
-    });
-    const conditions: unknown[] = [{ type: "always" }];
-    const predicateValue: unknown[] = [true];
-    Object.setPrototypeOf(conditions, customArrayPrototype);
-    Object.setPrototypeOf(predicateValue, customArrayPrototype);
+    const { conditions, predicateValue } = createArraysWithObservablePrototype(inheritedCalls);
     const items = {
       custom_conditions: {
         sources: [
           {
-            type: "store",
-            availability: { type: "all", conditions },
+            availability: { conditions, type: "all" },
             storeId: "general",
+            type: "store",
           },
         ],
       },
       custom_predicate: {
         sources: [
           {
-            type: "store",
             availability: {
-              type: "gamePredicate",
               predicate: "native_flag",
+              type: "gamePredicate",
               value: predicateValue,
             },
             storeId: "general",
+            type: "store",
           },
         ],
       },
@@ -521,16 +566,13 @@ describe("validateAcquisitionSources", () => {
     const references = AcquisitionReferenceIndex.from({
       emitted: { items, stores: { general: {} } },
     });
-    let validationError: unknown;
-    try {
-      validateAcquisitionSources(assembly({ items }), references);
-    } catch (error) {
-      validationError = error;
-    }
+    const validationError = captureArrayValidationError(items, references);
 
-    expect(inheritedCalls).toEqual({ every: 0, forEach: 0 });
+    expect(inheritedCalls).toStrictEqual({ every: 0, forEach: 0 });
+
     assert.instanceOf(validationError, AcquisitionSourceValidationError);
-    expect(validationError.diagnostics).toEqual([
+
+    expect(validationError.diagnostics).toStrictEqual([
       {
         fieldPath: "items.custom_conditions.sources[0].availability.conditions",
         kind: "malformed-payload",
@@ -545,7 +587,9 @@ describe("validateAcquisitionSources", () => {
       },
     ]);
   });
+});
 
+describe("validateAcquisitionSources: availability arrays: invalid season & weather members", () => {
   it("rejects invalid season and weather members and non-JSON condition arrays", () => {
     const sparseConditions: unknown[] = [];
     sparseConditions.length = 1;
@@ -553,27 +597,27 @@ describe("validateAcquisitionSources", () => {
       invalid_array: {
         sources: [
           {
-            type: "store",
-            availability: { type: "all", conditions: sparseConditions },
+            availability: { conditions: sparseConditions, type: "all" },
             storeId: "general",
+            type: "store",
           },
         ],
       },
       invalid_season: {
         sources: [
           {
-            type: "store",
-            availability: { type: "season", seasons: ["monsoon"] },
+            availability: { seasons: ["monsoon"], type: "season" },
             storeId: "general",
+            type: "store",
           },
         ],
       },
       invalid_weather: {
         sources: [
           {
-            type: "store",
             availability: { type: "weather", weathers: ["sunny"] },
             storeId: "general",
+            type: "store",
           },
         ],
       },
@@ -582,7 +626,7 @@ describe("validateAcquisitionSources", () => {
       emitted: { items, stores: { general: {} } },
     });
 
-    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references)).toStrictEqual([
       {
         fieldPath: "items.invalid_array.sources[0].availability.conditions",
         kind: "malformed-payload",
@@ -603,12 +647,14 @@ describe("validateAcquisitionSources", () => {
       },
     ]);
   });
+});
 
+describe("validateAcquisitionSources: recipe sources & diagnostic provenance", () => {
   it("aggregates malformed recipe source collections without throwing a native error", () => {
     const recipes = { malformed_recipe: { sources: null } };
     const references = AcquisitionReferenceIndex.from({ emitted: { recipes } });
 
-    expect(captureDiagnostics({ cosmetics: {}, items: {}, recipes }, references)).toEqual([
+    expect(captureDiagnostics({ cosmetics: {}, items: {}, recipes }, references)).toStrictEqual([
       {
         fieldPath: "recipes.malformed_recipe.sources",
         kind: "malformed-payload",
@@ -620,12 +666,12 @@ describe("validateAcquisitionSources", () => {
 
   it("keeps provenance entry-specific when one source object is reused", () => {
     const sharedSource = {
-      type: "store",
-      availability: { type: "gamePredicate", predicate: "native_flag", value: undefined },
+      availability: { predicate: "native_flag", type: "gamePredicate", value: undefined },
       storeId: "general",
+      type: "store",
     } as unknown as Source;
-    const items = new ItemSourceAccumulator();
-    const cosmetics = new CosmeticSourceAccumulator();
+    const items = new SourceAccumulator("items");
+    const cosmetics = new SourceAccumulator("cosmetics");
     items.add("shared" as never, sharedSource, {
       fieldPath: "items.stock[0]",
       sourcePath: "fiddle/items.toml",
@@ -655,7 +701,7 @@ describe("validateAcquisitionSources", () => {
           sourcePath,
         }),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       {
         fieldPath: "cosmetics.shared.sources[0].availability.value",
         sourceFieldPath: "cosmetics.stock[0]",
@@ -685,7 +731,7 @@ describe("validateAcquisitionSources", () => {
       },
     });
 
-    expect(captureDiagnostics(trackerData, references)).toEqual([
+    expect(captureDiagnostics(trackerData, references)).toStrictEqual([
       {
         fieldPath: "recipes.orphan_recipe.sources",
         kind: "missing-source",
@@ -694,14 +740,16 @@ describe("validateAcquisitionSources", () => {
       },
     ]);
   });
+});
 
+describe("validateAcquisitionSources: aggregate diagnostics", () => {
   it("aggregates deterministic diagnostics with field paths and source provenance", () => {
     const malformedSource = {
-      type: "store",
-      availability: { type: "gamePredicate", predicate: "native_flag", value: undefined },
+      availability: { predicate: "native_flag", type: "gamePredicate", value: undefined },
       storeId: "general",
+      type: "store",
     } as unknown as Source;
-    const accumulator = new ItemSourceAccumulator();
+    const accumulator = new SourceAccumulator("items");
     accumulator.add("malformed" as never, malformedSource, {
       fieldPath: "shops.general.stock[2]",
       sourcePath: "fiddle/shops.toml",
@@ -712,7 +760,7 @@ describe("validateAcquisitionSources", () => {
       cosmetics: { empty_cosmetic: { sources: [] } },
       items: {
         excluded_reference: {
-          sources: [{ type: "donate_item", triggerItemId: "debug_item" }],
+          sources: [{ triggerItemId: "debug_item", type: "donate_item" }],
         },
         malformed: { sources: accumulator.get("malformed" as never) },
         missing_item: { sources: [] },
@@ -720,13 +768,13 @@ describe("validateAcquisitionSources", () => {
       museum: {},
       recipes: {
         cycle_a: {
-          sources: [{ type: "recipe", recipeId: "cycle_b" }],
+          sources: [{ recipeId: "cycle_b", type: "recipe" }],
         },
         cycle_b: {
-          sources: [{ type: "recipe", recipeId: "cycle_a" }],
+          sources: [{ recipeId: "cycle_a", type: "recipe" }],
         },
         unresolved: {
-          sources: [{ type: "recipe", recipeId: "missing_recipe" }],
+          sources: [{ recipeId: "missing_recipe", type: "recipe" }],
         },
       },
     };
@@ -740,7 +788,7 @@ describe("validateAcquisitionSources", () => {
       excluded: { items: ["debug_item"] },
     });
 
-    expect(captureDiagnostics(trackerData, references)).toEqual([
+    expect(captureDiagnostics(trackerData, references)).toStrictEqual([
       {
         fieldPath: "cosmetics.empty_cosmetic.sources",
         kind: "missing-source",
@@ -781,7 +829,9 @@ describe("validateAcquisitionSources", () => {
       },
     ]);
   });
+});
 
+describe("validateAcquisitionSources: fetch quest references", () => {
   it("validates fetch quest itemId references against emitted items", () => {
     const trackerData = {
       cosmetics: {},
@@ -803,6 +853,7 @@ describe("validateAcquisitionSources", () => {
     });
 
     const diagnostics = captureDiagnostics(trackerData, references);
+
     expect(diagnostics).toContainEqual({
       fieldPath: "quests.fetch.meet_juniper.itemId",
       kind: "unresolved-reference",
@@ -835,6 +886,7 @@ describe("validateAcquisitionSources", () => {
     });
 
     const diagnostics = captureDiagnostics(trackerData, references);
+
     expect(diagnostics).toContainEqual({
       fieldPath: "quests.fetch.meet_juniper.villager",
       kind: "unresolved-reference",
@@ -873,8 +925,8 @@ describe("validateAcquisitionSources", () => {
  * Completes a partial fixture with empty collections. Fixtures are deliberately loose: the
  * validator exists to reject payloads the `TrackerData` type cannot rule out at runtime.
  */
-function assembly(partial: Record<string, unknown>): AcquisitionSourceAssembly {
-  return {
+const assembly = (partial: Record<string, unknown>): AcquisitionSourceAssembly =>
+  ({
     almanac: {},
     animals: {},
     categoryVisibility: {},
@@ -889,21 +941,275 @@ function assembly(partial: Record<string, unknown>): AcquisitionSourceAssembly {
     stores: {},
     villagers: {},
     ...partial,
-  } as unknown as AcquisitionSourceAssembly;
-}
+  }) as unknown as AcquisitionSourceAssembly;
 
-function captureDiagnostics(
+const captureDiagnostics = (
   trackerData: Record<string, unknown>,
   references: AcquisitionReferenceIndex,
-): AcquisitionSourceValidationError["diagnostics"] {
+): AcquisitionSourceValidationError["diagnostics"] => {
   try {
     validateAcquisitionSources(assembly(trackerData), references);
+
     expect.unreachable("validation should fail");
   } catch (error) {
     assert.instanceOf(error, AcquisitionSourceValidationError);
     return error.diagnostics;
   }
-}
+};
+
+const assembledReferenceCases = [
+  {
+    expected: {
+      fieldPath: "almanac.cooking.visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "missing_quest"',
+    },
+    name: "an unknown almanac section unlock quest",
+    path: ["almanac", "cooking", "visibility"],
+    value: { questId: "missing_quest", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "almanac.cooking.items[0].itemIds[0]",
+      kind: "unresolved-reference",
+      message: 'Unknown item ID "missing_item"',
+    },
+    name: "an unknown almanac item",
+    path: ["almanac", "cooking", "items"],
+    value: [{ itemIds: ["missing_item"], recipeId: "berry_tart" }],
+  },
+  {
+    expected: {
+      fieldPath: "almanac.cooking.items[0].recipeId",
+      kind: "unresolved-reference",
+      message: 'Unknown recipe ID "missing_recipe"',
+    },
+    name: "an unknown almanac recipe",
+    path: ["almanac", "cooking", "items"],
+    value: [{ itemIds: ["wild_berries"], recipeId: "missing_recipe" }],
+  },
+  {
+    expected: {
+      fieldPath: "almanac.cooking.items[0].itemIds[0]",
+      kind: "malformed-payload",
+      message: "Expected a string item ID",
+    },
+    name: "a non-string almanac item ID",
+    path: ["almanac", "cooking", "items"],
+    value: [{ itemIds: [7] }],
+  },
+  {
+    expected: {
+      fieldPath: "almanac.cooking.items[0]",
+      kind: "malformed-payload",
+      message: "Expected an object",
+    },
+    name: "the old string-array almanac shape",
+    path: ["almanac", "cooking", "items"],
+    value: ["wild_berries"],
+  },
+  {
+    expected: {
+      fieldPath: "almanac.forage.items[0].itemIds",
+      kind: "malformed-payload",
+      message: "Expected at least one ID",
+    },
+    name: "an almanac entry without members",
+    path: ["almanac", "forage", "items"],
+    value: [{ itemIds: [] }],
+  },
+  {
+    expected: {
+      fieldPath: "museum.flora.sets.berries.items[0]",
+      kind: "unresolved-reference",
+      message: 'Unknown item ID "missing_item"',
+    },
+    name: "an unknown museum item",
+    path: ["museum", "flora", "sets", "berries", "items"],
+    value: ["missing_item"],
+  },
+  {
+    expected: {
+      fieldPath: "quests.cooking.tart_quest.recipeId",
+      kind: "malformed-payload",
+      message: "Expected a value",
+    },
+    name: "a cooking quest without its recipe",
+    path: ["quests", "cooking", "tart_quest"],
+    value: { sources: [] },
+  },
+  {
+    expected: {
+      fieldPath: "quests.fetch.berry_quest.rewardRecipeId",
+      kind: "unresolved-reference",
+      message: 'Unknown recipe ID "missing_recipe"',
+    },
+    name: "an unknown fetch reward recipe",
+    path: ["quests", "fetch", "berry_quest", "rewardRecipeId"],
+    value: "missing_recipe",
+  },
+  {
+    expected: {
+      fieldPath: "quests.heart.date_quest.heartLevel",
+      kind: "malformed-payload",
+      message: "Expected a finite number",
+    },
+    name: "a heart quest without a numeric level",
+    path: ["quests", "heart", "date_quest", "heartLevel"],
+    value: "2",
+  },
+  {
+    expected: {
+      fieldPath: "quests.story.repair_the_bridge.heartLevelChanges[0].villagerId",
+      kind: "unresolved-reference",
+      message: 'Unknown villager ID "missing_villager"',
+    },
+    name: "an unknown heart-level-change villager",
+    path: ["quests", "story", "repair_the_bridge", "heartLevelChanges"],
+    value: [{ level: 1, villagerId: "missing_villager" }],
+  },
+  {
+    expected: {
+      fieldPath: "quests.side",
+      kind: "malformed-payload",
+      message: "Expected a known quest type",
+    },
+    name: "an unknown quest type",
+    path: ["quests", "side"],
+    value: {},
+  },
+  {
+    expected: {
+      fieldPath: "quests.story.made_up_quest",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "made_up_quest"',
+    },
+    name: "an emitted quest the game does not define",
+    path: ["quests", "story", "made_up_quest"],
+    value: { sources: [] },
+  },
+  {
+    expected: {
+      fieldPath: "stores.darcy.visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "repair_the_brigde"',
+    },
+    name: "a misspelled store unlock quest",
+    path: ["stores", "darcy", "visibility"],
+    value: { questId: "repair_the_brigde", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "villagers.darcy.visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "breaking_the_last_seal"',
+    },
+    name: "a misspelled villager gate",
+    path: ["villagers", "darcy", "visibility"],
+    value: { questId: "breaking_the_last_seal", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "mines.spells.summon_rain.sources[0].questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "the_watter_tablet"',
+    },
+    name: "an injected spell source with an unknown quest",
+    path: ["mines", "spells", "summon_rain", "sources"],
+    value: [
+      { questId: "the_watter_tablet", questType: "story", trigger: "completion", type: "quest" },
+    ],
+  },
+  {
+    expected: {
+      fieldPath: "animals.chicken.visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "repair_haydens_barn"',
+    },
+    name: "an animal gate quest the game does not define",
+    path: ["animals", "chicken", "visibility"],
+    value: { questId: "repair_haydens_barn", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "items.honey.visibility.biomeId",
+      kind: "unresolved-reference",
+      message: 'Unknown biome ID "missing_biome"',
+    },
+    name: "an unknown biome in item visibility",
+    path: ["items", "honey", "visibility"],
+    value: { biomeId: "missing_biome", type: "biomeReached" },
+  },
+  {
+    expected: {
+      fieldPath: "items.honey.sources[0].visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "missing_quest"',
+    },
+    name: "an unknown quest in a source visibility",
+    path: ["items", "honey", "sources"],
+    value: [
+      {
+        storeId: "darcy",
+        type: "store",
+        visibility: { questId: "missing_quest", type: "questAvailable" },
+      },
+    ],
+  },
+  {
+    expected: {
+      fieldPath: "categoryVisibility.dates.conditions[0].villagerId",
+      kind: "unresolved-reference",
+      message: 'Unknown villager ID "missing_villager"',
+    },
+    name: "an unknown villager in category visibility",
+    path: ["categoryVisibility", "dates"],
+    value: {
+      conditions: [{ level: 8, type: "heartLevel", villagerId: "missing_villager" }],
+      type: "or",
+    },
+  },
+  {
+    expected: {
+      fieldPath: "categoryVisibility.dates.conditions",
+      kind: "malformed-payload",
+      message: "Expected a non-empty array of visibility conditions",
+    },
+    name: "an empty visibility conjunction",
+    path: ["categoryVisibility", "dates"],
+    value: { conditions: [], type: "or" },
+  },
+  {
+    expected: {
+      fieldPath: "villagers.balor.visibility.type",
+      kind: "malformed-payload",
+      message: "Expected a known visibility type",
+    },
+    name: "an unknown visibility type",
+    path: ["villagers", "balor", "visibility"],
+    value: { questId: "repair_the_bridge", type: "quest" },
+  },
+  {
+    expected: {
+      fieldPath: "villagers.balor.visibility.state",
+      kind: "malformed-payload",
+      message: "Unexpected field for questCompleted visibility",
+    },
+    name: "an unexpected visibility field",
+    path: ["villagers", "balor", "visibility"],
+    value: { questId: "repair_the_bridge", state: "completed", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "pets.skins.sapling.sources[0].monsterId",
+      kind: "unresolved-reference",
+      message: 'Unknown monster ID "sapling"',
+    },
+    name: "an unknown pet skin monster",
+    path: ["pets", "skins", "sapling", "sources"],
+    value: [{ monsterId: "sapling", type: "monster" }],
+  },
+];
 
 describe("validateAcquisitionSources on assembled tracker data", () => {
   const references = AcquisitionReferenceIndex.from({
@@ -915,8 +1221,8 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       animals: ["chicken"],
       mountAppearances: ["mistmare"],
       perks: ["mist_sight"],
-      quests: ["repair_the_bridge", "the_water_tablet", "berry_quest", "tart_quest", "date_quest"],
       questTypes: ["cooking", "fetch", "heart", "story"],
+      quests: ["repair_the_bridge", "the_water_tablet", "berry_quest", "tart_quest", "date_quest"],
       skills: ["foraging"],
       stores: ["darcy"],
       villagers: ["balor", "darcy"],
@@ -929,368 +1235,128 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
     }).not.toThrow();
   });
 
-  it.each([
-    {
-      expected: {
-        fieldPath: "almanac.cooking.items[0].itemIds[0]",
-        kind: "unresolved-reference",
-        message: 'Unknown item ID "missing_item"',
-      },
-      name: "an unknown almanac item",
-      path: ["almanac", "cooking", "items"],
-      value: [{ itemIds: ["missing_item"], recipeId: "berry_tart" }],
-    },
-    {
-      expected: {
-        fieldPath: "almanac.cooking.items[0].recipeId",
-        kind: "unresolved-reference",
-        message: 'Unknown recipe ID "missing_recipe"',
-      },
-      name: "an unknown almanac recipe",
-      path: ["almanac", "cooking", "items"],
-      value: [{ itemIds: ["wild_berries"], recipeId: "missing_recipe" }],
-    },
-    {
-      expected: {
-        fieldPath: "almanac.cooking.items[0].itemIds[0]",
-        kind: "malformed-payload",
-        message: "Expected a string item ID",
-      },
-      name: "a non-string almanac item ID",
-      path: ["almanac", "cooking", "items"],
-      value: [{ itemIds: [7] }],
-    },
-    {
-      expected: {
-        fieldPath: "almanac.cooking.items[0]",
-        kind: "malformed-payload",
-        message: "Expected an object",
-      },
-      name: "the old string-array almanac shape",
-      path: ["almanac", "cooking", "items"],
-      value: ["wild_berries"],
-    },
-    {
-      expected: {
-        fieldPath: "almanac.forage.items[0].itemIds",
-        kind: "malformed-payload",
-        message: "Expected at least one ID",
-      },
-      name: "an almanac entry without members",
-      path: ["almanac", "forage", "items"],
-      value: [{ itemIds: [] }],
-    },
-    {
-      expected: {
-        fieldPath: "museum.flora.sets.berries.items[0]",
-        kind: "unresolved-reference",
-        message: 'Unknown item ID "missing_item"',
-      },
-      name: "an unknown museum item",
-      path: ["museum", "flora", "sets", "berries", "items"],
-      value: ["missing_item"],
-    },
-    {
-      expected: {
-        fieldPath: "quests.cooking.tart_quest.recipeId",
-        kind: "malformed-payload",
-        message: "Expected a value",
-      },
-      name: "a cooking quest without its recipe",
-      path: ["quests", "cooking", "tart_quest"],
-      value: { sources: [] },
-    },
-    {
-      expected: {
-        fieldPath: "quests.fetch.berry_quest.rewardRecipeId",
-        kind: "unresolved-reference",
-        message: 'Unknown recipe ID "missing_recipe"',
-      },
-      name: "an unknown fetch reward recipe",
-      path: ["quests", "fetch", "berry_quest", "rewardRecipeId"],
-      value: "missing_recipe",
-    },
-    {
-      expected: {
-        fieldPath: "quests.heart.date_quest.heartLevel",
-        kind: "malformed-payload",
-        message: "Expected a finite number",
-      },
-      name: "a heart quest without a numeric level",
-      path: ["quests", "heart", "date_quest", "heartLevel"],
-      value: "2",
-    },
-    {
-      expected: {
-        fieldPath: "quests.story.repair_the_bridge.heartLevelChanges[0].villagerId",
-        kind: "unresolved-reference",
-        message: 'Unknown villager ID "missing_villager"',
-      },
-      name: "an unknown heart-level-change villager",
-      path: ["quests", "story", "repair_the_bridge", "heartLevelChanges"],
-      value: [{ level: 1, villagerId: "missing_villager" }],
-    },
-    {
-      expected: {
-        fieldPath: "quests.side",
-        kind: "malformed-payload",
-        message: "Expected a known quest type",
-      },
-      name: "an unknown quest type",
-      path: ["quests", "side"],
-      value: {},
-    },
-    {
-      expected: {
-        fieldPath: "quests.story.made_up_quest",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "made_up_quest"',
-      },
-      name: "an emitted quest the game does not define",
-      path: ["quests", "story", "made_up_quest"],
-      value: { sources: [] },
-    },
-    {
-      expected: {
-        fieldPath: "stores.darcy.visibility.questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "repair_the_brigde"',
-      },
-      name: "a misspelled store unlock quest",
-      path: ["stores", "darcy", "visibility"],
-      value: { type: "questCompleted", questId: "repair_the_brigde" },
-    },
-    {
-      expected: {
-        fieldPath: "villagers.darcy.visibility.questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "breaking_the_last_seal"',
-      },
-      name: "a misspelled villager gate",
-      path: ["villagers", "darcy", "visibility"],
-      value: { type: "questCompleted", questId: "breaking_the_last_seal" },
-    },
-    {
-      expected: {
-        fieldPath: "mines.spells.summon_rain.sources[0].questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "the_watter_tablet"',
-      },
-      name: "an injected spell source with an unknown quest",
-      path: ["mines", "spells", "summon_rain", "sources"],
-      value: [
-        { type: "quest", questId: "the_watter_tablet", questType: "story", trigger: "completion" },
-      ],
-    },
-    {
-      expected: {
-        fieldPath: "animals.chicken.visibility.questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "repair_haydens_barn"',
-      },
-      name: "an animal gate quest the game does not define",
-      path: ["animals", "chicken", "visibility"],
-      value: { type: "questCompleted", questId: "repair_haydens_barn" },
-    },
-    {
-      expected: {
-        fieldPath: "items.honey.visibility.biomeId",
-        kind: "unresolved-reference",
-        message: 'Unknown biome ID "missing_biome"',
-      },
-      name: "an unknown biome in item visibility",
-      path: ["items", "honey", "visibility"],
-      value: { type: "biomeReached", biomeId: "missing_biome" },
-    },
-    {
-      expected: {
-        fieldPath: "items.honey.sources[0].visibility.questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "missing_quest"',
-      },
-      name: "an unknown quest in a source visibility",
-      path: ["items", "honey", "sources"],
-      value: [
-        {
-          type: "store",
-          storeId: "darcy",
-          visibility: { type: "questAvailable", questId: "missing_quest" },
-        },
-      ],
-    },
-    {
-      expected: {
-        fieldPath: "categoryVisibility.dates.conditions[0].villagerId",
-        kind: "unresolved-reference",
-        message: 'Unknown villager ID "missing_villager"',
-      },
-      name: "an unknown villager in category visibility",
-      path: ["categoryVisibility", "dates"],
-      value: {
-        type: "or",
-        conditions: [{ type: "heartLevel", level: 8, villagerId: "missing_villager" }],
-      },
-    },
-    {
-      expected: {
-        fieldPath: "categoryVisibility.dates.conditions",
-        kind: "malformed-payload",
-        message: "Expected a non-empty array of visibility conditions",
-      },
-      name: "an empty visibility conjunction",
-      path: ["categoryVisibility", "dates"],
-      value: { type: "or", conditions: [] },
-    },
-    {
-      expected: {
-        fieldPath: "villagers.balor.visibility.type",
-        kind: "malformed-payload",
-        message: "Expected a known visibility type",
-      },
-      name: "an unknown visibility type",
-      path: ["villagers", "balor", "visibility"],
-      value: { type: "quest", questId: "repair_the_bridge" },
-    },
-    {
-      expected: {
-        fieldPath: "villagers.balor.visibility.state",
-        kind: "malformed-payload",
-        message: "Unexpected field for questCompleted visibility",
-      },
-      name: "an unexpected visibility field",
-      path: ["villagers", "balor", "visibility"],
-      value: { type: "questCompleted", questId: "repair_the_bridge", state: "completed" },
-    },
-    {
-      expected: {
-        fieldPath: "pets.skins.sapling.sources[0].monsterId",
-        kind: "unresolved-reference",
-        message: 'Unknown monster ID "sapling"',
-      },
-      name: "an unknown pet skin monster",
-      path: ["pets", "skins", "sapling", "sources"],
-      value: [{ type: "monster", monsterId: "sapling" }],
-    },
-  ])("reports $name", ({ expected, path, value }) => {
-    expect(captureDiagnostics(withPatch(path, value), references)).toEqual([
+  it.each(assembledReferenceCases)("reports $name", ({ expected, path, value }) => {
+    expect(captureDiagnostics(withPatch(path, value), references)).toStrictEqual([
       { ...expected, targetId: expect.any(String) as unknown },
     ]);
   });
 });
 
 /** One of every collection the validator walks, in the shapes the extractors emit. */
-function realShapes(): Record<string, unknown> {
-  return {
-    almanac: {
-      cooking: { items: [{ itemIds: ["wild_berries"], recipeId: "berry_tart" }] },
-      forage: { items: [{ itemIds: ["honey"] }] },
+const realShapes = (): Record<string, unknown> => ({
+  almanac: {
+    cooking: { items: [{ itemIds: ["wild_berries"], recipeId: "berry_tart" }] },
+    forage: { items: [{ itemIds: ["honey"] }] },
+  },
+  animals: {
+    chicken: {
+      cosmetics: { egg_hat: { sources: [{ storeId: "darcy", type: "store" }] } },
+      visibility: { questId: "repair_the_bridge", type: "questCompleted" },
     },
-    animals: {
-      chicken: {
-        cosmetics: { egg_hat: { sources: [{ type: "store", storeId: "darcy" }] } },
-        visibility: { type: "questCompleted", questId: "repair_the_bridge" },
-      },
+  },
+  categoryVisibility: {
+    dates: { conditions: [{ level: 8, type: "heartLevel", villagerId: "balor" }], type: "or" },
+  },
+  items: {
+    honey: {
+      sources: [
+        {
+          storeId: "darcy",
+          type: "store",
+          visibility: { questId: "repair_the_bridge", type: "questAvailable" },
+        },
+      ],
+      visibility: { questId: "repair_the_bridge", type: "questCompleted" },
     },
-    categoryVisibility: {
-      dates: { type: "or", conditions: [{ type: "heartLevel", level: 8, villagerId: "balor" }] },
-    },
-    items: {
-      honey: {
+    wild_berries: { sources: [{ type: "default" }] },
+  },
+  mines: {
+    biomes: [],
+    spells: {
+      full_restore: { sources: [] },
+      summon_rain: {
         sources: [
           {
-            type: "store",
-            storeId: "darcy",
-            visibility: { type: "questAvailable", questId: "repair_the_bridge" },
+            questId: "the_water_tablet",
+            questType: "story",
+            trigger: "completion",
+            type: "quest",
           },
         ],
-        visibility: { type: "questCompleted", questId: "repair_the_bridge" },
+        visibility: { questId: "the_water_tablet", type: "questCompleted" },
       },
-      wild_berries: { sources: [{ type: "default" }] },
     },
-    mines: {
-      biomes: [],
-      spells: {
-        full_restore: { sources: [] },
-        summon_rain: {
-          sources: [
-            {
-              type: "quest",
-              questId: "the_water_tablet",
-              questType: "story",
-              trigger: "completion",
-            },
+  },
+  mount: {
+    appearances: {
+      mistmare: {
+        sources: [{ cost: 100, questId: "repair_the_bridge", type: "horse_statue" }],
+      },
+    },
+    perks: {
+      horsepower: {
+        sources: [{ cost: 200, mountAppearanceId: "mistmare", type: "horse_statue" }],
+      },
+    },
+  },
+  museum: { flora: { sets: { berries: { items: ["wild_berries"] } } } },
+  pets: {
+    cosmetics: { halo: { sources: [{ storeId: "darcy", type: "store" }] } },
+    skins: { sapling: { sources: [{ type: "default" }] } },
+  },
+  quests: {
+    cooking: { tart_quest: { recipeId: "berry_tart", sources: [] } },
+    fetch: {
+      berry_quest: {
+        itemId: "wild_berries",
+        rewardRecipeId: "berry_tart",
+        sources: [],
+        villager: "balor",
+      },
+    },
+    heart: {
+      date_quest: {
+        heartLevel: 2,
+        sources: [],
+        villager: "balor",
+        visibility: {
+          conditions: [
+            { type: "villagerKnown", villagerId: "balor" },
+            { perkId: "mist_sight", type: "perkUnlocked" },
+            { level: 5, skillId: "foraging", type: "skillLevel" },
           ],
-          visibility: { type: "questCompleted", questId: "the_water_tablet" },
+          type: "and",
         },
       },
     },
-    mount: {
-      appearances: {
-        mistmare: {
-          sources: [{ type: "horse_statue", cost: 100, questId: "repair_the_bridge" }],
-        },
-      },
-      perks: {
-        horsepower: {
-          sources: [{ type: "horse_statue", cost: 200, mountAppearanceId: "mistmare" }],
-        },
+    story: {
+      repair_the_bridge: {
+        heartLevelChanges: [{ level: 1, villagerId: "darcy" }],
+        sources: [],
       },
     },
-    museum: { flora: { sets: { berries: { items: ["wild_berries"] } } } },
-    pets: {
-      cosmetics: { halo: { sources: [{ type: "store", storeId: "darcy" }] } },
-      skins: { sapling: { sources: [{ type: "default" }] } },
-    },
-    quests: {
-      cooking: { tart_quest: { recipeId: "berry_tart", sources: [] } },
-      fetch: {
-        berry_quest: {
-          itemId: "wild_berries",
-          rewardRecipeId: "berry_tart",
-          sources: [],
-          villager: "balor",
-        },
-      },
-      heart: {
-        date_quest: {
-          heartLevel: 2,
-          sources: [],
-          villager: "balor",
-          visibility: {
-            type: "and",
-            conditions: [
-              { type: "villagerKnown", villagerId: "balor" },
-              { type: "perkUnlocked", perkId: "mist_sight" },
-              { type: "skillLevel", level: 5, skillId: "foraging" },
-            ],
-          },
-        },
-      },
-      story: {
-        repair_the_bridge: {
-          heartLevelChanges: [{ level: 1, villagerId: "darcy" }],
-          sources: [],
-        },
-      },
-    },
-    recipes: { berry_tart: { sources: [{ type: "default" }] } },
-    stores: { darcy: { visibility: { type: "questCompleted", questId: "repair_the_bridge" } } },
-    villagers: {
-      balor: {},
-      darcy: { visibility: { type: "questCompleted", questId: "repair_the_bridge" } },
-    },
-  };
-}
+  },
+  recipes: { berry_tart: { sources: [{ type: "default" }] } },
+  stores: { darcy: { visibility: { questId: "repair_the_bridge", type: "questCompleted" } } },
+  villagers: {
+    balor: {},
+    darcy: { visibility: { questId: "repair_the_bridge", type: "questCompleted" } },
+  },
+});
 
-function withPatch(
+const withPatch = (
   path: readonly string[],
   value: unknown,
   base: Record<string, unknown> = realShapes(),
-): Record<string, unknown> {
+): Record<string, unknown> => {
   let target = base;
-  for (const key of path.slice(0, -1)) target = target[key] as Record<string, unknown>;
+  for (const key of path.slice(0, -1)) {
+    target = target[key] as Record<string, unknown>;
+  }
   const field = path.at(-1);
-  if (field === undefined) throw new Error("withPatch needs a non-empty path");
+  if (field === undefined) {
+    throw new Error("withPatch needs a non-empty path");
+  }
   target[field] = value;
   return base;
-}
+};

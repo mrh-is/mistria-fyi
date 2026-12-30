@@ -1,7 +1,7 @@
 import type { CspDirectives } from "./csp-directives.js";
 
 /**
- * Response headers every route carries alongside the CSP. Cloudflare Pages applies `_headers` to
+ * Response headers every route carries alongside the CSP. Cloudflare applies `_headers` to
  * static files only, so `hooks.server.ts` adds the same set to server-rendered responses.
  *
  * - `Permissions-Policy` keeps the camera for the sync QR scanner (same origin only) and turns
@@ -12,7 +12,7 @@ import type { CspDirectives } from "./csp-directives.js";
  *   HTTPS-only) but omits `preload`: preload-list entries ship in browser builds and are slow to
  *   undo, which outweighs the first-visit protection for this site.
  */
-export const SECURITY_HEADERS = {
+const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(self), geolocation=(), microphone=(), payment=(), usb=()",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
@@ -31,39 +31,38 @@ const QUOTED_KEYWORDS = new Set([
   "wasm-unsafe-eval",
 ]);
 
-function serializeSource(source: string): string {
-  return QUOTED_KEYWORDS.has(source) || /^(?:nonce|sha256|sha384|sha512)-/.test(source)
+const serializeSource = (source: string): string =>
+  QUOTED_KEYWORDS.has(source) || /^(?:nonce|sha256|sha384|sha512)-/u.test(source)
     ? `'${source}'`
     : source;
-}
 
 /** Serializes directives into a `Content-Security-Policy` header value. */
-export function serializeCsp(directives: CspDirectives): string {
-  return Object.entries(directives)
+const serializeCsp = (directives: CspDirectives): string =>
+  Object.entries(directives)
     .filter((entry): entry is [string, string[]] => Array.isArray(entry[1]))
     .map(([name, sources]) => [name, ...sources.map((source) => serializeSource(source))].join(" "))
     .join("; ");
-}
 
 /**
  * Adds any security header the response doesn't already set. Some responses (`Response.redirect`,
  * a proxied `fetch`) have immutable headers; those are copied into a mutable response first.
  */
-export function withSecurityHeaders(response: Response): Response {
+const withSecurityHeaders = (response: Response): Response => {
   const missing = Object.entries(SECURITY_HEADERS).filter(([name]) => !response.headers.has(name));
   if (missing.length === 0) {
     return response;
   }
-  let target = response;
+  const addMissing = (target: Response): Response => {
+    for (const [name, value] of missing) {
+      target.headers.set(name, value);
+    }
+    return target;
+  };
   try {
-    for (const [name, value] of missing) {
-      target.headers.set(name, value);
-    }
+    return addMissing(response);
   } catch {
-    target = new Response(response.body, response);
-    for (const [name, value] of missing) {
-      target.headers.set(name, value);
-    }
+    return addMissing(new Response(response.body, response));
   }
-  return target;
-}
+};
+
+export { SECURITY_HEADERS, serializeCsp, withSecurityHeaders };

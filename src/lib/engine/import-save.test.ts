@@ -3,21 +3,13 @@ import { describe, expect, it } from "vitest";
 import { trackerData } from "#lib/data/index.js";
 import { DAYS_PER_SEASON, GAME_DAY } from "#lib/engine/game-calendar.js";
 import {
-  getMaxMineFloor,
-  getMaxRenownLevel,
   MAX_HEART_LEVEL,
   MAX_SKILL_LEVEL,
+  getMaxMineFloor,
+  getMaxRenownLevel,
 } from "#lib/engine/progress.js";
-import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
-
-import {
-  extractSave,
-  extractSaveProgress,
-  isPlayerSaveSection,
-  isSaveImportWarning,
-} from "./import-save.js";
-
 import type { LevelIssue } from "#lib/engine/progress.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import type {
   AnimalId,
   AnimalVariantId,
@@ -25,47 +17,52 @@ import type {
   SkillId,
   VillagerId,
 } from "#lib/types/tracker-data.js";
+import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 
+import { extractSave, extractSaveProgress, isPlayerSaveSection } from "./import-save.js";
 import type { SaveBundle } from "./import-save.js";
+import { isSaveImportWarning } from "./import-save/extraction.js";
 
-function getDefaultRecipeIds(): Set<RecipeId> {
+const getDefaultRecipeIds = (): Set<RecipeId> => {
   const ids = new Set<RecipeId>();
   for (const [id, recipe] of Object.entries(trackerData.recipes)) {
     if (
       recipe.sources.some((source) => source.type === "default") &&
-      !trackerData.stations[recipe.stationId]?.unlockQuestId
+      trackerData.stations[recipe.stationId]?.unlockQuestId === undefined
     ) {
       ids.add(id as RecipeId);
     }
   }
   return ids;
-}
+};
 
-function getDefaultAnimalVariants(animalId: AnimalId): Set<AnimalVariantId> {
-  return new Set(
+const getDefaultAnimalVariants = (animalId: AnimalId): Set<AnimalVariantId> =>
+  new Set(
     trackerData.animals[animalId].variantTiers.flatMap((tier) =>
       recordEntries(tier)
         .filter(([, variant]) => variant.source.type === "default")
         .map(([id]) => id),
     ),
   );
-}
 
-function day(gamedata: Record<string, unknown>) {
-  return extractSave({ gamedata }).day;
-}
+const day = (gamedata: Record<string, unknown>) => extractSave({ gamedata }).day;
 
-function forecast(entries: Record<number, string>): string[] {
-  return Array.from({ length: DAYS_PER_SEASON }, (_, index) => entries[index] ?? "calm");
-}
+const forecast = (entries: Record<number, string>): string[] =>
+  Array.from({ length: DAYS_PER_SEASON }, (_value, index) => entries[index] ?? "calm");
+
+const hasAnimalCredit = (
+  animals: ReturnType<typeof extractSaveProgress>["completed"]["animals"],
+): boolean =>
+  Object.values(animals ?? {}).some((variants) => variants !== undefined && variants.size > 0);
 
 describe("the save's day", () => {
   it("reads the current season past the first year & today's forecast entry", () => {
-    // The example from a real v1.0.8 save: day 169 is the second day of the seventh season.
+    // The example from a real v1.0.8 save: 507 days in is the fourth day of the 19th season.
     const { season, weather } = day({
       date: 43_804_800,
-      weather: { forecast: forecast({ 1: "special" }) },
+      weather: { forecast: forecast({ 3: "special" }) },
     });
+
     expect(season.value).toBe("fall");
     expect(weather.value).toBe("special");
   });
@@ -75,6 +72,7 @@ describe("the save's day", () => {
       date: 27 * GAME_DAY,
       weather: { forecast: forecast({ 27: "heavy_inclement" }) },
     });
+
     expect(season.value).toBe("spring");
     expect(weather.value).toBe("heavy_inclement");
   });
@@ -86,28 +84,36 @@ describe("the save's day", () => {
     ["no forecast", {}, "absent"],
   ])("reports %s, keeping the season", (_name, weather, code) => {
     const fields = day({ date: 0, weather });
+
     expect(fields.season.value).toBe("spring");
     expect(fields.weather.value).toBeUndefined();
-    expect(fields.weather.diagnostics).toEqual([{ code, path: "gamedata.weather.forecast" }]);
+    expect(fields.weather.diagnostics).toStrictEqual([{ code, path: "gamedata.weather.forecast" }]);
   });
 
   it("reports weather the season can't have", () => {
     const summer = DAYS_PER_SEASON * GAME_DAY;
     const { weather } = day({ date: summer, weather: { forecast: forecast({ 0: "special" }) } });
+
     expect(weather.value).toBeUndefined();
     expect(weather.completeness).toBe("unknown");
   });
 
   it("reads neither without a date", () => {
     const { season, weather } = day({ weather: { forecast: forecast({}) } });
+
     expect(season.value).toBeUndefined();
     expect(weather.value).toBeUndefined();
   });
 
   it("never warns the player about the day", () => {
-    expect(extractSaveProgress({ gamedata: { date: "soon" } }).warnings).toEqual([]);
+    expect(extractSaveProgress({ gamedata: { date: "soon" } }).warnings).toStrictEqual([]);
   });
 });
+
+const progressFromEmptyAcquisitions = () => {
+  const { completed } = extractSaveProgress({ player: { items_acquired: [] } });
+  return completed;
+};
 
 describe("starting unlocks", () => {
   it("credits default forge recipes only after their station quest is complete", () => {
@@ -117,6 +123,7 @@ describe("starting unlocks", () => {
       player,
       quests: { completed_quests: ["find_the_magic_key"] },
     });
+
     expect(early.completed.almanacRecipes).not.toContain("sword_dragon_forged");
     expect(unlocked.completed.almanacRecipes).toContain("sword_dragon_forged");
   });
@@ -127,10 +134,13 @@ describe("starting unlocks", () => {
         .filter(([, cosmetic]) => cosmetic.sources.some((source) => source.type === "default"))
         .map(([id]) => id),
     );
+
     expect(defaults.size).toBeGreaterThan(0);
+
     const { completed, warnings } = extractSaveProgress({ player: { items_acquired: [] } });
-    expect(completed.cosmetics).toEqual(defaults);
-    expect(warnings).toEqual([]);
+
+    expect(completed.cosmetics).toStrictEqual(defaults);
+    expect(warnings).toStrictEqual([]);
   });
 
   it("unions saved cosmetics with starting unlocks without crediting other cosmetics", () => {
@@ -139,6 +149,7 @@ describe("starting unlocks", () => {
       .map(([id]) => id);
     const [unlocked, notUnlocked] = locked;
     const { completed } = extractSaveProgress({ player: { cosmetic_unlocks: [unlocked] } });
+
     expect(completed.cosmetics).toContain(unlocked);
     expect(completed.cosmetics).not.toContain(notUnlocked);
     expect(completed.cosmetics?.size).toBe(
@@ -151,20 +162,23 @@ describe("starting unlocks", () => {
   it("credits default animal variants, while other breeds still need save evidence", () => {
     const { completed } = extractSaveProgress({ player: { animal_variant_unlocks: {} } });
     for (const animalId of recordKeys(trackerData.animals)) {
-      expect(completed.animals?.[animalId]).toEqual(getDefaultAnimalVariants(animalId));
+      expect(completed.animals?.[animalId]).toStrictEqual(getDefaultAnimalVariants(animalId));
     }
-    expect(
-      Object.values(completed.animals ?? {}).some(
-        (variants) => variants !== undefined && variants.size > 0,
-      ),
-    ).toBe(true);
+
+    expect(hasAnimalCredit(completed.animals)).toBe(true);
   });
 
   it("keeps acquisition-only progress unset and preserves existing default recipe credit", () => {
-    const { completed } = extractSaveProgress({ player: { items_acquired: [] } });
+    const completed = progressFromEmptyAcquisitions();
+
     // Item default sources also describe world/story objects, not evidence of almanac acquisition.
-    expect(completed.almanac).toEqual(new Set());
-    expect(completed.almanacRecipes).toEqual(getDefaultRecipeIds());
+    expect(completed.almanac).toStrictEqual(new Set());
+    expect(completed.almanacRecipes).toStrictEqual(getDefaultRecipeIds());
+  });
+
+  it("leaves mounts, pets, & spells unknown when no save field supplies them", () => {
+    const completed = progressFromEmptyAcquisitions();
+
     // Fields with no default source & no save field stay unknown (#125): nothing is credited.
     expect(completed.mountAppearances).toBeUndefined();
     expect(completed.petCosmetics).toBeUndefined();
@@ -179,10 +193,11 @@ describe("starting unlocks", () => {
       expect(field.value).toBeDefined();
       expect(field.completeness).toBe("unknown");
     }
-    expect(fields.cosmetics.diagnostics).toEqual([
+
+    expect(fields.cosmetics.diagnostics).toStrictEqual([
       { code: "absent", path: "player.cosmetic_unlocks" },
     ]);
-    expect(fields.animals.diagnostics).toEqual([
+    expect(fields.animals.diagnostics).toStrictEqual([
       { code: "absent", path: "player.animal_variant_unlocks" },
     ]);
   });
@@ -195,13 +210,16 @@ describe("town rank quest inference", () => {
   );
 
   it.each(rankQuests)("credits %s exactly at its native threshold", (questId, quest) => {
-    for (const offset of [-1, 0, 1]) {
+    for (const [offset, expected] of [
+      [-1, undefined],
+      [0, "completed"],
+      [1, "completed"],
+    ] as const) {
       const { completed } = extractSaveProgress({
         gamedata: { t2_world_facts: { renown: quest.townRankLevel + offset } },
       });
-      expect(completed.questStates?.[questId], `threshold offset ${offset}`).toBe(
-        offset < 0 ? undefined : "completed",
-      );
+
+      expect(completed.questStates?.[questId], `threshold offset ${offset}`).toBe(expected);
     }
   });
 
@@ -209,8 +227,11 @@ describe("town rank quest inference", () => {
     const { completed } = extractSaveProgress({
       gamedata: { t2_world_facts: { renown: getMaxRenownLevel() + 1 } },
     });
+
     expect(completed.renown).toBe(getMaxRenownLevel());
-    expect(Object.keys(completed.questStates ?? {})).toHaveLength(rankQuests.length);
+    expect(
+      Object.keys(requireFixture(completed.questStates, "Missing rank quest credit")),
+    ).toHaveLength(rankQuests.length);
     expect(rankQuests).toHaveLength(9);
   });
 
@@ -225,6 +246,7 @@ describe("town rank quest inference", () => {
         },
       },
     });
+
     expect(completed.questStates).toMatchObject({
       reach_copper_star_town_rank: "completed",
       reach_iron_star_town_rank: "completed",
@@ -241,6 +263,7 @@ describe("town rank quest inference", () => {
         completed_quests: ["reach_diamond_star_town_rank"],
       },
     });
+
     expect(completed.questStates).toMatchObject({
       reach_copper_star_town_rank: "completed",
       reach_diamond_star_town_rank: "completed",
@@ -252,6 +275,7 @@ describe("town rank quest inference", () => {
     "does not infer rank quests from invalid renown %s",
     (renown) => {
       const { completed } = extractSaveProgress({ gamedata: { t2_world_facts: { renown } } });
+
       expect(completed.questStates).toBeUndefined();
     },
   );
@@ -261,6 +285,7 @@ describe("town rank quest inference", () => {
       gamedata: { t2_world_facts: { quest_reach_mistril_star_town_rank_complete: value } },
       quests: { active_quests: [], completed_quests: [] },
     });
+
     expect(fields.questStates).toMatchObject({
       completeness: "unknown",
       value: { reach_mistril_star_town_rank: "completed" },
@@ -271,23 +296,29 @@ describe("town rank quest inference", () => {
     });
   });
 
-  it.each([false, 0, "1", 2, null])("does not credit an unreached rank from fact %s", (value) => {
+  it.each([
+    [false, "complete"],
+    [0, "complete"],
+    ["1", "unknown"],
+    [2, "unknown"],
+    [null, "unknown"],
+  ])("does not credit an unreached rank from fact %s", (value, completeness) => {
     const { fields } = extractSave({
       gamedata: {
         t2_world_facts: { quest_reach_mistril_star_town_rank_complete: value, renown: 0 },
       },
       quests: { active_quests: [], completed_quests: [] },
     });
-    expect(fields.questStates.value).toEqual({});
-    expect(fields.questStates.completeness).toBe(
-      value === false || value === 0 ? "complete" : "unknown",
-    );
+
+    expect(fields.questStates.value).toStrictEqual({});
+    expect(fields.questStates.completeness).toBe(completeness);
   });
 
   it("keeps inferred ranks additive when journal evidence is incomplete", () => {
     const { fields } = extractSave({ gamedata: { t2_world_facts: { renown: 20 } } });
+
     expect(fields.questStates.completeness).toBe("unknown");
-    expect(fields.questStates.value).toEqual({ reach_copper_star_town_rank: "completed" });
+    expect(fields.questStates.value).toStrictEqual({ reach_copper_star_town_rank: "completed" });
   });
 
   it("keeps journal progress when renown is malformed", () => {
@@ -295,6 +326,7 @@ describe("town rank quest inference", () => {
       gamedata: { t2_world_facts: { renown: "100" } },
       quests: { active_quests: [], completed_quests: ["reach_copper_star_town_rank"] },
     });
+
     expect(fields.questStates).toMatchObject({
       completeness: "unknown",
       value: { reach_copper_star_town_rank: "completed" },
@@ -306,7 +338,7 @@ describe("town rank quest inference", () => {
   });
 });
 
-describe("extractSaveProgress", () => {
+describe("extractSaveProgress: settings & learned recipe evidence", () => {
   it.each([true, false])("extracts the break-ups setting as complete (%s)", (value) => {
     expect(
       extractSave({ player: { disable_break_ups: value } }).fields.breakUpsDisabled,
@@ -326,17 +358,24 @@ describe("extractSaveProgress", () => {
     const { completed, warnings } = extractSaveProgress({
       player: { items_acquired: ["engagement_ring_recipe_scroll"], recipe_unlocks: [] },
     });
+
     expect(completed.almanacRecipes).toContain("engagement_ring");
-    expect(warnings).toEqual([]);
+    expect(warnings).toStrictEqual([]);
   });
 
   it("credits every fixed scroll's native grants, including whole recipe bundles", () => {
     const scrolls = Object.entries(trackerData.items).filter(([, item]) => item.recipeUnlocks);
+
     expect(scrolls.length).toBeGreaterThan(0);
+
     for (const [scrollId, item] of scrolls) {
       const { completed } = extractSaveProgress({ player: { items_acquired: [scrollId] } });
-      expect(completed.almanacRecipes).toEqual(
-        new Set([...getDefaultRecipeIds(), ...(item.recipeUnlocks ?? [])]),
+
+      expect(completed.almanacRecipes).toStrictEqual(
+        new Set([
+          ...getDefaultRecipeIds(),
+          ...requireFixture(item.recipeUnlocks, `Missing grants for ${scrollId}`),
+        ]),
       );
     }
   });
@@ -345,7 +384,8 @@ describe("extractSaveProgress", () => {
     const { completed } = extractSaveProgress({
       player: { items_acquired: ["engagement_ring", "recipe_scroll"] },
     });
-    expect(completed.almanacRecipes).toEqual(getDefaultRecipeIds());
+
+    expect(completed.almanacRecipes).toStrictEqual(getDefaultRecipeIds());
   });
 
   it("keeps partial scroll grants while marking malformed acquisition evidence unknown", () => {
@@ -353,9 +393,10 @@ describe("extractSaveProgress", () => {
       player: { items_acquired: ["engagement_ring_recipe_scroll", 7], recipe_unlocks: [] },
     });
     const field = extraction.fields.almanacRecipes;
+
     expect(field.value).toContain("engagement_ring");
     expect(field.completeness).toBe("unknown");
-    expect(field.diagnostics).toEqual([
+    expect(field.diagnostics).toStrictEqual([
       { code: "unreadable-entries", count: 1, path: "player.items_acquired" },
     ]);
     expect(
@@ -365,12 +406,15 @@ describe("extractSaveProgress", () => {
 
   it("requires both acquisition & unlock lists for complete learned-recipe evidence", () => {
     const missing = extractSave({ player: { recipe_unlocks: [] } });
+
     expect(missing.fields.almanacRecipes.completeness).toBe("unknown");
     expect(missing.fields.almanacRecipes.diagnostics).toContainEqual({
       code: "absent",
       path: "player.items_acquired",
     });
+
     const complete = extractSave({ player: { items_acquired: [], recipe_unlocks: [] } });
+
     expect(complete.fields.almanacRecipes.completeness).toBe("complete");
   });
 
@@ -378,19 +422,22 @@ describe("extractSaveProgress", () => {
     const extraction = extractSave({
       player: { items_acquired: ["unknown_scroll_id"], recipe_unlocks: [] },
     });
+
     expect(extraction.fields.almanacRecipes.completeness).toBe("unknown");
-    expect(extraction.fields.almanacRecipes.diagnostics).toEqual([
+    expect(extraction.fields.almanacRecipes.diagnostics).toStrictEqual([
       { code: "unknown-id", id: "unknown_scroll_id", path: "player.items_acquired" },
     ]);
   });
+});
 
+describe("extractSaveProgress: legacy saves, recipes, & perks", () => {
   it("imports tracked progress from a preceding 1.0.2 save shape", () => {
     const { completed, warnings } = extractSaveProgress({
       player: { items_acquired: ["animated_waterfall_v2"] },
     });
 
     expect(completed.almanac).toContain("animated_waterfall_v1");
-    expect(warnings).toEqual([]);
+    expect(warnings).toStrictEqual([]);
   });
 
   it("imports new 1.0.5 item, cosmetic, and recipe progress", () => {
@@ -405,7 +452,7 @@ describe("extractSaveProgress", () => {
     expect(completed.almanac).toContain("cottage_sofa_ash");
     expect(completed.cosmetics).toContain("facial_hair_friendly_mutton_chops");
     expect(completed.almanacRecipes).toContain("cottage_sofa");
-    expect(warnings).toEqual([]);
+    expect(warnings).toStrictEqual([]);
   });
 
   it("imports the Big Egg's chicken appearances as mount appearances, not horse breeds", () => {
@@ -416,13 +463,13 @@ describe("extractSaveProgress", () => {
       },
     });
 
-    expect(completed.mountAppearances).toEqual(
+    expect(completed.mountAppearances).toStrictEqual(
       new Set(["giant_chicken_gold", "giant_chicken_white"]),
     );
-    expect(completed.animals?.["horse" as AnimalId]).toEqual(
+    expect(completed.animals?.["horse" as AnimalId]).toStrictEqual(
       getDefaultAnimalVariants("horse" as AnimalId),
     );
-    expect(warnings).toEqual([]);
+    expect(warnings).toStrictEqual([]);
   });
 
   it("imports the Mistmare once its reveal cutscene has played", () => {
@@ -435,9 +482,9 @@ describe("extractSaveProgress", () => {
       player: { cosmetic_unlocks: [] },
     });
 
-    expect(before.completed.mountAppearances).toEqual(new Set());
-    expect(after.completed.mountAppearances).toEqual(new Set(["mistmare"]));
-    expect(after.warnings).toEqual([]);
+    expect(before.completed.mountAppearances).toStrictEqual(new Set());
+    expect(after.completed.mountAppearances).toStrictEqual(new Set(["mistmare"]));
+    expect(after.warnings).toStrictEqual([]);
   });
 
   it("imports direct and item-derived recipe unlocks alongside default recipes", () => {
@@ -449,10 +496,10 @@ describe("extractSaveProgress", () => {
       },
     });
 
-    expect(completed.almanacRecipes).toEqual(
+    expect(completed.almanacRecipes).toStrictEqual(
       new Set([...defaultRecipeIds, "animated_waterfall", "ocarina_sprite_statue"]),
     );
-    expect(warnings).toEqual([
+    expect(warnings).toStrictEqual([
       { code: "unknown-id", id: "unknown_recipe_unlock", path: "player.recipe_unlocks" },
     ]);
   });
@@ -464,10 +511,8 @@ describe("extractSaveProgress", () => {
       },
     };
     const { completed, warnings } = extractSaveProgress(bundle);
-    const unlockedPerks = completed.unlockedPerks;
-    if (unlockedPerks === undefined) {
-      throw new Error("unlockedPerks should be defined");
-    }
+    const unlockedPerks = requireFixture(completed.unlockedPerks, "Missing unlocked perks");
+
     expect(unlockedPerks.has("magic_design" as never)).toBe(true);
     expect(unlockedPerks.has("green_thumb" as never)).toBe(true);
     expect(unlockedPerks.has("unknown_perk" as never)).toBe(false);
@@ -483,8 +528,10 @@ describe("extractSaveProgress", () => {
       player: { perks: ["horsepower", "harvest_horse", "nice_ride"] },
     });
 
-    expect(completed.unlockedPerks).toEqual(new Set(["horsepower", "harvest_horse", "nice_ride"]));
-    expect(warnings).toEqual([]);
+    expect(completed.unlockedPerks).toStrictEqual(
+      new Set(["horsepower", "harvest_horse", "nice_ride"]),
+    );
+    expect(warnings).toStrictEqual([]);
   });
 
   it("imports a bought perk the player has switched off", () => {
@@ -495,148 +542,175 @@ describe("extractSaveProgress", () => {
       player: { perks: ["magic_design"], stats: { perks_active: { magic_design: false } } },
     };
     const { completed } = extractSaveProgress(bundle);
-    expect(completed.unlockedPerks).toEqual(new Set(["magic_design"]));
-  });
 
-  describe("new progression fields from save", () => {
-    it("extracts hasUpperFloor from player.upper_floor", () => {
-      const bundle: SaveBundle = {
-        player: { items_acquired: [], upper_floor: true },
-      };
-      const { completed } = extractSaveProgress(bundle);
-      expect(completed.hasUpperFloor).toBe(true);
-    });
-
-    it("leaves hasUpperFloor unknown when missing, never false", () => {
-      const bundle: SaveBundle = {
-        player: { items_acquired: [] },
-      };
-      const { completed } = extractSaveProgress(bundle);
-      expect(completed.hasUpperFloor).toBeUndefined();
-    });
-
-    it("extracts villagerRelationships from t2_world_facts dating keys", () => {
-      const bundle: SaveBundle = {
-        gamedata: {
-          t2_world_facts: {
-            adeline_is_dating: 0,
-            juniper_is_dating: 1,
-            march_is_dating: 1,
-          },
-        },
-      };
-      const { completed } = extractSaveProgress(bundle);
-      expect(completed.villagerRelationships).toEqual({
-        juniper: "romantic",
-        march: "romantic",
-      });
-    });
-
-    it("reads best friends as platonic and a fiancé as proposed", () => {
-      const bundle: SaveBundle = {
-        gamedata: {
-          t2_world_facts: {
-            celine_is_best_friend: 1,
-            juniper_is_dating: 1,
-            march_is_dating: 0,
-            march_is_fiance: 1,
-          },
-        },
-      };
-      const { completed } = extractSaveProgress(bundle);
-      expect(completed.villagerRelationships).toEqual({
-        celine: "platonic",
-        juniper: "romantic",
-        march: "proposed",
-      });
-    });
-
-    it("marries the spouse over a stale dating flag while preserving other stored romances", () => {
-      const bundle: SaveBundle = {
-        gamedata: {
-          t2_world_facts: {
-            adeline_is_dating: 1,
-            has_spouse: 1,
-            ryis_is_dating: 1,
-            ryis_is_spouse: 1,
-          },
-        },
-      };
-      const { completed } = extractSaveProgress(bundle);
-      expect(completed.villagerRelationships).toEqual({ adeline: "romantic", ryis: "married" });
-    });
-
-    it("names the spouse from a listed pregnancy quest when no spouse fact does", () => {
-      const [villagerId, questId] = recordEntries(trackerData.pregnancyQuestByVillager)[0];
-      const { completed } = extractSaveProgress({
-        gamedata: { t2_world_facts: { [`${villagerId}_is_dating`]: 1 } },
-        quests: { active_quests: [], completed_quests: [questId] },
-      });
-      expect(completed.villagerRelationships?.[villagerId]).toBe("married");
-      expect(completed.childChoice).toBe("yes");
-    });
-
-    it.each([
-      ["a pending child", { pending_child: { due_date: 1, utero: "ari" } }],
-      ["a child", { children: [{ name: "Wren" }] }],
-    ])("reads %s as wanting children", (_label, fields) => {
-      const { completed } = extractSaveProgress({
-        player: { children: [], items_acquired: [], pending_child: null, ...fields },
-      });
-      expect(completed.childChoice).toBe("yes");
-    });
-
-    it("leaves the child choice undeclared without a child, and unknown without a player", () => {
-      const childless = extractSave({
-        player: { children: [], items_acquired: [], pending_child: null },
-      });
-      expect(childless.fields.childChoice).toMatchObject({
-        completeness: "unknown",
-        value: "undeclared",
-      });
-      expect(extractSave({}).fields.childChoice.value).toBeUndefined();
-    });
-
-    it("derives reachedSeason from gamedata.date timestamp", () => {
-      const GAME_SEASON = 28 * 259_200;
-      const bundle: SaveBundle = {
-        gamedata: { date: 2 * GAME_SEASON + 100 },
-      };
-      const { completed } = extractSaveProgress(bundle);
-      expect(completed.reachedSeason).toBe("fall");
-    });
-
-    it("returns winter for saves past year 1", () => {
-      const GAME_SEASON = 28 * 259_200;
-      const bundle: SaveBundle = {
-        gamedata: { date: 5 * GAME_SEASON },
-      };
-      const { completed } = extractSaveProgress(bundle);
-      expect(completed.reachedSeason).toBe("winter");
-    });
-
-    it("leaves reachedSeason unknown when date is missing, never spring", () => {
-      const bundle: SaveBundle = { gamedata: {} };
-      const { completed } = extractSaveProgress(bundle);
-      expect(completed.reachedSeason).toBeUndefined();
-    });
+    expect(completed.unlockedPerks).toStrictEqual(new Set(["magic_design"]));
   });
 });
 
-function worldFacts(extra: Record<string, unknown>): {
+describe("extractSaveProgress: new progression fields from save: upper floor", () => {
+  it("extracts hasUpperFloor from player.upper_floor", () => {
+    const bundle: SaveBundle = {
+      player: { items_acquired: [], upper_floor: true },
+    };
+    const { completed } = extractSaveProgress(bundle);
+
+    expect(completed.hasUpperFloor).toBe(true);
+  });
+
+  it("leaves hasUpperFloor unknown when missing, never false", () => {
+    const bundle: SaveBundle = {
+      player: { items_acquired: [] },
+    };
+    const { completed } = extractSaveProgress(bundle);
+
+    expect(completed.hasUpperFloor).toBeUndefined();
+  });
+});
+
+describe("extractSaveProgress: new progression fields from save: relationships & children", () => {
+  it("extracts villagerRelationships from t2_world_facts dating keys", () => {
+    const bundle: SaveBundle = {
+      gamedata: {
+        t2_world_facts: {
+          adeline_is_dating: 0,
+          juniper_is_dating: 1,
+          march_is_dating: 1,
+        },
+      },
+    };
+    const { completed } = extractSaveProgress(bundle);
+
+    expect(completed.villagerRelationships).toStrictEqual({
+      juniper: "romantic",
+      march: "romantic",
+    });
+  });
+
+  it("reads best friends as platonic and a fiancé as proposed", () => {
+    const bundle: SaveBundle = {
+      gamedata: {
+        t2_world_facts: {
+          celine_is_best_friend: 1,
+          juniper_is_dating: 1,
+          march_is_dating: 0,
+          march_is_fiance: 1,
+        },
+      },
+    };
+    const { completed } = extractSaveProgress(bundle);
+
+    expect(completed.villagerRelationships).toStrictEqual({
+      celine: "platonic",
+      juniper: "romantic",
+      march: "proposed",
+    });
+  });
+
+  it("marries the spouse over a stale dating flag while preserving other stored romances", () => {
+    const bundle: SaveBundle = {
+      gamedata: {
+        t2_world_facts: {
+          adeline_is_dating: 1,
+          has_spouse: 1,
+          ryis_is_dating: 1,
+          ryis_is_spouse: 1,
+        },
+      },
+    };
+    const { completed } = extractSaveProgress(bundle);
+
+    expect(completed.villagerRelationships).toStrictEqual({
+      adeline: "romantic",
+      ryis: "married",
+    });
+  });
+
+  it("names the spouse from a listed pregnancy quest when no spouse fact does", () => {
+    const [[villagerId, questId]] = recordEntries(trackerData.pregnancyQuestByVillager);
+    const { completed } = extractSaveProgress({
+      gamedata: { t2_world_facts: { [`${villagerId}_is_dating`]: 1 } },
+      quests: { active_quests: [], completed_quests: [questId] },
+    });
+
+    expect(completed.villagerRelationships?.[villagerId]).toBe("married");
+    expect(completed.childChoice).toBe("yes");
+  });
+
+  it.each([
+    ["a pending child", { pending_child: { due_date: 1, utero: "ari" } }],
+    ["a child", { children: [{ name: "Wren" }] }],
+  ])("reads %s as wanting children", (_label, fields) => {
+    const { completed } = extractSaveProgress({
+      player: { children: [], items_acquired: [], pending_child: null, ...fields },
+    });
+
+    expect(completed.childChoice).toBe("yes");
+  });
+
+  it("leaves the child choice undeclared without a child, and unknown without a player", () => {
+    const childless = extractSave({
+      player: { children: [], items_acquired: [], pending_child: null },
+    });
+
+    expect(childless.fields.childChoice).toMatchObject({
+      completeness: "unknown",
+      value: "undeclared",
+    });
+    expect(extractSave({}).fields.childChoice.value).toBeUndefined();
+  });
+});
+
+describe("extractSaveProgress: new progression fields from save: reached season", () => {
+  it("derives reachedSeason from gamedata.date timestamp", () => {
+    const GAME_SEASON = 28 * 86_400;
+    const bundle: SaveBundle = {
+      gamedata: { date: 2 * GAME_SEASON + 100 },
+    };
+    const { completed } = extractSaveProgress(bundle);
+
+    expect(completed.reachedSeason).toBe("fall");
+  });
+
+  it("returns winter for saves past year 1", () => {
+    const GAME_SEASON = 28 * 86_400;
+    const bundle: SaveBundle = {
+      gamedata: { date: 5 * GAME_SEASON },
+    };
+    const { completed } = extractSaveProgress(bundle);
+
+    expect(completed.reachedSeason).toBe("winter");
+  });
+
+  it("leaves reachedSeason unknown when date is missing, never spring", () => {
+    const bundle: SaveBundle = { gamedata: {} };
+    const { completed } = extractSaveProgress(bundle);
+
+    expect(completed.reachedSeason).toBeUndefined();
+  });
+});
+
+const worldFacts = (
+  extra: Record<string, unknown>,
+): {
   gamedata: { t2_world_facts: Record<string, unknown> };
-} {
-  return { gamedata: { t2_world_facts: extra } };
+} => ({ gamedata: { t2_world_facts: extra } });
+
+interface LevelBounds {
+  max: number;
+  value: string;
 }
 
-function levelWarning(
+const levelWarning = (
   issue: LevelIssue,
   key: string,
-  value: string,
-  max: number,
-): { code: "level"; issue: LevelIssue; key: string; max: number; value: string } {
-  return { code: "level", issue, key, max, value };
-}
+  { value, max }: LevelBounds,
+): { code: "level"; issue: LevelIssue; key: string; max: number; value: string } => ({
+  code: "level",
+  issue,
+  key,
+  max,
+  value,
+});
 
 describe("numeric level domains", () => {
   const ADELINE = "adeline" as VillagerId;
@@ -653,11 +727,12 @@ describe("numeric level domains", () => {
         },
       },
     });
+
     expect(completed.mineFloor).toBe(getMaxMineFloor());
     expect(completed.heartLevels?.[ADELINE]).toBe(MAX_HEART_LEVEL);
     expect(completed.skillLevels?.[FARMING]).toBe(MAX_SKILL_LEVEL);
     expect(completed.renown).toBe(getMaxRenownLevel());
-    expect(warnings).toEqual([]);
+    expect(warnings).toStrictEqual([]);
   });
 
   it("clamps above-maximum levels and warns, except renown which clamps silently", () => {
@@ -667,14 +742,18 @@ describe("numeric level domains", () => {
         t2_world_facts: { adeline_heart_level: 99, farming_level: 999, renown: 9999 },
       },
     });
+
     expect(completed.mineFloor).toBe(getMaxMineFloor());
     expect(completed.heartLevels?.[ADELINE]).toBe(MAX_HEART_LEVEL);
     expect(completed.skillLevels?.[FARMING]).toBe(MAX_SKILL_LEVEL);
     expect(completed.renown).toBe(getMaxRenownLevel());
-    expect(warnings).toEqual([
-      levelWarning("above-max", "maximum_mines_level", "9999", getMaxMineFloor() - 1),
-      levelWarning("above-max", "adeline_heart_level", "99", MAX_HEART_LEVEL),
-      levelWarning("above-max", "farming_level", "999", MAX_SKILL_LEVEL),
+    expect(warnings).toStrictEqual([
+      levelWarning("above-max", "maximum_mines_level", {
+        max: getMaxMineFloor() - 1,
+        value: "9999",
+      }),
+      levelWarning("above-max", "adeline_heart_level", { max: MAX_HEART_LEVEL, value: "99" }),
+      levelWarning("above-max", "farming_level", { max: MAX_SKILL_LEVEL, value: "999" }),
     ]);
   });
 
@@ -682,22 +761,24 @@ describe("numeric level domains", () => {
     const { completed, warnings } = extractSaveProgress(
       worldFacts({ adeline_heart_level: 3.9, farming_level: 7.2, renown: 2.5 }),
     );
+
     expect(completed.heartLevels?.[ADELINE]).toBe(3);
     expect(completed.skillLevels?.[FARMING]).toBe(7);
     expect(completed.renown).toBe(2);
-    expect(warnings).toEqual([]);
+    expect(warnings).toStrictEqual([]);
   });
 
   it("ignores negative levels with a warning", () => {
     const { completed, warnings } = extractSaveProgress(
       worldFacts({ adeline_heart_level: -1, farming_level: -0.5, renown: -3 }),
     );
+
     expect(completed.heartLevels?.[ADELINE]).toBeUndefined();
     expect(completed.skillLevels?.[FARMING]).toBeUndefined();
     expect(completed.renown).toBeUndefined();
-    expect(warnings).toEqual([
-      levelWarning("negative", "adeline_heart_level", "-1", MAX_HEART_LEVEL),
-      levelWarning("negative", "farming_level", "-0.5", MAX_SKILL_LEVEL),
+    expect(warnings).toStrictEqual([
+      levelWarning("negative", "adeline_heart_level", { max: MAX_HEART_LEVEL, value: "-1" }),
+      levelWarning("negative", "farming_level", { max: MAX_SKILL_LEVEL, value: "-0.5" }),
     ]);
   });
 
@@ -712,23 +793,28 @@ describe("numeric level domains", () => {
         },
       },
     });
+
     expect(completed.mineFloor).toBeUndefined();
     expect(completed.heartLevels?.[ADELINE]).toBeUndefined();
     expect(completed.skillLevels?.[FARMING]).toBeUndefined();
     expect(completed.renown).toBeUndefined();
-    expect(warnings).toEqual([
-      levelWarning("not-a-number", "maximum_mines_level", "NaN", getMaxMineFloor() - 1),
-      levelWarning("not-a-number", "adeline_heart_level", '"12"', MAX_HEART_LEVEL),
-      levelWarning("not-a-number", "farming_level", "Infinity", MAX_SKILL_LEVEL),
+    expect(warnings).toStrictEqual([
+      levelWarning("not-a-number", "maximum_mines_level", {
+        max: getMaxMineFloor() - 1,
+        value: "NaN",
+      }),
+      levelWarning("not-a-number", "adeline_heart_level", { max: MAX_HEART_LEVEL, value: '"12"' }),
+      levelWarning("not-a-number", "farming_level", { max: MAX_SKILL_LEVEL, value: "Infinity" }),
     ]);
   });
 
   it("leaves missing levels unknown & zero levels unset, without warnings", () => {
     const { completed, warnings } = extractSaveProgress(worldFacts({ adeline_heart_level: 0 }));
+
     expect(completed.mineFloor).toBeUndefined();
-    expect(completed.heartLevels).toEqual({});
+    expect(completed.heartLevels).toStrictEqual({});
     expect(completed.renown).toBeUndefined();
-    expect(warnings).toEqual([]);
+    expect(warnings).toStrictEqual([]);
   });
 });
 
@@ -737,12 +823,14 @@ describe("zero-indexed mine floors", () => {
     const { completed, warnings } = extractSaveProgress({
       gamedata: { maximum_mines_level: stored },
     });
+
     expect(completed.mineFloor).toBe(Math.floor(stored) + 1);
-    expect(warnings).toEqual([]);
+    expect(warnings).toStrictEqual([]);
   });
 
   it("completes floor progress when the save records index 99", () => {
     const { completed } = extractSaveProgress({ gamedata: { maximum_mines_level: 99 } });
+
     expect(completed.mineFloor).toBe(getMaxMineFloor());
   });
 
@@ -750,9 +838,13 @@ describe("zero-indexed mine floors", () => {
     const { completed, warnings } = extractSaveProgress({
       gamedata: { maximum_mines_level: 100 },
     });
+
     expect(completed.mineFloor).toBe(getMaxMineFloor());
-    expect(warnings).toEqual([
-      levelWarning("above-max", "maximum_mines_level", "100", getMaxMineFloor() - 1),
+    expect(warnings).toStrictEqual([
+      levelWarning("above-max", "maximum_mines_level", {
+        max: getMaxMineFloor() - 1,
+        value: "100",
+      }),
     ]);
   });
 
@@ -762,6 +854,7 @@ describe("zero-indexed mine floors", () => {
       const { completed, warnings } = extractSaveProgress({
         gamedata: { maximum_mines_level: stored },
       });
+
       // Left unknown rather than zero (#125), so the merge credits nothing.
       expect(completed.mineFloor).toBeUndefined();
       expect(warnings).toHaveLength(1);
@@ -775,7 +868,8 @@ describe("colorway normalization", () => {
       player: { items_acquired: ["animated_waterfall_v2"] },
     };
     const { completed } = extractSaveProgress(bundle);
-    const almanac = completed.almanac ?? new Set();
+    const almanac = requireFixture(completed.almanac, "Missing almanac credit");
+
     expect(almanac.has("animated_waterfall_v1" as never)).toBe(true);
     expect(almanac.has("animated_waterfall_v2" as never)).toBe(false);
   });
@@ -785,7 +879,8 @@ describe("colorway normalization", () => {
       player: { items_acquired: ["animated_waterfall_v1", "animated_waterfall_v2"] },
     };
     const { completed } = extractSaveProgress(bundle);
-    const almanac = completed.almanac ?? new Set();
+    const almanac = requireFixture(completed.almanac, "Missing almanac credit");
+
     expect(almanac.has("animated_waterfall_v1" as never)).toBe(true);
     expect(almanac.size).toBe(1);
 
@@ -793,7 +888,8 @@ describe("colorway normalization", () => {
       player: { items_acquired: ["animated_waterfall_v1"] },
     };
     const { completed: completedSingle } = extractSaveProgress(bundleSingle);
-    expect(completedSingle.almanac).toEqual(almanac);
+
+    expect(completedSingle.almanac).toStrictEqual(almanac);
   });
 });
 
@@ -804,18 +900,20 @@ describe("almanac discovery", () => {
     const { completed } = extractSaveProgress({
       player: { items_acquired: [], items_sold: { adeline_chair: 0, apple: 3, worn_pendant: 0 } },
     });
-    expect(completed.almanac).toEqual(new Set());
+
+    expect(completed.almanac).toStrictEqual(new Set());
   });
 
   it("ignores recipes_created without a matching acquisition", () => {
     const { completed } = extractSaveProgress({
       player: { items_acquired: [], recipes_created: ["haunted_attic_bed_dark"] },
     });
-    expect(completed.almanac).toEqual(new Set());
+
+    expect(completed.almanac).toStrictEqual(new Set());
   });
 });
 
-describe("isPlayerSaveSection", () => {
+describe(isPlayerSaveSection, () => {
   it("accepts a save containing recipe unlocks", () => {
     expect(isPlayerSaveSection({ recipe_unlocks: ["ocarina_sprite_statue"] })).toBe(true);
   });
@@ -834,7 +932,7 @@ describe("isPlayerSaveSection rejections", () => {
 });
 
 describe("malformed save fields", () => {
-  const perkId = recordKeys(recordValues(trackerData.skills)[0].perkTiers[0])[0];
+  const [perkId] = recordKeys(recordValues(trackerData.skills)[0].perkTiers[0]);
 
   it("drops a string list field with a warning instead of iterating its characters", () => {
     const { completed, warnings } = extractSaveProgress({
@@ -842,7 +940,7 @@ describe("malformed save fields", () => {
     });
 
     expect(completed.unlockedPerks).toBeUndefined();
-    expect(warnings).toEqual([{ code: "not-a-list", path: "player.perks" }]);
+    expect(warnings).toStrictEqual([{ code: "not-a-list", path: "player.perks" }]);
   });
 
   it("drops non-text entries from a list and keeps the rest", () => {
@@ -850,8 +948,12 @@ describe("malformed save fields", () => {
       player: { perks: [perkId, 7, null, { id: perkId }] },
     });
 
-    expect([...(completed.unlockedPerks ?? [])]).toEqual([perkId]);
-    expect(warnings).toEqual([{ code: "unreadable-entries", count: 3, path: "player.perks" }]);
+    expect([...requireFixture(completed.unlockedPerks, "Missing unlocked perks")]).toStrictEqual([
+      perkId,
+    ]);
+    expect(warnings).toStrictEqual([
+      { code: "unreadable-entries", count: 3, path: "player.perks" },
+    ]);
   });
 
   it("drops wrongly shaped gamedata fields without throwing", () => {
@@ -861,14 +963,14 @@ describe("malformed save fields", () => {
 
     expect(completed.museum).toBeUndefined();
     expect(completed.renown).toBeUndefined();
-    expect(warnings).toEqual([
+    expect(warnings).toStrictEqual([
       { code: "not-an-object", path: "gamedata.t2_world_facts" },
       { code: "not-a-list", path: "gamedata.museum_progress" },
     ]);
   });
 
   it("drops null and array records with a warning", () => {
-    const animalId = recordKeys(trackerData.animals)[0];
+    const [animalId] = recordKeys(trackerData.animals);
     const { completed, warnings } = extractSaveProgress({
       gamedata: { t2_world_facts: null },
       player: {
@@ -878,8 +980,8 @@ describe("malformed save fields", () => {
       },
     });
 
-    expect(completed.animals?.[animalId]).toEqual(getDefaultAnimalVariants(animalId));
-    expect(warnings).toEqual([
+    expect(completed.animals?.[animalId]).toStrictEqual(getDefaultAnimalVariants(animalId));
+    expect(warnings).toStrictEqual([
       { code: "not-an-object", path: "gamedata.t2_world_facts" },
       { code: "not-an-object", path: "player.animal_variant_unlocks" },
       { code: "not-a-list", path: `player.animal_cosmetic_unlocks.${animalId}` },
@@ -891,8 +993,8 @@ describe("malformed save fields", () => {
       player: { recipe_unlocks: ["constructor", "__proto__", "toString"] },
     });
 
-    expect(completed.almanacRecipes).toEqual(getDefaultRecipeIds());
-    expect(warnings).toEqual(
+    expect(completed.almanacRecipes).toStrictEqual(getDefaultRecipeIds());
+    expect(warnings).toStrictEqual(
       ["constructor", "__proto__", "toString"].map((id) => ({
         code: "unknown-id",
         id,
@@ -907,7 +1009,7 @@ describe("malformed save fields", () => {
     });
 
     expect(completed.unlockedPerks).toBeUndefined();
-    expect(warnings).toEqual([{ code: "unrecognized-player", file: "player" }]);
+    expect(warnings).toStrictEqual([{ code: "unrecognized-player", file: "player" }]);
   });
 });
 
@@ -921,8 +1023,8 @@ describe("quest import", () => {
       quests: { completed_quests: [firstQuest] },
     });
 
-    expect(completed.questStates).toEqual({ [firstQuest]: "completed" });
-    expect(warnings).toEqual([]);
+    expect(completed.questStates).toStrictEqual({ [firstQuest]: "completed" });
+    expect(warnings).toStrictEqual([]);
   });
 
   it("imports active quests as obtained", () => {
@@ -930,7 +1032,7 @@ describe("quest import", () => {
       quests: { active_quests: [{ quest_name: secondQuest }] },
     });
 
-    expect(completed.questStates).toEqual({ [secondQuest]: "obtained" });
+    expect(completed.questStates).toStrictEqual({ [secondQuest]: "obtained" });
   });
 
   it("keeps a quest listed in both places completed", () => {
@@ -941,7 +1043,7 @@ describe("quest import", () => {
       },
     });
 
-    expect(completed.questStates).toEqual({
+    expect(completed.questStates).toStrictEqual({
       [firstQuest]: "completed",
       [secondQuest]: "obtained",
     });
@@ -955,8 +1057,8 @@ describe("quest import", () => {
       },
     });
 
-    expect(completed.questStates).toEqual({});
-    expect(warnings).toEqual([
+    expect(completed.questStates).toStrictEqual({});
+    expect(warnings).toStrictEqual([
       { code: "unknown-id", id: "constructor", path: "quests.completed_quests" },
       { code: "unreadable-entries", count: 2, path: "quests.active_quests" },
       { code: "unknown-id", id: "not_a_quest", path: "quests.active_quests" },
@@ -964,24 +1066,29 @@ describe("quest import", () => {
   });
 });
 
-describe("extractSave", () => {
-  const cosmeticId = recordKeys(trackerData.cosmetics)[0];
-  const spellId = recordKeys(trackerData.mines.spells)[0];
-  const villagerIds = recordKeys(trackerData.villagers);
-  const skillIds = recordKeys(trackerData.skills);
-  const factKeys = [
-    ...villagerIds.map((id) => `${id}_heart_level`),
-    ...skillIds.map((id) => `${id}_level`),
-    "renown",
-  ];
-  const allFacts: Record<string, unknown> = Object.fromEntries(
-    factKeys.map((key): [string, number] => [key, 0]),
-  );
+const [cosmeticId] = recordKeys(trackerData.cosmetics);
 
+const [spellId] = recordKeys(trackerData.mines.spells);
+
+const villagerIds = recordKeys(trackerData.villagers);
+
+const skillIds = recordKeys(trackerData.skills);
+
+const factKeys = [
+  ...villagerIds.map((id) => `${id}_heart_level`),
+  ...skillIds.map((id) => `${id}_level`),
+  "renown",
+];
+
+const allFacts: Record<string, unknown> = Object.fromEntries(
+  factKeys.map((key): [string, number] => [key, 0]),
+);
+
+describe("extractSave: field completeness", () => {
   it("marks a fully read field complete", () => {
     const { fields } = extractSave({ player: { spells_learned: [spellId] } });
 
-    expect(fields.spells).toEqual({
+    expect(fields.spells).toStrictEqual({
       completeness: "complete",
       diagnostics: [],
       untracked: [],
@@ -992,7 +1099,7 @@ describe("extractSave", () => {
   it("leaves an absent field unknown with no value, never empty", () => {
     const { fields } = extractSave({ player: { cosmetic_unlocks: [] } });
 
-    expect(fields.unlockedPerks).toEqual({
+    expect(fields.unlockedPerks).toStrictEqual({
       completeness: "unknown",
       diagnostics: [{ code: "absent", path: "player.perks" }],
       untracked: [],
@@ -1015,7 +1122,7 @@ describe("extractSave", () => {
     const { fields } = extractSave({ player: { cosmetic_unlocks: cosmeticId, perks: [] } });
 
     expect(fields.cosmetics.completeness).toBe("unknown");
-    expect(fields.cosmetics.diagnostics).toEqual([
+    expect(fields.cosmetics.diagnostics).toStrictEqual([
       { code: "not-a-list", path: "player.cosmetic_unlocks" },
     ]);
   });
@@ -1043,7 +1150,8 @@ describe("extractSave", () => {
     });
 
     const renamed = extractSave({ player: { items_acquired: ["renamed_in_a_game_update"] } });
-    expect(renamed.fields.almanac).toEqual({
+
+    expect(renamed.fields.almanac).toStrictEqual({
       completeness: "unknown",
       diagnostics: [
         { code: "unknown-id", id: "renamed_in_a_game_update", path: "player.items_acquired" },
@@ -1057,115 +1165,126 @@ describe("extractSave", () => {
     const [first, ...rest] = recordKeys(trackerData.animals);
     const lists = Object.fromEntries(rest.map((id) => [id, []]));
     const missing = extractSave({ player: { animal_variant_unlocks: lists } });
+
     expect(missing.fields.animals.completeness).toBe("unknown");
-    expect(missing.fields.animals.diagnostics).toEqual([
+    expect(missing.fields.animals.diagnostics).toStrictEqual([
       { code: "absent", path: `player.animal_variant_unlocks.${first}` },
     ]);
 
     const extra = extractSave({
       player: { animal_variant_unlocks: { ...lists, dragon: [], [first]: [] } },
     });
-    expect(extra.fields.animals.diagnostics).toEqual([
+
+    expect(extra.fields.animals.diagnostics).toStrictEqual([
       { code: "unknown-id", id: "dragon", path: "player.animal_variant_unlocks" },
     ]);
   });
+});
 
-  describe("mount appearances, which share the animals' variant lists", () => {
-    const animalIds = recordKeys(trackerData.animals);
-    const allLists = Object.fromEntries(animalIds.map((id) => [id, []]));
-    const { horse: _horse, ...withoutHorse } = allLists as Record<string, never[]>;
+describe("extractSave: mount appearances, which share the animals' variant lists", () => {
+  const animalIds = recordKeys(trackerData.animals);
+  const allLists = Object.fromEntries(animalIds.map((id) => [id, []]));
+  const { horse: _horse, ...withoutHorse } = allLists as Record<string, never[]>;
 
-    it("are complete from an explicit reveal fact, independent of scene history", () => {
-      const read = extractSave({
-        gamedata: { t2_world_facts: { cutscene_seen_reveal_mistmare: 0 } },
-        player: { animal_variant_unlocks: allLists },
-      });
-      expect(read.fields.mountAppearances).toMatchObject({
-        completeness: "complete",
-        diagnostics: [],
-        value: new Set(),
-      });
-
-      const renamed = extractSave({
-        gamedata: { t2_world_facts: { cutscene_seen_reveal_mistmare: 1 } },
-        player: { animal_variant_unlocks: allLists },
-      });
-      expect(renamed.fields.mountAppearances).toMatchObject({
-        completeness: "complete",
-        value: new Set(["mistmare"]),
-      });
+  it("are complete from an explicit reveal fact, independent of scene history", () => {
+    const read = extractSave({
+      gamedata: { t2_world_facts: { cutscene_seen_reveal_mistmare: 0 } },
+      player: { animal_variant_unlocks: allLists },
     });
 
-    it("are unknown when every animal's list is missing, despite a readable scene history", () => {
-      const { fields } = extractSave({
-        gamedata: { scene_history: [] },
-        player: { animal_variant_unlocks: {} },
-      });
-
-      expect(fields.mountAppearances.completeness).toBe("unknown");
-      expect(fields.mountAppearances.diagnostics).toContainEqual({
-        code: "absent",
-        path: "player.animal_variant_unlocks.horse",
-      });
+    expect(read.fields.mountAppearances).toMatchObject({
+      completeness: "complete",
+      diagnostics: [],
+      value: new Set(),
     });
 
-    it("are unknown when the horse's list is missing", () => {
-      const { fields } = extractSave({
-        gamedata: { scene_history: ["reveal_mistmare"] },
-        player: { animal_variant_unlocks: withoutHorse },
-      });
-
-      expect(fields.mountAppearances).toMatchObject({
-        completeness: "unknown",
-        diagnostics: expect.arrayContaining([
-          { code: "absent", path: "player.animal_variant_unlocks.horse" },
-        ]) as unknown,
-        value: new Set(["mistmare"]),
-      });
+    const renamed = extractSave({
+      gamedata: { t2_world_facts: { cutscene_seen_reveal_mistmare: 1 } },
+      player: { animal_variant_unlocks: allLists },
     });
 
-    it("are unknown when the horse's list sits under a renamed key", () => {
-      const { fields } = extractSave({
-        gamedata: { scene_history: [] },
-        player: {
-          animal_variant_unlocks: { ...withoutHorse, mount_horse: ["giant_chicken_gold"] },
-        },
-      });
-
-      expect(fields.mountAppearances.completeness).toBe("unknown");
-      expect(fields.mountAppearances.diagnostics).toContainEqual({
-        code: "unknown-id",
-        id: "mount_horse",
-        path: "player.animal_variant_unlocks",
-      });
+    expect(renamed.fields.mountAppearances).toMatchObject({
+      completeness: "complete",
+      value: new Set(["mistmare"]),
     });
   });
 
+  it("are unknown when every animal's list is missing, despite a readable scene history", () => {
+    const { fields } = extractSave({
+      gamedata: { scene_history: [] },
+      player: { animal_variant_unlocks: {} },
+    });
+
+    expect(fields.mountAppearances.completeness).toBe("unknown");
+    expect(fields.mountAppearances.diagnostics).toContainEqual({
+      code: "absent",
+      path: "player.animal_variant_unlocks.horse",
+    });
+  });
+
+  it("are unknown when the horse's list is missing", () => {
+    const { fields } = extractSave({
+      gamedata: { scene_history: ["reveal_mistmare"] },
+      player: { animal_variant_unlocks: withoutHorse },
+    });
+
+    expect(fields.mountAppearances).toMatchObject({
+      completeness: "unknown",
+      diagnostics: expect.arrayContaining([
+        { code: "absent", path: "player.animal_variant_unlocks.horse" },
+      ]) as unknown,
+      value: new Set(["mistmare"]),
+    });
+  });
+
+  it("are unknown when the horse's list sits under a renamed key", () => {
+    const { fields } = extractSave({
+      gamedata: { scene_history: [] },
+      player: {
+        animal_variant_unlocks: { ...withoutHorse, mount_horse: ["giant_chicken_gold"] },
+      },
+    });
+
+    expect(fields.mountAppearances.completeness).toBe("unknown");
+    expect(fields.mountAppearances.diagnostics).toContainEqual({
+      code: "unknown-id",
+      id: "mount_horse",
+      path: "player.animal_variant_unlocks",
+    });
+  });
+});
+
+describe("extractSave: levels, relationships, & metadata", () => {
   it("keeps a level clamped from above complete, but not a negative one", () => {
     const clamped = extractSave({ gamedata: { maximum_mines_level: 9999 } });
+
     expect(clamped.fields.mineFloor).toMatchObject({
       completeness: "complete",
       value: getMaxMineFloor(),
     });
 
     const negative = extractSave({ gamedata: { maximum_mines_level: -1 } });
+
     expect(negative.fields.mineFloor).toMatchObject({ completeness: "unknown", value: undefined });
   });
 
   it("reads levels as complete only when every tracked key is present", () => {
     const full = extractSave({ gamedata: { t2_world_facts: allFacts } });
+
     expect(full.fields.heartLevels).toMatchObject({ completeness: "complete", value: {} });
     expect(full.fields.renown).toMatchObject({ completeness: "complete", value: 0 });
 
     const partial = { ...allFacts };
     delete partial[`${villagerIds[0]}_heart_level`];
     const missing = extractSave({ gamedata: { t2_world_facts: partial } });
+
     expect(missing.fields.heartLevels.completeness).toBe("unknown");
     expect(missing.fields.skillLevels.completeness).toBe("complete");
   });
 
   it("keeps relationships unknown when explicit statuses are missing", () => {
     const { fields } = extractSave({ gamedata: { t2_world_facts: allFacts } });
+
     expect(fields.villagerRelationships).toMatchObject({ completeness: "unknown", value: {} });
   });
 
@@ -1175,12 +1294,14 @@ describe("extractSave", () => {
       player: { cosmetic_unlocks: [], upper_floor: "yes" },
     });
 
-    expect(extraction.fields.reachedSeason.diagnostics).toEqual([
+    expect(extraction.fields.reachedSeason.diagnostics).toStrictEqual([
       { code: "invalid-value", path: "gamedata.date" },
     ]);
     expect(extraction.fields.hasUpperFloor.value).toBeUndefined();
     expect(extraction.fields.renown.value).toBeUndefined();
-    expect(extraction.diagnostics.filter((d) => isSaveImportWarning(d))).toEqual([]);
+    expect(
+      extraction.diagnostics.filter((diagnostic) => isSaveImportWarning(diagnostic)),
+    ).toStrictEqual([]);
   });
 
   it("retains the creation version & playtime that identify a save", () => {
@@ -1215,7 +1336,9 @@ describe("extractSave", () => {
       value: undefined,
     });
   });
+});
 
+describe("extractSave: additive import", () => {
   it("feeds the additive import only the values it could read", () => {
     const { completed } = extractSaveProgress({ player: { spells_learned: [spellId] } });
 

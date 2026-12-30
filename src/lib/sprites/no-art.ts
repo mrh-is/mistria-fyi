@@ -1,3 +1,4 @@
+import { hasKey } from "#lib/utils/record.js";
 /**
  * Everything rows the game ships no standalone art for. Each row here shows a designed placeholder
  * instead of a sprite. The pipeline fails on a row whose art is missing unless it's listed here,
@@ -5,7 +6,7 @@
  */
 
 /** Row kinds with no art at all, by the Everything row's report category. */
-export const NO_ART_ROW_KINDS = {
+const NO_ART_ROW_KINDS = {
   quest: "The game draws no icon for a quest.",
 } as const satisfies Record<string, string>;
 
@@ -134,7 +135,7 @@ const RECOLORED_ANIMAL_VARIANTS: Record<string, readonly string[]> = {
 };
 
 /** Individual entities without art, by sprite kind, then entity ID, with the reason. */
-export const NO_ART_ENTITIES: { "animal-variants": Readonly<Record<string, string>> } = {
+const NO_ART_ENTITIES: { "animal-variants": Readonly<Record<string, string>> } = {
   "animal-variants": Object.fromEntries(
     Object.entries(RECOLORED_ANIMAL_VARIANTS).flatMap(([animalId, variantIds]) =>
       variantIds.map((variantId) => [`${animalId}/${variantId}`, RECOLOR_REASON]),
@@ -142,10 +143,12 @@ export const NO_ART_ENTITIES: { "animal-variants": Readonly<Record<string, strin
   ),
 };
 
-export type NoArtEntityKind = keyof typeof NO_ART_ENTITIES;
-
-export function noArtEntityReason(kind: string, id: string): string | undefined {
-  if (!Object.hasOwn(NO_ART_ENTITIES, kind)) return undefined;
-  const entities = NO_ART_ENTITIES[kind as NoArtEntityKind];
+const noArtEntityReason = (kind: string, id: string): string | undefined => {
+  if (!hasKey(NO_ART_ENTITIES, kind)) {
+    return undefined;
+  }
+  const entities = NO_ART_ENTITIES[kind];
   return Object.hasOwn(entities, id) ? entities[id] : undefined;
-}
+};
+
+export { NO_ART_ENTITIES, NO_ART_ROW_KINDS, noArtEntityReason };

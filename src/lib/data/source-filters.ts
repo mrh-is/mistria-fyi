@@ -1,10 +1,9 @@
 import { getName } from "#lib/data/names.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-export type SourceFilterId =
+type SourceFilterId =
   | "chests"
   | "crafting"
   | "dating"
@@ -38,8 +37,8 @@ type SourceFilterMemberId =
   | "drops"
   | "engagement"
   | "equipment"
-  | "fish"
   | "fish_traps"
+  | "fish"
   | "foraging"
   | "horse_statue"
   | "letters"
@@ -70,13 +69,13 @@ type SourceFilterMemberId =
  * A group of source types the visibility panel toggles together. `id` is the stable identity the
  * toolbar state keys on; labels resolve per locale through {@link sourceFilterLabel}.
  */
-export interface SourceFilter {
+interface SourceFilter {
   readonly id: SourceFilterId;
   readonly members: readonly SourceFilterMemberId[];
   readonly types: readonly Source["type"][];
 }
 
-export const SOURCE_FILTERS: readonly SourceFilter[] = [
+const SOURCE_FILTERS: readonly SourceFilter[] = [
   {
     id: "chests",
     members: ["secret_chests", "treasure_boxes", "lost_and_found"],
@@ -222,27 +221,27 @@ const MEMBER_LABELS: Record<SourceFilterMemberId, LabelResolver> = {
   wishing_well: () => "Wishing well",
 };
 
-export function sourceFilterLabel(id: SourceFilterId, locale: LocaleCode): string {
-  return inLocale(locale, () => FILTER_LABELS[id](locale));
-}
+const sourceFilterLabel = (id: SourceFilterId, locale: LocaleCode): string =>
+  inLocale(locale, () => FILTER_LABELS[id](locale));
 
 /** The filter's member source kinds as one list, joined in the locale's own style. */
-export function sourceFilterMembersLabel(filter: SourceFilter, locale: LocaleCode): string {
-  return new Intl.ListFormat(locale, { type: "conjunction" }).format(
+const sourceFilterMembersLabel = (filter: SourceFilter, locale: LocaleCode): string =>
+  new Intl.ListFormat(locale, { type: "conjunction" }).format(
     inLocale(locale, () => filter.members.map((member) => MEMBER_LABELS[member](locale))),
   );
-}
 
 /** Filters in the order of their labels in `locale`; display order only, never identity. */
-export function sortSourceFiltersByLabel(
+const sortSourceFiltersByLabel = (
   filters: readonly SourceFilter[],
   locale: LocaleCode,
-): SourceFilter[] {
-  return filters.toSorted((left, right) => {
+): SourceFilter[] =>
+  filters.toSorted((left, right) => {
     const labelOrder = sourceFilterLabel(left.id, locale).localeCompare(
       sourceFilterLabel(right.id, locale),
       locale,
     );
     return labelOrder === 0 ? left.id.localeCompare(right.id) : labelOrder;
   });
-}
+
+export { sortSourceFiltersByLabel, SOURCE_FILTERS, sourceFilterLabel, sourceFilterMembersLabel };
+export type { SourceFilter, SourceFilterId };

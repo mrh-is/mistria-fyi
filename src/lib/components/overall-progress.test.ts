@@ -1,3 +1,4 @@
+import { page } from "$app/state";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import OverallProgress from "#lib/components/overall-progress.svelte";
@@ -6,9 +7,8 @@ import { overwriteGetLocale } from "#lib/i18n/locale-runtime.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 import { formatNumber } from "#lib/utils/format.js";
-import { page } from "$app/state";
 
-describe("OverallProgress", () => {
+describe("<OverallProgress>", () => {
   beforeEach(() => {
     userState.resetAll();
   });
@@ -25,13 +25,14 @@ describe("OverallProgress", () => {
       0,
     );
 
+    const total = formatNumber(expectedTotal, "en");
     const { queries } = renderToFragment(OverallProgress, { props: { progress } });
 
     expect(
       queries.getByRole("img", {
-        name: new RegExp(`^0 of ${formatNumber(expectedTotal, "en")} completed overall, 0%$`),
+        name: new RegExp(`^0 of ${total} completed overall, 0%$`, "u"),
       }),
-    ).toBeTruthy();
+    ).not.toBeNull();
   });
 
   it("raises the percent sign wherever the locale puts it", () => {
@@ -53,13 +54,14 @@ describe("OverallProgress", () => {
       0,
     );
 
+    const total = formatNumber(expectedTotal, "ja");
     const { queries } = renderToFragment(OverallProgress, { props: { progress } });
 
     expect(
       queries.getByRole("img", {
-        name: new RegExp(`^全体で${formatNumber(expectedTotal, "ja")}件中0件完了、0%$`),
+        name: new RegExp(`^全体で${total}件中0件完了、0%$`, "u"),
       }),
-    ).toBeTruthy();
+    ).not.toBeNull();
   });
 
   it("localizes the overall progress label for Russian", () => {
@@ -71,12 +73,13 @@ describe("OverallProgress", () => {
       0,
     );
 
+    const total = formatNumber(expectedTotal, "ru");
     const { queries } = renderToFragment(OverallProgress, { props: { progress } });
 
     expect(
       queries.getByRole("img", {
-        name: new RegExp(`^Всего выполнено 0 из ${formatNumber(expectedTotal, "ru")}, 0\u00A0%$`),
+        name: new RegExp(`^Всего выполнено 0 из ${total}, 0\u00A0%$`, "u"),
       }),
-    ).toBeTruthy();
+    ).not.toBeNull();
   });
 });

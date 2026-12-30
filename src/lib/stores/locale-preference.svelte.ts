@@ -1,9 +1,9 @@
-import { localizePath } from "#lib/i18n/locale-path.js";
-import { rememberLocale } from "#lib/i18n/locale-runtime.js";
-import { ensureLocaleCachedOffline } from "#lib/pwa/offline-locales.js";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 
+import { localizePath } from "#lib/i18n/locale-path.js";
+import { rememberLocale } from "#lib/i18n/locale-runtime.js";
+import { ensureLocaleCachedOffline } from "#lib/pwa/offline-locales.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 /**
@@ -18,7 +18,9 @@ export const localePreference = {
    * offline cache to check, and the switch goes ahead.
    */
   async select(locale: LocaleCode): Promise<boolean> {
-    if ((await ensureLocaleCachedOffline(locale)) === false) return false;
+    if ((await ensureLocaleCachedOffline(locale)) === false) {
+      return false;
+    }
     rememberLocale(locale);
     // The target is the page already being displayed, re-localized from the router's own path.
     void goto(localizePath(page.url.pathname, locale));

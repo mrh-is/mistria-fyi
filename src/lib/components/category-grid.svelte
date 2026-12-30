@@ -1,21 +1,24 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import CategoryCard from "#lib/components/category-card.svelte";
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
   import { sortCategoryKeysByName } from "#lib/data/categories.js";
   import { CATEGORY_KEYS } from "#lib/engine/categories.js";
-  import { progressShelf, SHELVES } from "#lib/engine/shelves.js";
+  import type { AllProgress } from "#lib/engine/categories.js";
+  import { SHELVES, progressShelf } from "#lib/engine/shelves.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { AllProgress } from "#lib/engine/categories.js";
 
   let { progress }: { progress: AllProgress } = $props();
+
+  /** Room for a four-digit count, so the columns rarely shift. */
+  const MIN_COUNT_DIGITS = 4;
 
   // Both groups share number columns so grouped counts fit and every slash stays aligned.
   let countWidth = $derived(
     Math.max(
-      4,
+      MIN_COUNT_DIGITS,
       ...CATEGORY_KEYS.flatMap((key) => {
         const { completed, total } = progress[key];
         return [completed, total].map((count) => formatNumber(count, page.data.locale).length);

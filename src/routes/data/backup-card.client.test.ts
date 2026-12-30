@@ -7,46 +7,73 @@ import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 import BackupCard from "./backup-card.svelte";
 
-async function restoreFromFile(file: File) {
+const requireBlob = (value: unknown, message: string): Blob => {
+  if (!(value instanceof Blob)) {
+    throw new TypeError(message);
+  }
+  return value;
+};
+
+const restoreFromFile = async (file: File) => {
   await fireEvent.click(screen.getByRole("button", { name: "Restore from backup" }));
   const input = screen.getByLabelText("Choose a backup file to restore");
   await fireEvent.change(input, { target: { files: [file] } });
-}
+};
 
-beforeEach(async () => {
+const setUp = async () => {
   await userState.startTrackingByHand();
-});
+};
 
-describe("BackupCard export", () => {
+const downloadTrackerBackup = async () => {
+  enableSpoilers();
+  const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mistria/backup");
+  const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
+  render(BackupCard, { open: true });
+
+  await fireEvent.click(screen.getByRole("button", { name: "Export backup" }));
+
+  expect(createObjectURL).toHaveBeenCalledTimes(1);
+
+  const [[blob]] = createObjectURL.mock.calls;
+  const download = requireBlob(blob, "Expected the backup download to use a Blob");
+  return { click, download, revokeObjectURL };
+};
+
+const expectDatedBackupDownload = (click: ReturnType<typeof vi.fn<() => void>>) => {
+  expect(click).toHaveBeenCalledTimes(1);
+
+  const anchor = click.mock.instances[0] as HTMLAnchorElement;
+
+  expect(anchor.download).toMatch(/^mistria-field-guide-backup-\d{4}-\d{2}-\d{2}\.json$/u);
+  expect(anchor.href).toBe("blob:mistria/backup");
+};
+
+describe("<BackupCard> export", () => {
+  beforeEach(setUp);
+
   it("downloads the serialized state as a dated JSON file", async () => {
-    enableSpoilers();
-    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mistria/backup");
-    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
-    render(BackupCard, { open: true });
+    const { click, download, revokeObjectURL } = await downloadTrackerBackup();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Export backup" }));
+    expect(download.type).toBe("application/json");
+    await expect(download.text()).resolves.toBe(userState.exportBackup());
 
-    expect(createObjectURL).toHaveBeenCalledTimes(1);
-    const [blob] = createObjectURL.mock.calls[0];
-    if (!(blob instanceof Blob)) throw new TypeError("Expected the backup download to use a Blob");
-    expect(blob.type).toBe("application/json");
-    expect(await blob.text()).toBe(userState.exportBackup());
+    expectDatedBackupDownload(click);
 
-    expect(click).toHaveBeenCalledTimes(1);
-    const anchor = click.mock.instances[0] as HTMLAnchorElement;
-    expect(anchor.download).toMatch(/^mistria-field-guide-backup-\d{4}-\d{2}-\d{2}\.json$/);
-    expect(anchor.href).toBe("blob:mistria/backup");
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:mistria/backup");
   });
 });
 
-describe("BackupCard restore", () => {
+describe("<BackupCard> restore", () => {
+  beforeEach(setUp);
+
   it("replaces the current state from a valid backup and announces success", async () => {
     userState.setRenown(7);
     const backup = userState.exportBackup();
     userState.resetAll();
+
     expect(userState.state.progress.renown).toBe(0);
+
     render(BackupCard, { open: true });
 
     await restoreFromFile(new File([backup], "backup.json", { type: "application/json" }));
@@ -54,6 +81,7 @@ describe("BackupCard restore", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("All set, your backup is restored!");
     });
+
     expect(screen.queryByRole("alert")).toBeNull();
     expect(userState.state.progress.renown).toBe(7);
     expect(screen.getByRole("button", { name: "Restore from backup" })).toBeEnabled();
@@ -66,7 +94,7 @@ describe("BackupCard restore", () => {
 
     await restoreFromFile(new File(["{not json"], "broken.json", { type: "application/json" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "This doesn’t look like a backup file, so we left your progress as it was. Make sure you picked one you downloaded from here.",
     );
     expect(screen.getByRole("status")).toHaveTextContent("");
@@ -78,7 +106,7 @@ describe("BackupCard restore", () => {
 
     await restoreFromFile(new File(['{"version":1}'], "partial.json"));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "This backup is missing some data, so we left your progress as it was. It might be damaged, or from a different app.",
     );
   });
@@ -89,7 +117,7 @@ describe("BackupCard restore", () => {
     const future = JSON.stringify({ version: CURRENT_SERIALIZATION_VERSION + 1 });
     await restoreFromFile(new File([future], "future.json"));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "A time traveler! That backup seems to be from a future version of the field guide. To be safe, we left your progress as it was. Reload this page to get the latest update, then try again.",
     );
   });
@@ -101,7 +129,7 @@ describe("BackupCard restore", () => {
 
     await restoreFromFile(file);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "We couldn’t open that file, so we left your progress as it was. Make sure you picked a backup you downloaded from here.",
     );
     expect(screen.getByRole("button", { name: "Restore from backup" })).toBeEnabled();
@@ -117,11 +145,29 @@ describe("BackupCard restore", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("All set, your backup is restored!");
     });
+
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
-describe("BackupCard unreadable data", () => {
+const downloadUnreadableProgress = async () => {
+  const invalid = "{not json";
+  localStorage.setItem("mistria-fyi:progress", invalid);
+  userState.loadFromStorage();
+  const createObjectURL = vi
+    .spyOn(URL, "createObjectURL")
+    .mockReturnValue("blob:mistria/unreadable");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
+  render(BackupCard, { open: true });
+
+  await fireEvent.click(screen.getByRole("button", { name: "Download unreadable data" }));
+  return { click, createObjectURL, invalid };
+};
+
+describe("<BackupCard> unreadable data", () => {
+  beforeEach(setUp);
+
   it("hides the download action when nothing was quarantined", () => {
     render(BackupCard, { open: true });
 
@@ -129,24 +175,15 @@ describe("BackupCard unreadable data", () => {
   });
 
   it("downloads stored progress that couldn't be read", async () => {
-    const invalid = "{not json";
-    localStorage.setItem("mistria-fyi:progress", invalid);
-    userState.loadFromStorage();
-    const createObjectURL = vi
-      .spyOn(URL, "createObjectURL")
-      .mockReturnValue("blob:mistria/unreadable");
-    vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
-    render(BackupCard, { open: true });
+    const { click, createObjectURL, invalid } = await downloadUnreadableProgress();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Download unreadable data" }));
+    const [[blob]] = createObjectURL.mock.calls;
+    const download = requireBlob(blob, "Expected the unreadable download to use a Blob");
 
-    const [blob] = createObjectURL.mock.calls[0];
-    if (!(blob instanceof Blob)) {
-      throw new TypeError("Expected the unreadable download to use a Blob");
-    }
-    expect(await blob.text()).toBe(invalid);
+    await expect(download.text()).resolves.toBe(invalid);
+
     const anchor = click.mock.instances[0] as HTMLAnchorElement;
-    expect(anchor.download).toMatch(/^mistria-field-guide-unreadable-\d{4}-\d{2}-\d{2}\.json$/);
+
+    expect(anchor.download).toMatch(/^mistria-field-guide-unreadable-\d{4}-\d{2}-\d{2}\.json$/u);
   });
 });

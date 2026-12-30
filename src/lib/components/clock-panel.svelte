@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+  import type { Icon as AppIcon } from "@tabler/icons-svelte-runes";
   import { prefersReducedMotion } from "svelte/motion";
 
   import { weatherIcon } from "#lib/components/icon/icon-maps.js";
@@ -6,12 +8,8 @@
   import SegmentedPicker from "#lib/components/segmented-picker.svelte";
   import { weathersForSeason } from "#lib/engine/world-state.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { seasonLabel, seasonLabelAbbr, weatherLabel } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { Icon as AppIcon } from "@tabler/icons-svelte-runes";
-
   import type { Season, Weather } from "#lib/types/tracker-data.js";
+  import { seasonLabel, seasonLabelAbbr, weatherLabel } from "#lib/utils/format.js";
 
   const seasons: Season[] = ["spring", "summer", "fall", "winter"];
   const allWeathers: Weather[] = ["calm", "inclement", "heavy_inclement", "special"];
@@ -29,18 +27,15 @@
     label: string;
   }
 
-  function buildWeatherSlots(season: Season): Record<Weather, WeatherSlot> {
-    return Object.fromEntries(
+  const buildWeatherSlots = (season: Season): Record<Weather, WeatherSlot> =>
+    Object.fromEntries(
       allWeathers.map((weather) => [
         weather,
         { icon: weatherIcon(weather, season), label: weatherLabel(weather, season) },
       ]),
     ) as Record<Weather, WeatherSlot>;
-  }
 
-  function transitionDuration(): number {
-    return prefersReducedMotion.current ? 0 : TRANSITION_MS;
-  }
+  const transitionDuration = (): number => (prefersReducedMotion.current ? 0 : TRANSITION_MS);
 
   let weatherSlotDisplay = $state(buildWeatherSlots(userState.state.worldState.season));
   const weatherSlotFading = $state(
@@ -54,11 +49,17 @@
         next[weather].label !== weatherSlotDisplay[weather].label ||
         next[weather].icon !== weatherSlotDisplay[weather].icon,
     );
-    if (changed.length === 0) return;
-    for (const weather of changed) weatherSlotFading[weather] = true;
+    if (changed.length === 0) {
+      return;
+    }
+    for (const weather of changed) {
+      weatherSlotFading[weather] = true;
+    }
     const timeout = setTimeout(() => {
       weatherSlotDisplay = next;
-      for (const weather of changed) weatherSlotFading[weather] = false;
+      for (const weather of changed) {
+        weatherSlotFading[weather] = false;
+      }
     }, transitionDuration() / 2);
     return () => {
       clearTimeout(timeout);
@@ -96,7 +97,7 @@
         onSelect={(weather) => userState.setWeather(weather)}
       >
         {#snippet content(weather)}
-          {@const SlotIcon = weatherSlotDisplay[weather].icon}
+          {const SlotIcon = $derived(weatherSlotDisplay[weather].icon)}
           <span
             class="weather-content"
             style:opacity={weatherSlotFading[weather] ? 0 : 1}

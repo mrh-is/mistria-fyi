@@ -5,36 +5,35 @@ import { collectNativeReferenceRegistries } from "./native-references.js";
 import { AcquisitionReferenceIndex } from "./reference-index.js";
 import { REVIEWED_NON_NATIVE_REFERENCES } from "./reviewed-references.js";
 import { validateAcquisitionSources } from "./validate-sources.js";
-
 import type { AcquisitionSourceAssembly } from "./validate-sources.js";
 
-function validTables(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    cutscenes: { default: {}, great_bird_0: {} },
-    dates: { beach: {}, default: {}, wedding: { unlisted: true } },
-    fish: {
-      carp: { water_type: ["pond", "river"] },
-      cave_fish: {},
-      default: { water_type: "river" },
-      tuna: { water_type: "ocean" },
-    },
-    fishing: { chest_tables: { default: {}, gold: {} } },
-    letters: { birthday_gift: {}, default: {} },
-    locations: { beach: {}, default: {}, farm: {} },
-    misc: { pumpkin_patch_options: [] },
-    monsters: { cat: { cat: {}, cat_void: {}, default: {} } },
-    object_prototypes: { furniture: { apiary: {}, default: {} } },
-    quests: {
-      crown_registry: { order: [] },
-      story_quests: { default: {}, repair_the_bridge: {} },
-    },
-    ...overrides,
-  };
-}
+const validTables = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+  cutscenes: { default: {}, great_bird_0: {} },
+  dates: { beach: {}, default: {}, wedding: { unlisted: true } },
+  fish: {
+    carp: { water_type: ["pond", "river"] },
+    cave_fish: {},
+    default: { water_type: "river" },
+    tuna: { water_type: "ocean" },
+  },
+  fishing: { chest_tables: { default: {}, gold: {} } },
+  letters: { birthday_gift: {}, default: {} },
+  locations: { beach: {}, default: {}, farm: {} },
+  misc: { pumpkin_patch_options: [] },
+  monsters: { cat: { cat: {}, cat_void: {}, default: {} } },
+  object_prototypes: { furniture: { apiary: {}, default: {} } },
+  quests: {
+    crown_registry: { order: [] },
+    story_quests: { default: {}, repair_the_bridge: {} },
+  },
+  ...overrides,
+});
 
-describe("collectNativeReferenceRegistries", () => {
+describe(collectNativeReferenceRegistries, () => {
   it("reads every registry from parsed game tables", () => {
-    expect(collectNativeReferenceRegistries(makeFiddle(validTables()))).toEqual({
+    const fiddle = makeFiddle(validTables());
+
+    expect(collectNativeReferenceRegistries(fiddle)).toStrictEqual({
       activities: ["pumpkin_patch"],
       cutscenes: ["great_bird_0"],
       dates: ["beach", "wedding"],
@@ -53,7 +52,7 @@ describe("collectNativeReferenceRegistries", () => {
       makeFiddle(validTables({ misc: { small_animal_festival_rewards: [] } })),
     );
 
-    expect(registries.activities).toEqual(["animal_contest"]);
+    expect(registries.activities).toStrictEqual(["animal_contest"]);
   });
 
   it.each([
@@ -70,20 +69,18 @@ describe("collectNativeReferenceRegistries", () => {
 });
 
 /** A Mines-chest date drop gated on `dateId` not yet being unlocked. */
-function dateDropFor(dateId: string) {
-  return {
-    type: "date_inspiration_drop",
-    activity: "mines_chest",
-    availability: { type: "not", condition: { type: "dateUnlocked", dateId } },
-    dateId: "beach",
-  };
-}
+const dateDropFor = (dateId: string) => ({
+  activity: "mines_chest",
+  availability: { condition: { dateId, type: "dateUnlocked" }, type: "not" },
+  dateId: "beach",
+  type: "date_inspiration_drop",
+});
 
 describe("validation against native registries", () => {
   it("rejects a bogus override quest ID even though a source names it", () => {
     expect(() => {
       validate([
-        { type: "quest", questId: "repair_the_brigde", questType: "story", trigger: "completion" },
+        { questId: "repair_the_brigde", questType: "story", trigger: "completion", type: "quest" },
       ]);
     }).toThrow(
       '[unresolved-reference] reward at items.reward.sources[0].questId: Unknown quest ID "repair_the_brigde"',
@@ -92,31 +89,31 @@ describe("validation against native registries", () => {
 
   it("rejects a misspelled override monster", () => {
     expect(() => {
-      validate([{ type: "monster", monsterId: "void_cat" }]);
+      validate([{ monsterId: "void_cat", type: "monster" }]);
     }).toThrow('Unknown monster ID "void_cat"');
   });
 
   it("rejects a cutscene ID used as a quest", () => {
     expect(() => {
-      validate([{ type: "quest", questId: "great_bird_0", trigger: "completion" }]);
+      validate([{ questId: "great_bird_0", trigger: "completion", type: "quest" }]);
     }).toThrow('Unknown quest ID "great_bird_0"');
   });
 
   it("rejects a cutscene the game defines but no reviewed wording covers", () => {
     expect(() => {
-      validate([{ type: "cutscene", cutsceneId: "great_bird_1" }]);
+      validate([{ cutsceneId: "great_bird_1", type: "cutscene" }]);
     }).toThrow("items.reward.sources[0].cutsceneId: Expected a reviewed cutscene id");
   });
 
   it("validates letter IDs against native letters instead of source payloads", () => {
     expect(() => {
-      validate([{ type: "letter", letterId: "birthday_gift", trigger: "birthday" }]);
+      validate([{ letterId: "birthday_gift", trigger: "birthday", type: "letter" }]);
     }).not.toThrow();
     expect(() => {
-      validate([{ type: "letter", letterId: "birthday_gfit", trigger: "birthday" }]);
+      validate([{ letterId: "birthday_gfit", trigger: "birthday", type: "letter" }]);
     }).toThrow('Unknown letter ID "birthday_gfit"');
     expect(() => {
-      validate([{ type: "letter", trigger: "birthday" }]);
+      validate([{ trigger: "birthday", type: "letter" }]);
     }).toThrow("items.reward.sources[0].letterId");
   });
 
@@ -132,19 +129,19 @@ describe("validation against native registries", () => {
   it("accepts native and reviewed IDs", () => {
     expect(() => {
       validate([
-        { type: "cutscene", cutsceneId: "great_bird_0" },
-        { type: "monster", monsterId: "cat_void" },
-        { type: "monster", monsterId: "any" },
-        { type: "forage", locationIds: ["beach", "mines"] },
+        { cutsceneId: "great_bird_0", type: "cutscene" },
+        { monsterId: "cat_void", type: "monster" },
+        { monsterId: "any", type: "monster" },
+        { locationIds: ["beach", "mines"], type: "forage" },
         { type: "fish", waterTypes: ["pond"] },
-        { type: "station", stationId: "apiary" },
-        { type: "date", dateId: "wedding" },
+        { stationId: "apiary", type: "station" },
+        { dateId: "wedding", type: "date" },
       ]);
     }).not.toThrow();
   });
 });
 
-function validate(itemSources: unknown[]): void {
+const validate = (itemSources: unknown[]): void => {
   const registries = collectNativeReferenceRegistries(makeFiddle(validTables()));
   const references = AcquisitionReferenceIndex.from({
     emitted: { items: ["reward"] },
@@ -167,4 +164,4 @@ function validate(itemSources: unknown[]): void {
     villagers: {},
   } as unknown as AcquisitionSourceAssembly;
   validateAcquisitionSources(trackerData, references);
-}
+};

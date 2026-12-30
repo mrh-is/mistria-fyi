@@ -15,26 +15,42 @@
 
   let { active, feedbackContext }: { active: boolean; feedbackContext: FeedbackContext } = $props();
 
-  let cancelButton = $state<HTMLButtonElement | null>(null);
+  let cancelButton = $state<HTMLButtonElement>();
   let highlights = $state<Highlight[]>([]);
   let wasPicking = false;
 
-  function updateHighlights(): void {
+  const updateHighlights = (): void => {
     const viewportHeight = window.innerHeight;
     const viewportWidth = window.innerWidth;
 
     highlights = [...feedbackContext.registrations.entries()].flatMap(([element, metadata]) => {
-      if (!element.isConnected) return [];
+      if (!element.isConnected) {
+        return [];
+      }
       const rect = element.getBoundingClientRect();
       const left = Math.max(0, rect.left);
       const right = Math.min(viewportWidth, rect.right);
       const top = Math.max(0, rect.top);
       const bottom = Math.min(viewportHeight, rect.bottom);
-      if (right <= left || bottom <= top) return [];
+      if (right <= left || bottom <= top) {
+        return [];
+      }
 
       return [{ height: bottom - top, left, metadata, top, width: right - left }];
     });
-  }
+  };
+
+  const afterTick = async (run: () => void): Promise<void> => {
+    await tick();
+    run();
+  };
+
+  const focusCancelOnce = (): void => {
+    if (!wasPicking) {
+      wasPicking = true;
+      void afterTick(() => cancelButton?.focus());
+    }
+  };
 
   $effect(() => {
     if (!active) {
@@ -53,47 +69,38 @@
       frame = requestAnimationFrame(refresh);
     });
 
-    if (!wasPicking) {
-      wasPicking = true;
-      void afterTick(() => cancelButton?.focus());
-    }
+    focusCancelOnce();
 
     return () => {
       cancelAnimationFrame(frame);
     };
   });
 
-  async function afterTick(run: () => void): Promise<void> {
-    await tick();
-    run();
-  }
-
-  function handleKeydown(event: KeyboardEvent): void {
-    if (!active) return;
-
-    if (event.key === /* @wc-ignore */ "Escape") {
-      event.preventDefault();
-      feedbackContext.cancel();
-      return;
-    }
-
-    if (event.key !== /* @wc-ignore */ "Tab") return;
+  /** Keeps Tab within the picker's buttons, wrapping at each end. */
+  const trapTab = (event: KeyboardEvent): void => {
+    event.preventDefault();
     const focusable = [
       cancelButton,
       ...document.querySelectorAll<HTMLButtonElement>("[data-feedback-picker-target]"),
-    ].filter((element): element is HTMLButtonElement => element !== null);
-    if (focusable.length === 0) {
-      event.preventDefault();
-      return;
-    }
-
+    ].filter((element): element is HTMLButtonElement => Boolean(element));
     const currentIndex = focusable.indexOf(document.activeElement as HTMLButtonElement);
     const direction = event.shiftKey ? -1 : 1;
     const nextIndex =
       currentIndex === -1 ? 0 : (currentIndex + direction + focusable.length) % focusable.length;
-    event.preventDefault();
     focusable[nextIndex]?.focus();
-  }
+  };
+
+  const handleKeydown = (event: KeyboardEvent): void => {
+    if (!active) {
+      return;
+    }
+    if (event.key === /* @wc-ignore */ "Escape") {
+      event.preventDefault();
+      feedbackContext.cancel();
+    } else if (event.key === /* @wc-ignore */ "Tab") {
+      trapTab(event);
+    }
+  };
 </script>
 
 <svelte:window onkeydown={handleKeydown} onresize={updateHighlights} onscroll={updateHighlights} />
@@ -116,7 +123,9 @@
       }}
     ></button>
 
-    {#each highlights as highlight, index (`${highlight.metadata.entityId ?? highlight.metadata.displayName}-${index}`)}
+    {#each
+      highlights as highlight, index (`${highlight.metadata.entityId ?? highlight.metadata.displayName}-${index}`)
+    }
       <button
         class="pointer-events-auto fixed rounded-md border-2 border-primary bg-primary/10 shadow-[0_0_0_2px_hsl(var(--background))] outline-none focus:border-primary-foreground focus:bg-primary/25 motion-safe:transition-[border-color,background-color]"
         type="button"

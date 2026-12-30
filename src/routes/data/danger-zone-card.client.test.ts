@@ -6,11 +6,11 @@ import { enableSpoilers } from "#lib/test-utils/spoilers.js";
 
 import DangerZoneCard from "./danger-zone-card.svelte";
 
-beforeEach(async () => {
-  await userState.startTrackingByHand();
-});
+describe("<DangerZoneCard>", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+  });
 
-describe("DangerZoneCard", () => {
   it("asks for confirmation before resetting and keeps progress when cancelled", async () => {
     enableSpoilers();
     render(DangerZoneCard, { open: true });
@@ -18,6 +18,7 @@ describe("DangerZoneCard", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Reset all progress" }));
 
     const dialog = await screen.findByRole("alertdialog", { name: "Reset all progress?" });
+
     expect(dialog).toHaveTextContent(
       "This will erase all your tracked progress. This cannot be undone.",
     );
@@ -28,6 +29,7 @@ describe("DangerZoneCard", () => {
     await waitFor(() => {
       expect(screen.queryByRole("alertdialog")).toBeNull();
     });
+
     expect(userState.state.showSpoilers).toBe(true);
   });
 
@@ -44,6 +46,7 @@ describe("DangerZoneCard", () => {
     await waitFor(() => {
       expect(screen.queryByRole("alertdialog")).toBeNull();
     });
+
     expect(userState.state.progress.renown).toBe(0);
     // Preferences belong to the device, not the progress being reset.
     expect(userState.state.showSpoilers).toBe(true);

@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { render, screen } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,51 +11,79 @@ const row = createRawSnippet<[string]>((item) => ({
   render: () => `<div data-tracker-row data-source-state="none">${item()}</div>`,
 }));
 
-function names(count: number): string[] {
-  return Array.from({ length: count }, (_, index) => `Row ${index}`);
-}
+const names = (count: number): string[] =>
+  Array.from({ length: count }, (_value, index) => `Row ${index}`);
 
-function renderList(props: { items: string[]; showEmpty?: boolean }) {
-  return render(TrackerRowList<string>, { getKey: (item: string) => item, row, ...props });
-}
+const renderList = (props: { items: string[]; showEmpty?: boolean }) =>
+  render(TrackerRowList<string>, { getKey: (item: string) => item, row, ...props });
 
-function rowCount(container: Element): number {
-  return container.querySelectorAll("[data-tracker-row]").length;
-}
+const rowCount = (container: Element): number =>
+  container.querySelectorAll("[data-tracker-row]").length;
 
 let queuedFrames: FrameRequestCallback[];
 
 /** Lets the current task finish, which refills the shared rows-at-once budget. */
-async function nextTask(): Promise<void> {
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
+const nextTask = async (): Promise<void> => {
+  await delay(0);
+};
 
 /** Runs queued animation frames, including those they queue, until none remain. */
-async function runFrames(): Promise<void> {
+const runFrames = async (): Promise<void> => {
   while (queuedFrames.length > 0) {
     const frames = queuedFrames;
     queuedFrames = [];
-    for (const onFrame of frames) onFrame(performance.now());
+    for (const onFrame of frames) {
+      onFrame(performance.now());
+    }
     // oxlint-disable-next-line no-await-in-loop -- each frame must flush before the next runs
     await tick();
   }
-}
+};
 
-describe("TrackerRowList", () => {
-  beforeEach(() => {
-    queuedFrames = [];
-    vi.stubGlobal("requestAnimationFrame", (onFrame: FrameRequestCallback) => {
-      queuedFrames.push(onFrame);
-      return queuedFrames.length;
-    });
-    vi.stubGlobal("cancelAnimationFrame", vi.fn());
-  });
+const expectFirstScreenfulOfRows = async () => {
+  const total = INITIAL_ROW_BUDGET * 6;
+  const view = renderList({ items: names(total) });
+  await tick();
 
-  afterEach(async () => {
-    await nextTask();
+  expect(rowCount(view.container)).toBe(INITIAL_ROW_BUDGET);
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(queuedFrames.length).toBeGreaterThan(0);
+
+  return { total, view };
+};
+
+const expectShrunkListRestoredImmediately = async () => {
+  const total = INITIAL_ROW_BUDGET * 4;
+  const view = renderList({ items: names(total) });
+  await runFrames();
+
+  expect(rowCount(view.container)).toBe(total);
+
+  await view.rerender({ items: names(total - 1) });
+  await view.rerender({ items: names(total) });
+
+  expect(rowCount(view.container)).toBe(total);
+
+  return { total, view };
+};
+
+const setUpFrames = () => {
+  queuedFrames = [];
+  vi.stubGlobal("requestAnimationFrame", (onFrame: FrameRequestCallback) => {
+    queuedFrames.push(onFrame);
+    return queuedFrames.length;
   });
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+};
+
+const finishFrameTask = async () => {
+  await nextTask();
+};
+
+describe("<TrackerRowList>", () => {
+  beforeEach(setUpFrames);
+
+  afterEach(finishFrameTask);
 
   it("renders every row inside one stack", () => {
     const view = renderList({ items: names(3) });
@@ -76,13 +106,7 @@ describe("TrackerRowList", () => {
   });
 
   it("renders a long list's first screenful at once & the rest over frames, with no button", async () => {
-    const total = INITIAL_ROW_BUDGET * 6;
-    const view = renderList({ items: names(total) });
-    await tick();
-
-    expect(rowCount(view.container)).toBe(INITIAL_ROW_BUDGET);
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(queuedFrames.length).toBeGreaterThan(0);
+    const { total, view } = await expectFirstScreenfulOfRows();
 
     await runFrames();
 
@@ -97,10 +121,11 @@ describe("TrackerRowList", () => {
 
     const stack = view.container.querySelector("[data-tracker-row-stack]");
     const reserve = stack?.lastElementChild as HTMLElement | null | undefined;
+
     // The last rendered row isn't the stack's last child, so it keeps square bottom corners.
     expect(reserve?.matches("[data-tracker-row-reserve]")).toBe(true);
     expect(reserve?.getAttribute("aria-hidden")).toBe("true");
-    expect(reserve?.style.blockSize).toMatch(/^[1-9][\d.]*px$/);
+    expect(reserve?.style.blockSize).toMatch(/^[1-9][\d.]*px$/u);
 
     await runFrames();
 
@@ -113,6 +138,7 @@ describe("TrackerRowList", () => {
     await tick();
 
     const list = view.container.querySelector("[data-tracker-row-list]");
+
     expect(list?.getAttribute("aria-busy")).toBe("true");
 
     await runFrames();
@@ -132,23 +158,24 @@ describe("TrackerRowList", () => {
 
     expect(rowCount(second.container)).toBe(INITIAL_ROW_BUDGET);
   });
+});
+
+describe("<TrackerRowList> resizing & widened lists", () => {
+  beforeEach(setUpFrames);
+
+  afterEach(finishFrameTask);
 
   it("brings back a row at once, but reveals a widened list over frames again", async () => {
-    const total = INITIAL_ROW_BUDGET * 4;
-    const view = renderList({ items: names(total) });
-    await runFrames();
-    expect(rowCount(view.container)).toBe(total);
-
-    await view.rerender({ items: names(total - 1) });
-    await view.rerender({ items: names(total) });
-    expect(rowCount(view.container)).toBe(total);
+    const { total, view } = await expectShrunkListRestoredImmediately();
 
     await view.rerender({ items: names(5) });
     await nextTask();
     await view.rerender({ items: names(total) });
+
     expect(rowCount(view.container)).toBe(5 + RESTORE_SLACK + INITIAL_ROW_BUDGET);
 
     await runFrames();
+
     expect(rowCount(view.container)).toBe(total);
   });
 
@@ -157,6 +184,7 @@ describe("TrackerRowList", () => {
     await nextTask();
 
     await view.rerender({ items: names(INITIAL_ROW_BUDGET * 2) });
+
     expect(rowCount(view.container)).toBe(INITIAL_ROW_BUDGET);
     expect(view.container.querySelector("[data-tracker-empty]")).toBeNull();
   });

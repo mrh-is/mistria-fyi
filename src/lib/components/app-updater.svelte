@@ -5,26 +5,29 @@
   finish before their destination is probed & reloaded, preserving offline browsing. Renders nothing.
 -->
 <script lang="ts">
+  import { version } from "$app/env";
+  import { afterNavigate } from "$app/navigation";
+  import { updated } from "$app/state";
   import { onMount } from "svelte";
 
   import { reportClientVersion, watchForAppUpdate } from "#lib/pwa/app-update.js";
   import { createSafeReload } from "#lib/pwa/safe-reload.js";
-  import { version } from "$app/env";
-  import { afterNavigate } from "$app/navigation";
-  import { updated } from "$app/state";
-
   import type { SafeReload } from "#lib/pwa/safe-reload.js";
 
   let watcher = $state.raw<ReturnType<typeof watchForAppUpdate>>();
   let safeReload: SafeReload | undefined;
 
   $effect(() => {
-    if (updated.current) watcher?.newVersionDetected();
+    if (updated.current) {
+      watcher?.newVersionDetected();
+    }
   });
 
   // Links, history, & programmatic navigations all use the same guarded reload at the destination.
-  afterNavigate(({ type, shallow }) => {
-    if (type === "enter" || shallow) return;
+  afterNavigate(({ shallow, type }) => {
+    if (type === "enter" || shallow) {
+      return;
+    }
     safeReload?.navigationCompleted();
   });
 

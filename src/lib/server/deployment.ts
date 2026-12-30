@@ -1,7 +1,7 @@
 /**
- * True only in a Cloudflare Pages build of the production branch. `vite.config.ts` defines it from
+ * True only in a Workers Builds build of the production branch. `vite.config.ts` defines it from
  * the build environment, so no request can change it.
  */
-declare const __PRODUCTION_DEPLOYMENT__: boolean;
+declare const PRODUCTION_DEPLOYMENT: boolean;
 
-export const isProductionDeployment = __PRODUCTION_DEPLOYMENT__;
+export const isProductionDeployment = PRODUCTION_DEPLOYMENT;

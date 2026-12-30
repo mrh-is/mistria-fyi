@@ -9,11 +9,11 @@ import DangerZoneCard from "./danger-zone-card.svelte";
 import ImportCard from "./import-card.svelte";
 import TransferCard from "./transfer-card.svelte";
 
-afterEach(() => {
-  userState.resetAll();
-});
-
 describe("data cards", () => {
+  afterEach(() => {
+    userState.resetAll();
+  });
+
   it("summarizes save import while collapsed", () => {
     const { container, text } = renderToFragmentWithFeedback(ImportCard, {
       props: { open: false },
@@ -27,7 +27,7 @@ describe("data cards", () => {
 
   it("summarizes device transfer while collapsed", () => {
     const { container, text } = renderToFragment(TransferCard, {
-      props: { onOpenBackup: vi.fn(), open: false },
+      props: { onOpenBackup: vi.fn<() => void>(), open: false },
     });
 
     expect(

@@ -2,11 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { loadOpSecrets } from "./op-agent.js";
 
-describe("loadOpSecrets", () => {
+const readTokenFixture = (reference: string) =>
+  Promise.resolve(reference === "op://Agent secrets/Item/token" ? "from-vault" : "other");
+
+describe(loadOpSecrets, () => {
   it("fills unset names and leaves existing values intact", async () => {
-    const read = vi.fn<(reference: string) => Promise<string>>((reference) =>
-      Promise.resolve(reference === "op://Agent secrets/Item/token" ? "from-vault" : "other"),
-    );
+    const read = vi.fn<(reference: string) => Promise<string>>(readTokenFixture);
     const env: NodeJS.ProcessEnv = { EXISTING: "from-shell" };
 
     await loadOpSecrets(
@@ -18,7 +19,7 @@ describe("loadOpSecrets", () => {
       read,
     );
 
-    expect(env).toEqual({ EXISTING: "from-shell", UNSET: "from-vault" });
+    expect(env).toStrictEqual({ EXISTING: "from-shell", UNSET: "from-vault" });
     expect(read).toHaveBeenCalledTimes(1);
   });
 

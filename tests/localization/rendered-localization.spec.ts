@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { accessibilityRoutes } from "../accessibility/routes.js";
 import {
   createStoredState,
@@ -8,27 +10,18 @@ import { expect, test } from "../browser/test.js";
 import { findUnexpectedLatin } from "./allowed-latin.js";
 import { collectRenderedCopy } from "./rendered-copy.js";
 
-import type { Page } from "@playwright/test";
-
 const locales = ["ja", "ru"] as const;
 type Locale = (typeof locales)[number];
 
-async function gotoLocalized(page: Page, locale: Locale, path = "/"): Promise<void> {
+const gotoLocalized = async (page: Page, locale: Locale, path = "/"): Promise<void> => {
   const url = path === "/" ? `/${locale}` : `/${locale}${path}`;
   const response = await gotoApplication(page, url);
   expect(response?.ok(), url).toBe(true);
   expect(new URL(page.url()).pathname).toBe(url);
   // oxlint-disable-next-line playwright/no-raw-locators -- the document language lives on html
   await expect(page.locator("html")).toHaveAttribute("lang", locale);
-}
-
-async function expectLocalizedCopy(page: Page, state: string): Promise<void> {
-  const path = new URL(page.url()).pathname;
-  const copy = await collectRenderedCopy(page);
-  expect(
-    copy.some(({ text }) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Cyrillic}]/u.test(text)),
-    "The scan must see localized content",
-  ).toBe(true);
+};
+const readAboutBuildVersion = async (path: string, page: Page) => {
   let buildVersion: string | undefined;
   if (path.endsWith("/data")) {
     const response = await page.request.get("/_app/version.json");
@@ -45,17 +38,44 @@ async function expectLocalizedCopy(page: Page, state: string): Promise<void> {
     }
     buildVersion = manifest.version;
   }
+  return buildVersion;
+};
+
+const prepareLatinTextCheck = async (page: Page) => {
+  const path = new URL(page.url()).pathname;
+  const copy = await collectRenderedCopy(page);
+  expect(
+    copy.some(({ text }) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Cyrillic}]/u.test(text)),
+    "The scan must see localized content",
+  ).toBe(true);
+  const buildVersion = await readAboutBuildVersion(path, page);
   const hasUnexpectedLatin = findUnexpectedLatin(path, buildVersion);
+  return { copy, hasUnexpectedLatin, path };
+};
+
+const expectLocalizedCopy = async (page: Page, state: string): Promise<void> => {
+  const { path, copy, hasUnexpectedLatin } = await prepareLatinTextCheck(page);
   const leaks = copy
     .filter(({ text }) => hasUnexpectedLatin(text))
     .map(({ source, text }) => `${source}: ${text}`);
   expect([...new Set(leaks)].toSorted(), `${path} · ${state}`).toEqual([]);
-}
+};
 
-function panelTrigger(page: Page, id: string) {
-  // oxlint-disable-next-line playwright/no-raw-locators -- the ID relationship identifies a panel independently of its translated label
-  return page.getByRole("button").and(page.locator(`[aria-controls="${id}"]`));
-}
+const panelTrigger = (page: Page, id: string) =>
+  page.getByRole("button").and(page.locator(`[aria-controls="${id}"]`));
+const openLocalizedFeedback = async (page: Page, locale: "ja" | "ru") => {
+  await page
+    .getByRole("button", {
+      exact: true,
+      name: locale === "ja" ? "フィードバックを送信" : "Отправить отзыв",
+    })
+    .click();
+  // oxlint-disable-next-line playwright/no-raw-locators -- the panel ID is the toolbar control's target in every locale
+  const feedback = page.locator("#feedback-panel");
+  const message = feedback.getByRole("textbox");
+  await expect(message).toBeVisible();
+  return { feedback, message };
+};
 
 for (const locale of locales) {
   test.describe(locale, () => {
@@ -104,16 +124,7 @@ for (const locale of locales) {
     test("feedback with a recoverable validation error", async ({ page }) => {
       await initializeApplication(page, "light", createStoredState());
       await gotoLocalized(page, locale);
-      await page
-        .getByRole("button", {
-          exact: true,
-          name: locale === "ja" ? "フィードバックを送信" : "Отправить отзыв",
-        })
-        .click();
-      // oxlint-disable-next-line playwright/no-raw-locators -- the panel ID is the toolbar control's target in every locale
-      const feedback = page.locator("#feedback-panel");
-      const message = feedback.getByRole("textbox");
-      await expect(message).toBeVisible();
+      const { feedback, message } = await openLocalizedFeedback(page, locale);
       const send = feedback.getByRole("button", {
         exact: true,
         name: locale === "ja" ? "送信" : "Отправить",

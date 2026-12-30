@@ -54,7 +54,7 @@
   "dress_court": "Vestido cortesano",
   "dress_maid": "Vestido de doncella",
   "dress_modest": "Vestido de manga larga",
-  "dress_pumpkin": "Fall Dress",
+  "dress_pumpkin": "Vestido de calabaza",
   "dress_sleeveless_basic": "Vestido sin mangas",
   "dress_spring_festival": "Vestido de Fiesta de la Primavera",
   "robe_dark_regent": "Túnica de regente oscuro",
@@ -240,7 +240,7 @@
   "pants_exalted": "Pantalones exaltados",
   "pants_explorer": "Pantalones de exploración",
   "pants_hunter": "Pantalones de caza",
-  "pants_pumpkin": "Plaid Pants",
+  "pants_pumpkin": "Pantalones a cuadros",
   "pants_rogue": "Pantalones de granuja",
   "shoes_boots": "Botas",
   "shoes_boots_adventurer": "Botas de aventuras",
@@ -305,7 +305,7 @@
   "top_noble_tunic": "Túnica de noble",
   "top_plaid_flannel": "Camisa de franela a cuadros",
   "top_puff_jacket": "Chaqueta acolchada",
-  "top_pumpkin": "Fall Sweater",
+  "top_pumpkin": "Camiseta de calabaza",
   "top_ranger_jacket": "Chaqueta de guardabosques",
   "top_ranger": "Manga corta de guardabosques",
   "top_rogue": "Jersey de granuja",
@@ -383,5 +383,5 @@
   "suit_tailcoat_wedding": "Chaqué de boda",
   "suit_classy_bowtie_wedding": "Traje de boda con pajarita",
   "shoes_floral_wedding_dress": "Zapatos de boda floridos",
-  "shoes_wedding_dress": "Zapatos de vestido de boda"
+  "shoes_wedding_dress": "Zapatos de boda"
 }

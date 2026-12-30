@@ -1,24 +1,27 @@
+import type { Mutable } from "#lib/utils/mutable.js";
+import { isRecord, lookup } from "#lib/utils/record.js";
+
 import type { SourceFieldLocation } from "../data-shapes.js";
-import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
+import type { CutsceneQuestMap } from "../extract/cutscene-quest-entry.js";
 import type { ResolutionState } from "../extractor-helpers.js";
 
 /**
  * Empty top-level definition tables identify primitive predicate names; nonempty tables identify
  * named definitions.
  */
-export type NamedRequirementDefinitions = Record<string, Record<string, unknown>>;
+type NamedRequirementDefinitions = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 
 /**
  * Reusable native-requirement dependencies. Collectors will share one context once they migrate
  * to availability conditions.
  */
-export interface RequirementContext extends RequirementDefinitions {
-  cutsceneMap: CutsceneQuestMap;
+interface RequirementContext extends RequirementDefinitions {
+  readonly cutsceneMap: CutsceneQuestMap;
 }
 
-export interface RequirementDefinitions {
-  namedRequirements: NamedRequirementDefinitions;
-  primitivePredicates: Set<string>;
+interface RequirementDefinitions {
+  readonly namedRequirements: NamedRequirementDefinitions;
+  readonly primitivePredicates: ReadonlySet<string>;
 }
 
 /**
@@ -27,59 +30,61 @@ export interface RequirementDefinitions {
  * implies `any`; and `invert` implies `not`. A single-object `or` parses directly rather than
  * gaining a redundant `any` wrapper.
  */
-export type RequirementExpression =
-  | { all: RequirementExpression[] }
-  | { any: RequirementExpression[] }
-  | { not: RequirementExpression }
-  | { predicate: string; value: unknown };
+type RequirementExpression =
+  | { readonly all: readonly RequirementExpression[] }
+  | { readonly any: readonly RequirementExpression[] }
+  | { readonly not: RequirementExpression }
+  | { readonly predicate: string; readonly value: unknown };
 
 interface RequirementResolutionContext {
-  cache: Map<string, RequirementExpression>;
-  namedRequirements: NamedRequirementDefinitions;
-  primitivePredicates: Set<string>;
-  resolutionStateByName: Map<string, ResolutionState>;
+  readonly cache: Mutable<Map<string, RequirementExpression>>;
+  readonly namedRequirements: NamedRequirementDefinitions;
+  readonly primitivePredicates: ReadonlySet<string>;
+  readonly resolutionStateByName: Mutable<Map<string, ResolutionState>>;
 }
 
-export function buildRequirementDefinitions(
-  requirementsData: Record<string, unknown>,
-): RequirementDefinitions {
+const buildRequirementDefinitions = (
+  requirementsData: Readonly<Record<string, unknown>>,
+): RequirementDefinitions => {
   const primitivePredicates = new Set<string>();
-  const namedRequirements: NamedRequirementDefinitions = {};
+  const namedRequirements: Mutable<NamedRequirementDefinitions> = {};
 
-  for (const [key, value] of Object.entries(requirementsData)) {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) continue;
-    const body = value as Record<string, unknown>;
-    if (Object.keys(body).length === 0) {
+  const addRequirement = (key: string, value: unknown): void => {
+    if (!isRecord(value)) {
+      return;
+    }
+    if (Object.keys(value).length === 0) {
       primitivePredicates.add(key);
     } else {
-      namedRequirements[key] = body;
+      namedRequirements[key] = value;
     }
+  };
+  for (const [key, value] of Object.entries(requirementsData)) {
+    addRequirement(key, value);
   }
 
   return { namedRequirements, primitivePredicates };
-}
+};
 
-export function createRequirementContext(
-  requirementsData: Record<string, unknown> | undefined,
+const createRequirementContext = (
+  requirementsData: Readonly<Record<string, unknown>> | undefined,
   cutsceneMap: CutsceneQuestMap = {},
-): RequirementContext {
-  return { ...buildRequirementDefinitions(requirementsData ?? {}), cutsceneMap };
-}
+): RequirementContext => ({ ...buildRequirementDefinitions(requirementsData ?? {}), cutsceneMap });
 
-export function parseRequirements(
+const parseRequirements = (
   value: unknown,
-  namedRequirements: NamedRequirementDefinitions,
-  primitivePredicates: Set<string>,
+  { namedRequirements, primitivePredicates }: RequirementDefinitions,
   context: SourceFieldLocation,
-): RequirementExpression {
-  if (value === undefined || value === null) return { all: [] };
-  if (typeof value !== "object" || Array.isArray(value)) {
+): RequirementExpression => {
+  if (value === undefined || value === null) {
+    return { all: [] };
+  }
+  if (!isRecord(value)) {
     throw new TypeError(
       `Expected requirements object for ${context.entityId ?? context.fieldPath} in ${context.sourcePath}, got ${typeof value}`,
     );
   }
 
-  const obj = value as Record<string, unknown>;
   const requirementResolutionContext: RequirementResolutionContext = {
     cache: new Map(),
     namedRequirements,
@@ -87,130 +92,134 @@ export function parseRequirements(
     resolutionStateByName: new Map(),
   };
 
-  return parseRequirementObject(obj, requirementResolutionContext, context, []);
-}
+  return parseRequirementObject(value, {
+    context,
+    namedRequirementStack: [],
+    requirementResolutionContext,
+  });
+};
 
-function parseInvert(
-  val: unknown,
-  requirementResolutionContext: RequirementResolutionContext,
-  context: SourceFieldLocation,
-  namedRequirementStack: string[],
-): RequirementExpression {
-  if (typeof val !== "object" || val === null || Array.isArray(val)) {
+const parseInvert = (val: unknown, state: RequirementEntryContext): RequirementExpression => {
+  const { context } = state;
+  if (!isRecord(val)) {
     throw new Error(`Expected object for "invert" in ${context.sourcePath}, got ${typeof val}`);
   }
-  const inner = parseRequirementObject(
-    val as Record<string, unknown>,
-    requirementResolutionContext,
-    context,
-    namedRequirementStack,
-  );
+  const inner = parseRequirementObject(val, state);
   return { not: inner };
-}
+};
 
-function parseOr(
-  val: unknown,
-  requirementResolutionContext: RequirementResolutionContext,
-  context: SourceFieldLocation,
-  namedRequirementStack: string[],
-): RequirementExpression {
+const parseOr = (val: unknown, state: RequirementEntryContext): RequirementExpression => {
+  const { context } = state;
   if (Array.isArray(val)) {
     const alternatives: RequirementExpression[] = val.map((entry) => {
-      if (typeof entry === "object" && entry !== null && !Array.isArray(entry)) {
-        return parseRequirementObject(
-          entry as Record<string, unknown>,
-          requirementResolutionContext,
-          context,
-          namedRequirementStack,
-        );
+      if (isRecord(entry)) {
+        return parseRequirementObject(entry, state);
       }
       throw new Error(`Expected object in or-array in ${context.sourcePath}, got ${typeof entry}`);
     });
     return { any: alternatives };
   }
-  if (typeof val === "object" && val !== null) {
+  if (isRecord(val)) {
     // Single-entry or (e.g., or = { ... })
-    return parseRequirementObject(
-      val as Record<string, unknown>,
-      requirementResolutionContext,
-      context,
-      namedRequirementStack,
-    );
+    return parseRequirementObject(val, state);
   }
   throw new Error(`Expected array or object for "or" in ${context.sourcePath}, got ${typeof val}`);
+};
+
+interface RequirementEntryContext {
+  readonly context: SourceFieldLocation;
+  readonly namedRequirementStack: readonly string[];
+  readonly requirementResolutionContext: RequirementResolutionContext;
 }
+
+const parseNamedOrPrimitive = (
+  [key, val]: readonly [string, unknown],
+  state: RequirementEntryContext,
+): RequirementExpression => {
+  const { context, requirementResolutionContext } = state;
+  if (
+    !requirementResolutionContext.primitivePredicates.has(key) &&
+    Object.hasOwn(requirementResolutionContext.namedRequirements, key)
+  ) {
+    if (val !== true) {
+      throw new Error(
+        `Named requirement "${key}" must be true (boolean), got ${typeof val} in ${context.sourcePath}`,
+      );
+    }
+    return resolveNamed(key, state);
+  }
+  // Dotted keys can be predicates with nested values (e.g., reached_skill_level.ranching = 20),
+  // and all otherwise-unknown keys become predicate leaves.
+  return { predicate: key, value: val };
+};
+
+const parseRequirementEntry = (
+  [key, val]: readonly [string, unknown],
+  state: RequirementEntryContext,
+): RequirementExpression => {
+  if (key === "or") {
+    return parseOr(val, state);
+  }
+  if (key === "invert") {
+    return parseInvert(val, state);
+  }
+  return parseNamedOrPrimitive([key, val], state);
+};
 
 /**
  * Named references must be literal `true`, are expanded recursively, are memoized, and report
  * cycles. Unknown keys deliberately remain predicate leaves for forward compatibility; this
  * layer does not schema-validate primitive payloads.
  */
-function parseRequirementObject(
-  obj: Record<string, unknown>,
-  requirementResolutionContext: RequirementResolutionContext,
-  context: SourceFieldLocation,
-  namedRequirementStack: string[],
-): RequirementExpression {
-  const entries = Object.entries(obj);
-  if (entries.length === 0) return { all: [] };
-
-  const conjuncts: RequirementExpression[] = [];
-
-  for (const [key, val] of entries) {
-    if (key === "or") {
-      conjuncts.push(parseOr(val, requirementResolutionContext, context, namedRequirementStack));
-    } else if (key === "invert") {
-      conjuncts.push(
-        parseInvert(val, requirementResolutionContext, context, namedRequirementStack),
-      );
-    } else if (requirementResolutionContext.primitivePredicates.has(key)) {
-      conjuncts.push({ predicate: key, value: val });
-    } else if (Object.hasOwn(requirementResolutionContext.namedRequirements, key)) {
-      if (val === true) {
-        conjuncts.push(
-          resolveNamed(key, requirementResolutionContext, context, namedRequirementStack),
-        );
-      } else {
-        throw new Error(
-          `Named requirement "${key}" must be true (boolean), got ${typeof val} in ${context.sourcePath}`,
-        );
-      }
-    } else {
-      // Dotted keys can be predicates with nested values (e.g., reached_skill_level.ranching = 20),
-      // and all otherwise-unknown keys become predicate leaves.
-      conjuncts.push({ predicate: key, value: val });
-    }
-  }
-
+const parseRequirementObject = (
+  obj: Readonly<Record<string, unknown>>,
+  state: RequirementEntryContext,
+): RequirementExpression => {
+  const conjuncts = Object.entries(obj).map((entry) => parseRequirementEntry(entry, state));
   return conjuncts.length === 1 ? conjuncts[0] : { all: conjuncts };
-}
+};
 
-function resolveNamed(
+const requireNamedBody = (
   name: string,
-  requirementResolutionContext: RequirementResolutionContext,
-  context: SourceFieldLocation,
-  namedRequirementStack: string[],
-): RequirementExpression {
-  const cached = requirementResolutionContext.cache.get(name);
-  if (cached) return cached;
-
+  { context, namedRequirementStack, requirementResolutionContext }: RequirementEntryContext,
+) => {
   const currentState = requirementResolutionContext.resolutionStateByName.get(name);
   if (currentState === "visiting") {
     const cycle = [...namedRequirementStack, name].join(" -> ");
     throw new Error(`Requirement cycle: ${cycle} in ${context.sourcePath}`);
   }
 
-  const body = requirementResolutionContext.namedRequirements[name];
+  const body = lookup(requirementResolutionContext.namedRequirements, name);
   if (!body) {
     throw new Error(
       `Unknown requirement "${name}" referenced by ${context.entityId ?? context.fieldPath} in ${context.sourcePath}`,
     );
   }
+  return body;
+};
 
+const resolveNamed = (name: string, state: RequirementEntryContext): RequirementExpression => {
+  const { namedRequirementStack, requirementResolutionContext } = state;
+  const cached = requirementResolutionContext.cache.get(name);
+  if (cached) {
+    return cached;
+  }
+
+  const body = requireNamedBody(name, state);
   requirementResolutionContext.resolutionStateByName.set(name, "visiting");
-  const newStack = [...namedRequirementStack, name];
-  const resolved = parseRequirementObject(body, requirementResolutionContext, context, newStack);
+  const resolved = parseRequirementObject(body, {
+    ...state,
+    namedRequirementStack: [...namedRequirementStack, name],
+  });
   requirementResolutionContext.resolutionStateByName.set(name, "resolved");
   requirementResolutionContext.cache.set(name, resolved);
   return resolved;
-}
+};
+
+export { buildRequirementDefinitions, createRequirementContext, parseRequirements };
+export type {
+  NamedRequirementDefinitions,
+  RequirementContext,
+  RequirementDefinitions,
+  RequirementExpression,
+};

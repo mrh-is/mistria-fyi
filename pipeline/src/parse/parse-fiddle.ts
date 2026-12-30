@@ -1,29 +1,34 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, posix, relative } from "node:path";
+
 import { parse } from "smol-toml";
 import { open } from "yauzl-promise";
 
+import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
+import { isRecord } from "#lib/utils/record.js";
+
 import { toPosixPath } from "../../../scripts/lib/paths.js";
-import { expectRecord } from "../data-shapes.js";
+import { expectRecord, recordTableSource } from "../data-shapes.js";
 import { compareStrings } from "../ordering.js";
 
 const SOURCE_FILE_BY_ROOT_PATH: unique symbol = Symbol("sourceFileByRootPath");
 
-export type ParsedGameData = Record<string, unknown> & {
+type ParsedGameData = {
   readonly [SOURCE_FILE_BY_ROOT_PATH]: ReadonlyMap<string, string>;
-};
+} & Readonly<Record<string, unknown>>;
 
-export interface ParsedGameDataResult {
-  data: ParsedGameData;
-  fileCount: number;
-  sourceFileByRootPath: ReadonlyMap<string, string>;
+interface ParsedGameDataResult {
+  readonly data: ParsedGameData;
+  readonly fileCount: number;
+  readonly sourceFileByRootPath: ReadonlyMap<string, string>;
 }
 
 interface TomlEntry {
-  keyPath: string[];
-  relPath: string;
-  sourceKey: string;
-  text: string;
+  readonly keyPath: readonly string[];
+  readonly relPath: string;
+  readonly sourceKey: string;
+  readonly text: string;
 }
 
 /**
@@ -32,22 +37,48 @@ interface TomlEntry {
  * rejected. Provenance is embedded non-enumerably, so it survives mutation but not JSON
  * serialization.
  */
-export function parseFiddle(assetsDir: string): ParsedGameDataResult {
+const parseFiddle = (assetsDir: string): ParsedGameDataResult => {
   const fiddleDir = join(assetsDir, "fiddle");
   const sourceFileByRootPath = new Map<string, string>();
   const data = attachProvenance({}, sourceFileByRootPath);
 
   const entries: TomlEntry[] = [];
-  walkDirectory(fiddleDir, fiddleDir, (entry) => entries.push(entry));
-  for (const entry of entries.toSorted((a, b) => compareStrings(a.relPath, b.relPath))) {
+  walkDirectory(fiddleDir, fiddleDir, (entry) => {
+    entries.push(entry);
+  });
+
+  for (const entry of entries.toSorted((left, right) =>
+    compareStrings(left.relPath, right.relPath),
+  )) {
     processTomlEntry(data, sourceFileByRootPath, entry);
   }
 
   console.log(`  Parsed ${sourceFileByRootPath.size} TOML files from ${fiddleDir}`);
   return { data, fileCount: sourceFileByRootPath.size, sourceFileByRootPath };
-}
+};
 
-const FIDDLE_ZIP_PREFIX = "assets/fiddle/";
+/** Since 1.0.9, `assets.zip` entries sit at the archive root, such as `fiddle/items/crops.toml`. */
+const FIDDLE_ZIP_PREFIX = "fiddle/";
+
+const readZipTomlEntries = async (
+  zipPath: string,
+  paths: readonly string[] | undefined,
+): Promise<TomlEntry[]> => {
+  const entries: TomlEntry[] = [];
+  const zipFile = await open(zipPath);
+  try {
+    for await (const entry of zipFile) {
+      const tomlEntry = await zipEntryToTomlEntry(entry, paths);
+      if (tomlEntry) {
+        entries.push(tomlEntry);
+      }
+    }
+  } finally {
+    await zipFile.close();
+  }
+
+  return entries;
+};
 
 /**
  * Parses `fiddle/` directly out of the game's `assets.zip`, without extracting it to disk. Reads
@@ -58,134 +89,113 @@ const FIDDLE_ZIP_PREFIX = "assets/fiddle/";
  * lightweight runs that only need a subset of the data (e.g. villager sprite extraction needs
  * only `npcs`).
  */
-export async function parseFiddleFromZip(
+const parseFiddleFromZip = async (
   zipPath: string,
   paths?: readonly string[],
-): Promise<ParsedGameDataResult> {
+): Promise<ParsedGameDataResult> => {
   const sourceFileByRootPath = new Map<string, string>();
   const data = attachProvenance({}, sourceFileByRootPath);
 
-  const entries: TomlEntry[] = [];
-  const zipFile = await open(zipPath);
-  try {
-    for await (const entry of zipFile) {
-      const tomlEntry = await zipEntryToTomlEntry(entry, paths);
-      if (!tomlEntry) continue;
-      entries.push(tomlEntry);
-    }
-  } finally {
-    await zipFile.close();
-  }
+  const entries = await readZipTomlEntries(zipPath, paths);
 
-  for (const entry of entries.toSorted((a, b) => compareStrings(a.relPath, b.relPath))) {
+  for (const entry of entries.toSorted((left, right) =>
+    compareStrings(left.relPath, right.relPath),
+  )) {
     processTomlEntry(data, sourceFileByRootPath, entry);
   }
   console.log(`  Parsed ${sourceFileByRootPath.size} TOML files from ${zipPath}`);
   return { data, fileCount: sourceFileByRootPath.size, sourceFileByRootPath };
-}
+};
 
 /**
  * Embeds `sourceFileByRootPath` as non-enumerable provenance, so it survives mutation but not JSON
  * serialization. Test fixtures use it to build fiddles that {@link sourceFileFor} can resolve.
  */
-export function attachProvenance(
-  data: Record<string, unknown>,
+const attachProvenance = (
+  data: Readonly<Record<string, unknown>>,
   sourceFileByRootPath: ReadonlyMap<string, string>,
-): ParsedGameData {
+): ParsedGameData => {
   Object.defineProperty(data, SOURCE_FILE_BY_ROOT_PATH, {
     enumerable: false,
     value: sourceFileByRootPath,
   });
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- defineProperty has just added the one property ParsedGameData requires
   return data as ParsedGameData;
-}
+};
 
 /**
  * Finds the nearest provenance ancestor because the map indexes file roots while callers pass
  * entity or field paths.
  */
-export function sourceFileFor(data: ParsedGameData, dottedPath: string): string {
+const sourceFileFor = (data: ParsedGameData, dottedPath: string): string => {
   let candidate = dottedPath;
   while (candidate.length > 0) {
     const sourceFile = data[SOURCE_FILE_BY_ROOT_PATH].get(candidate);
-    if (sourceFile) {
+    if (hasText(sourceFile)) {
       return sourceFile;
     }
     const separator = candidate.lastIndexOf(".");
     candidate = separator === -1 ? "" : candidate.slice(0, separator);
   }
   throw new Error(`No TOML source file found for ${dottedPath}`);
-}
+};
 
 /** Rejects a root path that collides with an existing one, including an ancestor/descendant pair. */
-function assertNoCollision(
+const assertNoCollision = (
   sourceFileByRootPath: ReadonlyMap<string, string>,
   sourceKey: string,
   relPath: string,
-): void {
+): void => {
   const conflictingKey = [...sourceFileByRootPath.keys()].find(
     (existing) =>
       existing === sourceKey ||
       existing.startsWith(`${sourceKey}.`) ||
       sourceKey.startsWith(`${existing}.`),
   );
-  if (conflictingKey) {
+  if (hasText(conflictingKey)) {
     throw new Error(
       `Duplicate or colliding TOML destinations "${conflictingKey}" and "${sourceKey}" from ${sourceFileByRootPath.get(conflictingKey)} and ${relPath}`,
     );
   }
-}
+};
 
-function parseTOMLEntry(text: string, relPath: string, sourceKey: string): Record<string, unknown> {
+const parseTOMLEntry = (
+  text: string,
+  relPath: string,
+  sourceKey: string,
+): Record<string, unknown> => {
   try {
     return parse(text);
   } catch (error) {
     throw new Error(`Failed to parse ${relPath} at ${sourceKey}`, { cause: error });
   }
-}
+};
 
 /** Processes a single TOML entry: checks collisions, parses, and registers in the data map. */
-function processTomlEntry(
-  data: ParsedGameData,
-  sourceFileByRootPath: Map<string, string>,
+const processTomlEntry = (
+  data: Stateful<ParsedGameData>,
+  sourceFileByRootPath: Mutable<Map<string, string>>,
   entry: TomlEntry,
-): void {
+): void => {
   assertNoCollision(sourceFileByRootPath, entry.sourceKey, entry.relPath);
 
   const parsed = parseTOMLEntry(entry.text, entry.relPath, entry.sourceKey);
-  registerSource(data, sourceFileByRootPath, entry.keyPath, parsed, entry.relPath);
+  const { keyPath, relPath, sourceKey } = entry;
+  setNestedValue(data, keyPath, { sourceFile: relPath, value: parsed });
+  sourceFileByRootPath.set(sourceKey, relPath);
+  recordTableSource(parsed, sourceKey, relPath);
+};
+
+interface TomlAssignment {
+  readonly sourceFile: string;
+  readonly value: Readonly<Record<string, unknown>>;
 }
 
-function registerSource(
-  data: ParsedGameData,
-  sourceFileByRootPath: Map<string, string>,
-  keyPath: string[],
-  parsed: Record<string, unknown>,
-  relPath: string,
-): void {
-  setNestedValue(data, keyPath, parsed, relPath);
-  sourceFileByRootPath.set(keyPath.join("."), relPath);
-}
-
-function setNestedValue(
-  target: Record<string, unknown>,
-  path: string[],
-  value: Record<string, unknown>,
-  sourceFile: string,
-): void {
-  let current = target;
-  for (let i = 0; i < path.length - 1; i++) {
-    const key = path[i];
-    if (!(key in current)) {
-      current[key] = {};
-    } else if (
-      typeof current[key] !== "object" ||
-      current[key] === null ||
-      Array.isArray(current[key])
-    ) {
-      throw new Error(`Path collision while assigning ${sourceFile} at ${path.join(".")}`);
-    }
-    current = current[key] as Record<string, unknown>;
-  }
+const assignTomlRoot = (
+  current: Mutable<Record<string, unknown>>,
+  path: readonly string[],
+  { value, sourceFile }: TomlAssignment,
+): void => {
   const lastKey = path.at(-1);
   if (lastKey === undefined) {
     throw new Error(`Empty assignment path from ${sourceFile}`);
@@ -194,10 +204,30 @@ function setNestedValue(
     throw new Error(`Duplicate or colliding path ${path.join(".")} from ${sourceFile}`);
   }
   current[lastKey] = value;
-}
+};
+
+const setNestedValue = (
+  target: Mutable<Record<string, unknown>>,
+  path: readonly string[],
+  assignment: TomlAssignment,
+): void => {
+  let current = target;
+  for (let index = 0; index < path.length - 1; index++) {
+    const key = path[index];
+    const next = key in current ? current[key] : {};
+    if (!isRecord(next)) {
+      throw new Error(
+        `Path collision while assigning ${assignment.sourceFile} at ${path.join(".")}`,
+      );
+    }
+    current[key] = next;
+    current = next;
+  }
+  assignTomlRoot(current, path, assignment);
+};
 
 /** Fiddle's file stem & ancestor directories become domain-key segments. */
-export function fiddleKeyPath(relPath: string): string[] {
+const fiddleKeyPath = (relPath: string): string[] => {
   const { dir, name, root } = posix.parse(relPath);
   const keys = [name];
   let parent = dir;
@@ -206,65 +236,93 @@ export function fiddleKeyPath(relPath: string): string[] {
     parent = posix.dirname(parent);
   }
   return keys;
-}
+};
 
-function walkDirectory(dir: string, rootDir: string, onEntry: (entry: TomlEntry) => void): void {
+const readTomlFile = (rootDir: string, fullPath: string): TomlEntry => {
+  const relPath = toPosixPath(relative(rootDir, fullPath));
+  const keyPath = fiddleKeyPath(relPath);
+  const sourceKey = keyPath.join(".");
+  const text = readFileSync(fullPath, "utf8");
+
+  return { keyPath, relPath, sourceKey, text };
+};
+
+const walkDirectory = (dir: string, rootDir: string, onEntry: (entry: TomlEntry) => void): void => {
   const entries = readdirSync(dir).toSorted(compareStrings);
 
-  for (const entry of entries) {
+  const visitEntry = (entry: string): void => {
     const fullPath = join(dir, entry);
     const stat = statSync(fullPath);
 
     if (stat.isDirectory()) {
       walkDirectory(fullPath, rootDir, onEntry);
-      continue;
+      return;
     }
 
     if (!entry.endsWith(".toml") || entry.endsWith(".meta.toml")) {
-      continue;
+      return;
     }
 
-    const relPath = toPosixPath(relative(rootDir, fullPath));
-    const keyPath = fiddleKeyPath(relPath);
-    const sourceKey = keyPath.join(".");
-    const text = readFileSync(fullPath, "utf8");
-
-    onEntry({ keyPath, relPath, sourceKey, text });
+    onEntry(readTomlFile(rootDir, fullPath));
+  };
+  for (const entry of entries) {
+    visitEntry(entry);
   }
-}
+};
 
-/** Converts a zip entry to a TomlEntry by reading its content, or returns null if not a valid fiddle TOML file. */
-async function zipEntryToTomlEntry(
-  entry: {
-    filename: string;
+const isFiddleToml = (filename: string): boolean =>
+  !filename.endsWith("/") &&
+  filename.startsWith(FIDDLE_ZIP_PREFIX) &&
+  filename.endsWith(".toml") &&
+  !filename.endsWith(".meta.toml");
+
+const readZipEntryText = async (
+  entry: Readonly<{
     openReadStream: () => Promise<AsyncIterable<Buffer>>;
-  },
-  paths?: readonly string[],
-): Promise<null | TomlEntry> {
-  if (entry.filename.endsWith("/")) return null;
-  if (!entry.filename.startsWith(FIDDLE_ZIP_PREFIX)) return null;
-  if (!entry.filename.endsWith(".toml") || entry.filename.endsWith(".meta.toml")) return null;
-
-  const relPath = entry.filename.slice(FIDDLE_ZIP_PREFIX.length);
-  const keyPath = fiddleKeyPath(relPath);
-  const sourceKey = keyPath.join(".");
-  if (paths !== undefined && !paths.some((p) => sourceKey === p || sourceKey.startsWith(`${p}.`))) {
-    return null;
-  }
-
+  }>,
+): Promise<string> => {
   const stream = await entry.openReadStream();
   const chunks: Buffer[] = [];
   for await (const chunk of stream) {
     chunks.push(chunk);
   }
-  const text = Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks).toString("utf8");
+};
+
+/** Converts a zip entry to a TomlEntry by reading its content, or returns undefined if not a valid fiddle TOML file. */
+const zipEntryToTomlEntry = async (
+  entry: Readonly<{
+    filename: string;
+    openReadStream: () => Promise<AsyncIterable<Buffer>>;
+  }>,
+  paths?: readonly string[],
+): Promise<TomlEntry | undefined> => {
+  if (!isFiddleToml(entry.filename)) {
+    return undefined;
+  }
+
+  const relPath = entry.filename.slice(FIDDLE_ZIP_PREFIX.length);
+  const keyPath = fiddleKeyPath(relPath);
+  const sourceKey = keyPath.join(".");
+  if (
+    paths !== undefined &&
+    !paths.some((wantedPath) => sourceKey === wantedPath || sourceKey.startsWith(`${wantedPath}.`))
+  ) {
+    return undefined;
+  }
+
+  const text = await readZipEntryText(entry);
 
   return { keyPath, relPath, sourceKey, text };
-}
+};
 
 /** The parser registers cutscenes.toml as one flat cutscene table. */
-export function getCutsceneRecords(data: ParsedGameData): Record<string, Record<string, unknown>> {
-  if (data.cutscenes === undefined) return {};
+const getCutsceneRecords = (
+  data: ParsedGameData,
+): Readonly<Record<string, Readonly<Record<string, unknown>>>> => {
+  if (data.cutscenes === undefined) {
+    return {};
+  }
   const context = { fieldPath: "cutscenes", sourcePath: sourceFileFor(data, "cutscenes") };
   const raw = expectRecord(data.cutscenes, context);
   if (Object.hasOwn(raw, "cutscenes")) {
@@ -276,4 +334,14 @@ export function getCutsceneRecords(data: ParsedGameData): Record<string, Record<
       expectRecord(entry, { ...context, fieldPath: `cutscenes.${id}` }),
     ]),
   );
-}
+};
+
+export {
+  attachProvenance,
+  fiddleKeyPath,
+  getCutsceneRecords,
+  parseFiddle,
+  parseFiddleFromZip,
+  sourceFileFor,
+};
+export type { ParsedGameData, ParsedGameDataResult };

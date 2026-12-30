@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import type { VillagerId } from "#lib/types/tracker-data.js";
+
 import { createAssetsLocalizer } from "../localize/localize.js";
 import { makeFiddle, requireGameAssetsDir } from "../test-helpers.js";
 import { extractVillagers } from "./villagers.js";
-
-import type { VillagerId } from "#lib/types/tracker-data.js";
 
 const balor = "balor" as VillagerId;
 const adeline = "adeline" as VillagerId;
 /** No `npcs/<id>/name` key exists for this ID in any translation table, so every locale falls back. */
 const untranslated = "definitely_not_a_real_npc_id" as VillagerId;
 
-function extract() {
-  return extractVillagers(
+const extract = () =>
+  extractVillagers(
     makeFiddle({
       npcs: {
         [adeline]: {
@@ -36,7 +36,6 @@ function extract() {
     }),
     createAssetsLocalizer(requireGameAssetsDir()),
   );
-}
 
 describe("extractVillagers — real assets", () => {
   it("omits name from the structural villager record", () => {
@@ -56,6 +55,7 @@ describe("extractVillagers — real assets", () => {
     expect(Object.keys(localeNames).toSorted()).toStrictEqual(
       ["en", "es", "fr", "ja", "ko", "ru", "zh-Hans", "zh-Hant"].toSorted(),
     );
+
     for (const chunk of Object.values(localeNames)) {
       expect(Object.keys(chunk).toSorted()).toStrictEqual(
         [adeline, balor, untranslated].toSorted(),

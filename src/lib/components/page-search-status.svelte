@@ -1,11 +1,10 @@
 <script lang="ts">
   import TrackerEmptyState from "#lib/components/tracker-empty-state.svelte";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { filterNote, shelfLabel } from "#lib/presentation/shelves.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { messageParts } from "#lib/utils/message-parts.js";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
 
   let query = $derived(toolbarState.searchQuery.trim());
   // Reading the count walks the page's rows, so it waits until there's a note to give.
@@ -16,13 +15,18 @@
   );
   let nothingLeft = $derived(count?.visible === 0);
 
-  function showFilteredRows(): void {
-    if (query) toolbarState.searchShowsAll = true;
-    else toolbarState.resetSourceFilters();
-  }
+  const showFilteredRows = (): void => {
+    if (query) {
+      toolbarState.searchShowsAll = true;
+    } else {
+      toolbarState.resetSourceFilters();
+    }
+  };
 
   let announcement = $derived.by(() => {
-    if (!count) return "";
+    if (!count) {
+      return "";
+    }
     const found =
       query && count.visible > 0
         ? plural(count.visible, [`${count.visible} result`, `${count.visible} results`])
@@ -41,8 +45,9 @@
   });
 </script>
 
-{#snippet shelfName(shelf: Shelf)}<span class="page-search-status__shelf">{shelfLabel(shelf)}</span
-  >{/snippet}
+{#snippet shelfName(shelf: Shelf)}
+  <span class="page-search-status__shelf">{shelfLabel(shelf)}</span>
+{/snippet}
 
 <!-- Stays mounted, because a live region announces changes only once it's on the page. -->
 <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
@@ -56,13 +61,22 @@
           type="button"
           onclick={() => {
             toolbarState.searchShowsAll = false;
-          }}>Turn them back on</button
+          }}
         >
+          Turn them back on
+        </button>
       </p>
     {:else if note}
-      {@const shelf = note.shelf}
+      {const shelf = $derived(note.shelf)}
       <p>
-        {#each messageParts( (slot) => plural( note.count, [`${note.count} ${slot("shelf")} item is being filtered out.`, `${note.count} ${slot("shelf")} items are being filtered out.`] ) ) as part, index (index)}
+        {#each
+          messageParts((slot) =>
+            plural(note.count, [
+              `${note.count} ${slot("shelf")} item is being filtered out.`,
+              `${note.count} ${slot("shelf")} items are being filtered out.`,
+            ]),
+          ) as part, index (index)
+        }
           {#if typeof part === "string"}{part}{:else}{@render shelfName(shelf)}{/if}
         {/each}
         <button type="button" onclick={showFilteredRows}>Show anyway</button>

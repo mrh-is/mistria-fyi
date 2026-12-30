@@ -12,7 +12,6 @@ prefix_rule(
             "data:diff",
             "dev",
             "fonts:check",
-            "fonts:lint",
             "game-update:report",
             "knip",
             "lint",

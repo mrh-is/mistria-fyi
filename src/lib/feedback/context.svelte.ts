@@ -1,7 +1,6 @@
 import { createContext, tick } from "svelte";
-import { SvelteMap } from "svelte/reactivity";
-
 import type { Attachment } from "svelte/attachments";
+import { SvelteMap } from "svelte/reactivity";
 
 import type { ReportTarget } from "#lib/feedback/types.js";
 
@@ -13,9 +12,9 @@ type SelectionHandler = (element: ReportTarget) => void;
  * `getFeedbackContext()`, which throws outside a provider rather than handing back a context
  * nothing else can see.
  */
-export class FeedbackContext {
+class FeedbackContext {
   /** A local draft the player reviews, with any error details already redacted; never a submission. */
-  errorReportRequest = $state<undefined | { message: string }>();
+  errorReportRequest = $state<{ message: string } | undefined>();
   isPicking = $state(false);
   readonly registrations = new SvelteMap<HTMLElement, ReportTarget>();
 
@@ -68,4 +67,6 @@ export class FeedbackContext {
   }
 }
 
-export const [getFeedbackContext, setFeedbackContext] = createContext<FeedbackContext>();
+const [getFeedbackContext, setFeedbackContext] = createContext<FeedbackContext>();
+
+export { FeedbackContext, getFeedbackContext, setFeedbackContext };

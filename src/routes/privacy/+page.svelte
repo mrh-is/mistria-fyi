@@ -1,14 +1,15 @@
 <script lang="ts">
-  import PageHeader from "#lib/components/page-header.svelte";
-  import { messageParts } from "#lib/utils/message-parts.js";
   import { browser } from "$app/env";
   import { page } from "$app/state";
 
-  const from = $derived(browser ? page.url.searchParams.get("from") : null);
+  import PageHeader from "#lib/components/page-header.svelte";
+  import { messageParts } from "#lib/utils/message-parts.js";
+
+  const from = $derived(browser ? page.url.searchParams.get("from") : undefined);
   const source = $derived(from === "about" || from === "data" ? from : undefined);
 
   /** Bump this whenever the policy's meaning changes. */
-  const LAST_UPDATED = Date.UTC(2026, 10, 5);
+  const LAST_UPDATED = Date.parse("2026-11-05T00:00:00Z");
 
   const lastUpdated = $derived(
     new Intl.DateTimeFormat(page.data.locale, { dateStyle: "long", timeZone: "UTC" }).format(
@@ -80,9 +81,10 @@
     </ul>
     <p>
       Your feedback (minus your email) is used to create a <strong>public issue</strong>
-      on the GitHub issue tracker so I can find and fix problems. This includes your message, the item
-      you picked (if any), your progress data (if you opted in), and your save file sync log (if you opted
-      in). Avoid including personal information in your message, as these fields will be
+      on the GitHub issue tracker so I can find and fix problems. This includes your message, the
+      item you picked (if any), your progress data (if you opted in), and your save file sync log
+      (if you opted in). Avoid including personal information in your message, as these fields will
+      be
       <strong>publicly visible</strong>.
     </p>
     <p>
@@ -206,12 +208,19 @@
   <section class="flex flex-col gap-2">
     {@render sectionHeading("Bot check")}
     <p>
-      {#each messageParts((slot) => `When you make a new code, Cloudflare Turnstile checks that you’re not a bot, with nothing for you to solve. That check is covered by Cloudflare’s ${slot("addendum")}.`) as part, index (index)}
-        {#if typeof part === "string"}{part}{:else}<a
-            class="underline"
-            href="https://www.cloudflare.com/turnstile-privacy-policy/"
-            >Turnstile Privacy Addendum</a
-          >{/if}
+      {#each
+        messageParts(
+          (slot) =>
+            `When you make a new code, Cloudflare Turnstile checks that you’re not a bot, with nothing for you to solve. That check is covered by Cloudflare’s ${slot("addendum")}.`,
+        ) as part, index (index)
+      }
+        {#if typeof part === "string"}
+          {part}
+        {:else}
+          <a class="underline" href="https://www.cloudflare.com/turnstile-privacy-policy/">
+            Turnstile Privacy Addendum
+          </a>
+        {/if}
       {/each}
     </p>
   </section>

@@ -3,7 +3,7 @@
  * bucket, or the `PUBLIC_ASSET_ORIGIN` override for local development. `vite.config.ts` defines it
  * so the sprite URLs and the CSP's `img-src` always agree.
  */
-declare const __SPRITE_ASSET_BASE__: string;
+declare const SPRITE_ASSET_BASE: string;
 
 /**
  * Bump only when an existing sprite's pixels change (not for newly-added sprites). Objects are
@@ -16,7 +16,7 @@ const spriteGeneration = 2;
  * Each entity kind's directory under `sprites/`, so kinds can't shadow one another. An entity ID
  * may hold a slash (`alpaca/white`), which nests its object one level deeper.
  */
-export const SPRITE_KINDS = [
+const SPRITE_KINDS = [
   "animal-cosmetics",
   "animal-variants",
   "cosmetics",
@@ -29,26 +29,23 @@ export const SPRITE_KINDS = [
   "villagers",
 ] as const;
 
-export type SpriteKind = (typeof SPRITE_KINDS)[number];
+type SpriteKind = (typeof SPRITE_KINDS)[number];
 
 /** One sprite: the entity kind's directory & the entity's own ID. */
-export interface SpriteRef {
-  id: string;
-  kind: SpriteKind;
+interface SpriteRef {
+  readonly id: string;
+  readonly kind: SpriteKind;
 }
 
-export function spriteUrl({ id, kind }: SpriteRef): string {
-  return `${__SPRITE_ASSET_BASE__}/sprites/${kind}/${id}.webp?g=${String(spriteGeneration)}`;
-}
+const spriteUrl = ({ id, kind }: SpriteRef): string =>
+  `${SPRITE_ASSET_BASE}/sprites/${kind}/${id}.webp?g=${String(spriteGeneration)}`;
 
-export function itemSprite(itemId: string): SpriteRef {
-  return { id: itemId, kind: "items" };
-}
+const itemSprite = (itemId: string): SpriteRef => ({ id: itemId, kind: "items" });
 
-export function itemSpriteUrl(itemId: string): string {
-  return spriteUrl(itemSprite(itemId));
-}
+const itemSpriteUrl = (itemId: string): string => spriteUrl(itemSprite(itemId));
 
-export function villagerSpriteUrl(villagerId: string): string {
-  return spriteUrl({ id: villagerId, kind: "villagers" });
-}
+const villagerSpriteUrl = (villagerId: string): string =>
+  spriteUrl({ id: villagerId, kind: "villagers" });
+
+export { itemSprite, itemSpriteUrl, SPRITE_KINDS, spriteUrl, villagerSpriteUrl };
+export type { SpriteKind, SpriteRef };

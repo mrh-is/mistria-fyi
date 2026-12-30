@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { ToolbarState } from "#lib/stores/toolbar-state.svelte.js";
-
 import type { SourceFilter } from "#lib/data/source-filters.js";
+import { ToolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { StoreId } from "#lib/types/tracker-data.js";
 
@@ -18,13 +17,13 @@ const storeFilter: SourceFilter = {
   types: ["store"],
 };
 
-describe("ToolbarState source filters", () => {
+describe("source filters in ToolbarState", () => {
   it("unions contextual filters from every mounted owner", () => {
     const state = new ToolbarState();
     state.registerSourceFilters("museum", [storeFilter]);
     state.registerSourceFilters("recipes", [gatheringFilter]);
 
-    expect(state.sourceFilters.map(({ id }) => id)).toEqual(["gathering", "stores"]);
+    expect(state.sourceFilters.map(({ id }) => id)).toStrictEqual(["gathering", "stores"]);
   });
 
   it("preserves the filter array when the registered IDs do not change", () => {
@@ -44,13 +43,13 @@ describe("ToolbarState source filters", () => {
 
     state.unregisterSourceFilters("museum");
 
-    expect(state.sourceFilters.map(({ id }) => id)).toEqual(["stores"]);
+    expect(state.sourceFilters.map(({ id }) => id)).toStrictEqual(["stores"]);
   });
 
   it("matches any active covered source and always admits uncovered or absent sources", () => {
     const state = new ToolbarState();
     const storeId = "general_store" as StoreId;
-    const mixedSources: Source[] = [{ type: "forage" }, { type: "store", storeId }];
+    const mixedSources: Source[] = [{ type: "forage" }, { storeId, type: "store" }];
 
     state.registerSourceFilters("page", [gatheringFilter, storeFilter]);
     state.hideAllSourceFilters();
@@ -69,24 +68,29 @@ describe("ToolbarState source filters", () => {
 
     state.resetSourceFilters();
 
-    expect([...state.enabledSourceFilterIds]).toEqual(["gathering", "stores"]);
-    expect(state.sourceFilters.map(({ id }) => id)).toEqual(["gathering", "stores"]);
+    expect([...state.enabledSourceFilterIds]).toStrictEqual(["gathering", "stores"]);
+    expect(state.sourceFilters.map(({ id }) => id)).toStrictEqual(["gathering", "stores"]);
   });
 
-  it("reports isSourceFilterNarrowing when some groups are hidden", () => {
+  it("reports that source filters narrow the view when some groups are hidden", () => {
     const state = new ToolbarState();
+
     expect(state.isSourceFilterNarrowing).toBe(false);
 
     state.registerSourceFilters("page", [gatheringFilter, storeFilter]);
+
     expect(state.isSourceFilterNarrowing).toBe(false);
 
     state.toggleSourceFilter(gatheringFilter);
+
     expect(state.isSourceFilterNarrowing).toBe(true);
 
     state.hideAllSourceFilters();
+
     expect(state.isSourceFilterNarrowing).toBe(true);
 
     state.resetSourceFilters();
+
     expect(state.isSourceFilterNarrowing).toBe(false);
   });
 
@@ -94,11 +98,13 @@ describe("ToolbarState source filters", () => {
     const state = new ToolbarState();
     state.registerSourceFilters("museum", [gatheringFilter, storeFilter]);
     state.hideAllSourceFilters();
+
     expect(state.isSourceFilterNarrowing).toBe(true);
 
     state.unregisterSourceFilters("museum");
     state.registerSourceFilters("mines", [gatheringFilter]);
+
     expect(state.isSourceFilterNarrowing).toBe(false);
-    expect([...state.enabledSourceFilterIds]).toEqual(["gathering"]);
+    expect([...state.enabledSourceFilterIds]).toStrictEqual(["gathering"]);
   });
 });

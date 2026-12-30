@@ -1,9 +1,21 @@
+import {
+  MS_PER_SECOND,
+  SECONDS_PER_DAY,
+  SECONDS_PER_HOUR,
+  SECONDS_PER_MINUTE,
+} from "#lib/utils/units.js";
 /** Relative import time, refreshed by the UI. Future device-clock timestamps display as now. */
-export function formatImportAge(importedAt: number, now: number, locale: string): string {
-  const seconds = Math.max(0, Math.floor((now - importedAt) / 1000));
+export const formatImportAge = (importedAt: number, now: number, locale: string): string => {
+  const seconds = Math.max(0, Math.floor((now - importedAt) / MS_PER_SECOND));
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-  if (seconds < 60) return formatter.format(0, "second");
-  if (seconds < 3600) return formatter.format(-Math.floor(seconds / 60), "minute");
-  if (seconds < 86_400) return formatter.format(-Math.floor(seconds / 3600), "hour");
-  return formatter.format(-Math.floor(seconds / 86_400), "day");
-}
+  if (seconds < SECONDS_PER_MINUTE) {
+    return formatter.format(0, "second");
+  }
+  if (seconds < SECONDS_PER_HOUR) {
+    return formatter.format(-Math.floor(seconds / SECONDS_PER_MINUTE), "minute");
+  }
+  if (seconds < SECONDS_PER_DAY) {
+    return formatter.format(-Math.floor(seconds / SECONDS_PER_HOUR), "hour");
+  }
+  return formatter.format(-Math.floor(seconds / SECONDS_PER_DAY), "day");
+};

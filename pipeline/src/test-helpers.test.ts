@@ -1,20 +1,21 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createAssetsFixture, removeAssetsFixtures, requireGameAssetsDir } from "./test-helpers.js";
 
 const temporaryDirectories: string[] = [];
 
-afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) {
-    rmSync(directory, { force: true, recursive: true });
-  }
-  vi.unstubAllEnvs();
-});
-
 describe("asset test helpers", () => {
+  afterEach(() => {
+    for (const directory of temporaryDirectories.splice(0)) {
+      rmSync(directory, { force: true, recursive: true });
+    }
+    vi.unstubAllEnvs();
+  });
+
   it("creates and removes a temporary fiddle tree", () => {
     const assetsDir = createAssetsFixture({
       "items/crops.toml": 'turnip = { name = "Turnip" }',
@@ -24,6 +25,7 @@ describe("asset test helpers", () => {
     expect(readFileSync(fixtureFile, "utf8")).toContain("Turnip");
 
     removeAssetsFixtures();
+
     expect(existsSync(assetsDir)).toBe(false);
   });
 

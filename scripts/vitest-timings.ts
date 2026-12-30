@@ -1,5 +1,4 @@
 import "#scripts/lib/require-pinned-node";
-
 import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -8,22 +7,38 @@ import { pathToFileURL } from "node:url";
 
 import type { Reporter, TestModule } from "vitest/node";
 
-export interface FileTiming {
-  durationMs: number;
-  file: string;
-  project: string;
+import { hasText } from "#lib/utils/has-text.ts";
+import type { Stateful } from "#lib/utils/mutable.js";
+import { MS_PER_SECOND } from "#lib/utils/units.ts";
+import { arrayOf, number, object, optional, parseJson, string } from "#scripts/lib/check-json";
+
+interface FileTiming {
+  readonly durationMs: number;
+  readonly file: string;
+  readonly project: string;
   // Optional so the nightly report can still read artifacts from before retries were recorded.
-  retries?: TestRetry[];
+  readonly retries?: readonly TestRetry[];
 }
 
-export interface TestRetry {
-  name: string;
-  retryCount: number;
-  state: string;
+interface TestRetry {
+  readonly name: string;
+  readonly retryCount: number;
+  readonly state: string;
 }
 
-export function retryWarnings(files: FileTiming[]): string[] {
-  return files.flatMap(({ file, project, retries = [] }) =>
+const testRetries = arrayOf(object<TestRetry>({ name: string, retryCount: number, state: string }));
+
+const fileTimings = arrayOf(
+  object<FileTiming>({
+    durationMs: number,
+    file: string,
+    project: string,
+    retries: optional(testRetries),
+  }),
+);
+
+const retryWarnings = (files: readonly FileTiming[]): string[] =>
+  files.flatMap(({ file, project, retries = [] }) =>
     retries
       .filter(({ state }) => state === "passed")
       .map(
@@ -31,80 +46,95 @@ export function retryWarnings(files: FileTiming[]): string[] {
           `Vitest retry: [${project}] ${file} > ${name} passed after ${retryCount} retry.`,
       ),
   );
-}
 
-export interface FileLimits {
+interface FileLimits {
   // Over this, a pull request that changes the file fails. Vitest's durations vary up to about 2×
   // between runners (5.1-11.4 s for one file in #13), so the line sits well clear of that noise.
-  failMs: number;
+  readonly failMs: number;
   // Over this, a run warns. A slow file costs time, not correctness, so this never fails a run.
-  warnMs: number;
+  readonly warnMs: number;
 }
 
-export interface TimingResults {
-  failures: string[];
-  warnings: string[];
+interface TimingResults {
+  readonly failures: readonly string[];
+  readonly warnings: readonly string[];
 }
 
 // Real workerd eviction waits for in-flight events (5 s), and WebSocket close can wait another
 // 10 s. The local relay suite also restarts SQLite storage: measured at 21 s in #132.
-export const relayIntegrationFile = "relay/worker.test.ts";
+const relayIntegrationFile = "relay/worker.test.ts";
 const relayLimits: FileLimits = { failMs: 30_000, warnMs: 30_000 };
 const defaultLimits: FileLimits = { failMs: 15_000, warnMs: 5000 };
 
-export function fileLimits(file: string): FileLimits {
-  return file === relayIntegrationFile ? relayLimits : defaultLimits;
-}
+const fileLimits = (file: string): FileLimits =>
+  file === relayIntegrationFile ? relayLimits : defaultLimits;
 
-export function vitestArguments(coverage: boolean, cpus: number, filters: string[] = []): string[] {
-  return [
-    "exec",
-    "vitest",
-    "run",
-    "--project=!assets",
-    "--project=!saves",
-    `--maxWorkers=${Math.max(1, Math.min(Math.floor(cpus / 2), 4))}`,
-    "--reporter=default",
-    "--reporter=./scripts/vitest-timings.ts",
-    ...(coverage ? ["--coverage"] : []),
-    ...filters,
-  ];
-}
+const MAX_WORKERS = 4;
+/** Shows seconds down to the millisecond. */
+const MS_DIGITS = 3;
+
+const vitestArguments = (
+  coverage: boolean,
+  cpus: number,
+  filters: readonly string[] = [],
+): string[] => [
+  "exec",
+  "vitest",
+  "run",
+  "--project=!assets",
+  "--project=!saves",
+  `--maxWorkers=${Math.max(1, Math.min(Math.floor(cpus / 2), MAX_WORKERS))}`,
+  "--reporter=default",
+  "--reporter=./scripts/vitest-timings.ts",
+  ...(coverage ? ["--coverage"] : []),
+  ...filters,
+];
 
 /** The change detector's list of test files a pull request changes. Other events have none. */
-export function parseTouchedFiles(value: string | undefined): Set<string> {
-  return new Set(value?.split(/\s+/u).filter(Boolean));
-}
+const parseTouchedFiles = (value: string | undefined): Set<string> =>
+  new Set(value?.split(/\s+/u).filter(Boolean));
 
-export function timingResults(files: FileTiming[], touched: ReadonlySet<string>): TimingResults {
-  const results: TimingResults = { failures: [], warnings: [] };
-  if (files.length === 0) results.failures.push("Vitest reported no test files");
-  for (const { durationMs, file, retries = [] } of files) {
-    const { failMs, warnMs } = fileLimits(file);
-    const took = `${file} took ${durationMs.toFixed(0)} ms`;
-    if (!Number.isFinite(durationMs) || durationMs < 0) {
-      results.failures.push(`${took}, which isn't a valid measurement`);
-    } else if (touched.has(file) && durationMs > failMs && retries.length === 0) {
-      results.failures.push(
-        `${took}, over the ${failMs} ms limit for a test file this pull request changes`,
-      );
-    } else if (durationMs > warnMs) {
-      results.warnings.push(`${took}, over the ${warnMs} ms warning line`);
-    }
+const timingResult = (
+  { durationMs, file, retries = [] }: FileTiming,
+  touched: ReadonlySet<string>,
+): Partial<Record<keyof TimingResults, string>> => {
+  const { failMs, warnMs } = fileLimits(file);
+  const took = `${file} took ${durationMs.toFixed(0)} ms`;
+  if (!Number.isFinite(durationMs) || durationMs < 0) {
+    return { failures: `${took}, which isn't a valid measurement` };
   }
-  return results;
-}
+  if (touched.has(file) && durationMs > failMs && retries.length === 0) {
+    return {
+      failures: `${took}, over the ${failMs} ms limit for a test file this pull request changes`,
+    };
+  }
+  return durationMs > warnMs ? { warnings: `${took}, over the ${warnMs} ms warning line` } : {};
+};
 
-export function timingSummary(
-  files: FileTiming[],
+const timingResults = (
+  files: readonly FileTiming[],
+  touched: ReadonlySet<string>,
+): TimingResults => {
+  if (files.length === 0) {
+    return { failures: ["Vitest reported no test files"], warnings: [] };
+  }
+  const results = files.map((file) => timingResult(file, touched));
+  return {
+    failures: results.flatMap(({ failures = [] }) => failures),
+    warnings: results.flatMap(({ warnings = [] }) => warnings),
+  };
+};
+
+const timingSummary = (
+  files: readonly FileTiming[],
   elapsedMs: number,
   { failures, warnings }: TimingResults,
-): string {
+): string => {
   const { failMs, warnMs } = defaultLimits;
   return [
     "## Vitest timings",
     "",
-    `Wall time: ${(elapsedMs / 1000).toFixed(2)} s. A file over ${warnMs / 1000} s warns; a pull request fails if it changes a file over ${failMs / 1000} s (${relayLimits.failMs / 1000} s for ${relayIntegrationFile}). Files with retries only warn on timing. File times cover tests & hooks; wall time also includes startup, imports, setup, & report generation.`,
+    `Wall time: ${(elapsedMs / MS_PER_SECOND).toFixed(2)} s. A file over ${warnMs / MS_PER_SECOND} s warns; a pull request fails if it changes a file over ${failMs / MS_PER_SECOND} s (${relayLimits.failMs / MS_PER_SECOND} s for ${relayIntegrationFile}). Files with retries only warn on timing. File times cover tests & hooks; wall time also includes startup, imports, setup, & report generation.`,
     "",
     ...[...failures, ...warnings].map((message) => `- ${message}`),
     ...files.flatMap(({ file, project, retries = [] }) =>
@@ -117,22 +147,22 @@ export function timingSummary(
     "| Project | File | Tests & hooks (s) |",
     "| --- | --- | ---: |",
     ...files
-      .toSorted((a, b) => b.durationMs - a.durationMs)
+      .toSorted((left, right) => right.durationMs - left.durationMs)
       .map(
         ({ durationMs, file, project }) =>
-          `| ${project} | ${file} | ${(durationMs / 1000).toFixed(3)} |`,
+          `| ${project} | ${file} | ${(durationMs / MS_PER_SECOND).toFixed(MS_DIGITS)} |`,
       ),
     "",
   ].join("\n");
-}
+};
 
 const artifactDirectory = resolve(".vitest-artifacts");
 const reportPath = resolve(artifactDirectory, "timings.json");
 
-export default class TimingReporter implements Reporter {
+class TimingReporter implements Reporter {
   private readonly output = reportPath;
 
-  onTestRunEnd(modules: readonly TestModule[]): void {
+  onTestRunEnd(modules: readonly Stateful<TestModule>[]): void {
     const files: FileTiming[] = modules.map((module) => ({
       durationMs: module.diagnostic().duration,
       file: module.relativeModuleId,
@@ -150,10 +180,10 @@ export default class TimingReporter implements Reporter {
         .replaceAll("%", "%25")
         .replaceAll("\r", "%0D")
         .replaceAll("\n", "%0A");
-      console.warn(process.env.CI ? `::warning::${escaped}` : warning);
+      console.warn(hasText(process.env.CI) ? `::warning::${escaped}` : warning);
     }
     mkdirSync(artifactDirectory, { recursive: true });
-    writeFileSync(this.output, JSON.stringify({ files }, null, 2));
+    writeFileSync(this.output, JSON.stringify({ files }, undefined, 2));
   }
 }
 
@@ -167,20 +197,26 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     stdio: "inherit",
   });
   const elapsedMs = performance.now() - started;
-  if (result.error) console.error(result.error);
+  if (result.error) {
+    console.error(result.error);
+  }
   let succeeded = result.status === 0;
   let files: FileTiming[] = [];
   try {
-    files = (JSON.parse(readFileSync(reportPath, "utf8")) as { files: FileTiming[] }).files;
+    ({ files } = parseJson(
+      readFileSync(reportPath, "utf8"),
+      "Vitest timing report",
+      object<{ files: FileTiming[] }>({ files: fileTimings }),
+    ));
   } catch (error) {
     console.error("Missing or invalid Vitest timing report", error);
     succeeded = false;
   }
-  writeFileSync(reportPath, JSON.stringify({ coverage, cpus, elapsedMs, files }, null, 2));
+  writeFileSync(reportPath, JSON.stringify({ coverage, cpus, elapsedMs, files }, undefined, 2));
   const results = timingResults(files, parseTouchedFiles(process.env.VITEST_TOUCHED_TEST_FILES));
   const summary = timingSummary(files, elapsedMs, results);
   writeFileSync(resolve(artifactDirectory, "summary.md"), summary);
-  if (process.env.GITHUB_STEP_SUMMARY) {
+  if (hasText(process.env.GITHUB_STEP_SUMMARY)) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   }
   for (const warning of results.warnings) {
@@ -191,3 +227,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   }
   process.exitCode = succeeded && results.failures.length === 0 ? 0 : 1;
 }
+
+export {
+  fileLimits,
+  fileTimings,
+  parseTouchedFiles,
+  relayIntegrationFile,
+  retryWarnings,
+  timingResults,
+  timingSummary,
+  vitestArguments,
+};
+export type { FileLimits, FileTiming, TestRetry, TimingResults };
+export default TimingReporter;

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { Icon } from "#lib/components/icon/index.js";
   import Stepper from "#lib/components/stepper.svelte";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
@@ -7,8 +9,6 @@
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { getRenownPresentation } from "#lib/presentation/renown-presentation.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { page } from "$app/state";
-
   import type { LocaleCode } from "#lib/types/locale.js";
 
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();
@@ -16,15 +16,16 @@
   const feedbackContext = getFeedbackContext();
   let level = $derived(userState.state.progress.renown);
   let presentation = $derived(getRenownPresentation(level, trackerData.renown.townRanks));
+  let rankId = $derived(presentation.currentRankIndex.toString());
   let reportable = $derived(
     feedbackContext.reportableAttachment({
       category: "renown",
-      displayName: getName("town-ranks", presentation.currentRankIndex.toString(), locale),
+      displayName: getName("town-ranks", rankId, locale),
       extra: { level },
       page: page.url.pathname,
     }),
   );
-  function commitInput(event: Event): void {
+  const commitInput = (event: Event): void => {
     const input = event.currentTarget as HTMLInputElement;
     const value = Number(input.value);
     if (input.value.trim() === "" || !Number.isFinite(value) || !Number.isInteger(value)) {
@@ -32,13 +33,13 @@
       return;
     }
     setRenownWithCelebration(value);
-  }
+  };
 
-  function setRenownWithCelebration(newLevel: number): void {
+  const setRenownWithCelebration = (newLevel: number): void => {
     celebrateProgress("renown", () => {
       userState.setRenown(newLevel);
     });
-  }
+  };
 </script>
 
 <div
@@ -59,7 +60,7 @@
     </span>
 
     <span class="rank-copy">
-      <strong>{getName("town-ranks", presentation.currentRankIndex.toString(), locale)}</strong>
+      <strong>{getName("town-ranks", rankId, locale)}</strong>
       {#if presentation.isMaxed}
         <small>Max rank reached</small>
       {:else}

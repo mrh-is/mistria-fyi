@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconSettings from "@tabler/icons-svelte-runes/icons/settings";
   import IconUpload from "@tabler/icons-svelte-runes/icons/upload";
 
@@ -9,7 +10,6 @@
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { page } from "$app/state";
 
   import SyncTroubleNote from "./sync-trouble-note.svelte";
 
@@ -25,7 +25,9 @@
   );
   const gameDate = $derived.by(() => {
     const date = freshness?.gameDate;
-    if (!date) return undefined;
+    if (!date) {
+      return;
+    }
     return `${getName("ui", date.season, page.data.locale)} ${String(date.day)}, Year ${String(date.year)}`;
   });
 </script>
@@ -63,7 +65,10 @@
     {/if}
   </dl>
 
-  {#if lane?.kind === "computer" && (syncCourier.status.source === "file" || syncCourier.status.source === "none")}
+  {#if
+    lane?.kind === "computer" &&
+    (syncCourier.status.source === "file" || syncCourier.status.source === "none")
+  }
     <a class="sync-panel__link" href={localizedHref("data")}>
       <IconUpload class="size-4" aria-hidden="true" />
       Drop in your latest save file

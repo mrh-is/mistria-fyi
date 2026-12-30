@@ -16,6 +16,7 @@ describe("household save facts", () => {
     "reads an accepted stork visit %s before pending_child exists",
     (pending_stork_visit) => {
       const { fields } = extractSave({ gamedata: { t2_world_facts: { pending_stork_visit } } });
+
       expect(fields.childChoice).toMatchObject({ completeness: "complete", value: "yes" });
     },
   );
@@ -24,6 +25,7 @@ describe("household save facts", () => {
     "does not invent a choice from stork visit %s",
     (pending_stork_visit) => {
       const { fields } = extractSave({ gamedata: { t2_world_facts: { pending_stork_visit } } });
+
       expect(fields.childChoice).toMatchObject({ completeness: "unknown", value: undefined });
     },
   );
@@ -44,31 +46,35 @@ describe("household save facts", () => {
         },
       },
     });
+
     expect(fields.villagerRelationships.completeness).toBe("complete");
     expect(
       fields.villagerRelationships.value?.["adeline" as keyof typeof trackerData.villagers],
     ).toBe(expected);
   });
 
-  it.each([undefined, "divorced", false, 4])(
-    "keeps missing or unrecognized status %s partial",
-    (status) => {
-      const { fields } = extractSave({
-        gamedata: {
-          t2_world_facts: {
-            ...statuses,
-            adeline_is_dating: 1,
-            adeline_status: status,
-          },
+  it.each([
+    [undefined, "absent"],
+    ["divorced", "invalid-value"],
+    [false, "invalid-value"],
+    [4, "invalid-value"],
+  ])("keeps missing or unrecognized status %s partial", (status, code) => {
+    const { fields } = extractSave({
+      gamedata: {
+        t2_world_facts: {
+          ...statuses,
+          adeline_is_dating: 1,
+          adeline_status: status,
         },
-      });
-      expect(fields.villagerRelationships.completeness).toBe("unknown");
-      expect(fields.villagerRelationships.diagnostics).toContainEqual({
-        code: status === undefined ? "absent" : "invalid-value",
-        path: "gamedata.t2_world_facts.adeline_status",
-      });
-    },
-  );
+      },
+    });
+
+    expect(fields.villagerRelationships.completeness).toBe("unknown");
+    expect(fields.villagerRelationships.diagnostics).toContainEqual({
+      code,
+      path: "gamedata.t2_world_facts.adeline_status",
+    });
+  });
 
   it.each([
     [null, undefined],
@@ -76,11 +82,12 @@ describe("household save facts", () => {
     ["dating", "romantic"],
     ["fiance", "proposed"],
   ])("preserves explicit status %s when a pregnancy quest contradicts it", (status, expected) => {
-    const [villagerId, questId] = recordEntries(trackerData.pregnancyQuestByVillager)[0];
+    const [[villagerId, questId]] = recordEntries(trackerData.pregnancyQuestByVillager);
     const { fields } = extractSave({
       gamedata: { t2_world_facts: { ...statuses, [`${villagerId}_status`]: status } },
       quests: { active_quests: [], completed_quests: [questId] },
     });
+
     expect(fields.villagerRelationships.value?.[villagerId]).toBe(expected);
     expect(fields.villagerRelationships.completeness).toBe("unknown");
     expect(fields.villagerRelationships.diagnostics).toContainEqual({
@@ -90,11 +97,12 @@ describe("household save facts", () => {
   });
 
   it("keeps an explicit spouse complete when a pregnancy quest agrees", () => {
-    const [villagerId, questId] = recordEntries(trackerData.pregnancyQuestByVillager)[0];
+    const [[villagerId, questId]] = recordEntries(trackerData.pregnancyQuestByVillager);
     const { fields } = extractSave({
       gamedata: { t2_world_facts: { ...statuses, [`${villagerId}_status`]: "spouse" } },
       quests: { active_quests: [], completed_quests: [questId] },
     });
+
     expect(fields.villagerRelationships).toMatchObject({
       completeness: "complete",
       value: { [villagerId]: "married" },
@@ -106,6 +114,7 @@ describe("household save facts", () => {
       const { fields } = extractSave({
         player: { children: [], items_acquired: [], pending_child },
       });
+
       expect(fields.childChoice.value).not.toBe("yes");
       expect(fields.childChoice.completeness).toBe("unknown");
     }
@@ -115,6 +124,7 @@ describe("household save facts", () => {
     const { fields } = extractSave({
       player: { children: [], items_acquired: [], pending_child: { due_date: 123, utero } },
     });
+
     expect(fields.childChoice).toMatchObject({ completeness: "complete", value: "yes" });
   });
 
@@ -122,16 +132,23 @@ describe("household save facts", () => {
     const { fields } = extractSave({
       player: { children: [], items_acquired: [], pending_child: { due_date: 123, utero } },
     });
+
     expect(fields.childChoice).toMatchObject({ completeness: "unknown", value: undefined });
   });
 
-  it.each([undefined, "yes", 2, null])("keeps an unreadable Mistmare fact %s partial", (value) => {
+  it.each([
+    [undefined, "absent"],
+    ["yes", "invalid-value"],
+    [2, "invalid-value"],
+    [null, "invalid-value"],
+  ])("keeps an unreadable Mistmare fact %s partial", (value, code) => {
     const { fields } = extractSave({
       gamedata: { t2_world_facts: { cutscene_seen_reveal_mistmare: value } },
     });
+
     expect(fields.mountAppearances.completeness).toBe("unknown");
     expect(fields.mountAppearances.diagnostics).toContainEqual({
-      code: value === undefined ? "absent" : "invalid-value",
+      code,
       path: "gamedata.t2_world_facts.cutscene_seen_reveal_mistmare",
     });
   });

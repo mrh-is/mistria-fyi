@@ -12,7 +12,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -63,7 +63,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -151,7 +151,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -195,7 +195,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -228,7 +228,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -250,7 +250,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -279,7 +279,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -301,7 +301,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -330,7 +330,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -352,7 +352,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -374,7 +374,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -407,7 +407,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -502,7 +502,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -531,7 +531,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/quest-segments.ts",
         "refs": [
           {
             "placeholders": [
@@ -560,7 +560,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/quest-segments.ts",
         "refs": [
           {
             "placeholders": [
@@ -589,7 +589,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/quest-segments.ts",
         "refs": [
           {
             "placeholders": [
@@ -618,7 +618,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/quest-segments.ts",
         "refs": [
           {
             "placeholders": [
@@ -671,7 +671,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -712,7 +712,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/quest-segments.ts",
         "refs": [
           {
             "placeholders": [
@@ -745,7 +745,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/quest-segments.ts",
         "refs": [
           {
             "placeholders": [
@@ -844,7 +844,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -873,7 +873,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -906,7 +906,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -1016,7 +1016,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -1038,7 +1038,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1067,7 +1067,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1096,7 +1096,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1129,7 +1129,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -1151,7 +1151,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1202,7 +1202,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -1224,7 +1224,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1253,7 +1253,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -1275,7 +1275,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1304,7 +1304,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1333,7 +1333,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1366,7 +1366,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1395,7 +1395,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1424,7 +1424,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1457,7 +1457,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -1479,7 +1479,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1508,13 +1508,13 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
               [
                 "0",
-                "withIndefiniteArticle(name, locale)"
+                "withIndefiniteArticle(name, lookups.locale)"
               ]
             ]
           }
@@ -1537,7 +1537,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1566,7 +1566,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -1588,7 +1588,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -1610,7 +1610,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1639,7 +1639,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1668,7 +1668,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1785,7 +1785,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1814,7 +1814,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1843,7 +1843,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -1894,7 +1894,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -1960,7 +1960,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -1982,7 +1982,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2165,7 +2165,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2194,7 +2194,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2227,7 +2227,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2256,7 +2256,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -2278,7 +2278,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -2300,7 +2300,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2417,7 +2417,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2556,7 +2556,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2608,7 +2608,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2637,7 +2637,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2666,7 +2666,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2699,7 +2699,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2732,7 +2732,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2769,7 +2769,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2802,7 +2802,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -2971,7 +2971,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -3000,7 +3000,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -3029,7 +3029,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -3051,7 +3051,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/labels.ts",
         "refs": [
           {
             "placeholders": [
@@ -3080,7 +3080,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -3102,7 +3102,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -3124,7 +3124,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/labels.ts",
         "refs": [
           null
         ]
@@ -3146,7 +3146,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -3168,7 +3168,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -3197,7 +3197,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -3226,7 +3226,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -3255,7 +3255,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           null
         ]
@@ -3299,7 +3299,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -3438,7 +3438,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -3504,7 +3504,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -3537,7 +3537,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -3566,7 +3566,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -3588,7 +3588,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -3610,7 +3610,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/fixed-labels.ts",
         "refs": [
           null
         ]
@@ -3632,7 +3632,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [
@@ -3947,7 +3947,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -3976,7 +3976,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4005,7 +4005,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4034,7 +4034,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4063,9 +4063,14 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
-          null,
+          null
+        ]
+      },
+      {
+        "file": "src/lib/sources/source-segments/store-qualifier.ts",
+        "refs": [
           null
         ]
       }
@@ -4086,9 +4091,14 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
-          null,
+          null
+        ]
+      },
+      {
+        "file": "src/lib/sources/source-segments/store-qualifier.ts",
+        "refs": [
           null
         ]
       }
@@ -4109,7 +4119,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           null
         ]
@@ -4131,7 +4141,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/labels.ts",
         "refs": [
           null
         ]
@@ -4153,7 +4163,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4186,7 +4196,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4219,7 +4229,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4248,7 +4258,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4277,7 +4287,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4306,7 +4316,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4379,7 +4389,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/labels.ts",
         "refs": [
           {
             "placeholders": [
@@ -4448,7 +4458,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           null
         ]
@@ -4470,7 +4480,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4521,7 +4531,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/labels.ts",
         "refs": [
           {
             "placeholders": [
@@ -4951,7 +4961,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -4984,7 +4994,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -5013,7 +5023,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/store-availability.ts",
         "refs": [
           {
             "placeholders": [
@@ -5046,7 +5056,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/labels.ts",
         "refs": [
           {
             "placeholders": [
@@ -5079,7 +5089,7 @@
     },
     "references": [
       {
-        "file": "src/lib/sources/source-segments.ts",
+        "file": "src/lib/sources/source-segments/source-formatters.ts",
         "refs": [
           {
             "placeholders": [

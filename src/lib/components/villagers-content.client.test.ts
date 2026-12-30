@@ -9,31 +9,38 @@ import { buildVillagerRoster } from "#lib/engine/villager-roster.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
+import type { VillagerId } from "#lib/types/tracker-data.js";
 import { recordKeys } from "#lib/utils/record.js";
 
-import type { VillagerId } from "#lib/types/tracker-data.js";
-
-describe("VillagersContent localization", () => {
+describe("<VillagersContent> localization", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
 
   it("reveals the setting with romance and supports turning it on and off", async () => {
     const view = renderWithFeedback(VillagersContent, { locale: "en" });
+
     expect(view.queryByRole("switch")).not.toBeInTheDocument();
+
     userState.setVillagerRelationship("adeline" as VillagerId, "romantic");
     const toggle = await view.findByRole("switch", {
       name: getName("ui", "disable_break_ups", "en"),
     });
+
     expect(
       view.getByText("Match this to your game’s setting before you get engaged."),
     ).toBeVisible();
     expect(view.container).not.toHaveTextContent(
       getName("ui", "disable_break_ups_description", "en"),
     );
+
     await fireEvent.click(toggle);
+
     expect(userState.state.progress.breakUpsDisabled).toBe(true);
+
     await fireEvent.click(toggle);
+
     expect(userState.state.progress.breakUpsDisabled).toBe(false);
   });
 
@@ -42,14 +49,19 @@ describe("VillagersContent localization", () => {
     async (relationship) => {
       userState.setVillagerRelationship("adeline" as VillagerId, relationship);
       const view = renderWithFeedback(VillagersContent, { locale: "en" });
+
       expect(view.queryByRole("switch")).not.toBeInTheDocument();
+
       const line = view.getByText("Break-ups enabled");
       const roster = view.getByTestId("villager-roster");
-      expect(roster.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+      expect(roster.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+
       userState.setBreakUpsDisabled(true);
       await waitFor(() => {
         expect(view.getByText("Break-ups disabled")).toBeVisible();
       });
+
       expect(view.queryByRole("switch")).not.toBeInTheDocument();
     },
   );
@@ -57,6 +69,7 @@ describe("VillagersContent localization", () => {
   it("hides the household setting in compact rosters", () => {
     userState.setBreakUpsDisabled(true);
     const view = renderWithFeedback(VillagersContent, { compact: true, locale: "en" });
+
     expect(view.queryByRole("switch")).not.toBeInTheDocument();
   });
 
@@ -76,37 +89,65 @@ describe("VillagersContent localization", () => {
   });
 });
 
-describe("VillagersContent alphabet index", () => {
+const findHiddenOnlyInitial = () => {
+  const { knownVillagers } = userState.progressionState;
+  const roster = buildVillagerRoster("en");
+  const initialOf = (villager: (typeof roster)[number]) =>
+    villager.name.charAt(0).toLocaleUpperCase("en");
+  const knownInitials = new Set(
+    roster
+      .filter((villager) => knownVillagers.has(villager.id))
+      .map((villager) => initialOf(villager)),
+  );
+  const hiddenOnly = roster
+    .filter((villager) => !knownVillagers.has(villager.id))
+    .map((villager) => initialOf(villager))
+    .find((initial) => !knownInitials.has(initial));
+
+  expect(hiddenOnly).toBeDefined();
+  expect(knownInitials.size).toBeGreaterThan(0);
+
+  return { hiddenOnly, knownInitials };
+};
+
+describe("<VillagersContent> alphabet index", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
 
   it("omits initials that only spoilered villagers start with", () => {
-    const { knownVillagers } = userState.progressionState;
-    const roster = buildVillagerRoster("en");
-    const initialOf = (villager: (typeof roster)[number]) =>
-      villager.name.charAt(0).toLocaleUpperCase("en");
-    const knownInitials = new Set(
-      roster
-        .filter((villager) => knownVillagers.has(villager.id))
-        .map((villager) => initialOf(villager)),
-    );
-    const hiddenOnly = roster
-      .filter((villager) => !knownVillagers.has(villager.id))
-      .map((villager) => initialOf(villager))
-      .find((initial) => !knownInitials.has(initial));
-    expect(hiddenOnly).toBeDefined();
-    expect(knownInitials.size).toBeGreaterThan(0);
+    const { hiddenOnly, knownInitials } = findHiddenOnlyInitial();
 
     const view = renderWithFeedback(VillagersContent, { indexed: true, locale: "en" });
     const letters = view.getAllByRole("button").map((button) => button.textContent.trim());
 
-    for (const initial of knownInitials) expect(letters).toContain(initial);
+    for (const initial of knownInitials) {
+      expect(letters).toContain(initial);
+    }
+
     expect(letters).not.toContain(hiddenOnly);
   });
 });
 
-describe("VillagersContent with completed villagers hidden", () => {
+const renderDateableVillagerReadyForBestFriend = () => {
+  const dateable = recordKeys(trackerData.villagers).find(
+    (id) => trackerData.villagers[id].dateable,
+  );
+  const requiredDateable = requireFixture(dateable, "fixture has no dateable villager");
+  userState.setHeartLevel(requiredDateable, MAX_HEART_LEVEL);
+  const view = renderWithFeedback(VillagersContent, { locale: "en" });
+  const record = view.container.querySelector<HTMLElement>(`#villager-${requiredDateable}`);
+  const bestFriend = requireFixture(
+    record?.querySelector<HTMLButtonElement>("[data-relationship-action]"),
+    "Best Friend action missing",
+  );
+
+  expect(bestFriend).toHaveTextContent("Best Friend");
+
+  return { bestFriend, requiredDateable, view };
+};
+
+describe("<VillagersContent> with completed villagers hidden", () => {
   const [completed, other] = recordKeys(trackerData.villagers).filter(
     (id) => !trackerData.villagers[id].dateable,
   );
@@ -127,26 +168,19 @@ describe("VillagersContent with completed villagers hidden", () => {
   });
 
   it("moves focus to a remaining record when settling a relationship hides the focused one", async () => {
-    const dateable = recordKeys(trackerData.villagers).find(
-      (id) => trackerData.villagers[id].dateable,
-    );
-    if (!dateable) throw new Error("fixture has no dateable villager");
-    userState.setHeartLevel(dateable, MAX_HEART_LEVEL);
-    const view = renderWithFeedback(VillagersContent, { locale: "en" });
-    const record = view.container.querySelector<HTMLElement>(`#villager-${dateable}`);
-    const bestFriend = record?.querySelector<HTMLButtonElement>("[data-relationship-action]");
-    if (!bestFriend) throw new Error("Best Friend action missing");
-    expect(bestFriend).toHaveTextContent("Best Friend");
+    const { bestFriend, requiredDateable, view } = renderDateableVillagerReadyForBestFriend();
+
     bestFriend.focus();
 
     await fireEvent.click(bestFriend);
 
     await waitFor(() => {
-      expect(view.container.querySelector(`#villager-${dateable}`)).toBeNull();
+      expect(view.container.querySelector(`#villager-${requiredDateable}`)).toBeNull();
     });
     const focused = document.activeElement;
+
     expect(focused).toHaveAttribute("data-villager-record");
     expect(view.container.contains(focused)).toBe(true);
-    expect(focused?.id).not.toBe(`villager-${dateable}`);
+    expect(focused?.id).not.toBe(`villager-${requiredDateable}`);
   });
 });

@@ -34,13 +34,13 @@
     <div>
       <Button size="sm" onclick={() => void syncCourier.reallow()}>Let us read it</Button>
     </div>
-    <SaveFolderPath {platform} />
+    <SaveFolderPath install={platform} />
     <SaveDrop label="Drop your autosave here" onsource={syncCourier.offer} {platform} />
   </SyncNote>
 {:else if status.trouble === "moved"}
   <SyncNote title="We lost track of your save file">
     <p>Drop it in again and we’re back in business.</p>
-    <SaveFolderPath {platform} />
+    <SaveFolderPath install={platform} />
     <SaveDrop label="Drop your autosave here" onsource={syncCourier.offer} {platform} />
   </SyncNote>
 {:else if status.trouble === "other-window"}

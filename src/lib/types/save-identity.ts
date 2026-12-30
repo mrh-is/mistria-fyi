@@ -1,13 +1,20 @@
 /** A farm's stable identity. Missing facts stay unknown; names never participate in identity. */
-export interface FarmIdentity {
-  creationVersion: null | { major: number; minor: number; patch: number; pre: null | string };
-  saveNumber: null | string;
+interface FarmIdentity {
+  readonly creationVersion: {
+    readonly major: number;
+    readonly minor: number;
+    readonly patch: number;
+    readonly pre: null | string;
+  } | null;
+  readonly saveNumber: null | string;
 }
 
 /** The last manual import, carried with progress in storage and backups. */
-export interface SaveImportMetadata {
-  farmName: null | string;
-  identity: FarmIdentity;
-  importedAt: number;
-  playerName: null | string;
+interface SaveImportMetadata {
+  readonly farmName: null | string;
+  readonly identity: FarmIdentity;
+  readonly importedAt: number;
+  readonly playerName: null | string;
 }
+
+export type { FarmIdentity, SaveImportMetadata };

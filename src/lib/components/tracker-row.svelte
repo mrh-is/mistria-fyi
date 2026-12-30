@@ -1,28 +1,27 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { prefersReducedMotion } from "svelte/motion";
 
   import SourcePaper from "#lib/components/source-paper.svelte";
   import Spoiler from "#lib/components/spoiler.svelte";
   import SpritePreviewButton from "#lib/components/sprite-preview-button.svelte";
   import SpriteSlot from "#lib/components/sprite-slot.svelte";
+  import type { SpriteSlotState } from "#lib/components/sprite-slot.svelte";
   import TrackerCheckbox from "#lib/components/tracker-checkbox.svelte";
+  import type { CheckboxState } from "#lib/components/tracker-checkbox.svelte";
   import TrackerPaper from "#lib/components/tracker-paper.svelte";
   import { extractDisplayBadges } from "#lib/engine/availability-condition.js";
-  import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
-  import { buildSourceSegments } from "#lib/sources/source-segments.js";
-  import { userState } from "#lib/stores/user-state.svelte.js";
-  import { ROW_LEAVE_DELAY_MS, ROW_LEAVE_FADE_MS } from "#lib/utils/row-timing.js";
-  import { page } from "$app/state";
-
-  import type { SpriteSlotState } from "#lib/components/sprite-slot.svelte";
-  import type { CheckboxState } from "#lib/components/tracker-checkbox.svelte";
   import type { DisplayBadges } from "#lib/engine/availability-condition.js";
   import type { CategoryKey } from "#lib/engine/categories.js";
+  import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import type { ReportCategory } from "#lib/feedback/types.js";
-  import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
+  import { buildSourceSegments } from "#lib/sources/source-segments.js";
+  import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments/segments.js";
   import type { SpriteRef } from "#lib/sprites/sprite-url.js";
+  import { userState } from "#lib/stores/user-state.svelte.js";
   import type { Source } from "#lib/types/acquisition.js";
   import type { TrackerRowDisplay } from "#lib/utils/row-display.js";
+  import { ROW_LEAVE_DELAY_MS, ROW_LEAVE_FADE_MS } from "#lib/utils/row-timing.js";
 
   const feedbackContext = getFeedbackContext();
 
@@ -54,7 +53,7 @@
     reportEntityId: string;
     reportExtra?: Record<string, number | string>;
     segmentLookups?: SegmentLookups;
-    sources?: Source[];
+    sources?: readonly Source[];
     sprite?: SpriteRef;
     spriteClass?: string;
     /** Without a sprite: shows the category's placeholder glyph, for art the game doesn't have. */
@@ -65,7 +64,7 @@
   } = $props();
 
   const rawInstanceId = $props.id();
-  const instanceId = rawInstanceId.replaceAll(/[^a-zA-Z0-9_-]/g, "-");
+  const instanceId = rawInstanceId.replaceAll(/[^a-zA-Z0-9_-]/gu, "-");
 
   let expanded = $state(false);
   let spoilerDismissed = $state(false);
@@ -76,7 +75,7 @@
       return condition ? extractDisplayBadges(condition) : {};
     }),
   );
-  let sourceSegments: SourceSegment[][] = $derived(
+  let sourceSegments: (readonly SourceSegment[])[] = $derived(
     segmentLookups ? sources.map((source) => buildSourceSegments(source, segmentLookups)) : [],
   );
 
@@ -89,11 +88,13 @@
   let sourceContentId = $derived(
     `sources-${reportEntityId
       .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "")}-${instanceId}`,
+      .replaceAll(/[^a-z0-9]+/gu, "-")
+      .replaceAll(/^-|-$/gu, "")}-${instanceId}`,
   );
   let sourceState = $derived.by(() => {
-    if (!hasSources) return "none";
+    if (!hasSources) {
+      return "none";
+    }
     return expanded ? "open" : "closed";
   });
 
@@ -113,15 +114,19 @@
         },
   );
   let checkboxState: CheckboxState = $derived.by(() => {
-    if (isCompleted) return "checked";
+    if (isCompleted) {
+      return "checked";
+    }
     return isObtained ? "obtained" : "unchecked";
   });
   let spriteState: SpriteSlotState = $derived.by(() => {
-    if (isSpoilered) return "spoilered";
+    if (isSpoilered) {
+      return "spoilered";
+    }
     return isCompleted ? "complete" : "ready";
   });
 
-  function leaveTransition(node: Element) {
+  const leaveTransition = (node: Element) => {
     if (
       !(node instanceof HTMLElement) ||
       node.dataset.leaving !== "true" ||
@@ -130,47 +135,41 @@
       return { duration: 0 };
     }
     return {
-      css: (t: number) => `opacity: ${t}; pointer-events: none;`,
+      css: (fraction: number) => `opacity: ${fraction}; pointer-events: none;`,
       delay: ROW_LEAVE_DELAY_MS,
       duration: ROW_LEAVE_FADE_MS,
-      tick: (t: number) => {
-        if (t === 0) {
+      tick: (fraction: number) => {
+        if (fraction === 0) {
           node.style.height = "0";
           node.style.overflow = "hidden";
         }
       },
     };
-  }
+  };
 
-  function focusAdjacentRow(row: HTMLElement): void {
+  const focusAdjacentRow = (row: HTMLElement): void => {
     const list = row.closest<HTMLElement>("[data-tracker-list], [data-tracker-section]");
     const searchRoot = list ?? row.parentElement;
     const rows = [...(searchRoot?.querySelectorAll<HTMLElement>("[data-tracker-row]") ?? [])];
     const index = rows.indexOf(row);
-    let focusTarget: HTMLElement | null = null;
-    if (index + 1 < rows.length) {
-      focusTarget = rows[index + 1].querySelector<HTMLElement>("button");
-    } else if (index > 0) {
-      focusTarget = rows[index - 1].querySelector<HTMLElement>("button");
-    }
-    if (focusTarget) {
-      focusTarget.focus();
+    const neighbor = rows.at(index + 1) ?? (index > 0 ? rows.at(index - 1) : undefined);
+    const target =
+      neighbor?.querySelector<HTMLElement>("button") ??
+      row.closest<HTMLElement>("[data-tracker-section]")?.querySelector<HTMLElement>("button");
+    target?.focus();
+  };
+
+  const handleToggle = (event: MouseEvent): void => {
+    const shouldFocusAdjacentRow = display.mode === "incomplete";
+    onToggle(isSpoilered);
+    if (!shouldFocusAdjacentRow) {
       return;
     }
 
-    row
-      .closest<HTMLElement>("[data-tracker-section]")
-      ?.querySelector<HTMLElement>("button")
-      ?.focus();
-  }
-
-  function handleToggle(event: MouseEvent): void {
-    const shouldFocusAdjacentRow = display.mode === "incomplete";
-    onToggle(isSpoilered);
-    if (!shouldFocusAdjacentRow) return;
-
     const row = (event.currentTarget as HTMLElement).closest<HTMLElement>("[data-tracker-row]");
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     requestAnimationFrame(() => {
       if (
         row.isConnected &&
@@ -180,7 +179,7 @@
         focusAdjacentRow(row);
       }
     });
-  }
+  };
 </script>
 
 <div
@@ -190,20 +189,23 @@
   out:leaveTransition
   data-leaving={isLeaving}
   {@attach feedbackContext.reportableAttachment(reportable)}
-  class="tracker-row"
-  class:tracker-row--dimmed={isDimmed}
-  class:tracker-row--completed={isCompleted || isLeaving}
+  class={[
+    "tracker-row",
+    { "tracker-row--dimmed": isDimmed, "tracker-row--completed": isCompleted || isLeaving },
+  ]}
 >
   <TrackerPaper hasCutout={hasSources}>
     <TrackerCheckbox
       {fact}
       provenance={userState.provenanceOf(fact)}
       state={checkboxState}
-      label={isCompleted
-        ? `Uncheck ${checkboxName}`
-        : isSpoilered
-          ? "Check spoilered item"
-          : `Check ${checkboxName}`}
+      label={
+        isCompleted
+          ? `Uncheck ${checkboxName}`
+          : isSpoilered
+            ? "Check spoilered item"
+            : `Check ${checkboxName}`
+      }
       onclick={handleToggle}
     />
 

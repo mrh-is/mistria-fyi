@@ -1,21 +1,20 @@
 <script lang="ts">
+  import { page } from "$app/state";
+  import type { Icon as AppIcon } from "@tabler/icons-svelte-runes";
   import IconBan from "@tabler/icons-svelte-runes/icons/ban";
   import IconChevronDown from "@tabler/icons-svelte-runes/icons/chevron-down";
   import IconEye from "@tabler/icons-svelte-runes/icons/eye";
   import IconInfoCircle from "@tabler/icons-svelte-runes/icons/info-circle";
   import IconTags from "@tabler/icons-svelte-runes/icons/tags";
+  import type { Snippet } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
 
   import BlockySwitch from "#lib/components/blocky-switch.svelte";
   import { SOURCE_FILTER_ICON } from "#lib/components/icon/index.js";
   import SourceExplainerDialog from "#lib/components/source-explainer-dialog.svelte";
   import { sortSourceFiltersByLabel, sourceFilterLabel } from "#lib/data/source-filters.js";
+  import type { SourceFilterId } from "#lib/data/source-filters.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-  import { page } from "$app/state";
-
-  import type { Icon as AppIcon } from "@tabler/icons-svelte-runes";
-  import type { Snippet } from "svelte";
-
   import type { FilterSectionId } from "#lib/stores/toolbar-state.svelte.js";
 
   let { onFilterChange }: { onFilterChange?: () => void } = $props();
@@ -30,29 +29,38 @@
   );
 
   let sourcesExplainerOpen = $state(false);
+
+  /** Labels are title-like on their own; mid-phrase they read as ordinary nouns. */
+  const joinSourceLabels = (ids: readonly SourceFilterId[]): string => {
+    const { locale } = page.data;
+    const labels = ids.map((id) => sourceFilterLabel(id, locale).toLocaleLowerCase(locale));
+    if (labels.length === 1) {
+      return `Only ${labels[0] ?? ""}`;
+    }
+    const list = new Intl.ListFormat(locale, { style: "short", type: "conjunction" });
+    const phrase = list.format(labels);
+    return phrase.charAt(0).toLocaleUpperCase(locale) + phrase.slice(1);
+  };
+
   let sourceSummary = $derived.by(() => {
     const enabled = sortSourceFiltersByLabel(toolbarState.sourceFilters, page.data.locale).filter(
       (filter) => toolbarState.enabledSourceFilterIds.has(filter.id),
     );
-    if (enabled.length === toolbarState.sourceFilters.length) return "All types";
-    if (enabled.length === 0) return "No types";
+    if (enabled.length === toolbarState.sourceFilters.length) {
+      return "All types";
+    }
+    if (enabled.length === 0) {
+      return "No types";
+    }
     if (enabled.length > MAX_LISTED_SOURCE_TYPES) {
       return /* @wc-context: visibility source types summary */ `${enabled.length} of ${toolbarState.sourceFilters.length}`;
     }
-    // Labels are title-like on their own; mid-phrase they read as ordinary nouns.
-    const labels = enabled.map((filter) =>
-      sourceFilterLabel(filter.id, page.data.locale).toLocaleLowerCase(page.data.locale),
-    );
-    if (labels.length === 1) return `Only ${labels[0] ?? ""}`;
-    const list = new Intl.ListFormat(page.data.locale, { type: "conjunction", style: "short" });
-    const phrase = list.format(labels);
-    return phrase.charAt(0).toLocaleUpperCase(page.data.locale) + phrase.slice(1);
+    return joinSourceLabels(enabled.map((filter) => filter.id));
   });
   let showSummary = $derived(toolbarState.showUnobtainable ? "Everything" : "Obtainable");
 
-  function isCollapsed(section: FilterSectionId): boolean {
-    return compact.current && !toolbarState.expandedFilterSections.has(section);
-  }
+  const isCollapsed = (section: FilterSectionId): boolean =>
+    compact.current && !toolbarState.expandedFilterSections.has(section);
 </script>
 
 {#snippet sourceSummaryText()}{sourceSummary}{/snippet}
@@ -66,7 +74,7 @@
   summary: Snippet,
 )}
   {#if compact.current}
-    {@const expanded = toolbarState.expandedFilterSections.has(section)}
+    {const expanded = $derived(toolbarState.expandedFilterSections.has(section))}
     <h3 id="{section}-filter-label">
       <button
         class="disclosure"
@@ -80,9 +88,9 @@
         <SectionIcon class="size-3.5 shrink-0" />
         <span class="disclosure__label">{label}</span>
         <!-- Stays mounted so it can fade; CSS hides it (& drops it from the name) once faded out. -->
-        <span class="disclosure__summary" class:disclosure__summary--hidden={expanded}
-          >{@render summary()}</span
-        >
+        <span class={["disclosure__summary", { "disclosure__summary--hidden": expanded }]}>
+          {@render summary()}
+        </span>
         <IconChevronDown class="disclosure__chevron size-3.5 shrink-0" />
       </button>
     </h3>
@@ -96,7 +104,9 @@
 <div class="filters">
   {#if toolbarState.sourceFilters.length > 0}
     <section class="filter-section" aria-labelledby="sources-filter-label">
-      <div class="filter-section__heading" class:filter-section__heading--compact={compact.current}>
+      <div
+        class={["filter-section__heading", { "filter-section__heading--compact": compact.current }]}
+      >
         {@render sectionHeading("sources", IconTags, "Source types", sourceSummaryText)}
         <!-- Sits just left of the disclosure caret, so every section's caret lines up. -->
         {#if !isCollapsed("sources")}
@@ -104,24 +114,29 @@
             class="info-button"
             type="button"
             aria-label="About source types"
-            onclick={() => (sourcesExplainerOpen = true)}><IconInfoCircle class="size-4" /></button
+            onclick={() => (sourcesExplainerOpen = true)}
           >
+            <IconInfoCircle class="size-4" />
+          </button>
         {/if}
       </div>
       <div
         id="sources-filter-body"
-        class="collapsible"
-        class:collapsible--collapsed={isCollapsed("sources")}
+        class={["collapsible", { "collapsible--collapsed": isCollapsed("sources") }]}
         inert={isCollapsed("sources")}
       >
         <div class="collapsible__inner">
           <div class="chip-row">
-            {#each sortSourceFiltersByLabel(toolbarState.sourceFilters, page.data.locale) as filter (filter.id)}
-              {@const SourceIcon = SOURCE_FILTER_ICON[filter.id]}
-              {@const selected = toolbarState.enabledSourceFilterIds.has(filter.id)}
+            {#each
+              sortSourceFiltersByLabel(
+                toolbarState.sourceFilters,
+                page.data.locale,
+              ) as filter (filter.id)
+            }
+              {const SourceIcon = $derived(SOURCE_FILTER_ICON[filter.id])}
+              {const selected = $derived(toolbarState.enabledSourceFilterIds.has(filter.id))}
               <button
-                class="filter-chip"
-                class:filter-chip--active={selected}
+                class={["filter-chip", { "filter-chip--active": selected }]}
                 type="button"
                 aria-pressed={selected}
                 onclick={() => {
@@ -143,8 +158,7 @@
       {@render sectionHeading("show", IconEye, "Show", showSummaryText)}
       <div
         id="show-filter-body"
-        class="collapsible"
-        class:collapsible--collapsed={isCollapsed("show")}
+        class={["collapsible", { "collapsible--collapsed": isCollapsed("show") }]}
         inert={isCollapsed("show")}
       >
         <div class="collapsible__inner">

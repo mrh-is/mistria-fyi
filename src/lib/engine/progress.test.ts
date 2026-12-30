@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { trackerData, trackerIndex } from "#lib/data/index.js";
+import type { CategoryKey } from "#lib/engine/categories.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
+import type {
+  AnimalVariantId,
+  QuestId,
+  Season,
+  VillagerId,
+  VillagerRelationship,
+  Weather,
+} from "#lib/types/tracker-data.js";
+import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 
 import {
@@ -13,77 +25,79 @@ import {
 } from "./categories.js";
 import { trackedPerkIds } from "./perk-ids.js";
 import {
+  MAX_HEART_LEVEL,
+  MAX_SKILL_LEVEL,
   clampRenownLevel,
   getMaxMineFloor,
   getMaxRenownLevel,
   isVillagerComplete,
-  MAX_HEART_LEVEL,
-  MAX_SKILL_LEVEL,
 } from "./progress.js";
 import { isSkillComplete, perksOfSkill } from "./projections/skills.js";
-
-import type { CategoryKey } from "#lib/engine/categories.js";
-import type {
-  AnimalVariantId,
-  QuestId,
-  Season,
-  VillagerId,
-  VillagerRelationship,
-  Weather,
-} from "#lib/types/tracker-data.js";
-import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────
 
 const defaultWorld = { season: "spring" as Season, weather: "calm" as Weather };
 
-function ctx(
+const ctx = (
   overrides: Partial<{
     completed: Partial<ProgressState>;
     worldState: { season: Season; weather: Weather };
   }> = {},
-) {
+) => {
   const progress = makeCompletedState(overrides.completed ?? {});
   return {
     progress,
     progressionState: deriveProgressionState(progress, trackerData, false),
     worldState: overrides.worldState ?? defaultWorld,
   };
-}
+};
 
-function firstKey<K extends string>(record: Record<K, unknown>): K {
-  return recordKeys(record)[0];
-}
+const firstKey = <Key extends string>(record: Record<Key, unknown>): Key => recordKeys(record)[0];
 
-function rel(
+const rel = (
   villager: string,
   relationship: VillagerRelationship,
-): Partial<Record<VillagerId, VillagerRelationship>> {
-  return { [villager as VillagerId]: relationship };
-}
+): Partial<Record<VillagerId, VillagerRelationship>> => ({
+  [villager as VillagerId]: relationship,
+});
 
-/** Every category at 100%: married to Adeline with a child, every other dateable Villager platonic. */
-function fullyCompletedState(): ProgressState {
-  const animals: ProgressState["animals"] = {};
-  const animalCosmetics: ProgressState["animalCosmetics"] = {};
+const completedAnimals = () => {
+  const animals: Mutable<ProgressState["animals"]> = {};
+  const animalCosmetics: Mutable<ProgressState["animalCosmetics"]> = {};
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     animals[animalId] = new Set(animal.variantTiers.flatMap((tier) => recordKeys(tier)));
     animalCosmetics[animalId] = new Set(recordKeys(animal.cosmetics));
   }
-  const questStates: ProgressState["questStates"] = {};
+  return { animalCosmetics, animals };
+};
+
+const completedQuests = () => {
+  const questStates: Mutable<ProgressState["questStates"]> = {};
   for (const byType of recordValues(trackerData.quests)) {
-    for (const id of recordKeys(byType)) questStates[id] = "completed";
+    for (const id of recordKeys(byType)) {
+      questStates[id] = "completed";
+    }
   }
-  const heartLevels: ProgressState["heartLevels"] = {};
-  const villagerRelationships: ProgressState["villagerRelationships"] = {};
+  return questStates;
+};
+
+const settledRelationships = () => {
+  const heartLevels: Mutable<ProgressState["heartLevels"]> = {};
+  const villagerRelationships: Mutable<ProgressState["villagerRelationships"]> = {};
   for (const [id, villager] of recordEntries(trackerData.villagers)) {
     heartLevels[id] = MAX_HEART_LEVEL;
-    if (villager.dateable) villagerRelationships[id] = "platonic";
+    if (villager.dateable) {
+      villagerRelationships[id] = "platonic";
+    }
   }
   villagerRelationships["adeline" as VillagerId] = "married";
-  const skillLevels: ProgressState["skillLevels"] = {};
-  for (const id of recordKeys(trackerData.skills)) skillLevels[id] = MAX_SKILL_LEVEL;
+  return { heartLevels, villagerRelationships };
+};
 
+/** Every category at 100%: married to Adeline with a child, every other dateable Villager platonic. */
+const fullyCompletedState = (): ProgressState => {
+  const { animals, animalCosmetics } = completedAnimals();
+  const { heartLevels, villagerRelationships } = settledRelationships();
   return makeCompletedState({
     almanac: new Set(trackerIndex.almanacCanonicalIds),
     almanacRecipes: new Set(recordKeys(trackerData.recipes)),
@@ -101,18 +115,20 @@ function fullyCompletedState(): ProgressState {
     ),
     petCosmetics: new Set(recordKeys(trackerData.pets.cosmetics)),
     petSkins: new Set(recordKeys(trackerData.pets.skins)),
-    questStates,
+    questStates: completedQuests(),
     renown: getMaxRenownLevel(),
-    skillLevels,
+    skillLevels: Object.fromEntries(
+      recordKeys(trackerData.skills).map((id) => [id, MAX_SKILL_LEVEL]),
+    ),
     spells: new Set(recordKeys(trackerData.mines.spells)),
     unlockedPerks: new Set(trackedPerkIds(trackerData)),
     villagerRelationships,
   });
-}
+};
 
 // ─── clampRenownLevel ──────────────────────────────────────────────
 
-describe("clampRenownLevel", () => {
+describe(clampRenownLevel, () => {
   const maxLevel = getMaxRenownLevel();
 
   it("clamps negative values to zero", () => {
@@ -138,7 +154,7 @@ describe("clampRenownLevel", () => {
 
 // ─── getAllProgress ────────────────────────────────────────────────
 
-describe("getAllProgress", () => {
+describe(getAllProgress, () => {
   it("returns progress for every category", () => {
     const progress = getAllProgress(ctx());
     const expectedCategories: CategoryKey[] = [
@@ -153,7 +169,8 @@ describe("getAllProgress", () => {
       "renown",
       "skills",
     ];
-    expect(Object.keys(progress).toSorted()).toEqual(expectedCategories.toSorted());
+
+    expect(Object.keys(progress).toSorted()).toStrictEqual(expectedCategories.toSorted());
   });
 
   it("reports zero completed when nothing is marked", () => {
@@ -180,46 +197,47 @@ describe("getAllProgress", () => {
 
 // ─── getOverallProgress ────────────────────────────────────────────
 
-describe("getOverallProgress", () => {
+describe(getOverallProgress, () => {
   it("sums to the same totals as reducing every category directly", () => {
     const all = getAllProgress(ctx());
     const expected = { completed: 0, completedShown: 0, todo: 0, total: 0, waiting: 0 };
-    for (const p of Object.values(all)) {
-      expected.completed += p.completed;
-      expected.completedShown += p.completedShown;
-      expected.todo += p.todo;
-      expected.total += p.total;
-      expected.waiting += p.waiting;
+    for (const progress of Object.values(all)) {
+      expected.completed += progress.completed;
+      expected.completedShown += progress.completedShown;
+      expected.todo += progress.todo;
+      expected.total += progress.total;
+      expected.waiting += progress.waiting;
     }
-    expect(getOverallProgress(all)).toEqual(expected);
+
+    expect(getOverallProgress(all)).toStrictEqual(expected);
   });
 });
 
 // ─── getCategoryProgress ───────────────────────────────────────────
 
-describe("getCategoryProgress", () => {
+describe(getCategoryProgress, () => {
   it("matches getAllProgress for each category", () => {
-    const c = ctx();
-    const all = getAllProgress(c);
+    const context = ctx();
+    const all = getAllProgress(context);
     for (const key of recordKeys(all)) {
-      expect(getCategoryProgress(key, c)).toEqual(all[key]);
+      expect(getCategoryProgress(key, context)).toStrictEqual(all[key]);
     }
   });
 });
 
-describe("isCategoryComplete", () => {
+describe(isCategoryComplete, () => {
   it("is false for every category on a fresh save", () => {
-    const c = ctx();
-    for (const key of recordKeys(getAllProgress(c))) {
-      expect(isCategoryComplete(key, c), key).toBe(false);
+    const context = ctx();
+    for (const key of recordKeys(getAllProgress(context))) {
+      expect([key, isCategoryComplete(key, context)]).toStrictEqual([key, false]);
     }
   });
 
   it("is true for every category on a fully completed save", () => {
-    const c = { ...ctx(), progress: fullyCompletedState() };
-    for (const [key, progress] of recordEntries(getAllProgress(c))) {
-      expect(progress.completed, key).toBe(progress.total);
-      expect(isCategoryComplete(key, c), key).toBe(true);
+    const context = { ...ctx(), progress: fullyCompletedState() };
+    for (const [key, progress] of recordEntries(getAllProgress(context))) {
+      expect([key, progress.completed]).toStrictEqual([key, progress.total]);
+      expect([key, isCategoryComplete(key, context)]).toStrictEqual([key, true]);
     }
   });
 
@@ -249,16 +267,18 @@ describe("isCategoryComplete", () => {
       },
     };
     for (const [key, completed] of recordEntries(missingOne)) {
-      const c = { ...ctx(), completed };
-      const progress = getCategoryProgress(key, c);
-      expect(progress.completed, key).toBeLessThan(progress.total);
-      expect(isCategoryComplete(key, c), key).toBe(false);
+      const context = { ...ctx(), completed };
+      const progress = getCategoryProgress(key, context);
+
+      expect([key, progress.completed < progress.total]).toStrictEqual([key, true]);
+      expect([key, isCategoryComplete(key, context)]).toStrictEqual([key, false]);
     }
   });
 
   it("agrees with isVillagerComplete across the whole roster", () => {
     const full = fullyCompletedState();
     const roster = recordKeys(trackerData.villagers);
+
     expect(roster.every((id) => isVillagerComplete(id, full))).toBe(true);
     expect(isCategoryComplete("villagers", { ...ctx(), progress: full })).toBe(true);
 
@@ -268,6 +288,7 @@ describe("isCategoryComplete", () => {
         Record<VillagerId, VillagerRelationship>
       >,
     };
+
     expect(isVillagerComplete("adeline" as VillagerId, undecided)).toBe(false);
     expect(isCategoryComplete("villagers", { ...ctx(), progress: undecided })).toBe(false);
   });
@@ -282,6 +303,7 @@ describe("almanac progress", () => {
       (sum, cat) => sum + cat.items.length,
       0,
     );
+
     expect(progress.total).toBe(expectedTotal);
   });
 
@@ -291,6 +313,7 @@ describe("almanac progress", () => {
     );
     const subset = new Set(allCanonicalIds.slice(0, 3));
     const progress = getCategoryProgress("almanac", ctx({ completed: { almanac: subset } }));
+
     expect(progress.completed).toBe(3);
   });
 
@@ -298,12 +321,11 @@ describe("almanac progress", () => {
     const category = recordEntries(trackerData.almanac).find(
       ([id]) => id === "date_inspiration",
     )?.[1];
-    if (!category) throw new Error("Expected the Date Inspiration category");
-    const itemIds = category.items.map((entry) => entry.itemIds[0]);
-    const progress = getCategoryProgress(
-      "almanac",
-      ctx({ completed: { almanac: new Set(itemIds.slice(0, 2)) } }),
-    );
+    const { items } = requireFixture(category, "Expected the Date Inspiration category");
+    const itemIds = items.map((entry) => entry.itemIds[0]);
+    const almanac = new Set(itemIds.slice(0, 2));
+    const progress = getCategoryProgress("almanac", ctx({ completed: { almanac } }));
+
     expect(progress.completed).toBe(2);
   });
 
@@ -311,7 +333,9 @@ describe("almanac progress", () => {
     const colorwayEntry = recordValues(trackerData.almanac)
       .flatMap(({ items }) => items)
       .find((entry) => entry.itemIds.length > 1);
+
     expect(colorwayEntry).toBeDefined();
+
     const canonicalId = colorwayEntry?.itemIds[0];
 
     const progressAll = getCategoryProgress("almanac", ctx());
@@ -326,6 +350,7 @@ describe("almanac progress", () => {
 describe("cosmetics progress", () => {
   it("total equals count of cosmetics in tracker data", () => {
     const progress = getCategoryProgress("cosmetics", ctx());
+
     expect(progress.total).toBe(recordKeys(trackerData.cosmetics).length);
   });
 
@@ -335,6 +360,7 @@ describe("cosmetics progress", () => {
       "cosmetics",
       ctx({ completed: { cosmetics: new Set(ids) } }),
     );
+
     expect(progress.completed).toBe(5);
   });
 });
@@ -344,58 +370,44 @@ describe("villagers progress", () => {
     const progress = getCategoryProgress("villagers", ctx());
     const villagers = recordValues(trackerData.villagers);
     const dateableCount = villagers.filter(({ dateable }) => dateable).length;
+
     expect(dateableCount).toBeGreaterThan(0);
     expect(progress.total).toBe(villagers.length * MAX_HEART_LEVEL + dateableCount);
   });
 
-  it("counts a dateable Villager's relationship step only once it is settled", () => {
-    const levels = { adeline: MAX_HEART_LEVEL } as Record<VillagerId, number>;
-    const undecided = getCategoryProgress("villagers", ctx({ completed: { heartLevels: levels } }));
-    expect(undecided.completed).toBe(MAX_HEART_LEVEL);
+  it.each([
+    { extra: 0, label: "no relationship", progress: {} },
+    { extra: 0, label: "dating", progress: { villagerRelationships: rel("adeline", "romantic") } },
+    {
+      extra: 1,
+      label: "friendship",
+      progress: { villagerRelationships: rel("adeline", "platonic") },
+    },
+    {
+      extra: 0,
+      label: "marriage with undeclared child choice",
+      progress: { villagerRelationships: rel("adeline", "married") },
+    },
+    {
+      extra: 1,
+      label: "marriage with a settled child choice",
+      progress: { childChoice: "no" as const, villagerRelationships: rel("adeline", "married") },
+    },
+  ])("counts $extra relationship steps at max hearts with $label", ({ extra, progress }) => {
+    const completed = { heartLevels: { ["adeline" as VillagerId]: MAX_HEART_LEVEL }, ...progress };
 
-    const romantic = getCategoryProgress(
-      "villagers",
-      ctx({
-        completed: { heartLevels: levels, villagerRelationships: rel("adeline", "romantic") },
-      }),
+    expect(getCategoryProgress("villagers", ctx({ completed })).completed).toBe(
+      MAX_HEART_LEVEL + extra,
     );
-    expect(romantic.completed).toBe(MAX_HEART_LEVEL);
-
-    const platonic = getCategoryProgress(
-      "villagers",
-      ctx({
-        completed: { heartLevels: levels, villagerRelationships: rel("adeline", "platonic") },
-      }),
-    );
-    expect(platonic.completed).toBe(MAX_HEART_LEVEL + 1);
-
-    const marriedUndeclared = getCategoryProgress(
-      "villagers",
-      ctx({
-        completed: { heartLevels: levels, villagerRelationships: rel("adeline", "married") },
-      }),
-    );
-    expect(marriedUndeclared.completed).toBe(MAX_HEART_LEVEL);
-
-    const marriedDeclared = getCategoryProgress(
-      "villagers",
-      ctx({
-        completed: {
-          childChoice: "no",
-          heartLevels: levels,
-          villagerRelationships: rel("adeline", "married"),
-        },
-      }),
-    );
-    expect(marriedDeclared.completed).toBe(MAX_HEART_LEVEL + 1);
   });
 
   it("caps individual Villager levels at MAX_HEART_LEVEL", () => {
-    const villagerId = recordKeys(trackerData.villagers)[0];
+    const [villagerId] = recordKeys(trackerData.villagers);
     const progress = getCategoryProgress(
       "villagers",
       ctx({ completed: { heartLevels: { [villagerId]: 999 } } }),
     );
+
     expect(progress.completed).toBe(MAX_HEART_LEVEL);
   });
 });
@@ -403,14 +415,10 @@ describe("villagers progress", () => {
 describe("quests progress", () => {
   it("total matches total quest count minus pregnancy quests plus synthetic craving row", () => {
     const progress = getCategoryProgress("quests", ctx());
-    let expected = 0;
     const pregnancyQuestIds = new Set(Object.values(trackerData.pregnancyQuestByVillager));
-    for (const questType of recordValues(trackerData.quests)) {
-      for (const id of recordKeys(questType)) {
-        if (!pregnancyQuestIds.has(id)) expected++;
-      }
-    }
-    expected += 1;
+    const questIds = recordValues(trackerData.quests).flatMap((quests) => recordKeys(quests));
+    const expected = questIds.filter((id) => !pregnancyQuestIds.has(id)).length + 1;
+
     expect(progress.total).toBe(expected);
   });
 
@@ -425,6 +433,7 @@ describe("quests progress", () => {
       [allQuestIds[2]]: "none",
     } as Record<QuestId, QuestState>;
     const progress = getCategoryProgress("quests", ctx({ completed: { questStates } }));
+
     expect(progress.completed).toBe(1);
   });
 });
@@ -432,6 +441,7 @@ describe("quests progress", () => {
 describe("recipes progress", () => {
   it("total equals recipe count", () => {
     const progress = getCategoryProgress("recipes", ctx());
+
     expect(progress.total).toBe(recordKeys(trackerData.recipes).length);
   });
 
@@ -441,6 +451,7 @@ describe("recipes progress", () => {
       "recipes",
       ctx({ completed: { almanacRecipes: new Set(ids) } }),
     );
+
     expect(progress.completed).toBe(2);
   });
 });
@@ -449,17 +460,20 @@ describe("renown progress", () => {
   it("total equals max rank level", () => {
     const maxLevel = trackerData.renown.townRanks.at(-1)?.levels.end;
     const progress = getCategoryProgress("renown", ctx());
+
     expect(progress.total).toBe(maxLevel);
   });
 
   it("clamps renown at max", () => {
     const maxLevel = getMaxRenownLevel();
     const progress = getCategoryProgress("renown", ctx({ completed: { renown: maxLevel + 100 } }));
+
     expect(progress.completed).toBe(maxLevel);
   });
 
   it("clamps negative renown to zero", () => {
     const progress = getCategoryProgress("renown", ctx({ completed: { renown: -5 } }));
+
     expect(progress.completed).toBe(0);
   });
 });
@@ -469,33 +483,36 @@ describe("skills progress", () => {
     const progress = getCategoryProgress("skills", ctx());
     const skillIds = recordKeys(trackerData.skills);
     const perkCount = skillIds.reduce((sum, id) => sum + perksOfSkill(id).length, 0);
+
     expect(perkCount).toBeGreaterThan(0);
     expect(progress.total).toBe(skillIds.length * MAX_SKILL_LEVEL + perkCount);
   });
 
   it("leaves a skill at MAX_SKILL_LEVEL incomplete until every perk is bought", () => {
-    const skillId = recordKeys(trackerData.skills)[0];
+    const [skillId] = recordKeys(trackerData.skills);
     const perkIds = perksOfSkill(skillId);
     const skillLevels = { [skillId]: MAX_SKILL_LEVEL };
     const maxed = makeCompletedState({ skillLevels, unlockedPerks: new Set(perkIds.slice(1)) });
+
     expect(isSkillComplete(skillId, maxed)).toBe(false);
     expect(getCategoryProgress("skills", ctx({ completed: maxed })).completed).toBe(
       MAX_SKILL_LEVEL + perkIds.length - 1,
     );
 
     const complete = makeCompletedState({ skillLevels, unlockedPerks: new Set(perkIds) });
+    const perksOnly = makeCompletedState({ unlockedPerks: new Set(perkIds) });
+
     expect(isSkillComplete(skillId, complete)).toBe(true);
-    expect(isSkillComplete(skillId, makeCompletedState({ unlockedPerks: new Set(perkIds) }))).toBe(
-      false,
-    );
+    expect(isSkillComplete(skillId, perksOnly)).toBe(false);
   });
 
   it("caps individual skill levels at MAX_SKILL_LEVEL", () => {
-    const skillId = recordKeys(trackerData.skills)[0];
+    const [skillId] = recordKeys(trackerData.skills);
     const progress = getCategoryProgress(
       "skills",
       ctx({ completed: { skillLevels: { [skillId]: 999 } } }),
     );
+
     expect(progress.completed).toBe(MAX_SKILL_LEVEL);
   });
 });
@@ -505,15 +522,17 @@ describe("mines progress", () => {
     const progress = getCategoryProgress("mines", ctx());
     const maxFloor = getMaxMineFloor();
     const spellCount = recordKeys(trackerData.mines.spells).length;
+
     expect(progress.total).toBe(maxFloor + spellCount);
   });
 
   it("reflects floor and spell completion", () => {
-    const spellId = recordKeys(trackerData.mines.spells)[0];
+    const [spellId] = recordKeys(trackerData.mines.spells);
     const progress = getCategoryProgress(
       "mines",
       ctx({ completed: { mineFloor: 10, spells: new Set([spellId]) } }),
     );
+
     expect(progress.completed).toBe(11);
   });
 });
@@ -521,17 +540,18 @@ describe("mines progress", () => {
 describe("animals progress", () => {
   it("includes variants, animal cosmetics, the mount, pet cosmetics, and pet skins", () => {
     const progress = getCategoryProgress("animals", ctx());
-    let expectedTotal = 0;
-    for (const animal of recordValues(trackerData.animals)) {
-      expectedTotal += recordKeys(animal.cosmetics).length;
-      for (const tier of animal.variantTiers) {
-        expectedTotal += recordKeys(tier).length;
-      }
-    }
-    expectedTotal += recordKeys(trackerData.mount.appearances).length;
-    expectedTotal += recordKeys(trackerData.mount.perks).length;
-    expectedTotal += recordKeys(trackerData.pets.cosmetics).length;
-    expectedTotal += recordKeys(trackerData.pets.skins).length;
+    const animalTotals = recordValues(trackerData.animals).map(
+      (animal) =>
+        recordKeys(animal.cosmetics).length +
+        animal.variantTiers.flatMap((tier) => recordKeys(tier)).length,
+    );
+    const expectedTotal =
+      animalTotals.reduce((sum, total) => sum + total, 0) +
+      recordKeys(trackerData.mount.appearances).length +
+      recordKeys(trackerData.mount.perks).length +
+      recordKeys(trackerData.pets.cosmetics).length +
+      recordKeys(trackerData.pets.skins).length;
+
     expect(progress.total).toBe(expectedTotal);
   });
 });
@@ -542,14 +562,15 @@ describe("animal progress across seasons", () => {
   it("keeps the total whatever the season", () => {
     const seasons: Season[] = ["spring", "summer", "fall", "winter"];
     const progress = seasons.map((season) =>
-      getCategoryProgress("animals", ctx({ worldState: { season, weather: "calm" as Weather } })),
+      getCategoryProgress("animals", ctx({ worldState: { season, weather: "calm" } })),
     );
+
     expect(new Set(progress.map(({ total }) => total)).size).toBe(1);
   });
 
   it("keeps the completed count whatever the season", () => {
-    const variantId = recordEntries(recordValues(trackerData.animals)[0].variantTiers[0])[0][0];
-    const animalId = recordKeys(trackerData.animals)[0];
+    const [[variantId]] = recordEntries(recordValues(trackerData.animals)[0].variantTiers[0]);
+    const [animalId] = recordKeys(trackerData.animals);
     const animals: Record<string, Set<AnimalVariantId>> = {};
     for (const id of recordKeys(trackerData.animals)) {
       animals[id] = new Set();
@@ -560,14 +581,14 @@ describe("animal progress across seasons", () => {
       "animals",
       ctx({
         completed: { animals },
-        worldState: { season: "spring" as Season, weather: "calm" as Weather },
+        worldState: { season: "spring", weather: "calm" },
       }),
     );
     const winterProgress = getCategoryProgress(
       "animals",
       ctx({
         completed: { animals },
-        worldState: { season: "winter" as Season, weather: "calm" as Weather },
+        worldState: { season: "winter", weather: "calm" },
       }),
     );
 
@@ -583,6 +604,7 @@ describe("availability filtering on item-based categories", () => {
     const c2 = ctx();
     const everything = getCategoryProgress("almanac", c1);
     const available = getCategoryProgress("almanac", c2);
+
     expect(available.todo).toBeLessThanOrEqual(everything.todo);
   });
 
@@ -593,6 +615,7 @@ describe("availability filtering on item-based categories", () => {
     const subset = new Set(allCanonicalIds.slice(0, 3));
     const c1 = ctx({ completed: { almanac: subset } });
     const c2 = ctx({ completed: { almanac: subset } });
+
     expect(getCategoryProgress("almanac", c1).completed).toBe(
       getCategoryProgress("almanac", c2).completed,
     );
@@ -601,7 +624,7 @@ describe("availability filtering on item-based categories", () => {
 
 // ─── isVillagerComplete ────────────────────────────────────────────────
 
-describe("isVillagerComplete", () => {
+describe(isVillagerComplete, () => {
   it.each(["proposed", "married"] as const)(
     "settles a max-heart dating villager when another partner is %s",
     (relationship) => {
@@ -613,6 +636,7 @@ describe("isVillagerComplete", () => {
           ["balor" as VillagerId]: relationship,
         },
       });
+
       expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(true);
     },
   );
@@ -621,6 +645,7 @@ describe("isVillagerComplete", () => {
     const completed = makeCompletedState({
       heartLevels: { darcy: MAX_HEART_LEVEL } as Record<VillagerId, number>,
     });
+
     expect(isVillagerComplete("darcy" as VillagerId, completed)).toBe(true);
   });
 
@@ -628,6 +653,7 @@ describe("isVillagerComplete", () => {
     const completed = makeCompletedState({
       heartLevels: { darcy: 5 } as Record<VillagerId, number>,
     });
+
     expect(isVillagerComplete("darcy" as VillagerId, completed)).toBe(false);
   });
 
@@ -635,6 +661,7 @@ describe("isVillagerComplete", () => {
     const completed = makeCompletedState({
       heartLevels: { adeline: MAX_HEART_LEVEL } as Record<VillagerId, number>,
     });
+
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(false);
   });
 
@@ -645,6 +672,7 @@ describe("isVillagerComplete", () => {
         Record<VillagerId, VillagerRelationship>
       >,
     });
+
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(true);
   });
 
@@ -655,6 +683,7 @@ describe("isVillagerComplete", () => {
         Record<VillagerId, VillagerRelationship>
       >,
     });
+
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(false);
   });
 
@@ -665,6 +694,7 @@ describe("isVillagerComplete", () => {
         Record<VillagerId, VillagerRelationship>
       >,
     });
+
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(false);
   });
 
@@ -675,9 +705,12 @@ describe("isVillagerComplete", () => {
         Record<VillagerId, VillagerRelationship>
       >,
     });
+
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(false);
   });
+});
 
+describe("isVillagerComplete: marriage & child choice", () => {
   it("married Villager is incomplete below max hearts even with child choice", () => {
     const completed = makeCompletedState({
       childChoice: "yes",
@@ -686,6 +719,7 @@ describe("isVillagerComplete", () => {
         Record<VillagerId, VillagerRelationship>
       >,
     });
+
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(false);
   });
 
@@ -697,6 +731,7 @@ describe("isVillagerComplete", () => {
         Record<VillagerId, VillagerRelationship>
       >,
     });
+
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(false);
   });
 
@@ -708,6 +743,7 @@ describe("isVillagerComplete", () => {
         Record<VillagerId, VillagerRelationship>
       >,
     });
+
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(true);
   });
 
@@ -719,6 +755,7 @@ describe("isVillagerComplete", () => {
         Record<VillagerId, VillagerRelationship>
       >,
     });
+
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(true);
   });
 });
@@ -739,6 +776,7 @@ describe("quests progress with marriage state", () => {
       }),
     );
     const baseProgress = getCategoryProgress("quests", ctx());
+
     expect(progress.total).toBe(baseProgress.total - 1);
   });
 
@@ -755,6 +793,7 @@ describe("quests progress with marriage state", () => {
       }),
     );
     const baseProgress = getCategoryProgress("quests", ctx());
+
     expect(progress.total).toBe(baseProgress.total - 1);
   });
 
@@ -771,6 +810,7 @@ describe("quests progress with marriage state", () => {
       }),
     );
     const baseProgress = getCategoryProgress("quests", ctx());
+
     expect(progress.total).toBe(baseProgress.total);
   });
 
@@ -788,6 +828,7 @@ describe("quests progress with marriage state", () => {
       }),
     );
     const baseProgress = getCategoryProgress("quests", ctx());
+
     expect(progress.completed).toBe(1);
     expect(progress.total).toBe(baseProgress.total);
   });

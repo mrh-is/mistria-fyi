@@ -5,27 +5,29 @@ import QuickSettingsLanguagePicker from "#lib/components/quick-settings-language
 
 const { select } = vi.hoisted(() => ({ select: vi.fn<(locale: string) => Promise<boolean>>() }));
 
-vi.mock("#lib/stores/locale-preference.svelte.js", () => ({ localePreference: { select } }));
+vi.mock(import("#lib/stores/locale-preference.svelte.js"), () => ({
+  localePreference: { select },
+}));
 
-afterEach(() => {
-  cleanup();
-  select.mockReset();
-});
-
-async function chooseLanguage(name: string): Promise<void> {
+const chooseLanguage = async (name: string): Promise<void> => {
   render(QuickSettingsLanguagePicker);
   await fireEvent.click(screen.getByRole("button", { name: "Choose language" }));
   await fireEvent.click(screen.getByRole("button", { name }));
-}
+};
 
-describe("QuickSettingsLanguagePicker", () => {
+describe("<QuickSettingsLanguagePicker>", () => {
+  afterEach(() => {
+    cleanup();
+    select.mockReset();
+  });
+
   it("explains, in the reader's language, why an undownloaded language can't open offline", async () => {
     select.mockResolvedValue(false);
 
     await chooseLanguage("简体中文 Beta translation");
 
     expect(select).toHaveBeenCalledWith("zh-Hans");
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    await expect(screen.findByRole("status")).resolves.toHaveTextContent(
       "Go online to download the Simplified Chinese text, then try again.",
     );
   });

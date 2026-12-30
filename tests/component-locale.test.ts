@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 /**
@@ -12,8 +13,8 @@ import { describe, expect, it } from "vitest";
 
 const root = join(import.meta.dirname, "..");
 
-function svelteFiles(directory: string): string[] {
-  return readdirSync(directory, { recursive: true, withFileTypes: true })
+const svelteFiles = (directory: string): string[] =>
+  readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter(
       (entry) =>
         entry.isFile() &&
@@ -21,12 +22,17 @@ function svelteFiles(directory: string): string[] {
         !entry.name.endsWith(".test-harness.svelte"),
     )
     .map((entry) => relative(root, join(entry.parentPath, entry.name)));
-}
 
 const files = [
   ...svelteFiles(join(root, "src/lib/components")),
   ...svelteFiles(join(root, "src/routes")),
 ].filter((file) => !file.includes("/ui/"));
+const hasLocaleDefault = (file: string) => {
+  const destructuring = /let\s*\{(?<bindings>[^}]*)\}[^;]*?=\s*\$props\(\)/u.exec(
+    readFileSync(join(root, file), "utf8"),
+  );
+  return destructuring !== null && /\blocale\s*=/u.test(destructuring[1]);
+};
 
 describe("component locale convention", () => {
   it("scans components", () => {
@@ -37,16 +43,13 @@ describe("component locale convention", () => {
     const offenders = files.filter((file) =>
       /\bgetLocale\b/u.test(readFileSync(join(root, file), "utf8")),
     );
-    expect(offenders).toEqual([]);
+
+    expect(offenders).toStrictEqual([]);
   });
 
   it("never defaults a locale prop", () => {
-    const offenders = files.filter((file) => {
-      const destructuring = /let\s*\{([^}]*)\}[^;]*?=\s*\$props\(\)/u.exec(
-        readFileSync(join(root, file), "utf8"),
-      );
-      return destructuring !== null && /\blocale\s*=/u.test(destructuring[1]);
-    });
-    expect(offenders).toEqual([]);
+    const offenders = files.filter((entry) => hasLocaleDefault(entry));
+
+    expect(offenders).toStrictEqual([]);
   });
 });

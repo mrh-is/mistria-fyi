@@ -13,25 +13,24 @@
   import { getName } from "#lib/data/names.js";
   import { showQuestToast } from "#lib/effects/undo-toast.js";
   import { isCategoryComplete } from "#lib/engine/categories.js";
+  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { cravingFacts, projectQuests } from "#lib/engine/projections/quests.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { countShelfRows, filteredCounts, progressShelf, rowShelf } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import type { ShelfRow } from "#lib/engine/shelves.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { buildQuestSections } from "#lib/presentation/quest-sections.js";
+  import type { QuestRow, QuestSection } from "#lib/presentation/quest-sections.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
-  import type { CategoryProgress } from "#lib/engine/progress.js";
-  import type { ShelfRow } from "#lib/engine/shelves.js";
-  import type { QuestRow, QuestSection } from "#lib/presentation/quest-sections.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { QuestId, QuestType } from "#lib/types/tracker-data.js";
   import type { QuestState } from "#lib/types/user-progress.js";
   import type { VisibilityCondition } from "#lib/types/visibility.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
   import type { TrackerRowDisplay } from "#lib/utils/row-display.js";
 
   let { locale }: { locale: LocaleCode } = $props();
@@ -65,24 +64,26 @@
     ),
   );
 
-  function withShelf(row: QuestRow): ShelvedQuestRow {
+  const withShelf = (row: QuestRow): ShelvedQuestRow => {
     if (row.kind === "quest") {
       const facts = questFacts.get(row.id);
-      if (!facts) throw new Error(`Quest row without a projection: ${row.id}`);
+      if (!facts) {
+        throw new Error(`Quest row without a projection: ${row.id}`);
+      }
       return { ...row, ...facts };
     }
     return { ...row, ...cravingFacts(row, userState.progressContext) };
-  }
+  };
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
-  function matchesSearch(row: QuestRow): boolean {
+  const matchesSearch = (row: QuestRow): boolean => {
     const spoilered =
       row.kind === "craving"
         ? !row.villagerId
         : !isConditionVisible(row.visibility, userState.progressionState);
     return !spoilered && matchesName(row.displayName, nameFilter, locale);
-  }
+  };
 
   let sectionViews = $derived(
     sections.map((section): SectionView => {
@@ -92,7 +93,9 @@
       );
       const rows = section.rows.map((row) => withShelf(row));
       let namedRows = rows;
-      if (nameFilter) namedRows = categorySpoilered ? [] : rows.filter((row) => matchesSearch(row));
+      if (nameFilter) {
+        namedRows = categorySpoilered ? [] : rows.filter((row) => matchesSearch(row));
+      }
       return {
         categorySpoilered,
         namedRows,
@@ -110,46 +113,61 @@
 
   registerSourceFilters("quests", () => trackerIndex.categorySourceTypes.quests);
 
-  function getQuestState(id: QuestId): QuestState {
-    return userState.state.progress.questStates[id] ?? "none";
-  }
+  const getQuestState = (id: QuestId): QuestState =>
+    userState.state.progress.questStates[id] ?? "none";
 
-  function questRowDisplay(questState: QuestState, spoilered: boolean): TrackerRowDisplay {
-    if (!spoilered && questState === "obtained") return { mode: "obtained" };
-    return trackerRowDisplay({ completed: questState === "completed", spoilered });
-  }
-
-  function typeLabel(type: QuestType): string {
-    switch (type) {
-      case "cooking":
-        return getName("ui", "cooking_challenges", locale);
-      case "crown":
-        return getName("ui", "crown_requests", locale);
-      case "fetch":
-        return "Fetch quests";
-      case "heart":
-        return getName("ui", "heart_quests", locale);
-      case "mission":
-        return getName("ui", "mission_quests", locale);
-      case "story":
-        return getName("ui", "story_quests", locale);
+  const questRowDisplay = (questState: QuestState, spoilered: boolean): TrackerRowDisplay => {
+    if (!spoilered && questState === "obtained") {
+      return { mode: "obtained" };
     }
+    return trackerRowDisplay({ completed: questState === "completed", spoilered });
+  };
+
+  const typeLabel = (type: QuestType): string => {
+    switch (type) {
+      case "cooking": {
+        return getName("ui", "cooking_challenges", locale);
+      }
+      case "crown": {
+        return getName("ui", "crown_requests", locale);
+      }
+      case "fetch": {
+        return "Fetch quests";
+      }
+      case "heart": {
+        return getName("ui", "heart_quests", locale);
+      }
+      case "mission": {
+        return getName("ui", "mission_quests", locale);
+      }
+      case "story": {
+        return getName("ui", "story_quests", locale);
+      }
+    }
+  };
+
+  interface QuestCompletionDisplay {
+    covered?: boolean;
+    section: QuestSection;
+    visibility?: VisibilityCondition;
   }
 
-  function completeQuest(
+  const completeQuest = (
     questId: QuestId,
     displayName: string,
-    section: QuestSection,
-    visibility?: VisibilityCondition,
-    covered = false,
-  ): void {
+    { covered = false, section, visibility }: QuestCompletionDisplay,
+  ): void => {
     checkOff.run({
       category: "quests",
       covered,
       finish: (completion) => {
         if (completion) {
-          showQuestToast(displayName, getQuestState(questId), completion.newlyAdded, locale, () => {
-            userState.undoQuestWithRecipes(questId, completion);
+          showQuestToast(displayName, getQuestState(questId), {
+            locale,
+            newlyAdded: completion.newlyAdded,
+            onUndo: () => {
+              userState.undoQuestWithRecipes(questId, completion);
+            },
           });
         }
         return false;
@@ -166,7 +184,7 @@
       toggle: () => userState.completeQuestWithRecipes(questId),
       visibility,
     });
-  }
+  };
 </script>
 
 <SpoilerGuardDialog guard={checkOff.guard} />
@@ -209,12 +227,15 @@
                 sources={[]}
                 subtitle={row.subtitle}
                 onToggle={() => {
-                  if (row.questId) completeQuest(row.questId, row.displayName, questSection);
+                  if (row.questId)
+                    completeQuest(row.questId, row.displayName, { section: questSection });
                 }}
               />
             {:else}
-              {@const questState = getQuestState(row.id)}
-              {@const spoilered = !isConditionVisible(row.visibility, userState.progressionState)}
+              {const questState = $derived(getQuestState(row.id))}
+              {const spoilered = $derived(
+                !isConditionVisible(row.visibility, userState.progressionState),
+              )}
               <TrackerRow
                 fact={factKey("questStates", row.id)}
                 display={questRowDisplay(questState, spoilered)}
@@ -225,7 +246,12 @@
                 sources={row.sources}
                 subtitle={row.subtitle}
                 onToggle={(covered) =>
-                  completeQuest(row.id, row.displayName, questSection, row.visibility, covered)}
+                  completeQuest(row.id, row.displayName, {
+                    covered,
+                    section: questSection,
+                    visibility: row.visibility,
+                  })
+                }
               />
             {/if}
           {/snippet}

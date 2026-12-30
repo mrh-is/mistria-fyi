@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { TrackerData } from "#lib/types/tracker-data.js";
+
 import { makeFiddle } from "../test-helpers.js";
 import { extractEntitySpriteCandidates, renownRewardItemSprites } from "./entity-sprites.js";
-
-import type { TrackerData } from "#lib/types/tracker-data.js";
 
 const fiddle = makeFiddle({
   items: {
@@ -55,18 +55,18 @@ const trackerData = {
   pets: { cosmetics: { halo: {} }, skins: { sapling: {} } },
   renown: {
     rewards: [
-      { type: "money", amount: 100 },
-      { type: "item", itemId: "treasure_box_gold" },
-      { type: "cosmetic", cosmeticId: "hair_afro" },
+      { amount: 100, type: "money" },
+      { itemId: "treasure_box_gold", type: "item" },
+      { cosmeticId: "hair_afro", type: "cosmetic" },
     ],
   },
 } as unknown as TrackerData;
 
-describe("extractEntitySpriteCandidates", () => {
+describe(extractEntitySpriteCandidates, () => {
   const candidates = extractEntitySpriteCandidates(fiddle, trackerData);
 
   it("tries a wardrobe look's own icon, then its icon drawn on a head", () => {
-    expect(candidates.cosmetics.hair_afro).toEqual([
+    expect(candidates.cosmetics.hair_afro).toStrictEqual([
       "spr_ui_item_wearable_hair_afro",
       "spr_ui_item_wearable_hair_afro_merged",
     ]);
@@ -76,25 +76,27 @@ describe("extractEntitySpriteCandidates", () => {
   });
 
   it("names each animal look's ranching icon, & none for a recolor", () => {
-    expect(candidates["animal-variants"]).toEqual({
+    expect(candidates["animal-variants"]).toStrictEqual({
       "cow/brown": [],
       "cow/gold": ["spr_ui_icon_animal_cow_gold_female"],
     });
-    expect(candidates["animal-cosmetics"]).toEqual({
+    expect(candidates["animal-cosmetics"]).toStrictEqual({
       "cow/halo": ["spr_ui_item_cow_cosmetic_halo"],
     });
-    expect(candidates["mount-appearances"]).toEqual({
+    expect(candidates["mount-appearances"]).toStrictEqual({
       mistmare: ["spr_ui_icon_animal_horse_mistmare"],
     });
   });
 
   it("reads the icons the game data names", () => {
-    expect(candidates["mount-perks"]).toEqual({
+    expect(candidates["mount-perks"]).toStrictEqual({
       horsepower: ["spr_ui_skills_mount_icon_horsepower"],
     });
-    expect(candidates["pet-cosmetics"]).toEqual({ halo: ["spr_ui_item_pet_cosmetic_halo"] });
-    expect(candidates["pet-skins"]).toEqual({ sapling: ["spr_ui_item_pet_unlock_sapling"] });
-    expect(candidates.spells).toEqual({ growth: ["spr_ui_journal_magic_growth_spell_icon_main"] });
+    expect(candidates["pet-cosmetics"]).toStrictEqual({ halo: ["spr_ui_item_pet_cosmetic_halo"] });
+    expect(candidates["pet-skins"]).toStrictEqual({ sapling: ["spr_ui_item_pet_unlock_sapling"] });
+    expect(candidates.spells).toStrictEqual({
+      growth: ["spr_ui_journal_magic_growth_spell_icon_main"],
+    });
   });
 
   it("throws when a mount perk has no menu icon", () => {
@@ -102,6 +104,7 @@ describe("extractEntitySpriteCandidates", () => {
       ...trackerData,
       mount: { ...trackerData.mount, perks: { harvest_horse: {} } },
     } as unknown as TrackerData;
+
     expect(() => extractEntitySpriteCandidates(fiddle, data)).toThrow(
       'Mount perk "harvest_horse" has no icon',
     );
@@ -115,12 +118,13 @@ describe("extractEntitySpriteCandidates on unexpected data", () => {
       items: {
         other: {
           monster_drops: {
-            a: { icon_sprite: "spr_a", pet_skin_unlock: "sapling" },
-            b: { icon_sprite: "spr_b", pet_skin_unlock: "sapling" },
+            bat: { icon_sprite: "spr_a", pet_skin_unlock: "sapling" },
+            slime: { icon_sprite: "spr_b", pet_skin_unlock: "sapling" },
           },
         },
       },
     });
+
     expect(() => extractEntitySpriteCandidates(duplicate, trackerData)).toThrow(
       'Pet skin "sapling" has more than one unlock item',
     );
@@ -138,15 +142,16 @@ describe("extractEntitySpriteCandidates on unexpected data", () => {
         },
       },
     });
+
     expect(() => extractEntitySpriteCandidates(duplicate, trackerData)).toThrow(
       'Duplicate mount perk "horsepower"',
     );
   });
 });
 
-describe("renownRewardItemSprites", () => {
+describe(renownRewardItemSprites, () => {
   it("indexes the icon of each item reward", () => {
-    expect(renownRewardItemSprites(fiddle, trackerData)).toEqual({
+    expect(renownRewardItemSprites(fiddle, trackerData)).toStrictEqual({
       treasure_box_gold: "spr_ui_item_gold_chest",
     });
   });
@@ -154,8 +159,9 @@ describe("renownRewardItemSprites", () => {
   it("throws for a reward item the game data lacks", () => {
     const data = {
       ...trackerData,
-      renown: { rewards: [{ type: "item", itemId: "missing_item" }] },
+      renown: { rewards: [{ itemId: "missing_item", type: "item" }] },
     } as unknown as TrackerData;
+
     expect(() => renownRewardItemSprites(fiddle, data)).toThrow(
       'Renown reward item "missing_item" is not an item',
     );

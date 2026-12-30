@@ -1,15 +1,18 @@
-export interface AcquisitionReferenceIndexInput {
-  emitted?: AcquisitionReferenceRegistries;
-  excluded?: AcquisitionReferenceRegistries;
-  native?: AcquisitionReferenceRegistries;
+import type { Mutable } from "#lib/utils/mutable.js";
+import { recordEntries } from "#lib/utils/record.js";
+
+interface AcquisitionReferenceIndexInput {
+  readonly emitted?: AcquisitionReferenceRegistries;
+  readonly excluded?: AcquisitionReferenceRegistries;
+  readonly native?: AcquisitionReferenceRegistries;
   /**
    * Reviewed IDs that no parsed table defines. Each must be absent from `emitted` & `native`; an
    * entry the game now defines is obsolete and throws, like an obsolete reviewed override.
    */
-  reviewed?: AcquisitionReferenceRegistries;
+  readonly reviewed?: AcquisitionReferenceRegistries;
 }
 
-export type AcquisitionReferenceKind =
+type AcquisitionReferenceKind =
   | "activity"
   | "animal"
   | "biome"
@@ -36,35 +39,35 @@ export type AcquisitionReferenceKind =
   | "waterType"
   | "wing";
 
-export interface AcquisitionReferenceRegistries {
-  activities?: ReferenceRegistry;
-  animals?: ReferenceRegistry;
-  biomes?: ReferenceRegistry;
-  cosmetics?: ReferenceRegistry;
-  cutscenes?: ReferenceRegistry;
-  dates?: ReferenceRegistry;
-  dialogueChoices?: ReferenceRegistry;
-  dungeonLootGroups?: ReferenceRegistry;
-  festivals?: ReferenceRegistry;
-  items?: ReferenceRegistry;
-  letters?: ReferenceRegistry;
-  locations?: ReferenceRegistry;
-  monsters?: ReferenceRegistry;
-  mountAppearances?: ReferenceRegistry;
-  perks?: ReferenceRegistry;
-  quests?: ReferenceRegistry;
-  questTypes?: ReferenceRegistry;
-  recipes?: ReferenceRegistry;
-  skills?: ReferenceRegistry;
-  stations?: ReferenceRegistry;
-  stores?: ReferenceRegistry;
-  treasureChestTiers?: ReferenceRegistry;
-  villagers?: ReferenceRegistry;
-  waterTypes?: ReferenceRegistry;
-  wings?: ReferenceRegistry;
+interface AcquisitionReferenceRegistries {
+  readonly activities?: ReferenceRegistry;
+  readonly animals?: ReferenceRegistry;
+  readonly biomes?: ReferenceRegistry;
+  readonly cosmetics?: ReferenceRegistry;
+  readonly cutscenes?: ReferenceRegistry;
+  readonly dates?: ReferenceRegistry;
+  readonly dialogueChoices?: ReferenceRegistry;
+  readonly dungeonLootGroups?: ReferenceRegistry;
+  readonly festivals?: ReferenceRegistry;
+  readonly items?: ReferenceRegistry;
+  readonly letters?: ReferenceRegistry;
+  readonly locations?: ReferenceRegistry;
+  readonly monsters?: ReferenceRegistry;
+  readonly mountAppearances?: ReferenceRegistry;
+  readonly perks?: ReferenceRegistry;
+  readonly quests?: ReferenceRegistry;
+  readonly questTypes?: ReferenceRegistry;
+  readonly recipes?: ReferenceRegistry;
+  readonly skills?: ReferenceRegistry;
+  readonly stations?: ReferenceRegistry;
+  readonly stores?: ReferenceRegistry;
+  readonly treasureChestTiers?: ReferenceRegistry;
+  readonly villagers?: ReferenceRegistry;
+  readonly waterTypes?: ReferenceRegistry;
+  readonly wings?: ReferenceRegistry;
 }
 
-type ReferenceRegistry = Iterable<string | { id: string }> | Readonly<Record<string, unknown>>;
+type ReferenceRegistry = Iterable<{ id: string } | string> | Readonly<Record<string, unknown>>;
 
 const REGISTRY_KIND = {
   activities: "activity",
@@ -82,8 +85,8 @@ const REGISTRY_KIND = {
   monsters: "monster",
   mountAppearances: "mountAppearance",
   perks: "perk",
-  quests: "quest",
   questTypes: "questType",
+  quests: "quest",
   recipes: "recipe",
   skills: "skill",
   stations: "station",
@@ -94,7 +97,7 @@ const REGISTRY_KIND = {
   wings: "wing",
 } as const satisfies Record<keyof AcquisitionReferenceRegistries, AcquisitionReferenceKind>;
 
-export class AcquisitionReferenceIndex {
+class AcquisitionReferenceIndex {
   readonly #excluded = emptyReferenceSets();
   readonly #references = emptyReferenceSets();
 
@@ -103,10 +106,7 @@ export class AcquisitionReferenceIndex {
     addRegistries(input.native, this.#references);
     const reviewed = emptyReferenceSets();
     addRegistries(input.reviewed, reviewed);
-    for (const [kind, ids] of Object.entries(reviewed) as [
-      AcquisitionReferenceKind,
-      Set<string>,
-    ][]) {
+    for (const [kind, ids] of recordEntries(reviewed)) {
       for (const id of ids) {
         if (this.#references[kind].has(id)) {
           throw new Error(
@@ -132,18 +132,18 @@ export class AcquisitionReferenceIndex {
   }
 }
 
-function addRegistries(
+const addRegistries = (
   registries: AcquisitionReferenceRegistries | undefined,
-  target: Record<AcquisitionReferenceKind, Set<string>>,
-): void {
-  if (!registries) return;
-  for (const [registryName, registry] of Object.entries(registries) as [
-    keyof AcquisitionReferenceRegistries,
-    ReferenceRegistry | undefined,
-  ][]) {
-    if (!registry) continue;
+  target: Mutable<Record<AcquisitionReferenceKind, Set<string>>>,
+): void => {
+  if (!registries) {
+    return;
+  }
+  for (const [registryName, registry] of recordEntries(registries)) {
     const kind = REGISTRY_KIND[registryName];
-    for (const id of registryIds(registryName, registry)) target[kind].add(id);
+    for (const id of registryIds(registryName, registry)) {
+      target[kind].add(id);
+    }
     if (registryName === "quests" && !isIterable(registry)) {
       for (const [groupId, group] of Object.entries(registry)) {
         if (
@@ -157,46 +157,43 @@ function addRegistries(
       }
     }
   }
-}
+};
 
-function emptyReferenceSets(): Record<AcquisitionReferenceKind, Set<string>> {
-  return {
-    activity: new Set(),
-    animal: new Set(),
-    biome: new Set(),
-    cosmetic: new Set(),
-    cutscene: new Set(),
-    date: new Set(),
-    dialogueChoice: new Set(),
-    dungeonLootGroup: new Set(),
-    festival: new Set(),
-    item: new Set(),
-    letter: new Set(),
-    location: new Set(),
-    monster: new Set(),
-    mountAppearance: new Set(),
-    perk: new Set(),
-    quest: new Set(),
-    questType: new Set(),
-    recipe: new Set(),
-    skill: new Set(),
-    station: new Set(),
-    store: new Set(),
-    treasureChestTier: new Set(),
-    villager: new Set(),
-    waterType: new Set(),
-    wing: new Set(),
-  };
-}
+const emptyReferenceSets = (): Record<AcquisitionReferenceKind, Set<string>> => ({
+  activity: new Set(),
+  animal: new Set(),
+  biome: new Set(),
+  cosmetic: new Set(),
+  cutscene: new Set(),
+  date: new Set(),
+  dialogueChoice: new Set(),
+  dungeonLootGroup: new Set(),
+  festival: new Set(),
+  item: new Set(),
+  letter: new Set(),
+  location: new Set(),
+  monster: new Set(),
+  mountAppearance: new Set(),
+  perk: new Set(),
+  quest: new Set(),
+  questType: new Set(),
+  recipe: new Set(),
+  skill: new Set(),
+  station: new Set(),
+  store: new Set(),
+  treasureChestTier: new Set(),
+  villager: new Set(),
+  waterType: new Set(),
+  wing: new Set(),
+});
 
-function isIterable(value: ReferenceRegistry): value is Iterable<string | { id: string }> {
-  return typeof value === "object" && value !== null && Symbol.iterator in value;
-}
+const isIterable = (value: ReferenceRegistry): value is Iterable<{ id: string } | string> =>
+  Symbol.iterator in value;
 
-function registryIds(
+const registryIds = (
   registryName: keyof AcquisitionReferenceRegistries,
   registry: ReferenceRegistry,
-): string[] {
+): string[] => {
   if (!isIterable(registry)) {
     if (registryName === "quests") {
       return Object.entries(registry).flatMap(([groupId, group]) => {
@@ -214,4 +211,11 @@ function registryIds(
     return Object.keys(registry);
   }
   return [...registry].map((entry) => (typeof entry === "string" ? entry : entry.id));
-}
+};
+
+export { AcquisitionReferenceIndex };
+export type {
+  AcquisitionReferenceIndexInput,
+  AcquisitionReferenceKind,
+  AcquisitionReferenceRegistries,
+};

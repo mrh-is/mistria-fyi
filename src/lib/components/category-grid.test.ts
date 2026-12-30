@@ -24,7 +24,7 @@ const oneActiveOneComplete = {
   almanac: { completed: 1, completedShown: 1, todo: 1, total: 2, waiting: 0 },
 };
 
-describe("CategoryGrid", () => {
+describe("<CategoryGrid>", () => {
   afterEach(() => {
     overwriteGetLocale();
   });
@@ -50,6 +50,7 @@ describe("CategoryGrid", () => {
     const names = queries
       .getAllByRole("link")
       .map((link) => link.querySelector(".category-name")?.textContent);
+
     expect(names.indexOf("Almanac")).toBeGreaterThanOrEqual(0);
     expect(names.indexOf("Almanac")).toBeLessThan(names.indexOf("Animals"));
     expect(names.indexOf("Skills")).toBeLessThan(names.indexOf("Villagers"));
@@ -67,6 +68,7 @@ describe("CategoryGrid", () => {
 
     const list = queries.getByRole("list", { name: "Not now categories" });
     const stripe = list.querySelector("[data-category-stripe]");
+
     expect(stripe?.classList.contains("category-stripe--quiet")).toBe(true);
     expect(queries.queryByRole("button", { expanded: false })).toBeNull();
   });
@@ -81,7 +83,7 @@ describe("CategoryGrid", () => {
       },
     });
 
-    expect(queries.queryByRole("link", { name: /^Almanac/ })).toBeNull();
+    expect(queries.queryByRole("link", { name: /^Almanac/u })).toBeNull();
   });
 
   it("localizes the active and completed group labels and heading", () => {
@@ -89,10 +91,10 @@ describe("CategoryGrid", () => {
       props: { progress: oneActiveOneComplete },
     });
 
-    expect(queries.getByRole("list", { name: "To do categories" })).toBeTruthy();
-    expect(queries.getByRole("list", { name: "Completed categories" })).toBeTruthy();
-    expect(queries.getByRole("heading", { name: "To do" })).toBeTruthy();
-    expect(queries.getByRole("heading", { name: "Completed" })).toBeTruthy();
+    expect(queries.getByRole("list", { name: "To do categories" })).not.toBeNull();
+    expect(queries.getByRole("list", { name: "Completed categories" })).not.toBeNull();
+    expect(queries.getByRole("heading", { name: "To do" })).not.toBeNull();
+    expect(queries.getByRole("heading", { name: "Completed" })).not.toBeNull();
   });
 
   it.each([
@@ -119,8 +121,8 @@ describe("CategoryGrid", () => {
 
     const { queries } = renderToFragment(CategoryGrid, { props: { progress: allComplete } });
 
-    expect(queries.getByRole("list", { name: "完了済みのカテゴリー" })).toBeTruthy();
-    expect(queries.getByRole("heading", { name: "完了済み" })).toBeTruthy();
+    expect(queries.getByRole("list", { name: "完了済みのカテゴリー" })).not.toBeNull();
+    expect(queries.getByRole("heading", { name: "完了済み" })).not.toBeNull();
   });
 
   it("localizes the active and completed labels for Russian", () => {
@@ -130,8 +132,8 @@ describe("CategoryGrid", () => {
       props: { progress: oneActiveOneComplete },
     });
 
-    expect(queries.getByRole("list", { name: "Категории: Сделать" })).toBeTruthy();
-    expect(queries.getByRole("list", { name: "Категории: Выполнено" })).toBeTruthy();
-    expect(queries.getByRole("heading", { name: "Выполнено" })).toBeTruthy();
+    expect(queries.getByRole("list", { name: "Категории: Сделать" })).not.toBeNull();
+    expect(queries.getByRole("list", { name: "Категории: Выполнено" })).not.toBeNull();
+    expect(queries.getByRole("heading", { name: "Выполнено" })).not.toBeNull();
   });
 });

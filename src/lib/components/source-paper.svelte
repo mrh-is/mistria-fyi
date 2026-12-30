@@ -1,8 +1,7 @@
 <script lang="ts">
   import SourceCard from "#lib/components/source-card.svelte";
-
   import type { DisplayBadges } from "#lib/engine/availability-condition.js";
-  import type { SourceSegment } from "#lib/sources/source-segments.js";
+  import type { SourceSegment } from "#lib/sources/source-segments/segments.js";
   import type { Source } from "#lib/types/acquisition.js";
 
   let {
@@ -19,25 +18,26 @@
     label: string;
     onToggle: () => void;
     sourceBadges: DisplayBadges[];
-    sources: Source[];
-    sourceSegments: SourceSegment[][];
+    sources: readonly Source[];
+    sourceSegments: readonly (readonly SourceSegment[])[];
   } = $props();
 
   // Most rows are never opened. Keep their source cards out of the initial render, but retain
   // a visited card so the closing animation & subsequent opens reuse the same content.
   let hasExpanded = $state(false);
   $effect.pre(() => {
-    if (expanded) hasExpanded = true;
+    if (expanded) {
+      hasExpanded = true;
+    }
   });
 </script>
 
-<div class="source-paper" class:source-paper--open={expanded} data-source-paper>
+<div class={["source-paper", { "source-paper--open": expanded }]} data-source-paper>
   <div class="source-paper__surface" aria-hidden="true"></div>
 
   <div
     id={contentId}
-    class="source-paper__panel"
-    class:source-paper__panel--open={expanded}
+    class={["source-paper__panel", { "source-paper__panel--open": expanded }]}
     aria-hidden={!expanded}
     inert={!expanded}
   >
@@ -59,8 +59,7 @@
     onclick={onToggle}
   >
     <svg
-      class="source-paper__chevron"
-      class:source-paper__chevron--open={expanded}
+      class={["source-paper__chevron", { "source-paper__chevron--open": expanded }]}
       viewBox="0 0 10 10"
       fill="none"
       aria-hidden="true"

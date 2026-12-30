@@ -1,15 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
-
 import type { ItemId } from "#lib/types/tracker-data.js";
+import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const TURNIP = "turnip" as ItemId;
 
-function blob(renown: number, local?: Record<string, unknown>): string {
-  return JSON.stringify({
+const blob = (renown: number, local?: Record<string, unknown>): string =>
+  JSON.stringify({
     lastImport: null,
     local: local ?? { trackingLane: "manual" },
     progress: {
@@ -25,14 +24,17 @@ function blob(renown: number, local?: Record<string, unknown>): string {
     version: CURRENT_SERIALIZATION_VERSION,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
-async function open(initial?: string) {
-  const storage = memoryStorage(initial === undefined ? {} : { [PROGRESS_KEY]: initial });
-  const events = new EventTarget();
+const installTabGlobals = (storage: Storage, events: EventTarget) => {
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("navigator", {});
   vi.stubGlobal("window", events);
+};
+
+const open = async (initial?: string) => {
+  const storage = memoryStorage(initial === undefined ? {} : { [PROGRESS_KEY]: initial });
+  const events = new EventTarget();
+  installTabGlobals(storage, events);
   vi.resetModules();
   // Load the public entry point first, as a feature consumer does.
   const features = await import("./index.js");
@@ -40,82 +42,131 @@ async function open(initial?: string) {
   userState.loadFromStorage();
   await vi.advanceTimersByTimeAsync(PERSIST_DEBOUNCE_MS);
   return { ...features, events, storage, userState };
-}
+};
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
+const notifyExternalWrite = (
+  { events, storage }: Pick<Awaited<ReturnType<typeof open>>, "events" | "storage">,
+  newValue: string,
+) => {
+  storage.setItem(PROGRESS_KEY, newValue);
+  const event = Object.assign(new Event("storage"), { key: PROGRESS_KEY, newValue });
+  events.dispatchEvent(event);
+};
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
+const openAfterImport = async () => {
+  const tab = await open(blob(4));
+  const metadata = {
+    farmName: "Fern",
+    identity: { creationVersion: null, saveNumber: "123" },
+    importedAt: 1000,
+    playerName: "Ada",
+  };
+  const result = tab.progressImport.mergeFromSave({ mineFloor: 10 }, { metadata });
+
+  await expect(result).resolves.toMatchObject({ kind: "applied" });
+
+  return { ...tab, metadata };
+};
 
 describe("progress feature facades", () => {
-  it("shares imports & strict backup restores with the compatibility API", async () => {
-    const { progressBackup, progressImport, userState } = await open(blob(4));
-    const metadata = {
-      farmName: "Fern",
-      identity: { creationVersion: null, saveNumber: "123" },
-      importedAt: 1000,
-      playerName: "Ada",
-    };
-    expect(await progressImport.mergeFromSave({ mineFloor: 10 }, { metadata })).toMatchObject({
-      kind: "applied",
-    });
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("shares imported progress & backups with the compatibility API", async () => {
+    const { metadata, progressBackup, progressImport, userState } = await openAfterImport();
+
     expect(userState.state.progress).toMatchObject({ mineFloor: 10, renown: 4 });
-    expect(progressImport.lastImport).toEqual(metadata);
+    expect(progressImport.lastImport).toStrictEqual(metadata);
     expect(progressBackup.exportBackup()).toBe(userState.exportBackup());
     expect(JSON.parse(progressBackup.exportBackup())).not.toHaveProperty("local");
+  });
 
-    expect(userState.restoreBackup(blob(2))).toEqual({ ok: true });
+  it("reflects a compatibility restore in the import & backup facades", async () => {
+    const { progressBackup, progressImport, userState } = await openAfterImport();
+
+    expect(userState.restoreBackup(blob(2))).toStrictEqual({ ok: true });
     expect(progressImport.lastImport).toBeNull();
+
     const restored = JSON.parse(progressBackup.exportBackup()) as { progress: { renown: number } };
+
     expect(restored.progress.renown).toBe(2);
+  });
+
+  it("preserves progress when a strict backup restore fails", async () => {
+    const { progressBackup, userState } = await openAfterImport();
     const before = progressBackup.exportBackup();
-    expect(progressBackup.restoreBackup("broken")).toEqual({ error: "malformed-json", ok: false });
+
+    expect(progressBackup.restoreBackup("broken")).toStrictEqual({
+      error: "malformed-json",
+      ok: false,
+    });
     expect(userState.exportBackup()).toBe(before);
   });
 
-  it("keeps feature & compatibility getters live across external writes & quarantine", async () => {
-    const { events, progressBackup, progressSync, storage, userState } = await open(blob(4));
-    expect(userState.syncLane).toBeUndefined();
-    expect(progressSync.syncLane).toBeUndefined();
-    const synced = blob(9, { syncLane: { kind: "computer" }, trackingLane: "sync" });
-    storage.setItem(PROGRESS_KEY, synced);
-    events.dispatchEvent(
-      Object.assign(new Event("storage"), { key: PROGRESS_KEY, newValue: synced }),
-    );
-    expect(progressSync.syncLane).toEqual({ kind: "computer" });
-    expect(userState.syncLane).toEqual({ kind: "computer" });
-    expect(userState.trackingLane).toBe("sync");
-    expect(progressSync.syncBlocked).toBe(false);
+  it("updates feature & compatibility lane getters after an external write", async () => {
+    const tab = await open(blob(4));
+    const { progressSyncing, userState } = tab;
 
-    storage.setItem(PROGRESS_KEY, "broken");
-    events.dispatchEvent(
-      Object.assign(new Event("storage"), { key: PROGRESS_KEY, newValue: "broken" }),
-    );
+    expect({ facade: progressSyncing.syncLane, store: userState.syncLane }).toStrictEqual({
+      facade: undefined,
+      store: undefined,
+    });
+
+    const synced = blob(9, { syncLane: { kind: "computer" }, trackingLane: "sync" });
+    notifyExternalWrite(tab, synced);
+
+    expect(progressSyncing.syncLane).toStrictEqual({ kind: "computer" });
+    expect(userState.syncLane).toStrictEqual({ kind: "computer" });
+    expect(userState.trackingLane).toBe("sync");
+    expect(progressSyncing.syncBlocked).toBe(false);
+  });
+
+  it("exposes quarantine through the facades & the compatibility store", async () => {
+    const tab = await open(blob(4));
+    const { progressBackup, progressSyncing, userState } = tab;
+    notifyExternalWrite(tab, blob(9, { syncLane: { kind: "computer" }, trackingLane: "sync" }));
+    notifyExternalWrite(tab, "broken");
+
     expect(progressBackup.unreadableData).toBe("broken");
     expect(userState.unreadableData).toBe("broken");
-    expect(progressSync.syncBlocked).toBe(true);
+    expect(progressSyncing.syncBlocked).toBe(true);
     expect(userState.syncBlocked).toBe(true);
   });
 
-  it("replays or cancels pending edits through the sync facade & preserves the lane on reset", async () => {
-    const { progressBackup, progressSync, userState } = await open();
+  it("cancels pending edits through the sync facade", async () => {
+    const { progressSyncing, userState } = await open();
     userState.toggleMuseumItem(TURNIP);
-    expect(progressSync.trackingLaneNeeded).toBe(true);
-    expect(userState.trackingLaneNeeded).toBe(true);
-    progressSync.chooseSyncTracking();
-    expect(userState.trackingLaneNeeded).toBe(false);
-    progressSync.cancelLaneChoice();
-    expect(userState.state.progress.museum.has(TURNIP)).toBe(false);
 
+    expect(progressSyncing.trackingLaneNeeded).toBe(true);
+    expect(userState.trackingLaneNeeded).toBe(true);
+
+    progressSyncing.chooseSyncTracking();
+
+    expect(userState.trackingLaneNeeded).toBe(false);
+
+    progressSyncing.cancelLaneChoice();
+    // Starting a lane replays any edit that's still held.
+    await progressSyncing.startTrackingByHand();
+
+    expect(userState.state.progress.museum.has(TURNIP)).toBe(false);
+  });
+
+  it("replays pending edits & keeps the manual lane after reset", async () => {
+    const { progressBackup, progressSyncing, userState } = await open();
     userState.toggleMuseumItem(TURNIP);
-    expect(await progressSync.startTrackingByHand()).toBe(true);
+
+    await expect(progressSyncing.startTrackingByHand()).resolves.toBe(true);
     expect(userState.state.progress.museum.has(TURNIP)).toBe(true);
-    expect(progressSync.trackingLane).toBe("manual");
+    expect(progressSyncing.trackingLane).toBe("manual");
+
     progressBackup.resetProgress();
+
     expect(userState.state.progress.museum.size).toBe(0);
     expect(userState.trackingLane).toBe("manual");
   });

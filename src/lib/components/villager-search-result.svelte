@@ -6,9 +6,8 @@
   import { MAX_HEART_LEVEL } from "#lib/engine/progress.js";
   import { villagerSpriteUrl } from "#lib/sprites/sprite-url.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { localizedHref } from "#lib/utils/localized-href.js";
-
   import type { VillagerId } from "#lib/types/tracker-data.js";
+  import { localizedHref } from "#lib/utils/localized-href.js";
 
   // Hearts aren't binary, so a villager result links to its record instead of offering a toggle.
   let { completed, id, name }: { completed: boolean; id: VillagerId; name: string } = $props();
@@ -19,8 +18,7 @@
 
 <div
   data-tracker-row
-  class="villager-search-result"
-  class:villager-search-result--completed={completed}
+  class={["villager-search-result", { "villager-search-result--completed": completed }]}
 >
   <TrackerPaper hasCutout={false}>
     <a
@@ -30,9 +28,9 @@
     >
       <span class="villager-search-result__mark" aria-hidden="true">
         <Icon.ProgressMark
-          type={trackerData.villagers[id].dateable
-            ? "relationship_dateable"
-            : "relationship_platonic"}
+          type={
+            trackerData.villagers[id].dateable ? "relationship_dateable" : "relationship_platonic"
+          }
         />
       </span>
       <!-- The Villagers page's portrait. Search lists only known villagers, whose portraits that

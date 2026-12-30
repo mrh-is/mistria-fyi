@@ -1,99 +1,134 @@
+import type { SourceChecklistRow } from "#lib/controllers/source-checklist/checklist-row.js";
 import { trackerData } from "#lib/data/index.js";
 import { nameCollator } from "#lib/data/names.js";
 import { sourceFilterLabel } from "#lib/data/source-filters.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
+import { DAYS_PER_SEASON } from "#lib/engine/game-calendar.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
+import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-import { buildSourceSegments } from "#lib/sources/source-segments.js";
-
-import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
 import type { SourceSection, SourceTypeGroup } from "#lib/presentation/source-groups.js";
-import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
+import { buildSourceSegments } from "#lib/sources/source-segments.js";
+import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments/segments.js";
+import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-export function sourceTypeLabel(group: SourceTypeGroup, locale: LocaleCode): string {
-  return inLocale(locale, () => formatSourceTypeLabel(group, locale));
-}
+const sourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): string =>
+  inLocale(locale, () => formatSourceTypeLabel(group, locale));
 
-function formatSourceTypeLabel(group: SourceTypeGroup, locale: LocaleCode): string {
-  if (group === "quests") return "Quests";
-  if (group === "gifts") return "Spouse gifts";
-  if (group === "monsters") return "Monsters";
-  if (group === "progress") return /* @wc-context: everything progress */ "Progress";
+const formatSourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): string => {
+  if (group === "quests") {
+    return "Quests";
+  }
+  if (group === "gifts") {
+    return "Spouse gifts";
+  }
+  if (group === "monsters") {
+    return "Monsters";
+  }
+  if (group === "progress") {
+    return /* @wc-context: everything progress */ "Progress";
+  }
   return sourceFilterLabel(group, locale);
-}
+};
+
+/** The name of the place a source belongs to, if it has one. */
+const placeName = (source: Source, lookups: SegmentLookups): string | undefined => {
+  if ("storeId" in source && source.type !== "festival") {
+    return lookups.stores[source.storeId]?.name;
+  }
+  if ("festivalId" in source) {
+    return lookups.festivals[source.festivalId]?.name;
+  }
+  if ("biomeId" in source && source.biomeId !== undefined) {
+    return lookups.biomes.find(({ id }) => id === source.biomeId)?.name;
+  }
+  if ("locationIds" in source && source.locationIds) {
+    return lookups.locationNames[source.locationIds[0]];
+  }
+  return "waterTypes" in source && source.waterTypes
+    ? lookups.waterNames[source.waterTypes[0]]
+    : giverName(source, lookups);
+};
+
+/** The name of the monster, quest, or villager a source comes from. */
+const giverName = (source: Source, lookups: SegmentLookups): string | undefined => {
+  if ("monsterId" in source) {
+    return lookups.monsterNames[source.monsterId];
+  }
+  if (source.type === "quest") {
+    return lookups.questNames[source.questId];
+  }
+  return source.type === "spouseGift" || source.type === "proposal"
+    ? lookups.villagerNames[source.villagerId]
+    : undefined;
+};
+
+/** The segments as text, leaving out what the player hasn't reached. */
+const segmentText = (
+  segments: readonly SourceSegment[],
+  progression: UserProgressionState,
+): { hidden: boolean; text: string } => {
+  const parts = segments.map((segment) => {
+    if (typeof segment === "string") {
+      return { hidden: false, text: segment };
+    }
+    if (!("condition" in segment)) {
+      return { hidden: true, text: "" };
+    }
+    const inner = segmentText(segment.unspoilered, progression);
+    const isVisible = isConditionVisible(segment.condition, progression);
+    return { hidden: inner.hidden || !isVisible, text: inner.text };
+  });
+  return {
+    hidden: parts.some(({ hidden }) => hidden),
+    text: parts.map(({ text }) => text).join(""),
+  };
+};
 
 /** Names come from the same localized tables & gated sentences as acquisition cards. */
-export function sourceSectionLabel(
-  section: SourceSection<SourceChecklistRow>,
+const sourceSectionLabel = (
+  { source, spoilered }: SourceSection<SourceChecklistRow>,
   lookups: SegmentLookups,
   progression: UserProgressionState,
-): { name: string; spoilered: boolean } {
-  const { source } = section;
+): { name: string; spoilered: boolean } => {
   if (!source) {
     return { name: sourceTypeLabel("progress", lookups.locale), spoilered: false };
   }
-  let name: string | undefined;
-  if ("storeId" in source && source.type !== "festival") {
-    name = lookups.stores[source.storeId]?.name;
-  } else if ("festivalId" in source) {
-    name = lookups.festivals[source.festivalId]?.name;
-  } else if ("biomeId" in source && source.biomeId) {
-    name = lookups.biomes.find(({ id }) => id === source.biomeId)?.name;
-  } else if ("locationIds" in source && source.locationIds) {
-    name = lookups.locationNames[source.locationIds[0]];
-  } else if ("waterTypes" in source && source.waterTypes) {
-    name = lookups.waterNames[source.waterTypes[0]];
-  } else if ("monsterId" in source) {
-    name = lookups.monsterNames[source.monsterId];
-  } else if (source.type === "quest") {
-    name = lookups.questNames[source.questId];
-  } else if (source.type === "spouseGift" || source.type === "proposal") {
-    name = lookups.villagerNames[source.villagerId];
+  const name = placeName(source, lookups);
+  if (name !== undefined) {
+    return { name, spoilered };
   }
-  if (name !== undefined) return { name, spoilered: section.spoilered };
-
-  let spoilered = section.spoilered;
-  function text(segments: SourceSegment[]): string {
-    return segments
-      .map((segment) => {
-        if (typeof segment === "string") return segment;
-        if ("condition" in segment) {
-          if (!isConditionVisible(segment.condition, progression)) spoilered = true;
-          return text(segment.unspoilered);
-        }
-        spoilered = true;
-        return "";
-      })
-      .join("");
-  }
-  const label = text(buildSourceSegments(source, lookups));
-  return {
-    name: label,
-    spoilered,
-  };
-}
+  const { hidden, text } = segmentText(buildSourceSegments(source, lookups), progression);
+  return { name: text, spoilered: spoilered || hidden };
+};
 
 /** Completed sources sort last; festivals & biomes use game order, others localized names. */
-export function compareSourceSections(
-  a: { name: string; section: SourceSection<SourceChecklistRow> },
-  b: { name: string; section: SourceSection<SourceChecklistRow> },
+const compareSourceSections = (
+  left: Readonly<{ name: string; section: SourceSection<SourceChecklistRow> }>,
+  right: Readonly<{ name: string; section: SourceSection<SourceChecklistRow> }>,
   locale: LocaleCode,
-): number {
-  const aOrder = sourceGameOrder(a.section);
-  const bOrder = sourceGameOrder(b.section);
-  if (aOrder !== undefined && bOrder !== undefined && aOrder !== bOrder) return aOrder - bOrder;
-  return nameCollator(locale).compare(a.name, b.name) || a.section.id.localeCompare(b.section.id);
-}
+): number => {
+  const leftOrder = sourceGameOrder(left.section);
+  const rightOrder = sourceGameOrder(right.section);
+  if (leftOrder !== undefined && rightOrder !== undefined && leftOrder !== rightOrder) {
+    return leftOrder - rightOrder;
+  }
+  return (
+    nameCollator(locale).compare(left.name, right.name) ||
+    left.section.id.localeCompare(right.section.id)
+  );
+};
 
-function sourceGameOrder(section: SourceSection<SourceChecklistRow>): number | undefined {
+const sourceGameOrder = (section: SourceSection<SourceChecklistRow>): number | undefined => {
   const { source } = section;
   if (source && "festivalId" in source) {
-    const date = trackerData.festivals[source.festivalId].date;
-    return ["spring", "summer", "fall", "winter"].indexOf(date.season) * 28 + date.day;
+    const { date } = trackerData.festivals[source.festivalId];
+    return ["spring", "summer", "fall", "winter"].indexOf(date.season) * DAYS_PER_SEASON + date.day;
   }
-  if (source && "biomeId" in source && source.biomeId) {
+  if (source && "biomeId" in source && source.biomeId !== undefined) {
     return trackerData.mines.biomes.findIndex(({ id }) => id === source.biomeId);
   }
   return undefined;
-}
+};
+
+export { compareSourceSections, sourceSectionLabel, sourceTypeLabel };

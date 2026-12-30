@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconCamera from "@tabler/icons-svelte-runes/icons/camera";
   import IconLoader2 from "@tabler/icons-svelte-runes/icons/loader-2";
   import IconPlayerPause from "@tabler/icons-svelte-runes/icons/player-pause";
@@ -16,9 +17,9 @@
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { retireStatus } from "#lib/sync/retire-status.svelte.js";
   import { guessPlatform } from "#lib/sync/save-folders.js";
-  import { makeNewCode, resumeStoppedRetires, stopSyncing } from "#lib/sync/sharing.js";
+  import { makeNewCode, stopSyncing } from "#lib/sync/sharing.js";
+  import { resumeStoppedRetires } from "#lib/sync/sharing/retires.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { page } from "$app/state";
 
   import CodeArea from "../sync/code-area.svelte";
   import DataCard from "./data-card.svelte";
@@ -34,7 +35,9 @@
   // an old code that still works does, which can outlast the lane.
   $effect(() => {
     const syncing = lane !== undefined || oldCodeActive;
-    if (syncing && !wasSyncing) open = true;
+    if (syncing && !wasSyncing) {
+      open = true;
+    }
     wasSyncing = syncing;
   });
 
@@ -42,15 +45,22 @@
   let oldCodeDone = $state(false);
   let wasOldCodeActive = false;
   $effect(() => {
-    if (oldCodeActive) oldCodeDone = false;
-    else if (wasOldCodeActive) oldCodeDone = true;
+    if (oldCodeActive) {
+      oldCodeDone = false;
+    } else if (wasOldCodeActive) {
+      oldCodeDone = true;
+    }
     wasOldCodeActive = oldCodeActive;
   });
 
   // The stuck note's own alert speaks for itself.
   const oldCodeAnnouncement = $derived.by(() => {
-    if (oldCodeDone) return "Your old code is off.";
-    if (!oldCodeActive || working || oldCodeStuck) return "";
+    if (oldCodeDone) {
+      return "Your old code is off.";
+    }
+    if (!oldCodeActive || working || oldCodeStuck) {
+      return "";
+    }
     return `${"Turning off your old code…"} ${"It still works until this finishes."}`;
   });
 
@@ -80,24 +90,28 @@
   );
   const gameDate = $derived.by(() => {
     const date = userState.syncFreshness?.gameDate;
-    if (!date) return undefined;
+    if (!date) {
+      return;
+    }
     return `${getName("ui", date.season, page.data.locale)} ${String(date.day)}, Year ${String(date.year)}`;
   });
 
-  async function confirmNewCode(): Promise<void> {
+  const confirmNewCode = async (): Promise<void> => {
     newCodeOpen = false;
     working = true;
     const result = await makeNewCode();
     working = false;
     newCodeFailed = result.kind !== "shared";
-    if (!newCodeFailed) showCode = true;
-  }
+    if (!newCodeFailed) {
+      showCode = true;
+    }
+  };
 
-  async function confirmStop(): Promise<void> {
+  const confirmStop = async (): Promise<void> => {
     stopOpen = false;
     showCode = false;
     await stopSyncing();
-  }
+  };
 </script>
 
 <!-- Always here, so a screen reader announces each change to it. -->
@@ -107,9 +121,9 @@
   {#if oldCodeActive && !working}
     <div class="sync-card__old-code">
       {#if oldCodeStuck}
-        <StatusNote tone="warning"
-          >We couldn’t turn off your old code yet. We’ll try again next time you’re here.</StatusNote
-        >
+        <StatusNote tone="warning">
+          We couldn’t turn off your old code yet. We’ll try again next time you’re here.
+        </StatusNote>
       {:else}
         <div class="sync-card__turning-off" aria-hidden="true">
           <IconLoader2 class="size-4 animate-spin motion-reduce:animate-none" />
@@ -175,9 +189,9 @@
       {/if}
 
       {#if newCodeFailed}
-        <StatusNote tone="warning"
-          >We couldn’t make a new code right now, so your old one still works. Try again in a bit.</StatusNote
-        >
+        <StatusNote tone="warning">
+          We couldn’t make a new code right now, so your old one still works. Try again in a bit.
+        </StatusNote>
       {/if}
 
       {#if showCode && lane.kind === "computer"}
@@ -252,9 +266,11 @@
 <SyncTagDialog
   bind:open={stopOpen}
   title="Stop syncing?"
-  body={lane?.kind === "computer"
-    ? "Your progress stays right here, and you’ll check things off by hand from now on. Your other devices will stop getting your save file. If you sync your save file again later, it’ll start fresh."
-    : "Your progress stays right here, and you’ll check things off by hand from now on. If you sync your save file again later, it’ll start fresh."}
+  body={
+    lane?.kind === "computer"
+      ? "Your progress stays right here, and you’ll check things off by hand from now on. Your other devices will stop getting your save file. If you sync your save file again later, it’ll start fresh."
+      : "Your progress stays right here, and you’ll check things off by hand from now on. If you sync your save file again later, it’ll start fresh."
+  }
   actions={[
     {
       label: "Cancel",

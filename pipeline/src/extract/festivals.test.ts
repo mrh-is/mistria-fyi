@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { FestivalId } from "#lib/types/tracker-data.js";
+
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
 import { extractFestivals } from "./festivals.js";
 
-import type { FestivalId } from "#lib/types/tracker-data.js";
-
 const localizer = stubLocalizer();
 
-describe("extractFestivals", () => {
+describe(extractFestivals, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -30,11 +30,11 @@ describe("extractFestivals", () => {
 
     const { festivals, localeNames } = extractFestivals(fiddle, localizer);
 
-    expect(festivals).toEqual({
+    expect(festivals).toStrictEqual({
       spring_festival: { date: { day: 1, season: "spring" } },
       winter_festival: { date: { day: 5, season: "winter" } },
     });
-    expect(Object.keys(festivals)).toEqual(["spring_festival", "winter_festival"]);
+    expect(Object.keys(festivals)).toStrictEqual(["spring_festival", "winter_festival"]);
     expect(localeNames.ja["spring_festival" as FestivalId]).toBe("Spring Festival");
   });
 
@@ -46,13 +46,13 @@ describe("extractFestivals", () => {
       },
     });
 
-    expect(extractFestivals(fiddle, localizer).festivals).toEqual({
+    expect(extractFestivals(fiddle, localizer).festivals).toStrictEqual({
       spring_festival: { date: { day: 1, season: "spring" } },
     });
   });
 
   it("returns an empty object when there is no festivals data", () => {
-    expect(extractFestivals(makeFiddle(), localizer).festivals).toEqual({});
+    expect(extractFestivals(makeFiddle(), localizer).festivals).toStrictEqual({});
   });
 
   it("extracts festival date when present", () => {
@@ -65,13 +65,15 @@ describe("extractFestivals", () => {
       },
     });
     const { festivals: result } = extractFestivals(fiddle, localizer);
-    expect(result["harvest_festival" as FestivalId]).toEqual({
+
+    expect(result["harvest_festival" as FestivalId]).toStrictEqual({
       date: { day: 10, season: "fall" },
     });
   });
 
   it("rejects a festival without a valid date", () => {
     const fiddle = makeFiddle({ festivals: { harvest: { name: "Harvest Festival" } } });
+
     expect(() => extractFestivals(fiddle, localizer)).toThrow(
       'Festival "harvest" has no valid date',
     );
@@ -84,6 +86,7 @@ describe("extractFestivals", () => {
     { date: { day: 10.5, season: "fall" }, label: "fractional day" },
   ])("rejects $label", ({ date }) => {
     const fiddle = makeFiddle({ festivals: { harvest: { date, name: "Harvest Festival" } } });
+
     expect(() => extractFestivals(fiddle, localizer)).toThrow(
       'Festival "harvest" has no valid date',
     );

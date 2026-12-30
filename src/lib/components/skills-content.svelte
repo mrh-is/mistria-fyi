@@ -10,11 +10,10 @@
   import { isSkillComplete } from "#lib/engine/projections/skills.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { recordKeys } from "#lib/utils/record.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SkillId } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { recordKeys } from "#lib/utils/record.js";
 
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();
 
@@ -25,7 +24,7 @@
     return recordKeys(trackerData.skills)
       .map((id) => ({ id, name: getName("skills", id, locale) }))
       .filter(({ name }) => matchesName(name, toolbarState.searchQuery, locale))
-      .toSorted((a, b) => collator.compare(a.name, b.name));
+      .toSorted((left, right) => collator.compare(left.name, right.name));
   });
 
   registerPageSearch(() => ({
@@ -53,7 +52,8 @@
     forceOpen={!!toolbarState.searchQuery}
     getKey={(skill) => skill.id}
     getShelf={(skill) =>
-      isSkillComplete(skill.id, userState.state.progress) ? "completed" : "todo"}
+      isSkillComplete(skill.id, userState.state.progress) ? "completed" : "todo"
+    }
     group={ledger}
     items={skills}
   />

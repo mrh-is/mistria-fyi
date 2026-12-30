@@ -3,15 +3,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import RecipesContent from "#lib/components/recipes-content.svelte";
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
+import type { ItemId } from "#lib/types/tracker-data.js";
 import { recordValues } from "#lib/utils/record.js";
 
-import type { ItemId } from "#lib/types/tracker-data.js";
-
-describe("RecipesContent", () => {
+describe("<RecipesContent>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
@@ -35,23 +34,25 @@ describe("RecipesContent", () => {
 
     const view = renderWithFeedback(RecipesContent, { locale: "en" });
 
-    expect(await view.findByText(name)).toBeInTheDocument();
+    await expect(view.findByText(name)).resolves.toBeInTheDocument();
   });
 });
 
-function findRecipeItem(spoilered: boolean): ItemId {
-  for (const category of recordValues(trackerData.almanac)) {
-    for (const { itemIds } of category.items) {
-      const recipeId = trackerData.items[itemIds[0]].sources.find(
+const findRecipeItem = (spoilered: boolean): ItemId => {
+  const itemId = recordValues(trackerData.almanac)
+    .flatMap(({ items }) => items.map(({ itemIds }) => itemIds[0]))
+    .find((id) => {
+      const recipeId = trackerData.items[id].sources.find(
         (source) => source.type === "recipe",
       )?.recipeId;
-      if (!recipeId) continue;
-      const visible = isConditionVisible(
-        trackerData.recipes[recipeId].visibility,
-        userState.progressionState,
+      return (
+        recipeId !== undefined &&
+        isConditionVisible(trackerData.recipes[recipeId].visibility, userState.progressionState) !==
+          spoilered
       );
-      if (visible !== spoilered) return itemIds[0];
-    }
+    });
+  if (itemId === undefined) {
+    throw new Error(`Expected a ${spoilered ? "spoilered" : "visible"} recipe`);
   }
-  throw new Error(`Expected a ${spoilered ? "spoilered" : "visible"} recipe`);
-}
+  return itemId;
+};

@@ -4,7 +4,6 @@
   import ExpandableSection from "#lib/components/expandable-section.svelte";
   import { alwaysToDo } from "#lib/engine/shelves.js";
   import { setFeedbackContext } from "#lib/feedback/context.svelte.js";
-
   import type { FeedbackContext } from "#lib/feedback/context.svelte.js";
   import type { ReportCategory } from "#lib/feedback/types.js";
   import type { LocaleCode } from "#lib/types/locale.js";

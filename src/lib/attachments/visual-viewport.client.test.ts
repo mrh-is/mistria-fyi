@@ -13,32 +13,36 @@ class FakeVisualViewport extends EventTarget {
   }
 }
 
-function attach(): { dispose: () => void; element: HTMLElement; viewport: FakeVisualViewport } {
+const attach = (): { dispose: () => void; element: HTMLElement; viewport: FakeVisualViewport } => {
   const viewport = new FakeVisualViewport();
   vi.stubGlobal("visualViewport", viewport);
   const element = document.createElement("div");
   const dispose = trackVisualViewport(element);
-  if (typeof dispose !== "function") throw new TypeError("Expected a cleanup function");
+  if (typeof dispose !== "function") {
+    throw new TypeError("Expected a cleanup function");
+  }
   return { dispose, element, viewport };
-}
+};
 
-function pinned(element: HTMLElement): [string, string] {
-  return [
-    element.style.getPropertyValue("--visual-viewport-top"),
-    element.style.getPropertyValue("--visual-viewport-height"),
-  ];
-}
+const pinned = (element: HTMLElement): [string, string] => [
+  element.style.getPropertyValue("--visual-viewport-top"),
+  element.style.getPropertyValue("--visual-viewport-height"),
+];
 
-describe("trackVisualViewport", () => {
+describe(trackVisualViewport, () => {
   it("mirrors the visible viewport as it shrinks for the keyboard and scrolls", () => {
     const { dispose, element, viewport } = attach();
-    expect(pinned(element)).toEqual(["0px", "800px"]);
+
+    expect(pinned(element)).toStrictEqual(["0px", "800px"]);
 
     viewport.move(0, 420, "resize");
-    expect(pinned(element)).toEqual(["0px", "420px"]);
+
+    expect(pinned(element)).toStrictEqual(["0px", "420px"]);
 
     viewport.move(260, 420, "scroll");
-    expect(pinned(element)).toEqual(["260px", "420px"]);
+
+    expect(pinned(element)).toStrictEqual(["260px", "420px"]);
+
     dispose();
   });
 
@@ -47,7 +51,8 @@ describe("trackVisualViewport", () => {
     dispose();
 
     viewport.move(260, 420, "scroll");
-    expect(pinned(element)).toEqual(["", ""]);
+
+    expect(pinned(element)).toStrictEqual(["", ""]);
   });
 
   it("leaves the CSS fallbacks in charge without a visual viewport", () => {

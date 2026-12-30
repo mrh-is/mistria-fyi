@@ -1,18 +1,19 @@
+<script lang="ts" module>
+  export type SpriteSlotState = "complete" | "ready" | "spoilered";
+</script>
+
 <script lang="ts">
   import { prefersReducedMotion } from "svelte/motion";
   import { fade } from "svelte/transition";
 
   import { Icon } from "#lib/components/icon/index.js";
-  import { spriteUrl } from "#lib/sprites/sprite-url.js";
-  import { SPRITE_PREVIEW_FADE_MS } from "#lib/utils/row-timing.js";
-
   import type { CategoryKey } from "#lib/engine/categories.js";
+  import { spriteUrl } from "#lib/sprites/sprite-url.js";
   import type { SpriteRef } from "#lib/sprites/sprite-url.js";
+  import { SPRITE_PREVIEW_FADE_MS } from "#lib/utils/row-timing.js";
 
   // SVG filter input, never displayed.
   const sourceAlpha = /* @wc-ignore */ "SourceAlpha";
-
-  export type SpriteSlotState = "complete" | "ready" | "spoilered";
 
   let {
     class: className = "",
@@ -39,15 +40,19 @@
   let imageFailed = $state(false);
   let source = $derived(sprite ? spriteUrl(sprite) : undefined);
 
-  function handleImageError(): void {
+  const handleImageError = (): void => {
     imageFailed = true;
-  }
+  };
 </script>
 
 <span
-  class="sprite-slot {className}"
-  class:sprite-slot--active={slotState === "ready"}
-  class:sprite-slot--complete={slotState === "complete"}
+  class={[
+    `sprite-slot ${className}`,
+    {
+      "sprite-slot--active": slotState === "ready",
+      "sprite-slot--complete": slotState === "complete",
+    },
+  ]}
   data-sprite-slot={slotState}
   data-sprite-placeholder={source ? undefined : placeholder}
   aria-hidden="true"
@@ -55,8 +60,10 @@
   {#if !source}
     <!-- No game art: the category's glyph, inked like a sticker once complete -->
     <span
-      class="sprite-slot__placeholder {spriteClass}"
-      class:sprite-slot__placeholder--complete={slotState === "complete"}
+      class={[
+        `sprite-slot__placeholder ${spriteClass}`,
+        { "sprite-slot__placeholder--complete": slotState === "complete" },
+      ]}
     >
       {#if placeholder}
         <Icon.Category category={placeholder} class="sprite-slot__glyph" stroke={1.5} />

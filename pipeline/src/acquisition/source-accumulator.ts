@@ -1,5 +1,3 @@
-import { compareStrings } from "../ordering.js";
-
 import type {
   AnimalId,
   CosmeticId,
@@ -8,27 +6,48 @@ import type {
   RecipeId,
 } from "#lib/types/tracker-data.js";
 
+import { compareStrings } from "../ordering.js";
 import type { PipelineSource as Source } from "./pipeline-source.js";
 
-export interface SourceProvenance {
-  fieldPath: string;
-  sourcePath: string;
+interface SourceProvenance {
+  readonly fieldPath: string;
+  readonly sourcePath: string;
 }
 
 const provenanceBySource = new WeakMap<object, Map<string, SourceProvenance>>();
 
-export type AnimalCosmeticKey = `${AnimalId}:${CosmeticId}`;
+const recordProvenance = (
+  source: Source,
+  targetPath: string,
+  provenance: SourceProvenance,
+): void => {
+  let provenanceByTarget = provenanceBySource.get(source);
+  if (!provenanceByTarget) {
+    provenanceByTarget = new Map();
+    provenanceBySource.set(source, provenanceByTarget);
+  }
+  provenanceByTarget.set(targetPath, provenance);
+};
 
-abstract class SourceAccumulator<TargetId extends string> {
-  readonly #sourcesByTarget = new Map<TargetId, Map<string, Source>>();
+/** Each kind of target's IDs, by the namespace its field paths start with. */
+interface TargetIds {
+  readonly animalCosmetics: `${AnimalId}:${CosmeticId}`;
+  readonly cosmetics: CosmeticId;
+  readonly items: ItemId;
+  readonly petCosmetics: PetCosmeticSetId;
+  readonly recipes: RecipeId;
+}
 
-  readonly #targetNamespace: string;
+class SourceAccumulator<Namespace extends keyof TargetIds> {
+  readonly #sourcesByTarget = new Map<TargetIds[Namespace], Map<string, Source>>();
 
-  protected constructor(targetNamespace: string) {
+  readonly #targetNamespace: Namespace;
+
+  constructor(targetNamespace: Namespace) {
     this.#targetNamespace = targetNamespace;
   }
 
-  add(targetId: TargetId, source: Source, provenance?: SourceProvenance): void {
+  add(targetId: TargetIds[Namespace], source: Source, provenance?: SourceProvenance): void {
     let sources = this.#sourcesByTarget.get(targetId);
     if (!sources) {
       sources = new Map();
@@ -39,40 +58,42 @@ abstract class SourceAccumulator<TargetId extends string> {
     if (!sources.has(identity)) {
       sources.set(identity, source);
       if (provenance) {
-        let provenanceByTarget = provenanceBySource.get(source);
-        if (!provenanceByTarget) {
-          provenanceByTarget = new Map();
-          provenanceBySource.set(source, provenanceByTarget);
-        }
-        provenanceByTarget.set(`${this.#targetNamespace}.${targetId}`, provenance);
+        recordProvenance(source, `${this.#targetNamespace}.${targetId}`, provenance);
       }
     }
   }
 
-  entries(): [TargetId, Source[]][] {
+  entries(): [TargetIds[Namespace], Source[]][] {
     return [...this.#sourcesByTarget.entries()]
       .toSorted(([left], [right]) => compareStrings(left, right))
       .map(([targetId, sources]) => [targetId, sortedSources(sources)]);
   }
 
-  get(targetId: TargetId): Source[] {
+  get(targetId: TargetIds[Namespace]): Source[] {
     return sortedSources(this.#sourcesByTarget.get(targetId));
   }
 
-  replace(targetId: TargetId, sources: Source[], provenance?: SourceProvenance): void {
+  replace(
+    targetId: TargetIds[Namespace],
+    sources: readonly Source[],
+    provenance?: SourceProvenance,
+  ): void {
     this.#sourcesByTarget.delete(targetId);
     for (const source of sources) {
       this.add(targetId, source, provenance);
     }
   }
 
-  toRecord(): Record<TargetId, Source[]> {
-    return Object.fromEntries(this.entries()) as Record<TargetId, Source[]>;
+  toRecord(): Record<TargetIds[Namespace], Source[]> {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- entries() yields only this namespace's IDs; Object.fromEntries widens them to string
+    return Object.fromEntries(this.entries()) as Record<TargetIds[Namespace], Source[]>;
   }
 }
 
-function sortedSources(sources: Map<string, Source> | undefined): Source[] {
-  if (!sources) return [];
+const sortedSources = (sources: ReadonlyMap<string, Source> | undefined): Source[] => {
+  if (!sources) {
+    return [];
+  }
   return [...sources.entries()]
     .map(([, source]) => source)
     .toSorted(
@@ -80,103 +101,49 @@ function sortedSources(sources: Map<string, Source> | undefined): Source[] {
         compareStrings(legacySourceSortJson(left), legacySourceSortJson(right)) ||
         compareStrings(canonicalSourceJson(left), canonicalSourceJson(right)),
     );
-}
+};
 
-export class AnimalCosmeticSourceAccumulator {
-  readonly #inner = new (class extends SourceAccumulator<AnimalCosmeticKey> {
-    constructor() {
-      super("animalCosmetics");
-    }
-  })();
-
-  add(
-    animalId: AnimalId,
-    cosmeticId: CosmeticId,
-    source: Source,
-    provenance?: SourceProvenance,
-  ): void {
-    this.#inner.add(`${animalId}:${cosmeticId}`, source, provenance);
-  }
-
-  animalCosmeticEntries(): {
-    animalId: AnimalId;
-    cosmeticId: CosmeticId;
-    sources: Source[];
-  }[] {
-    return this.#inner.entries().map(([key, sources]) => {
-      const [animalId, cosmeticId] = key.split(":") as [AnimalId, CosmeticId];
-      return {
-        animalId,
-        cosmeticId,
-        sources,
-      };
-    });
-  }
-
-  get(animalId: AnimalId, cosmeticId: CosmeticId): Source[] {
-    return this.#inner.get(`${animalId}:${cosmeticId}`);
-  }
-}
-
-export class CosmeticSourceAccumulator extends SourceAccumulator<CosmeticId> {
-  constructor() {
-    super("cosmetics");
-  }
-}
-
-export class ItemSourceAccumulator extends SourceAccumulator<ItemId> {
-  constructor() {
-    super("items");
-  }
-}
-
-export class PetCosmeticSourceAccumulator extends SourceAccumulator<PetCosmeticSetId> {
-  constructor() {
-    super("petCosmetics");
-  }
-}
-
-export class RecipeSourceAccumulator extends SourceAccumulator<RecipeId> {
-  constructor() {
-    super("recipes");
-  }
-}
-
-export function canonicalSourceJson(source: Source): string {
+const canonicalSourceJson = (source: Source): string =>
   // A source's gate is part of its identity. Distinct gates represent distinct acquisition
   // alternatives; dropping one would make the result depend on collector order.
-  return stableJson(source);
-}
+  stableJson(source);
 
-function legacySourceSortJson(source: Source): string {
+const legacySourceSortJson = (source: Source): string => {
   const { stockGate, ...publicSource } = source;
   // Retain the historical sorting position while making the extraction metadata explicit.
   return stableJson(stockGate ? { ...publicSource, visibility: stockGate } : publicSource);
-}
+};
 
-export function getSourceProvenance(
+const getSourceProvenance = (
   source: object,
   validationFieldPath: string,
-): SourceProvenance | undefined {
+): SourceProvenance | undefined => {
   const provenanceByTarget = provenanceBySource.get(source);
-  if (!provenanceByTarget) return undefined;
+  if (!provenanceByTarget) {
+    return undefined;
+  }
   return [...provenanceByTarget.entries()]
     .filter(
       ([targetPath]) =>
         validationFieldPath === targetPath || validationFieldPath.startsWith(`${targetPath}.`),
     )
     .toSorted(([left], [right]) => right.length - left.length)[0]?.[1];
-}
+};
 
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map((entry) => stableJson(entry)).join(",")}]`;
+const stableJson = (value: unknown): string => {
+  if (Array.isArray(value)) {
+    return `[${value.map((entry) => stableJson(entry)).join(",")}]`;
+  }
   if (value !== null && typeof value === "object") {
-    const record = value as Record<string, unknown>;
+    const record: Record<string, unknown> = { ...value };
     const entries = Object.keys(record)
       .toSorted((left, right) => compareStrings(left, right))
       .filter((key) => record[key] !== undefined)
       .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`);
     return `{${entries.join(",")}}`;
   }
-  return JSON.stringify(value) ?? "null";
-}
+  return value === undefined ? "null" : JSON.stringify(value);
+};
+
+export { canonicalSourceJson, getSourceProvenance, SourceAccumulator };
+export type { SourceProvenance };

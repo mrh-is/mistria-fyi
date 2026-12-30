@@ -1,23 +1,21 @@
 import { encodeQR } from "qr";
-import { frameLoop, QRCamera, QRCanvas, svgToPng } from "qr/dom.js";
-
 import type { QrOpts } from "qr";
+import { QRCamera, QRCanvas, frameLoop, svgToPng } from "qr/dom.js";
 
 /** A running camera scanner: `stop` ends decoding & the stream, `destroy` clears the overlay. */
-export interface ClosableScanner {
-  destroy: () => void;
-  stop: () => void;
+interface ClosableScanner {
+  readonly destroy: () => void;
+  readonly stop: () => void;
 }
 
-/** Stops & destroys `scanner` if one is running; returns `null` to clear the caller's reference. */
-export function closeScanner(scanner: ClosableScanner | null): null {
+/** Stops & destroys `scanner` if one is running. */
+const closeScanner = (scanner: ClosableScanner | undefined): void => {
   scanner?.stop();
   scanner?.destroy();
-  return null;
-}
+};
 
 /** Low error correction keeps follow links at the smallest QR version. */
-export const QR_OPTIONS = { border: 2, ecc: "low" } as const satisfies QrOpts;
+const QR_OPTIONS = { border: 2, ecc: "low" } as const satisfies QrOpts;
 
 /** Smallest displayed edge, in CSS pixels, so a short payload doesn't render as a speck. */
 const MIN_QR_CSS_PIXELS = 192;
@@ -42,53 +40,57 @@ const CAMERA_CONSTRAINTS = {
 const PNG_PIXEL_DENSITY = 2;
 
 /** A rendered follow code and the edge length, in CSS pixels, to display it at. */
-export interface FollowQr {
-  dataUrl: string;
-  displayPixels: number;
+interface FollowQr {
+  readonly dataUrl: string;
+  readonly displayPixels: number;
 }
 
 /**
  * Preferred display edge, in CSS pixels, for a code `modules` wide: a whole number of pixels per
  * module, at least `TARGET_CSS_PIXELS_PER_MODULE`, and never smaller than `MIN_QR_CSS_PIXELS`.
  */
-export function qrDisplayPixels(modules: number): number {
-  return modules * Math.max(TARGET_CSS_PIXELS_PER_MODULE, Math.ceil(MIN_QR_CSS_PIXELS / modules));
-}
+const qrDisplayPixels = (modules: number): number =>
+  modules * Math.max(TARGET_CSS_PIXELS_PER_MODULE, Math.ceil(MIN_QR_CSS_PIXELS / modules));
 
 /** Renders the payload as a PNG data URL, sized so each module spans whole pixels. */
-export async function generateFollowQr(payload: string): Promise<FollowQr> {
+const generateFollowQr = async (payload: string): Promise<FollowQr> => {
   const modules = encodeQR(payload, "raw", QR_OPTIONS).length;
   const displayPixels = qrDisplayPixels(modules);
   const pngPixels = displayPixels * PNG_PIXEL_DENSITY;
   const svg = encodeQR(payload, "svg", QR_OPTIONS);
   return { dataUrl: await svgToPng(svg, pngPixels, pngPixels), displayPixels };
-}
+};
+
+const createOverlayCanvas = (overlay: HTMLCanvasElement): QRCanvas => {
+  const accent = getComputedStyle(overlay).getPropertyValue("--primary").trim() || "green";
+  return new QRCanvas(
+    { overlay },
+    { overlayAlignerColor: accent, overlayFinderColor: accent, overlayMainColor: accent },
+  );
+};
 
 /**
  * Streams the rear camera into `video`, decoding each frame until `onResult` receives a code.
  * `overlay` is a canvas laid over the video; it dims the area outside the square scan region and
  * outlines a detected code. Rejects when the camera can't be opened (e.g. permission denied).
  */
-export async function startQrCamera(
+const startQrCamera = async (
   video: HTMLVideoElement,
   overlay: HTMLCanvasElement,
   onResult: (data: string) => void,
-): Promise<ClosableScanner> {
+): Promise<ClosableScanner> => {
   const stream = await navigator.mediaDevices.getUserMedia({ video: CAMERA_CONSTRAINTS });
   const camera = new QRCamera(video, stream);
-  const accent = getComputedStyle(overlay).getPropertyValue("--primary").trim() || "green";
-  const canvas = new QRCanvas(
-    { overlay },
-    { overlayAlignerColor: accent, overlayFinderColor: accent, overlayMainColor: accent },
-  );
-
+  const canvas = createOverlayCanvas(overlay);
   let reading = false;
   let found = false;
-  async function readFrame(): Promise<void> {
+  const readFrame = async (): Promise<void> => {
     try {
       // Decode the camera's own pixels, not the frame resampled to the on-screen video size.
       const result = await camera.readFrame(canvas, true);
-      if (typeof result !== "string" || found) return;
+      if (typeof result !== "string" || found) {
+        return;
+      }
       found = true;
       onResult(result);
     } catch {
@@ -96,10 +98,12 @@ export async function startQrCamera(
     } finally {
       reading = false;
     }
-  }
+  };
 
   const cancelLoop = frameLoop(() => {
-    if (reading || found) return;
+    if (reading || found) {
+      return;
+    }
     reading = true;
     void readFrame();
   });
@@ -107,6 +111,7 @@ export async function startQrCamera(
   return {
     destroy() {
       canvas.clear();
+      // oxlint-disable-next-line unicorn/no-null -- the DOM's way to detach a stream
       video.srcObject = null;
     },
     stop() {
@@ -115,4 +120,7 @@ export async function startQrCamera(
       camera.stop();
     },
   };
-}
+};
+
+export { closeScanner, generateFollowQr, QR_OPTIONS, qrDisplayPixels, startQrCamera };
+export type { ClosableScanner, FollowQr };

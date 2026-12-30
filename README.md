@@ -1,6 +1,6 @@
 # Mistria Field Guide
 
-[![CI](https://github.com/mrh-is/mistria-fyi/workflows/CI/badge.svg)](https://github.com/mrh-is/mistria-fyi/actions/workflows/ci.yml)
+[![CI](https://github.com/mrh-is/mistria-fyi/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/mrh-is/mistria-fyi/actions/workflows/ci.yml)
 
 A mobile-first companion tracker for
 [Fields of Mistria](https://store.steampowered.com/app/2142790/Fields_of_Mistria/), live at
@@ -61,7 +61,7 @@ See the command table in the [command reference](docs/agent-reference.md#package
 
 - SvelteKit 3 + Svelte 5 (runes)
 - Tailwind 4 + shadcn-svelte
-- Cloudflare Pages
+- Cloudflare Workers
 - PWA (offline-capable)
 
 ## License & legal

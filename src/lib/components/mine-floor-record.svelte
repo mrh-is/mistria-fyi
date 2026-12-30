@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import Stepper from "#lib/components/stepper.svelte";
   import { getName } from "#lib/data/names.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
-  import { page } from "$app/state";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { MinesBiome } from "#lib/types/tracker-data.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   let {
     biomes,
@@ -15,7 +16,7 @@
     locale,
     onChange,
   }: {
-    biomes: MinesBiome[];
+    biomes: readonly MinesBiome[];
     compact?: boolean;
     floor: number;
     /** Whether the record attaches a feedback report target (off when a parent already does). */
@@ -40,7 +41,7 @@
       : undefined,
   );
 
-  function commitInput(event: Event): void {
+  const commitInput = (event: Event): void => {
     const input = event.currentTarget as HTMLInputElement;
     const value = Number(input.value);
     if (input.value.trim() === "" || !Number.isFinite(value)) {
@@ -50,23 +51,28 @@
     updateFloor(value);
     // A request the parent holds or refuses leaves `floor` as it was, so the field must too.
     input.value = String(floor);
-  }
+  };
 
-  function segmentProgress(biome: MinesBiome): number {
+  const segmentProgress = (biome: MinesBiome): number => {
     const span = biome.floors.end - biome.floors.start + 1;
-    if (span <= 0) return 0;
+    if (span <= 0) {
+      return 0;
+    }
     const completed = Math.min(Math.max(floor - biome.floors.start + 1, 0), span);
-    return (completed / span) * 100;
-  }
+    return (completed / span) * FULL_PERCENT;
+  };
 
-  function segmentWidth(biome: MinesBiome): number {
-    if (maxFloor <= 0) return 0;
-    return ((biome.floors.end - biome.floors.start + 1) / maxFloor) * 100;
-  }
+  const segmentWidth = (biome: MinesBiome): number => {
+    if (maxFloor <= 0) {
+      return 0;
+    }
+    return ((biome.floors.end - biome.floors.start + 1) / maxFloor) * FULL_PERCENT;
+  };
 
-  function updateFloor(value: number): void {
-    onChange(Math.min(Math.max(Math.round(value), 0), maxFloor));
-  }
+  const updateFloor = (value: number): void => {
+    const rounded = Math.max(Math.round(value), 0);
+    onChange(Math.min(rounded, maxFloor));
+  };
 </script>
 
 <div class="mine-floor-record" data-mine-floor-record data-compact={compact} {@attach reportable}>
@@ -78,9 +84,9 @@
     {#if currentBiome}
       <span class="biome-readout" aria-live="polite">
         <strong>{getName("mines", currentBiome.id, locale)}</strong>
-        <span
-          >{/* @wc-include */ `floors ${currentBiome.floors.start}–${currentBiome.floors.end}`}</span
-        >
+        <span>
+          {/* @wc-include */ `floors ${currentBiome.floors.start}–${currentBiome.floors.end}`}
+        </span>
       </span>
     {/if}
 
@@ -127,9 +133,9 @@
   {#if compact && currentBiome}
     <span class="biome-readout" aria-live="polite">
       <strong>{getName("mines", currentBiome.id, locale)}</strong>
-      <span
-        >{/* @wc-include */ `floors ${currentBiome.floors.start}–${currentBiome.floors.end}`}</span
-      >
+      <span>
+        {/* @wc-include */ `floors ${currentBiome.floors.start}–${currentBiome.floors.end}`}
+      </span>
     </span>
   {/if}
 </div>

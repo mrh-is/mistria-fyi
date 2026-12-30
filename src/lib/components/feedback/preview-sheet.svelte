@@ -10,7 +10,6 @@
   import VisibilityTag from "#lib/components/feedback/visibility-tag.svelte";
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
   import { outlineLines } from "#lib/feedback/outline.js";
-
   import type { OutlineLine } from "#lib/feedback/outline.js";
 
   let {
@@ -46,14 +45,18 @@
   // Kept while the sheet slides away, after the caller stops computing its data.
   let lines = $state<OutlineLine[]>([]);
   $effect(() => {
-    if (open) lines = outlineLines(data);
+    if (open) {
+      lines = outlineLines(data);
+    }
   });
   const DASH = "- ";
 </script>
 
 <!-- Lets a long identifier like festival_lantern_blue wrap after an underscore, never mid-word. -->
 {#snippet breakable(text: string)}
-  {#each text.split("_") as part, index (index)}{#if index > 0}_<wbr />{/if}{part}{/each}
+  {#each text.split("_") as part, index (index)}
+    {#if index > 0}_<wbr />{/if}{part}
+  {/each}
 {/snippet}
 
 <!--
@@ -88,13 +91,15 @@
       >
         {#each lines as line, index (index)}
           <div class="preview-sheet__line" style="--hang: {line.hang}">
-            {" ".repeat(line.lead)}{#if line.dash}<span class="preview-sheet__dash">{DASH}</span
-              >{/if}{#if line.key !== undefined}<span class="preview-sheet__key"
-                >{@render breakable(line.key)}:</span
-              >{/if}{#if line.value}<span
-                class="preview-sheet__value preview-sheet__value--{line.value.kind}"
-                >{line.key === undefined ? "" : " "}{@render breakable(line.value.text)}</span
-              >{/if}
+            {" ".repeat(line.lead)}{#if line.dash}
+              <span class="preview-sheet__dash">{DASH}</span>
+            {/if}{#if line.key !== undefined}
+              <span class="preview-sheet__key">{@render breakable(line.key)}:</span>
+            {/if}{#if line.value}
+              <span class="preview-sheet__value preview-sheet__value--{line.value.kind}">
+                {line.key === undefined ? "" : " "}{@render breakable(line.value.text)}
+              </span>
+            {/if}
           </div>
         {/each}
       </div>
@@ -102,7 +107,7 @@
         <p>{copy.removed}</p>
         <div class="preview-sheet__attach">
           <Checkbox
-            class="rounded-sm"
+            class="preview-sheet__attach-box rounded-sm"
             id="preview-sheet-attach"
             checked={attached}
             onCheckedChange={onAttachedChange}
@@ -313,5 +318,16 @@
   .preview-sheet__attach label {
     cursor: pointer;
     user-select: none;
+  }
+
+  .preview-sheet__attach label::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  .preview-sheet__attach :global(.preview-sheet__attach-box) {
+    position: relative;
+    z-index: 1;
   }
 </style>

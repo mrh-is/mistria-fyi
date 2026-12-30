@@ -4,7 +4,7 @@ import { createAssetsFixture } from "../test-helpers.js";
 import { evaluateExpressions } from "./evaluate.js";
 import { parseFiddle } from "./parse-fiddle.js";
 
-describe("evaluateExpressions", () => {
+describe(evaluateExpressions, () => {
   it("resolves referenced store and counted recipe-cost expressions", () => {
     // Evaluation errors include parser provenance, so this must use a parsed tree rather than
     // makeFiddle.
@@ -31,6 +31,7 @@ describe("evaluateExpressions", () => {
     const items = (
       parsed.data.items as Record<string, Record<string, Record<string, Record<string, unknown>>>>
     ).other.values;
+
     expect((items.bundle.value as Record<string, unknown>).store).toBe(30);
     expect((items.crafted.value as Record<string, unknown>).bin).toBe(12);
   });
@@ -50,7 +51,7 @@ describe("evaluateExpressions", () => {
     expect(() => {
       evaluateExpressions(parsed.data);
     }).toThrow(
-      /Value cycle: .*first\.value\.store.*second\.value\.store.*items\/other\/cycle\.toml/,
+      /Value cycle: .*first\.value\.store.*second\.value\.store.*items\/other\/cycle\.toml/u,
     );
   });
 
@@ -95,6 +96,7 @@ describe("evaluateExpressions", () => {
     const items = (
       parsed.data.items as Record<string, Record<string, Record<string, Record<string, unknown>>>>
     ).other.values;
+
     expect((items.crafted.value as Record<string, unknown>).bin).toBe(expected);
   });
 
@@ -126,7 +128,7 @@ describe("evaluateExpressions", () => {
 
     expect(() => {
       evaluateExpressions(parsed.data);
-    }).toThrow(/items\/other\/values\.toml/);
+    }).toThrow(/items\/other\/values\.toml/u);
   });
 
   it("rejects duplicate item IDs with both source files", () => {

@@ -6,21 +6,24 @@ const url = "http://127.0.0.1:41234";
 const checkout = "/repo/.worktrees/330";
 const owner = { checkout: "/repo/.worktrees/other", startedAt: "2026-09-19T12:00:00.000Z" };
 
-describe("classifyOwnerResponse", () => {
+describe(classifyOwnerResponse, () => {
   it("recognizes a stamped preview", () => {
-    expect(classifyOwnerResponse(200, owner)).toEqual({ kind: "owner", owner });
+    expect(classifyOwnerResponse(200, owner)).toStrictEqual({ kind: "owner", owner });
   });
 
   it("treats a missing or malformed owner file as a foreign server", () => {
-    expect(classifyOwnerResponse(404, null)).toEqual({ kind: "foreign", status: 404 });
-    expect(classifyOwnerResponse(200, { checkout: 1 })).toEqual({ kind: "foreign", status: 200 });
-    expect(classifyOwnerResponse(200, "<html>")).toEqual({ kind: "foreign", status: 200 });
+    expect(classifyOwnerResponse(404, null)).toStrictEqual({ kind: "foreign", status: 404 });
+    expect(classifyOwnerResponse(200, { checkout: 1 })).toStrictEqual({
+      kind: "foreign",
+      status: 200,
+    });
+    expect(classifyOwnerResponse(200, "<html>")).toStrictEqual({ kind: "foreign", status: 200 });
   });
 });
 
-describe("assessPreviewProbe", () => {
+describe(assessPreviewProbe, () => {
   it("allows a free port", () => {
-    expect(assessPreviewProbe({ kind: "unreachable" }, url, checkout)).toBeNull();
+    expect(assessPreviewProbe({ kind: "unreachable" }, url, checkout)).toBeUndefined();
   });
 
   it("names the other checkout when its preview holds the port", () => {

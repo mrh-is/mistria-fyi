@@ -7,9 +7,8 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 import DataPage from "./+page.svelte";
 
-function trigger(name: string): HTMLElement {
-  return screen.getByRole("button", { name: new RegExp(name) });
-}
+const trigger = (name: string): HTMLElement =>
+  screen.getByRole("button", { name: new RegExp(name, "u") });
 
 describe("data management deep links", () => {
   it("opens the tool `?section=` names once the page is in the browser", async () => {
@@ -20,10 +19,14 @@ describe("data management deep links", () => {
 
     expect(trigger("Transfer to another device")).toHaveAttribute("aria-expanded", "true");
     expect(trigger("Import from save file")).toHaveAttribute("aria-expanded", "false");
+
     const backupTrigger = trigger("^Backup & restore");
     await fireEvent.click(screen.getByRole("button", { name: "Go to Backup & restore" }));
+
     expect(backupTrigger).toHaveAttribute("aria-expanded", "true");
+
     await fireEvent.click(backupTrigger);
+
     expect(backupTrigger).toHaveAttribute("aria-expanded", "false");
   });
 

@@ -4,8 +4,16 @@ import { describe, expect, it } from "vitest";
 
 import ExpandableSectionHarness from "#lib/components/expandable-section.test-harness.svelte";
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
+import { hasText } from "#lib/utils/has-text.js";
 
-describe("ExpandableSection", () => {
+const requireText = (value: null | string | undefined, message: string): string => {
+  if (!hasText(value)) {
+    throw new Error(message);
+  }
+  return value;
+};
+
+describe("<ExpandableSection> trigger & progress", () => {
   it("connects the disclosure trigger to its controlled content", async () => {
     const feedbackContext = new FeedbackContext();
     const view = render(ExpandableSectionHarness, {
@@ -14,15 +22,21 @@ describe("ExpandableSection", () => {
     });
 
     const trigger = view.getByRole("button", { name: "Spells" });
-    const contentId = trigger.getAttribute("aria-controls");
-    if (!contentId) throw new Error("Expected disclosure trigger to control section content");
-    expect(contentId).toMatch(/^expandable-.+-spells$/);
+    const contentId = requireText(
+      trigger.getAttribute("aria-controls"),
+      "Expected disclosure trigger to control section content",
+    );
+
+    expect(contentId).toMatch(/^expandable-.+-spells$/u);
+
     await tick();
+
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     await fireEvent.click(trigger);
+
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(document.getElementById(contentId)).toBeInTheDocument();
+    expect(document.querySelector(`#${CSS.escape(contentId)}`)).toBeInTheDocument();
   });
 
   it("formats progress using the caller’s locale", () => {
@@ -33,6 +47,7 @@ describe("ExpandableSection", () => {
       name: "Crops",
       total: 5678,
     });
+
     expect(view.getByRole("button")).toHaveAttribute(
       "aria-label",
       "Crops, 1 234 of 5 678 completed",
@@ -92,7 +107,9 @@ describe("ExpandableSection", () => {
     );
     expect(view.queryByText("Test content")).not.toBeInTheDocument();
   });
+});
 
+describe("<ExpandableSection> open & empty sections", () => {
   it("preserves default-open, forced-open, and empty-section behavior", () => {
     const defaultOpen = render(ExpandableSectionHarness, {
       defaultOpen: true,
@@ -120,9 +137,11 @@ describe("ExpandableSection", () => {
       "true",
     );
     // A section with nothing to count sits on no shelf, so it leaves the page.
-    expect(empty.queryByRole("button", { name: /^Empty/ })).toBeNull();
+    expect(empty.queryByRole("button", { name: /^Empty/u })).toBeNull();
   });
+});
 
+describe("<ExpandableSection> reporting & heading semantics", () => {
   it("registers when reportCategory is provided", async () => {
     const feedbackContext = new FeedbackContext();
     const view = render(ExpandableSectionHarness, {
@@ -135,6 +154,7 @@ describe("ExpandableSection", () => {
     await waitFor(() => {
       expect(feedbackContext.registrations.size).toBe(1);
     });
+
     expect([...feedbackContext.registrations.values()][0]).toMatchObject({
       category: "mines",
       displayName: "Spells",
@@ -142,6 +162,7 @@ describe("ExpandableSection", () => {
     });
 
     view.unmount();
+
     expect(feedbackContext.registrations.size).toBe(0);
   });
 
@@ -153,6 +174,7 @@ describe("ExpandableSection", () => {
     });
 
     await tick();
+
     expect(feedbackContext.registrations.size).toBe(0);
   });
 
@@ -161,6 +183,7 @@ describe("ExpandableSection", () => {
     const view = render(ExpandableSectionHarness, { feedbackContext, name: "Spells" });
 
     const heading = view.getByRole("heading", { level: 2 });
+
     expect(heading).toHaveTextContent("Spells");
     expect(within(heading).getByRole("button", { name: "Spells" })).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Spells" }).querySelector("h2, h3")).toBeNull();

@@ -1,26 +1,31 @@
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
+
 import { afterEach, describe, expect, it } from "vitest";
 
+import { writeStoredZipFixture } from "../test-helpers.js";
 import {
   DEFAULT_WINDOWS_GAME_ARCHIVE,
+  INPUT_ROOT,
   defaultAssetsDir,
   defaultGameAssetsInput,
-  INPUT_ROOT,
   prepareGameAssets,
   readCommittedGameVersion,
   resolveVersionedAssetsDir,
 } from "./asset-input.js";
 
 const directories: string[] = [];
-afterEach(() => {
+
+const tearDown = () => {
   for (const directory of directories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-});
+};
 
-describe("defaultAssetsDir", () => {
+describe(defaultAssetsDir, () => {
+  afterEach(tearDown);
+
   it("points at pipeline/input/vX.Y.Z/assets regardless of the working directory", () => {
     expect(INPUT_ROOT).toBe(resolve(import.meta.dirname, "../../input"));
     expect(defaultAssetsDir("1.0.6")).toBe(join(INPUT_ROOT, "v1.0.6", "assets"));
@@ -32,7 +37,9 @@ describe("defaultAssetsDir", () => {
   });
 });
 
-describe("defaultGameAssetsInput", () => {
+describe(defaultGameAssetsInput, () => {
+  afterEach(tearDown);
+
   it("reads the installed Steam archive on Windows, with no local fallback", () => {
     expect(defaultGameAssetsInput("win32")).toBe(DEFAULT_WINDOWS_GAME_ARCHIVE);
   });
@@ -42,22 +49,26 @@ describe("defaultGameAssetsInput", () => {
   });
 });
 
-function gameFilesRoot(): string {
+const gameFilesRoot = (): string => {
   const root = mkdtempSync(join(tmpdir(), "mistria-game-files-"));
   directories.push(root);
   mkdirSync(join(root, "v1.0.6", "assets", "fiddle"), { recursive: true });
   mkdirSync(join(root, "archive"));
   return root;
-}
+};
 
-describe("resolveVersionedAssetsDir", () => {
+describe(resolveVersionedAssetsDir, () => {
+  afterEach(tearDown);
+
   it("picks the requested version's assets folder", () => {
     const root = gameFilesRoot();
+
     expect(resolveVersionedAssetsDir(root, "1.0.6")).toBe(join(root, "v1.0.6", "assets"));
   });
 
   it("names the expected path for a missing version", () => {
     const root = gameFilesRoot();
+
     expect(() => resolveVersionedAssetsDir(root, "9.9.9")).toThrow(
       join(root, "v9.9.9", "assets", "fiddle"),
     );
@@ -69,15 +80,19 @@ describe("resolveVersionedAssetsDir", () => {
 
   it("passes an assets directory through unchanged", () => {
     const assets = join(gameFilesRoot(), "v1.0.6", "assets");
+
     expect(resolveVersionedAssetsDir(assets, "1.0.7")).toBe(assets);
   });
 });
 
-describe("prepareGameAssets", () => {
+describe(prepareGameAssets, () => {
+  afterEach(tearDown);
+
   it("names a missing archive rather than looking for fiddle/ beside it", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mistria-asset-input-"));
     directories.push(directory);
     const archive = join(directory, "assets.zip");
+
     await expect(prepareGameAssets(archive)).rejects.toThrow(
       `Game archive not found at ${archive}`,
     );
@@ -86,8 +101,23 @@ describe("prepareGameAssets", () => {
   it("names a missing assets directory's fiddle/", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mistria-asset-input-"));
     directories.push(directory);
+
     await expect(prepareGameAssets(directory)).rejects.toThrow(
       `Game assets not found at ${join(directory, "fiddle")}`,
     );
+  });
+
+  it("materializes fiddle/ & localization/ from an archive rooted at its asset folders", async () => {
+    const archive = writeStoredZipFixture({
+      "animations/huge.png": "skip me",
+      "fiddle/items.toml": "[turnip]",
+      "localization/l10n.meta.toml": "",
+    });
+    const { archivePath, assetsDir } = await prepareGameAssets(archive);
+
+    expect(archivePath).toBe(archive);
+    expect(readFileSync(join(assetsDir, "fiddle", "items.toml"), "utf8")).toBe("[turnip]");
+    expect(existsSync(join(assetsDir, "localization", "l10n.meta.toml"))).toBe(true);
+    expect(existsSync(join(assetsDir, "animations"))).toBe(false);
   });
 });

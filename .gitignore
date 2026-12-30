@@ -5,8 +5,10 @@ node_modules
 # Output
 .output
 .wrangler
-.svelte-kit
+/.cloudflare
+# Pages-era build output, still in older checkouts
 /build
+.svelte-kit
 /coverage
 /.playwright-artifacts
 /.playwright-report

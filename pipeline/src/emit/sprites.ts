@@ -1,20 +1,16 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, posix, resolve } from "node:path";
-import sharp from "sharp";
-import { open } from "yauzl-promise";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { compareStrings } from "../ordering.js";
 import { resolveAssetsZipPath } from "../parse/assets-zip.js";
-
-import type { EntitySpriteCandidates, EntitySpriteKind } from "../extract/entity-sprites.js";
-
-const ITEM_SPRITE_SEARCH_DIRS = [
-  join("animations", "Item Icons"),
-  join("animations", "Placeables"),
-  join("animations", "Player"),
-];
-
-const VILLAGER_SPRITE_SEARCH_DIRS = [join("animations", "UI NEW", "Generic", "Icons", "NPC")];
+import { readZipSprites, requireFilesystemSpriteIndex } from "./sprite-files.js";
+import { ITEM_SPRITE_KIND, VILLAGER_SPRITE_KIND } from "./sprite-kinds.js";
+import type { SpriteKind } from "./sprite-kinds.js";
+import type { SpriteDestination, SpriteExtractionResult, StagedSprite } from "./sprite-staging.js";
+import { convertToWebp, stageEntitiesForSprite } from "./sprite-staging.js";
 
 // Sprites that are known to be unavailable as standard item icons.
 // Each entry must have an explicit reason — the pipeline errors on any unlisted missing sprite.
@@ -28,47 +24,6 @@ const MISSING_SPRITE_OVERRIDES: Record<string, string> = {
   spr_town_crate_cutscene_spring: "quest prop sprite (Balor's Crate)",
 };
 
-/** Recognizes the game's on-disk sprite filenames for one entity kind and how to file its output. */
-interface SpriteKind {
-  /** Returns the sprite name (filename minus `.png`) if `basename` is a sprite this kind owns. */
-  matchesFilename: (basename: string) => boolean;
-  /** Subdirectory of the sprites output root this kind's converted files are staged under. */
-  outputSubdir: string;
-  searchDirs: string[];
-}
-
-const ITEM_SPRITE_KIND: SpriteKind = {
-  matchesFilename: (basename) =>
-    basename.startsWith("spr_ui_item_") && !basename.endsWith("_outline.png"),
-  outputSubdir: "items",
-  searchDirs: ITEM_SPRITE_SEARCH_DIRS,
-};
-
-const VILLAGER_SPRITE_KIND: SpriteKind = {
-  matchesFilename: (basename) => !basename.endsWith("_outline.png"),
-  outputSubdir: "villagers",
-  searchDirs: VILLAGER_SPRITE_SEARCH_DIRS,
-};
-
-export interface SpriteExtractionResult {
-  /** Entity-keyed output files newly staged (a sprite shared by several entities counts once each). */
-  extracted: number;
-  /** Game sprite names that were needed but not found in the source assets. */
-  missing: string[];
-  overridden: number;
-  /** Entity-keyed output files already present on disk, left untouched. */
-  skipped: number;
-  source: "filesystem" | "zip";
-  /** Newly-converted sprites, not yet written to disk. Write with {@link publishSprites}. */
-  staged: StagedSprite[];
-  total: number;
-}
-
-export interface StagedSprite {
-  data: Buffer;
-  outPath: string;
-}
-
 /**
  * Converts newly-needed item sprites to webp in memory without touching `outputDir`, writing one
  * output file per item ID under `outputDir/items/` (a sprite shared by several items, e.g. Aldarian
@@ -77,186 +32,68 @@ export interface StagedSprite {
  * alone. Call {@link publishSprites} with the result's `staged` entries once every pipeline
  * validation has passed.
  */
-export async function extractSprites(
+const extractSprites = async (
   assetsDir: string,
-  iconSpritesByItemId: Record<string, string>,
-  outputDir: string,
-  zipPath?: string,
-): Promise<SpriteExtractionResult> {
-  return extractSpritesForKind(
+  iconSpritesByItemId: Readonly<Record<string, string>>,
+  destination: SpriteDestination,
+): Promise<SpriteExtractionResult> =>
+  extractSpritesForKind(
     ITEM_SPRITE_KIND,
-    assetsDir,
-    iconSpritesByItemId,
-    outputDir,
-    true,
-    zipPath,
+    { assetsDir, iconSpritesByEntityId: iconSpritesByItemId },
+    destination,
   );
-}
 
 /**
  * Converts newly-needed villager sprites to webp in memory without touching `outputDir`, writing
  * one output file per villager ID under `outputDir/villagers/`. Behaves like {@link extractSprites}
  * otherwise, including deferring writes to {@link publishSprites}.
  */
-export async function extractVillagerSprites(
+const extractVillagerSprites = async (
   assetsDir: string,
-  iconSpritesByVillagerId: Record<string, string>,
-  outputDir: string,
-  zipPath?: string,
-): Promise<SpriteExtractionResult> {
-  return extractSpritesForKind(
+  iconSpritesByVillagerId: Readonly<Record<string, string>>,
+  destination: SpriteDestination,
+): Promise<SpriteExtractionResult> =>
+  extractSpritesForKind(
     VILLAGER_SPRITE_KIND,
-    assetsDir,
-    iconSpritesByVillagerId,
-    outputDir,
-    false,
-    zipPath,
+    { assetsDir, iconSpritesByEntityId: iconSpritesByVillagerId },
+    destination,
   );
-}
 
-/** Where Everything's other kinds keep their icons: the item icons, then the menu art. */
-// "Item Icons" includes Archaeology, home of the one reviewed cosmetic exception's artifact icon.
-const ENTITY_SPRITE_SEARCH_DIRS = [join("animations", "Item Icons"), join("animations", "UI NEW")];
-
-const ENTITY_SPRITE_KIND: SpriteKind = {
-  matchesFilename: (basename) => !basename.endsWith("_outline.png"),
-  outputSubdir: "",
-  searchDirs: ENTITY_SPRITE_SEARCH_DIRS,
+const addSpriteTarget = (
+  [entityId, iconSprite]: readonly [string, string],
+  applyOverrides: boolean,
+  {
+    entityIdsBySprite,
+    overriddenEntityIds,
+  }: Readonly<{
+    entityIdsBySprite: Mutable<Map<string, string[]>>;
+    overriddenEntityIds: Mutable<string[]>;
+  }>,
+): void => {
+  const reason = applyOverrides ? MISSING_SPRITE_OVERRIDES[iconSprite] : undefined;
+  if (hasText(reason)) {
+    overriddenEntityIds.push(entityId);
+  } else {
+    const entityIds = entityIdsBySprite.get(iconSprite);
+    if (entityIds) {
+      entityIds.push(entityId);
+    } else {
+      entityIdsBySprite.set(iconSprite, [entityId]);
+    }
+  }
 };
 
-export interface EntitySpriteExtractionResult extends SpriteExtractionResult {
-  /** No-art entries naming an entity that has art, or one the tracker data doesn't have. */
-  staleNoArt: string[];
-}
-
-/**
- * Converts the icon of every entity in `candidates` to webp at `outputDir/<kind>/<id>.webp`,
- * taking each entity's first candidate the assets hold, & defers writes to {@link publishSprites}
- * like {@link extractSprites}. An entity without art is `missing` unless `noArt` lists it; a listed
- * entity that has art, or isn't in `candidates`, is `staleNoArt`. Either fails the run.
- */
-export async function extractEntitySprites(
-  assetsDir: string,
-  candidates: EntitySpriteCandidates,
-  noArt: Readonly<Partial<Record<EntitySpriteKind, Readonly<Record<string, string>>>>>,
-  outputDir: string,
-  zipPath?: string,
-): Promise<EntitySpriteExtractionResult> {
-  const wanted = new Set(Object.values(candidates).flatMap((map) => Object.values(map).flat()));
-  const resolvedZipPath = zipPath ?? resolveAssetsZipPath(assetsDir);
-  const pngs = resolvedZipPath
-    ? await readZipSprites(ENTITY_SPRITE_KIND, resolvedZipPath, wanted)
-    : readFilesystemSprites(ENTITY_SPRITE_KIND, assetsDir, wanted);
-
-  const missing: string[] = [];
-  const staleNoArt: string[] = [];
-  const staged: StagedSprite[] = [];
-  let extracted = 0;
-  let skipped = 0;
-  let total = 0;
-  for (const kind of Object.keys(candidates).toSorted(compareStrings) as EntitySpriteKind[]) {
-    const listed = noArt[kind] ?? {};
-    for (const id of Object.keys(listed).toSorted(compareStrings)) {
-      if (!Object.hasOwn(candidates[kind], id)) staleNoArt.push(`${kind}/${id} (no such entity)`);
-    }
-    for (const [id, names] of Object.entries(candidates[kind]).toSorted(([a], [b]) =>
-      compareStrings(a, b),
-    )) {
-      const name = names.find((candidate) => pngs.has(candidate));
-      if (Object.hasOwn(listed, id)) {
-        if (name) staleNoArt.push(`${kind}/${id} (has ${name})`);
-        continue;
-      }
-      if (!name) {
-        missing.push(`${kind}/${id} (${names.length > 0 ? names.join(" | ") : "no art named"})`);
-        continue;
-      }
-      total++;
-      const data = pngs.get(name);
-      if (!data) continue;
-      // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
-      const counts = await stageEntitiesForSprite(
-        [id],
-        join(outputDir, kind),
-        () => convertToWebp(data),
-        staged,
-      );
-      extracted += counts.extracted;
-      skipped += counts.skipped;
-    }
-  }
-  console.log(
-    `  Sprites: ${total.toString()} entities across ${Object.keys(candidates).length.toString()} kinds, ` +
-      `${pngs.size.toString()} source PNGs found`,
-  );
-  return {
-    extracted,
-    missing,
-    overridden: 0,
-    skipped,
-    source: resolvedZipPath ? "zip" : "filesystem",
-    staged,
-    staleNoArt,
-    total,
-  };
-}
-
-/** Writes staged sprite conversions to disk. Call only after every pipeline validation passes. */
-export function publishSprites(staged: readonly StagedSprite[]): void {
-  for (const { data, outPath } of staged) {
-    mkdirSync(dirname(outPath), { recursive: true });
-    writeFileSync(outPath, data);
-  }
-}
-
-function buildSpriteIndex(kind: SpriteKind, rootDir: string, index: Map<string, string>): void {
-  const candidates: { path: string; spriteName: string }[] = [];
-  function walk(dir: string): void {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).toSorted((a, b) =>
-      compareStrings(a.name, b.name),
-    )) {
-      if (entry.isDirectory()) {
-        walk(join(dir, entry.name));
-      } else if (entry.name.endsWith(".png") && kind.matchesFilename(entry.name)) {
-        candidates.push({ path: join(dir, entry.name), spriteName: entry.name.slice(0, -4) });
-      }
-    }
-  }
-
-  walk(rootDir);
-  for (const { path, spriteName } of candidates.toSorted((a, b) =>
-    compareStrings(a.path, b.path),
-  )) {
-    if (!index.has(spriteName)) index.set(spriteName, path);
-  }
-}
-
-async function convertToWebp(pngData: Buffer): Promise<Buffer> {
-  return sharp(pngData).webp({ effort: 6, lossless: true }).toBuffer();
-}
-
-async function extractSpritesForKind(
-  kind: SpriteKind,
-  assetsDir: string,
-  iconSpritesByEntityId: Record<string, string>,
-  outputDir: string,
+const collectSpriteTargets = (
+  iconSpritesByEntityId: Readonly<Record<string, string>>,
   applyOverrides: boolean,
-  zipPathOverride?: string,
-): Promise<SpriteExtractionResult> {
+) => {
   const entityIdsBySprite = new Map<string, string[]>();
   const overriddenEntityIds: string[] = [];
   for (const [entityId, iconSprite] of Object.entries(iconSpritesByEntityId)) {
-    const reason = applyOverrides ? MISSING_SPRITE_OVERRIDES[iconSprite] : undefined;
-    if (reason) {
-      overriddenEntityIds.push(entityId);
-    } else {
-      const entityIds = entityIdsBySprite.get(iconSprite);
-      if (entityIds) {
-        entityIds.push(entityId);
-      } else {
-        entityIdsBySprite.set(iconSprite, [entityId]);
-      }
-    }
+    addSpriteTarget([entityId, iconSprite], applyOverrides, {
+      entityIdsBySprite,
+      overriddenEntityIds,
+    });
   }
 
   if (overriddenEntityIds.length > 0) {
@@ -265,36 +102,79 @@ async function extractSpritesForKind(
         `(no standard icon available)`,
     );
   }
+  return { entityIdsBySprite, overriddenEntityIds };
+};
+
+interface SpriteInput {
+  readonly assetsDir: string;
+  readonly iconSpritesByEntityId: Readonly<Record<string, string>>;
+}
+
+const extractSpritesForKind = async (
+  kind: SpriteKind,
+  { assetsDir, iconSpritesByEntityId }: SpriteInput,
+  { outputDir, zipPath: zipPathOverride }: SpriteDestination,
+): Promise<SpriteExtractionResult> => {
+  const { entityIdsBySprite, overriddenEntityIds } = collectSpriteTargets(
+    iconSpritesByEntityId,
+    kind === ITEM_SPRITE_KIND,
+  );
 
   const kindOutputDir = join(outputDir, kind.outputSubdir);
   const zipPath = zipPathOverride ?? resolveAssetsZipPath(assetsDir);
-  const result = zipPath
-    ? await extractSpritesFromZip(kind, zipPath, entityIdsBySprite, kindOutputDir)
-    : await extractSpritesFromFilesystem(kind, assetsDir, entityIdsBySprite, kindOutputDir);
-  result.overridden = overriddenEntityIds.length;
-  return result;
+  const result = hasText(zipPath)
+    ? await extractSpritesFromZip(kind, zipPath, {
+        entityIdsBySprite,
+        entityOutputDir: kindOutputDir,
+      })
+    : await extractSpritesFromFilesystem(kind, assetsDir, {
+        entityIdsBySprite,
+        entityOutputDir: kindOutputDir,
+      });
+  return { ...result, overridden: overriddenEntityIds.length };
+};
+
+const stageGroupedSprites = async (
+  entityIdsBySprite: ReadonlyMap<string, readonly string[]>,
+  entityOutputDir: string,
+  loadSprite: (spriteName: string) => (() => Promise<Buffer>) | undefined,
+): Promise<Pick<SpriteExtractionResult, "extracted" | "missing" | "skipped" | "staged">> => {
+  let extracted = 0;
+  let skipped = 0;
+  const missing: string[] = [];
+  const staged: StagedSprite[] = [];
+
+  const stageSprite = async (spriteName: string): Promise<void> => {
+    const entityIds = entityIdsBySprite.get(spriteName) ?? [];
+    const loadWebp = loadSprite(spriteName);
+    if (!loadWebp) {
+      missing.push(spriteName);
+      return;
+    }
+
+    const counts = await stageEntitiesForSprite(entityIds, loadWebp, { entityOutputDir, staged });
+    extracted += counts.extracted;
+    skipped += counts.skipped;
+  };
+  for (const spriteName of [...entityIdsBySprite.keys()].toSorted(compareStrings)) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
+    await stageSprite(spriteName);
+  }
+
+  return { extracted, missing, skipped, staged };
+};
+
+interface SpriteStagingTarget {
+  readonly entityIdsBySprite: ReadonlyMap<string, readonly string[]>;
+  readonly entityOutputDir: string;
 }
 
-async function extractSpritesFromFilesystem(
+const extractSpritesFromFilesystem = async (
   kind: SpriteKind,
   assetsDir: string,
-  entityIdsBySprite: Map<string, string[]>,
-  entityOutputDir: string,
-): Promise<SpriteExtractionResult> {
-  const spriteIndex = new Map<string, string>();
-  for (const subdir of kind.searchDirs) {
-    const dir = resolve(assetsDir, subdir);
-    if (existsSync(dir) && statSync(dir).isDirectory()) {
-      buildSpriteIndex(kind, dir, spriteIndex);
-    }
-  }
-
-  if (spriteIndex.size === 0) {
-    throw new Error(
-      `No sprite PNGs found in any search directory.\n` +
-        `The full assets directory must be extracted (not just fiddle/).`,
-    );
-  }
+  { entityIdsBySprite, entityOutputDir }: SpriteStagingTarget,
+): Promise<SpriteExtractionResult> => {
+  const spriteIndex = requireFilesystemSpriteIndex(kind, assetsDir);
 
   const total = totalEntityCount(entityIdsBySprite);
   console.log(
@@ -302,85 +182,25 @@ async function extractSpritesFromFilesystem(
       `${spriteIndex.size.toString()} available`,
   );
 
-  let extracted = 0;
-  let skipped = 0;
-  const missing: string[] = [];
-  const staged: StagedSprite[] = [];
-
-  for (const spriteName of [...entityIdsBySprite.keys()].toSorted(compareStrings)) {
-    const entityIds = entityIdsBySprite.get(spriteName) ?? [];
+  const staged = await stageGroupedSprites(entityIdsBySprite, entityOutputDir, (spriteName) => {
     const sourcePath = spriteIndex.get(spriteName);
-    if (!sourcePath) {
-      missing.push(spriteName);
-      continue;
-    }
-
-    // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
-    const counts = await stageEntitiesForSprite(
-      entityIds,
-      entityOutputDir,
-      () => convertToWebp(readFileSync(sourcePath)),
-      staged,
-    );
-    extracted += counts.extracted;
-    skipped += counts.skipped;
-  }
+    return hasText(sourcePath) ? () => convertToWebp(readFileSync(sourcePath)) : undefined;
+  });
 
   return {
-    extracted,
-    missing,
+    ...staged,
     overridden: 0,
-    skipped,
     source: "filesystem",
-    staged,
     total,
   };
-}
+};
 
-async function extractSpritesFromZip(
+const extractSpritesFromZip = async (
   kind: SpriteKind,
   zipPath: string,
-  entityIdsBySprite: Map<string, string[]>,
-  entityOutputDir: string,
-): Promise<SpriteExtractionResult> {
-  const zipPrefixes = kind.searchDirs.map((d) => `assets/${d.replaceAll("\\", "/")}/`);
-  // Each kind opens its own handle: a fully iterated yauzl-promise ZipFile yields no entries again.
-  const zipFile = await open(zipPath);
-  console.log(`  Reading ${kind.outputSubdir} sprites from ${zipPath}`);
-
-  const spriteData = new Map<string, Buffer>();
-  const selectedPaths = new Map<string, { path: string; priority: number }>();
-  try {
-    for await (const entry of zipFile) {
-      if (entry.filename.endsWith("/")) continue;
-      if (!entry.filename.endsWith(".png")) continue;
-
-      const priority = zipPrefixes.findIndex((prefix) => entry.filename.startsWith(prefix));
-      if (priority === -1) continue;
-
-      const basename = posix.basename(entry.filename);
-      if (!kind.matchesFilename(basename)) continue;
-
-      const spriteName = basename.slice(0, -4);
-      const selected = selectedPaths.get(spriteName);
-      // Match disk lookup: search-directory priority, then sorted relative filename.
-      const preferred =
-        !selected ||
-        priority < selected.priority ||
-        (priority === selected.priority && compareStrings(entry.filename, selected.path) < 0);
-      if (entityIdsBySprite.has(spriteName) && preferred) {
-        selectedPaths.set(spriteName, { path: entry.filename, priority });
-        const stream = await entry.openReadStream();
-        const chunks: Buffer[] = [];
-        for await (const chunk of stream) {
-          chunks.push(chunk as Buffer);
-        }
-        spriteData.set(spriteName, Buffer.concat(chunks));
-      }
-    }
-  } finally {
-    await zipFile.close();
-  }
+  { entityIdsBySprite, entityOutputDir }: SpriteStagingTarget,
+): Promise<SpriteExtractionResult> => {
+  const spriteData = await readZipSprites(kind, zipPath, new Set(entityIdsBySprite.keys()));
 
   if (spriteData.size === 0) {
     throw new Error(
@@ -396,133 +216,25 @@ async function extractSpritesFromZip(
       `${spriteData.size.toString()} found in zip`,
   );
 
-  let extracted = 0;
-  let skipped = 0;
-  const missing: string[] = [];
-  const staged: StagedSprite[] = [];
-
-  for (const spriteName of [...entityIdsBySprite.keys()].toSorted(compareStrings)) {
-    const entityIds = entityIdsBySprite.get(spriteName) ?? [];
+  const staged = await stageGroupedSprites(entityIdsBySprite, entityOutputDir, (spriteName) => {
     const pngData = spriteData.get(spriteName);
-    if (!pngData) {
-      missing.push(spriteName);
-      continue;
-    }
-
-    // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
-    const counts = await stageEntitiesForSprite(
-      entityIds,
-      entityOutputDir,
-      () => convertToWebp(pngData),
-      staged,
-    );
-    extracted += counts.extracted;
-    skipped += counts.skipped;
-  }
+    return pngData ? () => convertToWebp(pngData) : undefined;
+  });
 
   return {
-    extracted,
-    missing,
+    ...staged,
     overridden: 0,
-    skipped,
     source: "zip",
-    staged,
     total,
   };
-}
+};
 
-/** Reads each wanted sprite's PNG from the extracted search directories, by sprite name. */
-function readFilesystemSprites(
-  kind: SpriteKind,
-  assetsDir: string,
-  wanted: ReadonlySet<string>,
-): Map<string, Buffer> {
-  const index = new Map<string, string>();
-  for (const subdir of kind.searchDirs) {
-    const dir = resolve(assetsDir, subdir);
-    if (existsSync(dir) && statSync(dir).isDirectory()) buildSpriteIndex(kind, dir, index);
-  }
-  if (index.size === 0) {
-    throw new Error(
-      `No sprite PNGs found in any search directory.\n` +
-        `The full assets directory must be extracted (not just fiddle/).`,
-    );
-  }
-  const result = new Map<string, Buffer>();
-  for (const name of wanted) {
-    const path = index.get(name);
-    if (path) result.set(name, readFileSync(path));
-  }
-  return result;
-}
-
-/** Reads each wanted sprite's PNG from `assets.zip`, by search-directory priority then path. */
-async function readZipSprites(
-  kind: SpriteKind,
-  zipPath: string,
-  wanted: ReadonlySet<string>,
-): Promise<Map<string, Buffer>> {
-  const zipPrefixes = kind.searchDirs.map((d) => `assets/${d.replaceAll("\\", "/")}/`);
-  const zipFile = await open(zipPath);
-  console.log(`  Reading entity sprites from ${zipPath}`);
-  const selected = new Map<string, { path: string; priority: number }>();
-  const result = new Map<string, Buffer>();
-  try {
-    for await (const entry of zipFile) {
-      if (!entry.filename.endsWith(".png")) continue;
-      const priority = zipPrefixes.findIndex((prefix) => entry.filename.startsWith(prefix));
-      if (priority === -1) continue;
-      const basename = posix.basename(entry.filename);
-      if (!kind.matchesFilename(basename)) continue;
-      const name = basename.slice(0, -4);
-      if (!wanted.has(name)) continue;
-      const current = selected.get(name);
-      const preferred =
-        !current ||
-        priority < current.priority ||
-        (priority === current.priority && compareStrings(entry.filename, current.path) < 0);
-      if (!preferred) continue;
-      selected.set(name, { path: entry.filename, priority });
-      const stream = await entry.openReadStream();
-      const chunks: Buffer[] = [];
-      for await (const chunk of stream) chunks.push(chunk as Buffer);
-      result.set(name, Buffer.concat(chunks));
-    }
-  } finally {
-    await zipFile.close();
-  }
-  return result;
-}
-
-/** Stages one output file per entity ID sharing `spriteName`, converting the source data once. */
-async function stageEntitiesForSprite(
-  entityIds: readonly string[],
-  entityOutputDir: string,
-  loadWebp: () => Promise<Buffer>,
-  staged: StagedSprite[],
-): Promise<{ extracted: number; skipped: number }> {
-  let extracted = 0;
-  let skipped = 0;
-  let webpData: Buffer | undefined;
-
-  for (const entityId of [...entityIds].toSorted(compareStrings)) {
-    const outPath = join(entityOutputDir, `${entityId}.webp`);
-    // Compare the converted bytes so a game update refreshes existing sprites too.
-    // oxlint-disable-next-line eslint/no-await-in-loop -- convert each shared sprite once before comparing existing outputs
-    webpData ??= await loadWebp();
-    if (existsSync(outPath) && readFileSync(outPath).equals(webpData)) {
-      skipped++;
-      continue;
-    }
-    staged.push({ data: webpData, outPath });
-    extracted++;
-  }
-
-  return { extracted, skipped };
-}
-
-function totalEntityCount(entityIdsBySprite: Map<string, string[]>): number {
+const totalEntityCount = (entityIdsBySprite: ReadonlyMap<string, readonly string[]>): number => {
   let total = 0;
-  for (const entityIds of entityIdsBySprite.values()) total += entityIds.length;
+  for (const entityIds of entityIdsBySprite.values()) {
+    total += entityIds.length;
+  }
   return total;
-}
+};
+
+export { extractSprites, extractVillagerSprites };

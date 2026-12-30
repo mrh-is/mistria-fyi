@@ -168,8 +168,8 @@ Worktree setup links these ignored local entries from the main checkout:
   - **`.env` / `.env.*`**: Machine-local environment configuration files. Symlink or copy from the
     main checkout.
 - **Worktree-Isolated Entries**:
-  - **`node_modules/`**, **`.svelte-kit/`**, **`build/`**: Never copy or link across worktrees. Run
-    `pnpm install --frozen-lockfile` to install dependencies independently.
+  - **`node_modules/`**, **`.svelte-kit/`**, **`.cloudflare/`**: Never copy or link across
+    worktrees. Run `pnpm install --frozen-lockfile` to install dependencies independently.
   - **`pipeline/output/`**: Writable generated directory. Must remain strictly isolated to each
     worktree to prevent race conditions during pipeline execution.
 
@@ -234,7 +234,8 @@ Tests sit next to the module they cover, so moving or deleting a module takes it
 - **Runtime or requirement variants** use a suffix, not a directory: `foo.client.test.ts` for
   browser-only tests, `foo.cold.test.ts` for tests that need an unloaded names cache,
   `foo.isolated.test.ts` & `foo.isolated.client.test.ts` for tests that mock or reset modules, and
-  `foo.assets.test.ts` for tests that need game assets. `vite.config.ts` selects them by glob.
+  `foo.assets.test.ts` for tests that need game assets. `vite.config.vitest.ts` selects them by
+  glob.
 - **Large test files** split by suffix so they sort beside their source: `progress.test.ts` &
   `progress.renown.test.ts`. Two suffixes name a kind of check rather than a slice:
   `.invariants.test.ts` asserts properties every record of a data set must hold (for example
@@ -322,11 +323,11 @@ project. Pull requests skip two groups of tests that they can’t affect:
 The shared inputs are `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`,
 `vite.config.*`, `tsconfig*`, & `.github/workflows/ci.yml`. Pipeline tests always run, since
 pipeline code imports from `scripts/`. The `playwright-satoshi` & `sprites/sprite-manifest` tests
-load browser fixtures or app modules, so they always run too. Main pushes, scheduled runs, & manual
-dispatches run both groups. The change detector sets `VITEST_RELAY_CHANGED` &
-`VITEST_SCRIPTS_CHANGED`, and `vite.config.ts` drops a group only when its variable is `false`. A
-new `scripts/` test that reads app or test files needs those paths in the filter or a place in the
-always-run list.
+load browser fixtures or app modules, so they always run too. Main pushes, scheduled runs (except on
+[quiet nights](#nightly-report)), & manual dispatches run both groups. The change detector sets
+`VITEST_RELAY_CHANGED` & `VITEST_SCRIPTS_CHANGED`, and `vite.config.vitest.ts` drops a group only
+when its variable is `false`. A new `scripts/` test that reads app or test files needs those paths
+in the filter or a place in the always-run list.
 
 Direct local runs include every gated test, so test-only edits can be verified with the focused
 command. The `test:budgets` step publishes all per-file test & hook durations, slowest first, in the
@@ -375,6 +376,11 @@ shared cause.
 
 ### Nightly report
 
+The scheduled CI run repeats the full suite only while `main`’s latest commit is at most two days
+old. After that, the night is quiet: the suites have already passed or failed on that commit, so CI
+skips them & runs only the report below, because new dependency advisories don’t need a push. To run
+everything anyway, dispatch the workflow manually; coverage runs only on the schedule.
+
 The scheduled CI run’s `nightly-report` job (`scripts/nightly-report.ts`) reads the `vitest-timings`
 artifacts from up to 10 recent pushes to `main`, which run without coverage, & compares medians, so
 one slow runner can’t raise a finding. It reports a file with at least 3 samples over its warning
@@ -396,21 +402,24 @@ findings but still reports advisories & retries, retaining earlier findings with
 haven’t been rechecked. Repeated incomplete updates replace old advisories & status notes without
 duplicating the retained warnings. A complete timing check replaces the earlier warnings with fresh
 findings. Without advisories or retries & with too few timing samples, it leaves the issue alone.
-With no readable timing samples, it publishes any advisories & then fails, because the timing report
-can’t read its data. A failure to list timing runs also publishes any advisories before failing.
-This job doesn’t count toward “CI passed”.
+Artifacts expire after 14 days, so after two weeks without a push to `main` there are no timing
+samples, and the job passes. If a passing push from the last 14 days should have a timing artifact
+but the job can’t read any samples, it publishes any advisories & then fails, because the timing
+report can’t read its data. A failure to list pushes to `main`, or an empty list, also publishes any
+advisories before failing. This job doesn’t count toward “CI passed”.
 
 The same job also keeps the “Automated accessibility regression detected” issue, so it waits for the
 scheduled `accessibility` job & runs whatever that job’s result, unless the run was cancelled. An
-accessibility regression is a product bug, so it gets its own `type: bug` issue instead of a line in
-the nightly report. On failure, the job opens that issue, or comments on it if it’s already open,
-with up to 10 violations from the shard reports. After a passing run, it comments & closes the
-issue. If the accessibility job failed without a usable report, or was skipped, the job fails
-without changing that issue. Each report still runs when the other fails.
+accessibility regression is a product bug, so it gets its own Bug issue instead of a line in the
+nightly report. On failure, the job opens that issue, or comments on it if it’s already open, with
+up to 10 violations from the shard reports. After a passing run, it comments & closes the issue. If
+the accessibility job failed without a usable report, or was skipped on a night that wasn’t quiet,
+the job fails without changing that issue. A quiet night leaves the issue alone. Each report still
+runs when the other fails.
 
 ### Test projects
 
-`vite.config.ts` splits Vitest into projects by what each test needs to run.
+`vite.config.vitest.ts` splits Vitest into projects by what each test needs to run.
 [Focused checks](agent-verification.md#focused-checks) covers passing `--project` for focused runs.
 Select a whole project with `pnpm exec vitest run --project=<name>`.
 
@@ -446,8 +455,7 @@ to no project or to more than one.
 `src/vitest-setup-client-state.ts` resets the worker’s shared state before each `client` file. After
 each test, it unmounts Testing Library components and runs the same reset. Suites still dispose of
 resources they create directly, such as their own `$effect.root` or event listeners. Seed shared
-state in `beforeEach`: the reset undoes a file’s top-level code before its first test, and a suite’s
-`beforeAll` state lasts only until the first test ends.
+state in `beforeEach`: the reset undoes a file’s top-level code before its first test.
 
 | State                     | Teardown                                                                                                                                                                                                 |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -530,28 +538,35 @@ step, `pnpm run verify -- --step=audit`, stays available.
 `.github/workflows/ci.yml` also runs the accessibility and PWA Playwright suites against the build
 job's output when `src/`, `static/`, `tests/`, or their configs change; see
 [accessibility testing](accessibility-testing.md) and [PWA verification](pwa-verification.md). Its
-“CI passed” job aggregates the merge checks & accepts skipped audits & browser jobs. Scheduled
-reporting jobs stay outside that gate, so it is the one check to require for merging.
+“CI passed” job aggregates the merge checks & accepts skipped audits, browser jobs, & suites on a
+quiet night. Scheduled reporting jobs stay outside that gate, so it is the one check to require for
+merging.
 
 ### Linting & formatting
 
 `pnpm run lint` runs five tools, each covering what the others can't:
 
-| Tool       | Config                | Covers                                                                                    |
-| ---------- | --------------------- | ----------------------------------------------------------------------------------------- |
-| oxfmt      | `.oxfmtrc.json`       | Formatting, import-statement sorting, & Tailwind class sorting, in every file type        |
-| oxlint     | `.oxlintrc.json`      | Every script, including `.svelte` `<script>` blocks; type-aware rules through tsgolint    |
-| ESLint     | `eslint.config.js`    | `.svelte` & `.svelte.{js,ts}` only: eslint-plugin-svelte, template-aware unused variables |
-| Stylelint  | `stylelint.config.js` | Scoped CSS; see [styling](styling.md#lint-rules)                                          |
-| ShellCheck | `.shellcheckrc`       | Every tracked `*.sh`, through `pnpm run lint:shell`, which uses the system `shellcheck`   |
+| Tool       | Config                | Covers                                                                                  |
+| ---------- | --------------------- | --------------------------------------------------------------------------------------- |
+| oxfmt      | `oxfmt.config.ts`     | Formatting, import-statement sorting, & Tailwind class sorting, in every file type      |
+| oxlint     | `oxlint.config.ts`    | Every script, including `.svelte` `<script>` blocks; type-aware rules through tsgolint  |
+| ESLint     | `eslint.config.js`    | `.svelte` only: eslint-plugin-svelte, template-aware unused variables                   |
+| Stylelint  | `stylelint.config.js` | Scoped CSS; see [styling](styling.md#lint-rules)                                        |
+| ShellCheck | `.shellcheckrc`       | Every tracked `*.sh`, through `pnpm run lint:shell`, which uses the system `shellcheck` |
 
-oxlint enables every category except `nursery`, with the `eslint`, `typescript`, `unicorn`, `oxc`,
-`import`, `promise`, `node`, & `jsdoc` plugins (plus `vitest` for `*.test.ts`), and adds
-typescript-eslint's strict & stylistic type-checked rules and eslint-plugin-perfectionist (as an
-oxlint JS plugin) for sorting object keys, types, unions, & named imports and exports. Because whole
-categories are on, an oxlint upgrade that adds rules fails lint until each new rule is fixed or
-turned off with a reason. Every `off` in `.oxlintrc.json` carries a one-line reason; see
-[oxlint rule decisions](#oxlint-rule-decisions).
+oxlint enables every category except `nursery` & `restriction`, with the `eslint`, `typescript`,
+`unicorn`, `oxc`, `import`, `promise`, & `node` plugins (plus `vitest` for `*.test.ts`), and adds
+four `nursery` rules (one of them, `no-undef`, only for JavaScript files), eight `restriction`
+rules, and eslint-plugin-perfectionist (as an oxlint JS plugin) for sorting types, unions, enums, &
+named exports. Oxlint's own `sort-keys` & `sort-imports` sort object keys & the names in an import.
+`sort-keys` puts uppercase first & has no exceptions, so use an array where order matters. An oxlint
+upgrade that adds a rule to an enabled category fails lint until its findings are fixed or the rule
+is turned off with a reason. New `nursery` & `restriction` rules stay off, so check the release
+notes for ones worth naming.
+
+Every tool starts from its defaults; the [Oxlint rule policy](#oxlint-rule-policy) says when to
+depart from them. Don't list a rule that its category already enables, an option that matches the
+default, or an ignore pattern that `.gitignore` covers.
 
 #### Test rules
 
@@ -560,7 +575,7 @@ natively and loads `eslint-plugin-playwright` as a JS plugin (the same way as pe
 
 | Rule                             | Owner                                 | Scope                                                    |
 | -------------------------------- | ------------------------------------- | -------------------------------------------------------- |
-| `vitest/expect-expect`           | oxlint, built in                      | `*.test.ts`; `expect*` helpers count                     |
+| `vitest/expect-expect`           | oxlint, built in                      | `*.test.ts`                                              |
 | `vitest/no-conditional-expect`   | oxlint, built in                      | `*.test.ts`                                              |
 | `playwright/no-wait-for-timeout` | `eslint-plugin-playwright`, in oxlint | `tests/**/*.spec.ts`, `tests/pwa`, accessibility helpers |
 | `playwright/no-raw-locators`     | `eslint-plugin-playwright`, in oxlint | Same, except the three files below                       |
@@ -569,21 +584,22 @@ Wait with `expect(...).toBeVisible()`, `expect.poll`, or `settledBox`, never a s
 `getByRole`, `getByLabel`, and `getByTestId`. Where a role can't express the query (an anchor id, a
 decorative `data-*` hook), put the raw locator in a helper or add a one-line
 `oxlint-disable-next-line playwright/no-raw-locators -- reason`. `geometry.spec.ts`, `seo.spec.ts`,
-and `support/geometry.ts` are exempt in `.oxlintrc.json`: they measure layout on `data-*` hooks and
-read `<meta>` tags, which have no role or accessible name.
+and `support/geometry.ts` are exempt in `oxlint.config.ts`: they measure layout on `data-*` hooks
+and read `<meta>` tags, which have no role or accessible name.
 
 TypeScript's `noImplicitReturns` stands in for oxlint's `typescript/consistent-return`, which can't
-see that an exhaustive `switch` returns on every path.
+see that an exhaustive `switch` returns on every path. It also wants `return undefined` in a
+function that returns a value elsewhere, and `unicorn/no-useless-undefined` removes that.
 
 #### Tool ownership
 
-`tests/lint-ownership.test.ts` lints the probes in `tests/lint-probes/` and pins this matrix, so a
-boundary change fails a test instead of silently dropping coverage:
+`tests/lint-ownership.test.ts` writes probe files, lints them, and pins this matrix, so a boundary
+change fails a test instead of silently dropping coverage:
 
 | Surface                    | Untyped oxlint rules | Type-aware oxlint rules | ESLint template rules |
 | -------------------------- | -------------------- | ----------------------- | --------------------- |
 | `.ts`                      | Yes                  | Yes                     | No                    |
-| `.svelte.ts`               | Yes                  | Yes                     | No                    |
+| `.svelte.ts`               | Yes, & Svelte’s      | Yes                     | No                    |
 | `.svelte` `<script>` block | Yes                  | **No** (gap)            | No                    |
 | `.svelte` template         | No                   | No                      | Yes                   |
 
@@ -598,60 +614,140 @@ script, switch on a local variable and use `return value satisfies never;` in th
 `svelte-check` reports any union member that reaches that branch. You can also move the switch to a
 `.ts` module, where oxlint checks for missing cases.
 
-The same test checks that oxfmt formats `.svelte` files. That needs `.oxfmtrc.json`'s `svelte`
+ESLint reads only `.svelte` files. It can go once Oxlint can do all of this:
+
+1. **Read Svelte templates, for its own rules & JS plugins.** `eslint-plugin-svelte` & our two local
+   rules check markup.
+2. **Track variables across the script & template.** A variable used only in the markup looks unused
+   to Oxlint, and one that only the markup assigns looks like it should be a `const`.
+3. **Know Svelte's runes.** Its `no-undef` reports `$state` & `$props` as undefined.
+4. **Run `no-restricted-syntax`,** which keeps `$props()` on `let`. A small local rule could replace
+   it.
+
+`.svelte.ts` files have no template, so Oxlint runs `eslint-plugin-svelte` on them as a JS plugin.
+
+The same test checks that oxfmt formats `.svelte` files. That needs `oxfmt.config.ts`'s `svelte`
 option; without it, `oxfmt --check` skips every `.svelte` file without saying so.
 
 The local ESLint rule `no-raw-internal-href` rejects literal internal routes like `href="/about"`
 and accepts `localizedHref(...)` or any other expression. It replaces
 `svelte/no-navigation-without-resolve`, which needs type information to recognize `localizedHref()`.
 
-#### Oxlint rule decisions
+#### Oxlint rule policy
 
-Rules turned off in `.oxlintrc.json` fall into three groups:
+Code style should never be a question, for people or for agents. Strict rules settle each one once,
+such as whether an array type is `T[]` or `Array<T>`.
 
-- **Rejected:** conflicts with a convention this repo keeps on purpose (named exports, `null` from
-  DOM APIs, oxfmt's output, and so on). The inline reason is the whole record; revisit only if the
-  convention changes.
-- **Contradicted:** a stricter or overlapping rule is on (`default-case` versus
-  `switch-exhaustiveness-check` in TypeScript modules, for example).
-- **Deferred:** worthwhile, but the backlog needs its own scoping. Each has a revisit condition:
+For rules:
 
-| Rule                                             | Findings | Revisit when                                                               |
-| ------------------------------------------------ | -------- | -------------------------------------------------------------------------- |
-| `typescript/no-unsafe-type-assertion`            | 1,943    | A dedicated issue scopes the assertion backlog                             |
-| `typescript/strict-boolean-expressions`          | 212      | After the assertion cleanup; many hits are `string \| undefined` checks    |
-| `typescript/strict-void-return`                  | 81       | Callback-typing cleanup is scoped                                          |
-| `typescript/consistent-return`                   | 27       | tsgolint treats exhaustive `switch` statements as returning                |
-| `eslint/require-unicode-regexp`                  | 239      | A regex audit confirms the `u`/`v` flag changes no pattern's meaning       |
-| `eslint/prefer-named-capture-group`              | 38       | Same audit                                                                 |
-| `unicorn/no-useless-undefined`                   | 102      | `noImplicitReturns` settles explicit `return undefined` style              |
-| `eslint/max-*`, `complexity`, `max-nested-calls` | 25–313   | Thresholds are chosen from the current distribution                        |
-| `eslint/no-inline-comments`                      | 31       | Trailing-comment style (including this config's reasons) is decided        |
-| `import/no-relative-parent-imports`              | 124      | `#lib`-style imports exist for `pipeline/` and `scripts/` too              |
-| `import/max-dependencies`                        | 32       | Thresholds are chosen                                                      |
-| `vitest/prefer-strict-equal`                     | 719      | Fixtures are audited for `undefined` properties that `toStrictEqual` sees  |
-| `vitest/no-conditional-in-test`                  | 179      | Table-driven tests move to `it.each`                                       |
-| `vitest/require-mock-type-parameters`            | 126      | Mocks are typed in a dedicated pass                                        |
-| `vitest/prefer-import-in-mock`                   | 39       | Partial module mocks are typed (its `import()` form type-checks factories) |
+1. **On, with default options,** is the starting point for every rule in an enabled category. That
+   includes the size limits, such as 10 statements per function.
+2. **A rule may be off** only when another rule, a tool, or a platform such as SvelteKit makes it
+   impossible to follow. The comment names the other side. If only some files conflict, the rule is
+   off only there. For example, `import/no-nodejs-modules` is off for tools & tests, so it still
+   guards the app.
+3. **A preference is the last resort.** The maintainer decides each one after seeing real examples
+   of the fix. The goal is none.
+4. **`restriction` stays off as a category,** because Oxlint's source says not to enable it whole:
+   its rules ban reasonable code, such as optional chaining, & can contradict each other. The eight
+   rules that are on by name each give their reason in the config.
+5. **`nursery` stays off as a category,** because its rules are unfinished. Four are on by name.
+
+For tools:
+
+6. **Pick Ox over ES.** When Oxlint or oxfmt can do a job that ESLint or an ESLint plugin does, use
+   the Ox tool. ESLint stays only for Svelte templates, until Oxlint can read them.
+7. **Use one setup.** Sub-projects use the root config & the root lint command.
+8. **Fewer lines win.** Before adding an option or an override, look for a code change that makes it
+   unnecessary.
+
+`oxlint.config.ts` sorts every rule that's off for all files into two sections: conflicts &
+preferences. The Vitest override repeats them for the test rules.
+
+`eslint/max-lines` allows 300 lines of code in a file, not counting comments & blank lines.
+`import/max-dependencies` allows 10 imports, not counting type imports. When a file goes over, split
+it where its subject changes. Put the pieces in a folder named after the file, & import each name
+from the module that defines it, instead of re-exporting it from the old file. Tests are exempt from
+both limits, & `.svelte` files from the import limit. Exempt another file, by name, only when it's a
+table of data or exists to bring many modules together.
+
+`eslint/max-statements` allows 10 statements in a function, & `eslint/max-lines-per-function` allows
+50 lines, or 150 in tests, where a `describe` block counts as a function. When a function goes over,
+move a step into a function with its own name. Exempt a file, by name, only when its function is a
+table of data or the maintainer decides that splitting it would make it harder to follow.
+
+`typescript/no-unsafe-type-assertion` is on outside tests. Check a value with a type guard or a
+helper, such as `hasKey` in `src/lib/utils/record.ts`. The pipeline reads game data with the helpers
+in `pipeline/src/data-shapes.ts` & `pipeline/src/ids.ts`, and the scripts read JSON with
+`scripts/lib/check-json.ts`; all of them throw on a value they don’t expect. Where TypeScript can’t
+follow the proof, disable the rule on that line and say why the assertion is safe. The rule is off
+in tests, because fixtures assert partial objects & branded IDs on purpose, and a wrong assertion
+there fails the test.
+
+`typescript/prefer-readonly-parameter-types` is on outside tests, so a function can't change what
+it's given unless its parameter's type says so. Declare shared types read-only where they're
+defined, with `readonly` fields & arrays. For a parameter written in place, use `Readonly<{ … }>`.
+When a function changes a value on purpose, mark it with one of the types in
+`src/lib/utils/mutable.ts`:
+
+- `Mutable<T>` marks data that the function edits, as in `(draft: Mutable<ProgressState>)`.
+- `Stateful<T>` marks a value whose own fields or methods change it, such as a store, a session, or
+  a Playwright `Page`. What its fields hold keeps its own type.
+
+The rule has four limits:
+
+- TypeScript lets you pass a read-only object where a changeable one is expected, as long as its
+  read-only members are plain fields. Passing `Readonly<{ day: number }>` to
+  `(clock: Mutable<{ day: number }>)` isn't an error, so check that the caller expects the change.
+  TypeScript does reject a read-only array, map, or set there.
+- It doesn't check a parameter whose type is inferred, such as a callback's.
+- It doesn't run on `.svelte` files, because no type-aware rule does.
+- It accepts the types in the config's `allow` list by name, wherever they come from. The list
+  includes every browser type, so it skips a project type that shares a browser type's name, such as
+  `Range` in `src/lib/engine/mark-random.ts`. Check that such a type is read-only yourself.
+
+`eslint/require-unicode-regexp` accepts the `u` or `v` flag. Write `u`, which every supported
+browser has; use `v` only for a pattern that needs its set operations, as
+`tests/localization/allowed-latin.ts` does. With `i`, both flags also match `ſ` as `s` & the Kelvin
+sign as `k`.
+
+`oxc/no-map-spread` flags a `map` callback that copies each object with a spread. Don't take its
+suggested fix, `Object.assign(item, …)`, unless the callback just created `item`: on tracker data or
+progress, it changes the object every other reader shares. Name the fields the result needs, or
+build the list in a loop.
+
+`promise/avoid-new` bans `new Promise(…)`. Use `Promise.withResolvers` in tests & scripts. App code
+runs in browsers that may lack it, so use `createDeferred` in `src/lib/utils/deferred.ts` there.
+
+`eslint/prefer-named-capture-group` wants every capture named, as in `/v(?<version>\d+)/u`, and
+`(?:…)` for a group that only holds alternatives or a repeat. The name documents the pattern.
+Reading a capture by position, as in `match[1]`, is fine: TypeScript doesn't check group names, so
+`match.groups` adds a check that can't fail & no safety.
+
+`vitest/valid-expect` allows one argument, so put what a failing loop should name in the compared
+value: `expect([key, total]).toStrictEqual([key, 3])`. `vitest/prefer-lowercase-title` applies to
+`describe`, too; write a component's name as `<SearchResults>`.
+
+`vitest/no-hooks` allows `beforeEach` & `afterEach`. Instead of `beforeAll`, load shared read-only
+data with a top-level `await`, or build it in a helper that keeps its first result.
+
+`eslint/capitalized-comments` skips a comment that starts with a backtick, so put a leading path,
+file name, or identifier in backticks. Reword a comment that starts with a lowercase tool name, such
+as pnpm, instead of letting the automatic fix write “Pnpm”.
 
 `eslint/no-await-in-loop` is on everywhere except Playwright specs, whose awaits drive one page
 through ordered steps. Elsewhere, an intentionally sequential loop carries a disable comment naming
 why.
 
-#### Lint timings
+#### Ignore comments
 
-| Measurement                          | Before (#486) | After |
-| ------------------------------------ | ------------- | ----- |
-| `pnpm run lint`, cold ESLint cache   | 6.0 s         | 5.0 s |
-| `pnpm run lint`, warm ESLint cache   | 3.3 s         | 3.3 s |
-| CI "Run pnpm run lint" step (ubuntu) | 22 s          | TBD   |
-
-Suppressions follow the tool that owns the rule. Use `// oxlint-disable-next-line <rule> -- reason`
-for oxlint rules and `// eslint-disable-next-line svelte/<rule> -- reason` (or the
-`<!-- eslint-disable ... -->` form in templates) for ESLint rules. In `.svelte` files, ESLint
-reports an `eslint-disable` comment for a rule it doesn't run as unused, so use `oxlint-disable`
-there for oxlint's rules. For ShellCheck, put `# shellcheck disable=SC<code> # reason` on the line
-above the finding.
+Ignore comments follow the tool that owns the rule. Use
+`// oxlint-disable-next-line <rule> -- reason` for oxlint rules and
+`// eslint-disable-next-line svelte/<rule> -- reason` (or the `<!-- eslint-disable ... -->` form in
+templates) for ESLint rules. Each linter reads only its own comments, & reports one that no longer
+suppresses anything as an error. In `.svelte.ts` files, every rule is oxlint's, including
+`svelte/*`. For ShellCheck, put `# shellcheck disable=SC<code> # reason` on the line above the
+finding.
 
 ### Full local matrix
 

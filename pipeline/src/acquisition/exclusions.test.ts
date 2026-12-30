@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import type { CosmeticId } from "#lib/types/tracker-data.js";
+
 import { validateCosmeticExclusionSources } from "../overrides/exclusions.js";
 import { makeFiddle } from "../test-helpers.js";
 import { collectNaturalSources } from "./collectors/natural.js";
 import { cosmeticExclusions, getExcludedCosmeticIds } from "./exclusions.js";
-import { CosmeticSourceAccumulator, ItemSourceAccumulator } from "./source-accumulator.js";
-
-import type { CosmeticId } from "#lib/types/tracker-data.js";
+import { SourceAccumulator } from "./source-accumulator.js";
 
 describe("cosmetic exclusions", () => {
   it("rejects an exclusion when the production collector finds its native perk reward", () => {
@@ -15,17 +15,22 @@ describe("cosmetic exclusions", () => {
         earthly_essence: { spring: [{ inner_data: "head_flower_hat", item_id: "cosmetic" }] },
       },
     });
-    const cosmetics = new CosmeticSourceAccumulator();
+    const cosmetics = new SourceAccumulator("cosmetics");
+
     expect(() => {
       validateCosmeticExclusionSources(fiddle, cosmetics);
     }).not.toThrow();
-    collectNaturalSources(fiddle, new ItemSourceAccumulator(), cosmetics);
-    expect(cosmetics.get("head_flower_hat" as CosmeticId)).toEqual([
+
+    collectNaturalSources(fiddle, new SourceAccumulator("items"), {
+      cosmeticAccumulator: cosmetics,
+    });
+
+    expect(cosmetics.get("head_flower_hat" as CosmeticId)).toStrictEqual([
       {
-        type: "perk_drop",
         activity: "crop_harvest",
-        availability: { type: "season", seasons: ["spring"] },
+        availability: { seasons: ["spring"], type: "season" },
         perkId: "earthly_essence",
+        type: "perk_drop",
       },
     ]);
     expect(() => {
@@ -46,20 +51,23 @@ describe("cosmetic exclusions", () => {
       },
     });
     const ids = getExcludedCosmeticIds(fiddle);
+
     expect(ids.has("baby_back_new_child_darker" as CosmeticId)).toBe(true);
     expect(ids.has("baby_back_new_child_lighter" as CosmeticId)).toBe(true);
     expect(ids.has("new_seridia_outfit" as CosmeticId)).toBe(true);
     expect(ids.has("baby_backpack" as CosmeticId)).toBe(false);
+
     for (const entry of cosmeticExclusions(fiddle)) {
       expect(entry).toMatchObject({ value: true });
-      expect(entry.evidence).toBeTruthy();
-      expect(entry.reason).toBeTruthy();
+      expect(entry.evidence).toMatch(/\S/u);
+      expect(entry.reason).toMatch(/\S/u);
     }
   });
 
   it("retains the two reviewed unresolved exclusions", () => {
     const ids = getExcludedCosmeticIds(makeFiddle());
-    expect([...ids]).toEqual(["back_gear_march_mistrian_shield", "head_flower_hat"]);
+
+    expect([...ids]).toStrictEqual(["back_gear_march_mistrian_shield", "head_flower_hat"]);
   });
 
   it("rejects malformed native costume configuration", () => {

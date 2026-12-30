@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { AcquisitionReferenceIndex } from "./reference-index.js";
 
-describe("AcquisitionReferenceIndex", () => {
+describe("acquisition reference index", () => {
   it("resolves reviewed non-native IDs alongside native ones", () => {
     const index = AcquisitionReferenceIndex.from({
       native: { monsters: ["cat_void"] },

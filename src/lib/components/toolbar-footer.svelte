@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { afterNavigate } from "$app/navigation";
+  import { page } from "$app/state";
   import IconClock from "@tabler/icons-svelte-runes/icons/clock";
   import IconFilter from "@tabler/icons-svelte-runes/icons/filter";
   import IconMessageReport from "@tabler/icons-svelte-runes/icons/message-report";
@@ -21,6 +23,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
   import { getName } from "#lib/data/names.js";
+  import type { PageMetadata } from "#lib/data/page-metadata.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { stripLocale } from "#lib/i18n/locale-path.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
@@ -28,12 +31,8 @@
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";
   import { seasonLabel, weatherLabel } from "#lib/utils/format.js";
-  import { afterNavigate } from "$app/navigation";
-  import { page } from "$app/state";
 
-  import type { PageMetadata } from "#lib/data/page-metadata.js";
-
-  type ActivePanel = "clock" | "feedback" | "settings" | "sync" | "visibility" | null;
+  type ActivePanel = "clock" | "feedback" | "settings" | "sync" | "visibility" | undefined;
 
   // The root layout resolves `metadata` (including the error-page fallback) and passes it down, so
   // this never reads `page.data.metadata`, which is absent when no `+page.ts` load ran.
@@ -42,7 +41,7 @@
   const feedbackContext = getFeedbackContext();
   // Route matching below is keyed by the unprefixed route, not the locale-prefixed browser URL.
   let pathname = $derived(stripLocale(page.url.pathname));
-  let toolbar = $derived(metadata.toolbar === "hidden" ? null : metadata.toolbar);
+  let toolbar = $derived(metadata.toolbar === "hidden" ? undefined : metadata.toolbar);
   let toolbarAccent = $derived(metadata.accent);
 
   let syncing = $derived(userState.syncLane !== undefined);
@@ -63,24 +62,26 @@
     ) {
       return /* @wc-include */ "needs a look";
     }
-    if (syncReceiver.gapDays !== undefined) return /* @wc-include */ "no new saves in a while";
+    if (syncReceiver.gapDays !== undefined) {
+      return /* @wc-include */ "no new saves in a while";
+    }
     if (syncReceiver.status.kind === "paused" || upload === "paused") {
       return /* @wc-include */ "paused";
     }
-    if (syncReceiver.status.kind === "unreachable" || upload === "unreachable") {
-      return /* @wc-include */ "can’t connect";
-    }
-    return /* @wc-include */ "up to date";
+    return syncReceiver.status.kind === "unreachable" || upload === "unreachable"
+      ? /* @wc-include */ "can’t connect"
+      : /* @wc-include */ "up to date";
   });
 
-  let activePanel = $state<ActivePanel>(null);
-  let panelElement = $state<HTMLElement | null>(null);
-  let panelOpener: HTMLElement | null = null;
+  let activePanel = $state<ActivePanel>();
+  let panelElement = $state<HTMLElement>();
+  let panelOpener: HTMLElement | undefined;
 
   $effect(() => {
     if (feedbackContext.errorReportRequest) {
       untrack(() => {
-        panelOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        panelOpener =
+          document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
         activePanel = "feedback";
       });
     }
@@ -93,11 +94,56 @@
     };
   });
 
+  const togglePanel = (panel: Exclude<ActivePanel, undefined>): void => {
+    if (activePanel === panel) {
+      closePanel();
+      return;
+    }
+    panelOpener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    activePanel = panel;
+    if (panel === "clock") {
+      trackingReminders.clearClockHint();
+    }
+    if (panel !== "feedback") {
+      void afterTick(() => {
+        if (activePanel === panel) {
+          panelElement?.querySelector<HTMLElement>("button, a")?.focus();
+        }
+      });
+    }
+  };
+
+  const afterTick = async (run: () => void): Promise<void> => {
+    await tick();
+    run();
+  };
+
+  const closePanel = (restoreFocus = true): void => {
+    if (activePanel === undefined) {
+      return;
+    }
+    activePanel = undefined;
+    const focusTarget = panelOpener;
+    panelOpener = undefined;
+    if (restoreFocus) {
+      void afterTick(() => {
+        if (activePanel === undefined && !toolbarState.searchOpen && focusTarget?.isConnected) {
+          focusTarget.focus();
+        }
+      });
+    }
+  };
+
   // Another component, like the empty-state link, asked for the filter panel.
   $effect(() => {
-    if (toolbarState.filterPanelRequest === 0) return;
+    if (toolbarState.filterPanelRequest === 0) {
+      return;
+    }
     untrack(() => {
-      if (toolbar?.filter && activePanel !== "visibility") togglePanel("visibility");
+      if (toolbar?.filter && activePanel !== "visibility") {
+        togglePanel("visibility");
+      }
     });
   });
 
@@ -105,7 +151,9 @@
   // `offsetTop` is viewport-relative and ignores its fly-in transform, unlike the bounding box.
   $effect(() => {
     const panel = panelElement;
-    if (!panel) return;
+    if (!panel) {
+      return;
+    }
     const measure = (): void => {
       toolbarState.panelClearance = Math.max(0, globalThis.innerHeight - panel.offsetTop);
     };
@@ -121,103 +169,77 @@
 
   // Stopping, here or in another tab, leaves the sync panel nothing to say.
   $effect(() => {
-    if (!syncing && activePanel === "sync") closePanel(false);
+    if (!syncing && activePanel === "sync") {
+      closePanel(false);
+    }
   });
 
   afterNavigate(({ shallow }) => {
-    if (shallow) return;
+    if (shallow) {
+      return;
+    }
     closePanel(false);
     feedbackContext.errorReportRequest = undefined;
     clearTimeout(debounceTimer);
     feedbackContext.reset();
   });
 
-  export function isOverlayActive(): boolean {
-    return activePanel !== null || feedbackContext.isPicking;
-  }
+  const isOverlayActive = (): boolean => activePanel !== undefined || feedbackContext.isPicking;
 
-  async function afterTick(run: () => void): Promise<void> {
-    await tick();
-    run();
-  }
-
-  function closePanel(restoreFocus = true): void {
-    if (activePanel === null) return;
-    activePanel = null;
-    const focusTarget = panelOpener;
-    panelOpener = null;
-    if (restoreFocus) {
-      void afterTick(() => {
-        if (activePanel === null && !toolbarState.searchOpen && focusTarget?.isConnected) {
-          focusTarget.focus();
-        }
-      });
-    }
-  }
-
-  function togglePanel(panel: Exclude<ActivePanel, null>): void {
-    if (activePanel === panel) {
-      closePanel();
-      return;
-    }
-    panelOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    activePanel = panel;
-    if (panel === "clock") trackingReminders.clearClockHint();
-    if (panel !== "feedback") {
-      void afterTick(() => {
-        if (activePanel === panel) panelElement?.querySelector<HTMLElement>("button, a")?.focus();
-      });
-    }
-  }
-
-  let searchInput = $state<HTMLInputElement | null>(null);
-  let searchOpener: HTMLElement | null = null;
+  let searchInput = $state<HTMLInputElement>();
+  let searchOpener: HTMLElement | undefined;
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(debounceTimer));
 
-  function closeSearch(): void {
+  const closeSearch = (): void => {
     clearTimeout(debounceTimer);
     toolbarState.closeSearch();
     const focusTarget = searchOpener;
-    searchOpener = null;
+    searchOpener = undefined;
     void afterTick(() => {
       const restoredTarget = focusTarget?.isConnected
         ? focusTarget
         : document.querySelector<HTMLElement>("[data-toolbar-search-trigger]");
       restoredTarget?.focus();
     });
-  }
+  };
 
-  function handleSearchInput(event: Event): void {
+  /** Waits for a pause in typing before the page filters. */
+  const SEARCH_DEBOUNCE_MS = 200;
+
+  const handleSearchInput = (event: Event): void => {
     const target = event.target as HTMLInputElement;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       toolbarState.setSearchQuery(target.value);
-    }, 200);
-  }
+    }, SEARCH_DEBOUNCE_MS);
+  };
 
-  function openSearch(): void {
+  const openSearch = (): void => {
     closePanel();
-    searchOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    searchOpener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     toolbarState.openSearch();
     flushSync();
     searchInput?.focus();
-  }
+  };
 
   let filtersActive = $derived(
     toolbarState.isSourceFilterNarrowing ||
       (toolbarState.hasAlmanacFilters && toolbarState.showUnobtainable),
   );
 
-  function resetFilters(): void {
+  const resetFilters = (): void => {
     toolbarState.resetSourceFilters();
     toolbarState.showUnobtainable = false;
     announceFilters();
-  }
+  };
   let filterStatus = $state("");
-  function announceFilters(): void {
+  const announceFilters = (): void => {
     filterStatus = filtersActive ? "Filters applied" : "All filters cleared";
-  }
+  };
+
+  export { isOverlayActive };
 </script>
 
 {#if toolbar}
@@ -230,7 +252,7 @@
         open={activePanel === "feedback"}
         onClose={closePanel}
         pickerEnabled
-        restoreFocus={activePanel === null && !toolbarState.searchOpen}
+        restoreFocus={activePanel === undefined && !toolbarState.searchOpen}
       />
     {/key}
   {/key}
@@ -264,15 +286,19 @@
               aria-label="Clear search"
               onclick={() => {
                 toolbarState.setSearchQuery("");
-              }}>×</button
+              }}
             >
+              ×
+            </button>
           {/if}
         </div>
         <button
           class="min-h-11 px-2 font-controls text-xs text-muted-foreground hover:text-foreground"
           type="button"
-          onclick={closeSearch}>{getName("ui", "cancel", page.data.locale)}</button
+          onclick={closeSearch}
         >
+          {getName("ui", "cancel", page.data.locale)}
+        </button>
       </div>
     {:else}
       <div class="flex items-end justify-between gap-3">
@@ -360,15 +386,17 @@
                 ? 'floating-tool--active'
                 : ''}"
               type="button"
-              aria-label={trackingReminders.clockHint
-                ? `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
-                    userState.state.worldState.weather,
-                    userState.state.worldState.season,
-                  )}. This sorts your lists; set today’s day.`
-                : `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
-                    userState.state.worldState.weather,
-                    userState.state.worldState.season,
-                  )}`}
+              aria-label={
+                trackingReminders.clockHint
+                  ? `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
+                      userState.state.worldState.weather,
+                      userState.state.worldState.season,
+                    )}. This sorts your lists; set today’s day.`
+                  : `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
+                      userState.state.worldState.weather,
+                      userState.state.worldState.season,
+                    )}`
+              }
               aria-expanded={activePanel === "clock"}
               aria-controls="clock-panel"
               onclick={() => {
@@ -395,7 +423,12 @@
     {/if}
   </nav>
 
-  {#if activePanel === "clock" || activePanel === "settings" || activePanel === "visibility" || activePanel === "sync"}
+  {#if
+    activePanel === "clock" ||
+    activePanel === "settings" ||
+    activePanel === "visibility" ||
+    activePanel === "sync"
+  }
     <PanelOverlay
       bind:element={panelElement}
       animateOut

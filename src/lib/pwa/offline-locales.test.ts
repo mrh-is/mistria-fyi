@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CACHE_LOCALES_MESSAGE } from "#lib/pwa/service-worker-cache.js";
+import { CACHE_LOCALES_MESSAGE } from "#lib/pwa/service-worker-cache/locales.js";
 
 import { ensureLocaleCachedOffline, keepLocaleOffline } from "./offline-locales.js";
 
-function container() {
-  const postMessage = vi.fn();
+const container = () => {
+  const postMessage = vi.fn<() => void>();
   const ready = Promise.resolve({
     active: { postMessage },
   } as unknown as ServiceWorkerRegistration);
   return { postMessage, ready };
-}
+};
 
-describe("keepLocaleOffline", () => {
+describe(keepLocaleOffline, () => {
   it("asks the active worker to cache the locale plus English for search, naming the current one", async () => {
     const { postMessage, ready } = container();
 
@@ -20,9 +20,9 @@ describe("keepLocaleOffline", () => {
     await ready;
 
     expect(postMessage).toHaveBeenCalledWith({
-      type: CACHE_LOCALES_MESSAGE,
       current: "ja",
       locales: ["en", "ja"],
+      type: CACHE_LOCALES_MESSAGE,
     });
   });
 
@@ -33,16 +33,16 @@ describe("keepLocaleOffline", () => {
     await ready;
 
     expect(postMessage).toHaveBeenCalledWith({
-      type: CACHE_LOCALES_MESSAGE,
       current: "en",
       locales: ["en"],
+      type: CACHE_LOCALES_MESSAGE,
     });
   });
 
   it("also asks a new version installing or waiting to take over", async () => {
-    const active = vi.fn();
-    const installing = vi.fn();
-    const waiting = vi.fn();
+    const active = vi.fn<() => void>();
+    const installing = vi.fn<() => void>();
+    const waiting = vi.fn<() => void>();
     const ready = Promise.resolve({
       active: { postMessage: active },
       installing: { postMessage: installing },
@@ -52,7 +52,8 @@ describe("keepLocaleOffline", () => {
     keepLocaleOffline("ja", { ready });
     await ready;
 
-    const message = { type: CACHE_LOCALES_MESSAGE, current: "ja", locales: ["en", "ja"] };
+    const message = { current: "ja", locales: ["en", "ja"], type: CACHE_LOCALES_MESSAGE };
+
     expect(active).toHaveBeenCalledWith(message);
     // An installing version may already have read the previous locale (#18).
     expect(installing).toHaveBeenCalledWith(message);
@@ -66,20 +67,24 @@ describe("keepLocaleOffline", () => {
   });
 });
 
-function controller(reply?: (data: unknown) => { failed: string[] }) {
-  const postMessage = vi.fn((data: unknown, [port]: [MessagePort]) => {
-    if (reply) port.postMessage(reply(data));
-  });
+const controller = (reply?: (data: unknown) => { failed: string[] }) => {
+  const postMessage = vi.fn<(data: unknown, ports: [MessagePort]) => void>(
+    (data: unknown, [port]: [MessagePort]) => {
+      if (reply) {
+        port.postMessage(reply(data));
+      }
+    },
+  );
   return { controller: { postMessage } as unknown as ServiceWorker, postMessage };
-}
+};
 
-describe("ensureLocaleCachedOffline", () => {
+describe(ensureLocaleCachedOffline, () => {
   it("asks the controlling worker to cache just that locale", async () => {
     const { controller: worker, postMessage } = controller(() => ({ failed: [] }));
 
-    expect(await ensureLocaleCachedOffline("ja", { controller: worker })).toBe(true);
+    await expect(ensureLocaleCachedOffline("ja", { controller: worker })).resolves.toBe(true);
 
-    expect(postMessage).toHaveBeenCalledWith({ type: CACHE_LOCALES_MESSAGE, locales: ["ja"] }, [
+    expect(postMessage).toHaveBeenCalledWith({ locales: ["ja"], type: CACHE_LOCALES_MESSAGE }, [
       expect.any(MessagePort),
     ]);
   });
@@ -89,16 +94,16 @@ describe("ensureLocaleCachedOffline", () => {
       failed: ["/_app/immutable/chunks/ja-a.js"],
     }));
 
-    expect(await ensureLocaleCachedOffline("ja", { controller: worker })).toBe(false);
+    await expect(ensureLocaleCachedOffline("ja", { controller: worker })).resolves.toBe(false);
   });
 
   it("reports the locale unavailable when the worker never answers", async () => {
     const { controller: worker } = controller();
 
-    expect(await ensureLocaleCachedOffline("ja", { controller: worker }, 10)).toBe(false);
+    await expect(ensureLocaleCachedOffline("ja", { controller: worker }, 10)).resolves.toBe(false);
   });
 
   it("has no answer without a controlling worker", async () => {
-    expect(await ensureLocaleCachedOffline("ja", { controller: null })).toBeUndefined();
+    await expect(ensureLocaleCachedOffline("ja", { controller: null })).resolves.toBeUndefined();
   });
 });

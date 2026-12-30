@@ -1,29 +1,27 @@
-import { CURRENT_GAME_VERSION } from "#game-version";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { describe, expect, it, vi } from "vitest";
 
+import { CURRENT_GAME_VERSION } from "#game-version";
+
 import {
-  checkGameAssets,
-  checkGh,
-  checkGit,
-  checkNode,
-  checkPlaywright,
-  checkPnpm,
-  checkPnpmStore,
-  checkR2Token,
+  SECTIONS,
+  SECTION_NAMES,
   exitCode,
   formatReport,
   parseSections,
-  parseVersion,
-  realEnvironment,
   runChecks,
-  SECTION_NAMES,
-  SECTIONS,
 } from "./machine-doctor.js";
-
-import type { CommandOutput, Environment, ProcessRunner } from "./machine-doctor.js";
+import { checkGameAssets, checkPnpmStore, checkR2Token } from "./machine-doctor/asset-checks.js";
+import { parseVersion } from "./machine-doctor/check.js";
+import type { CommandOutput, Environment } from "./machine-doctor/check.js";
+import { realEnvironment } from "./machine-doctor/environment.js";
+import type { ProcessRunner } from "./machine-doctor/environment.js";
+import { checkGh, checkGit } from "./machine-doctor/git-checks.js";
+import { checkPlaywright } from "./machine-doctor/playwright-check.js";
+import { checkNode, checkPnpm } from "./machine-doctor/runtime-checks.js";
 
 const none: CommandOutput = { errorCode: "ENOENT", ok: false, stdout: "" };
 const files: Record<string, string> = {
@@ -31,7 +29,9 @@ const files: Record<string, string> = {
   "package.json": '{"engines": {"node": ">=24.15.0 <27.0.0"}, "packageManager": "pnpm@11.28.2"}',
 };
 
-function machine(overrides: Partial<Environment> & { commands?: Record<string, string> } = {}) {
+const machine = (
+  overrides: { commands?: Partial<Record<string, string>> } & Partial<Environment> = {},
+) => {
   const { commands = {}, ...rest } = overrides;
   const environment: Environment = {
     env: {},
@@ -41,7 +41,7 @@ function machine(overrides: Partial<Environment> & { commands?: Record<string, s
     nodeVersion: "24.21.0",
     platform: "darwin",
     read: (path) => files[basename(path)],
-    realpath: () => undefined,
+    realpath: () => {},
     root: "/repo",
     run: (command, args) => {
       const out = commands[[command, ...args].join(" ")];
@@ -51,28 +51,28 @@ function machine(overrides: Partial<Environment> & { commands?: Record<string, s
     ...rest,
   };
   return environment;
-}
+};
 
-describe("parseVersion", () => {
+describe(parseVersion, () => {
   it("reads the first dotted triple", () => {
-    expect(parseVersion("v24.21.0")).toEqual([24, 21, 0]);
+    expect(parseVersion("v24.21.0")).toStrictEqual([24, 21, 0]);
     expect(parseVersion("nope")).toBeUndefined();
   });
 });
 
-function readMalformedManifest(path: string): string | undefined {
-  return basename(path) === "package.json" ? "{" : files[basename(path)];
-}
+const readMalformedManifest = (path: string): string | undefined =>
+  basename(path) === "package.json" ? "{" : files[basename(path)];
 
-function readCaretEngines(path: string): string | undefined {
-  return basename(path) === "package.json" ? '{"engines": {"node": "^24"}}' : files[basename(path)];
-}
+const readCaretEngines = (path: string): string | undefined =>
+  basename(path) === "package.json" ? '{"engines": {"node": "^24"}}' : files[basename(path)];
 
-describe("checkNode", () => {
+describe(checkNode, () => {
   it("passes any release within package.json engines, since pnpm runs the pinned one", () => {
     expect(checkNode(machine()).status).toBe("ok");
     expect(checkNode(machine({ nodeVersion: "24.15.0" })).status).toBe("ok");
+
     const newer = checkNode(machine({ nodeVersion: "26.12.0" }));
+
     expect(newer.status).toBe("ok");
     expect(newer.detail).toContain("24.21.0");
   });
@@ -80,11 +80,13 @@ describe("checkNode", () => {
   it("flags a release outside engines, such as Claude Code cloud's Node 22", () => {
     for (const nodeVersion of ["22.22.0", "24.14.9", "27.0.0"]) {
       const result = checkNode(machine({ nodeVersion }));
+
       expect(result.status).toBe("wrong");
       expect(result.detail).toContain(nodeVersion);
       expect(result.fix).toContain(">=24.15.0 <27.0.0");
       expect(result.fix).toContain("brew install node@24 && brew link --force node@24");
     }
+
     expect(checkNode(machine({ nodeVersion: "27.0.0", platform: "win32" })).fix).toContain(
       "winget install OpenJS.NodeJS.LTS",
     );
@@ -105,7 +107,7 @@ describe("checkNode", () => {
   });
 });
 
-describe("checkPnpm", () => {
+describe(checkPnpm, () => {
   it("reports a missing pnpm with an install command for the pinned major", () => {
     expect(checkPnpm(machine())).toMatchObject({
       detail: "not found on PATH",
@@ -122,6 +124,7 @@ describe("checkPnpm", () => {
         run: () => ({ ok: false, stdout: "[ERROR] unable to open database file\nmore details" }),
       }),
     );
+
     expect(result).toMatchObject({
       detail: "[ERROR] unable to open database file",
       status: "wrong",
@@ -135,6 +138,7 @@ describe("checkPnpm", () => {
         run: () => ({ errorCode: "ETIMEDOUT", ok: false, stdout: "" }),
       }),
     );
+
     expect(result).toMatchObject({
       detail: expect.stringContaining("timed out") as string,
       status: "wrong",
@@ -144,11 +148,14 @@ describe("checkPnpm", () => {
 
   it("flags a launcher whose major differs from the pin", () => {
     const result = checkPnpm(machine({ commands: { "pnpm --version": "12.11.2\n" } }));
+
     expect(result.status).toBe("wrong");
     expect(result.fix).toContain("brew link --force pnpm@11");
+
     const linux = checkPnpm(
       machine({ commands: { "pnpm --version": "12.11.2\n" }, platform: "linux" }),
     );
+
     expect(linux.fix).toBe("pnpm self-update 11");
   });
 
@@ -157,7 +164,7 @@ describe("checkPnpm", () => {
   });
 });
 
-describe("Windows pnpm probe", () => {
+describe("pnpm probe on Windows", () => {
   it("detects a missing pnpm before cmd.exe can hide the missing executable", () => {
     const spawn = vi.fn<ProcessRunner>();
     spawn.mockReturnValueOnce({
@@ -169,6 +176,7 @@ describe("Windows pnpm probe", () => {
       stdout: "",
     });
     const result = checkPnpm(realEnvironment("/repo", "win32", spawn));
+
     expect(result).toMatchObject({
       detail: "not found on PATH",
       fix: expect.stringContaining("Install pnpm") as string,
@@ -197,6 +205,7 @@ describe("Windows pnpm probe", () => {
         stdout: "",
       });
     const result = checkPnpm(realEnvironment("/repo", "win32", spawn));
+
     expect(result).toMatchObject({ detail: "database unavailable", status: "wrong" });
     expect(result.fix).toBeUndefined();
     expect(spawn).toHaveBeenLastCalledWith(
@@ -207,12 +216,17 @@ describe("Windows pnpm probe", () => {
   });
 });
 
-describe("checkGit", () => {
+describe(checkGit, () => {
   it("checks long paths only on Windows", () => {
     const commands = { "git --version": "git version 2.50.0" };
-    expect(checkGit(machine({ commands })).map((r) => r.id)).not.toContain("git-longpaths");
+
+    expect(checkGit(machine({ commands })).map((result) => result.id)).not.toContain(
+      "git-longpaths",
+    );
+
     const windows = checkGit(machine({ commands, platform: "win32" }));
-    expect(windows.find((r) => r.id === "git-longpaths")?.status).toBe("wrong");
+
+    expect(windows.find((result) => result.id === "git-longpaths")?.status).toBe("wrong");
   });
 
   it("never prints the remote URL & flags SSH remotes", () => {
@@ -220,19 +234,24 @@ describe("checkGit", () => {
       "git --version": "git version 2.50.0",
       "git -C /repo remote get-url origin": "git@github.com:mrh-is/mistria-fyi.git",
     };
-    const remote = checkGit(machine({ commands })).find((r) => r.id === "git-remote");
+    const remote = checkGit(machine({ commands })).find((result) => result.id === "git-remote");
+
     expect(remote?.status).toBe("wrong");
     expect(JSON.stringify(remote)).not.toContain("git@github.com");
   });
 
   it("treats missing signing as a manual step, not a failure", () => {
     const results = checkGit(machine({ commands: { "git --version": "git version 2.50.0" } }));
-    expect(results.find((r) => r.id === "git-signing")?.status).toBe("manual");
+
+    expect(results.find((result) => result.id === "git-signing")?.status).toBe("manual");
   });
 
   it("reports tag signing only when tag.gpgsign is on", () => {
     const commands = { "git --version": "git version 2.50.0" };
-    expect(checkGit(machine({ commands })).map((r) => r.id)).not.toContain("git-tag-signing");
+
+    expect(checkGit(machine({ commands })).map((result) => result.id)).not.toContain(
+      "git-tag-signing",
+    );
   });
 
   it("warns that signed tags need a message when a key is configured", () => {
@@ -245,7 +264,8 @@ describe("checkGit", () => {
         },
       }),
     );
-    const tags = results.find((r) => r.id === "git-tag-signing");
+    const tags = results.find((result) => result.id === "git-tag-signing");
+
     expect(tags?.status).toBe("ok");
     expect(tags?.detail).toContain("tag.gpgsign=false");
   });
@@ -259,16 +279,18 @@ describe("checkGit", () => {
         },
       }),
     );
-    const tags = results.find((r) => r.id === "git-tag-signing");
+    const tags = results.find((result) => result.id === "git-tag-signing");
+
     expect(tags?.status).toBe("wrong");
     expect(tags?.fix).toContain("git config --global --unset tag.gpgsign");
   });
 });
 
-describe("checkGh", () => {
+describe(checkGh, () => {
   it("tells the user to log in rather than logging in", () => {
     const results = checkGh(machine({ commands: { "gh --version": "gh version 2" } }));
-    const auth = results.find((r) => r.id === "gh-auth");
+    const auth = results.find((result) => result.id === "gh-auth");
+
     expect(auth?.status).toBe("missing");
     expect(auth?.fix).toContain("gh auth login");
   });
@@ -277,13 +299,14 @@ describe("checkGh", () => {
     const results = checkGh(
       machine({ commands: { "gh --version": "gh", "gh auth status": "Token: gho_secret" } }),
     );
+
     expect(JSON.stringify(results)).not.toContain("gho_secret");
   });
 });
 
-describe("checkPlaywright", () => {
+describe(checkPlaywright, () => {
   const cache = "/home/test/Library/Caches/ms-playwright";
-  // pnpm's global virtual store: each package's dependencies sit beside it in the shared store.
+  // In pnpm's global virtual store, each package's dependencies sit beside it.
   const links = "/home/test/Library/pnpm/store/v11/links";
   const core = `${links}/playwright-core/1.63.0/c0/node_modules/playwright-core`;
   const realPaths: Record<string, string> = {
@@ -326,13 +349,16 @@ describe("checkPlaywright", () => {
 
   it("checks any revision before dependencies are installed", () => {
     const partial = machine({ list: () => ["chromium-1200"] });
+
     expect(checkPlaywright(partial)).toMatchObject({
       detail: expect.stringContaining("chromium_headless_shell-*") as string,
       status: "missing",
     });
+
     const full = machine({
       list: () => ["chromium-1200", "chromium_headless_shell-1200"],
     });
+
     expect(checkPlaywright(full)).toMatchObject({
       detail: expect.stringContaining("revisions unchecked") as string,
       status: "ok",
@@ -340,15 +366,19 @@ describe("checkPlaywright", () => {
   });
 });
 
-describe("checkGameAssets", () => {
+const installedAssetFolders = (current: "v1.0.9", path: string) =>
+  path === join("/repo", "pipeline", "input") ? [current, "v0.0.1"] : [];
+
+describe(checkGameAssets, () => {
   it("finds structured assets in versioned release folders", () => {
     const current = `v${CURRENT_GAME_VERSION}`;
     const result = checkGameAssets(
       machine({
         exists: (path) => path === join("/repo", "pipeline", "input", current, "assets", "fiddle"),
-        list: (path) => (path === join("/repo", "pipeline", "input") ? [current, "v0.0.1"] : []),
+        list: (path) => installedAssetFolders(current, path),
       }),
     );
+
     expect(result).toMatchObject({
       detail: `pipeline/input/${current}/assets/fiddle present; available releases: ${current}`,
       status: "ok",
@@ -362,6 +392,7 @@ describe("checkGameAssets", () => {
         list: () => ["v0.0.10", "v0.0.9"],
       }),
     );
+
     expect(result).toMatchObject({
       detail: `pipeline/input/v${CURRENT_GAME_VERSION}/assets/fiddle is absent; available releases: v0.0.9, v0.0.10`,
       status: "missing",
@@ -375,6 +406,7 @@ describe("checkGameAssets", () => {
         list: () => ["v1.0.8", "archive", "assets", "vlatest"],
       }),
     );
+
     expect(result.status).toBe("missing");
     expect(result.fix).toContain("vX.Y.Z/assets");
   });
@@ -384,7 +416,7 @@ describe("checkGameAssets", () => {
   });
 });
 
-describe("checkPnpmStore", () => {
+describe(checkPnpmStore, () => {
   const store = "/Users/test/Library/pnpm/store";
   const getStore = "pnpm --dir /repo config get store-dir";
 
@@ -398,6 +430,7 @@ describe("checkPnpmStore", () => {
       commands: { [getStore]: "/Users/test/Library/pnpm/store\n" },
       env: { CODEX_THREAD_ID: "x", npm_config_store_dir: store },
     });
+
     expect(checkPnpmStore(legacy)).toMatchObject({
       detail: expect.stringContaining("legacy") as string,
       status: "wrong",
@@ -411,6 +444,7 @@ describe("checkPnpmStore", () => {
         commands: { [getStore]: `${path}\n` },
         env: { CODEX_THREAD_ID: "x", pnpm_config_store_dir: path },
       });
+
       expect(checkPnpmStore(local)).toMatchObject({
         detail: `${path} is not outside the repo`,
         status: "wrong",
@@ -436,6 +470,7 @@ describe("checkPnpmStore", () => {
         writable: (path) => path !== blocked,
       }),
     );
+
     expect(result).toMatchObject({
       detail: `${blocked} is not writable from this shell`,
       status: "wrong",
@@ -447,35 +482,41 @@ describe("checkPnpmStore", () => {
   it("requires pnpm's effective store to match the configured one", () => {
     const env = { CODEX_THREAD_ID: "x", pnpm_config_store_dir: store };
     const drifted = machine({ commands: { [getStore]: "/elsewhere\n" }, env });
+
     expect(checkPnpmStore(drifted)?.status).toBe("wrong");
+
     const matched = machine({ commands: { [getStore]: `${store}\n` }, env });
+
     expect(checkPnpmStore(matched)).toMatchObject({ detail: store, status: "ok" });
     expect(checkPnpmStore(machine({ env }))?.status).toBe("wrong");
   });
 });
 
-describe("checkR2Token", () => {
+describe(checkR2Token, () => {
   const secret = "token-value-that-must-not-print";
 
   it("passes once the token & account ID are set, without printing either", () => {
     const result = checkR2Token(
       machine({ env: { CLOUDFLARE_ACCOUNT_ID: "account-id", R2_UPLOAD_TOKEN: secret } }),
     );
+
     expect(result.status).toBe("ok");
     expect(result.detail).not.toContain(secret);
     expect(result.detail).not.toContain("account-id");
   });
 
-  it("ignores CLOUDFLARE_API_TOKEN, which may hold the read-only Pages token", () => {
+  it("ignores CLOUDFLARE_API_TOKEN, which may hold the read-only build-log token", () => {
     const result = checkR2Token(
       machine({ env: { CLOUDFLARE_ACCOUNT_ID: "account-id", CLOUDFLARE_API_TOKEN: secret } }),
     );
+
     expect(result.status).toBe("manual");
     expect(result.detail).toBe("R2_UPLOAD_TOKEN is not set");
   });
 
   it("lists whichever variable is unset as a manual step", () => {
     const result = checkR2Token(machine({ env: { R2_UPLOAD_TOKEN: secret } }));
+
     expect(result.status).toBe("manual");
     expect(result.detail).toBe("CLOUDFLARE_ACCOUNT_ID is not set");
     expect(result.fix).toContain("docs/machine-setup.md");
@@ -490,11 +531,13 @@ describe("checkR2Token", () => {
         env: { CLOUDFLARE_ACCOUNT_ID: "account-id" },
       }),
     );
+
     expect(result.status).toBe("ok");
   });
 
   it("reports a missing vault credential", () => {
     const result = checkR2Token(machine());
+
     expect(result.status).toBe("manual");
     expect(result.detail).toContain("R2_UPLOAD_TOKEN");
     expect(result.fix).toContain("op-agent");
@@ -504,26 +547,31 @@ describe("checkR2Token", () => {
     const result = checkR2Token(
       machine({ env: { CLOUDFLARE_ACCOUNT_ID: "", R2_UPLOAD_TOKEN: "" } }),
     );
+
     expect(result.status).toBe("manual");
     expect(result.detail).toBe("CLOUDFLARE_ACCOUNT_ID & R2_UPLOAD_TOKEN are not set");
   });
 });
 
-describe("parseSections", () => {
+describe(parseSections, () => {
   it("selects every section without a flag", () => {
-    expect(parseSections([])).toEqual(SECTION_NAMES);
-    expect(SECTION_NAMES.toSorted()).toEqual(Object.keys(SECTIONS).toSorted());
+    expect(parseSections([])).toStrictEqual(SECTION_NAMES);
+    expect(SECTION_NAMES.toSorted()).toStrictEqual(Object.keys(SECTIONS).toSorted());
   });
 
   it("always includes core & keeps report order", () => {
-    expect(parseSections(["--for", "pipeline,browser"])).toEqual(["core", "browser", "pipeline"]);
-    expect(parseSections(["--for=release"])).toEqual(["core", "release"]);
-    expect(parseSections(["--for", "core"])).toEqual(["core"]);
+    expect(parseSections(["--for", "pipeline,browser"])).toStrictEqual([
+      "core",
+      "browser",
+      "pipeline",
+    ]);
+    expect(parseSections(["--for=release"])).toStrictEqual(["core", "release"]);
+    expect(parseSections(["--for", "core"])).toStrictEqual(["core"]);
   });
 
   it("rejects unknown sections, naming them & the valid ones", () => {
     expect(() => parseSections(["--for", "browser,ui"])).toThrow(
-      /unknown section: ui\n.*core, browser, pipeline, release/,
+      /unknown section: ui\n.*core, browser, pipeline, release/u,
     );
     expect(() => parseSections(["--for="])).toThrow("no section named");
   });
@@ -536,9 +584,10 @@ describe("parseSections", () => {
   });
 });
 
-describe("Git hooks setup", () => {
+describe("setup of Git hooks", () => {
   it("reports an unset hooks path as a manual step", () => {
     const results = checkGit(machine({ commands: { "git --version": "git version 2.50.0" } }));
+
     expect(results.find((result) => result.id === "git-hooks")).toMatchObject({
       fix: "git config --local core.hooksPath .husky/_",
       status: "manual",
@@ -556,6 +605,7 @@ describe("Git hooks setup", () => {
           },
         }),
       );
+
       expect(results.find((result) => result.id === "git-hooks")?.status).toBe("ok");
     },
   );
@@ -580,36 +630,53 @@ describe("report", () => {
 
   it("fails on missing or wrong results, not on manual ones", () => {
     const manual = { detail: "", id: "a", label: "A", status: "manual" } as const;
+
     expect(exitCode([{ results: [manual], section: "release", skipped: false }])).toBe(0);
-    expect(exitCode(runChecks(machine()))).toBe(1);
+
+    const failing = runChecks(machine());
+
+    expect(exitCode(failing)).toBe(1);
   });
 
   it("checks only the selected sections & ignores skipped ones in the exit status", () => {
     expect(exitCode(runChecks(ready))).toBe(1);
+
     const coreOnly = runChecks(ready, parseSections(["--for", "core"]));
-    expect(coreOnly.filter((r) => r.skipped).map((r) => r.section)).toEqual([
-      "browser",
-      "pipeline",
-      "release",
-    ]);
-    expect(coreOnly.find((r) => r.skipped)?.results).toEqual([]);
-    expect(exitCode(coreOnly)).toBe(0);
-    expect(exitCode(runChecks(ready, ["core", "release"]))).toBe(0);
-    expect(exitCode(runChecks(ready, ["core", "pipeline"]))).toBe(1);
+
+    expect(
+      coreOnly.filter((result) => result.skipped).map((result) => result.section),
+    ).toStrictEqual(["browser", "pipeline", "release"]);
+    expect(coreOnly.find((result) => result.skipped)?.results).toStrictEqual([]);
+    expect({
+      core: exitCode(coreOnly),
+      coreAndPipeline: exitCode(runChecks(ready, ["core", "pipeline"])),
+      coreAndRelease: exitCode(runChecks(ready, ["core", "release"])),
+    }).toStrictEqual({
+      core: 0,
+      coreAndPipeline: 1,
+      coreAndRelease: 0,
+    });
   });
 
   it("prints fixes for failures only, under section headings", () => {
     const report = formatReport(runChecks(machine()));
-    expect(report).toContain("Core (every contributor):\n[ok]      Node.js");
-    expect(report).toContain("[missing] pnpm");
-    expect(report).toContain("Release (R2 uploads):");
-    expect(report).toContain("[todo]    R2 upload token");
-    expect(report).toContain("fix: Install op-agent");
+
+    for (const line of [
+      "Core (every contributor):\n[ok]      Node.js",
+      "[missing] pnpm",
+      "Release (R2 uploads):",
+      "[todo]    R2 upload token",
+      "fix: Install op-agent",
+    ]) {
+      expect(report).toContain(line);
+    }
+
     expect(report).not.toContain("Skipped");
   });
 
   it("lists skipped sections instead of their checks", () => {
     const report = formatReport(runChecks(ready, ["core", "browser"]));
+
     expect(report).toContain("Browser tests (accessibility & PWA suites):");
     expect(report).not.toContain("Game assets");
     expect(report).not.toContain("R2 upload token");
@@ -629,13 +696,15 @@ describe("repository configuration", () => {
 
   it("refuses to install dependencies implicitly before pnpm run or exec", () => {
     const workspace = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");
-    expect(workspace).toMatch(/^verifyDepsBeforeRun: error$/m);
+
+    expect(workspace).toMatch(/^verifyDepsBeforeRun: error$/mu);
   });
 
   it("offers no pnpm script for commands that must run before dependencies exist", () => {
     const { scripts } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
       scripts: Record<string, string>;
     };
+
     expect(scripts).not.toHaveProperty("machine:doctor");
     expect(scripts).not.toHaveProperty("worktree:setup");
   });
@@ -643,6 +712,7 @@ describe("repository configuration", () => {
   it("declares a Node engines range the doctor can read, including .node-version's release", () => {
     const pinned = readFileSync(join(root, ".node-version"), "utf8").trim();
     const result = checkNode({ ...realEnvironment(root), nodeVersion: pinned });
+
     expect(result.status).toBe("ok");
   });
 });

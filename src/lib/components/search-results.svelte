@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import type { Attachment } from "svelte/attachments";
 
   import { Icon } from "#lib/components/icon/index.js";
   import TrackerRow from "#lib/components/tracker-row.svelte";
@@ -7,23 +8,19 @@
   import { createRowReveal } from "#lib/controllers/row-reveal.svelte.js";
   import { categoryColor, categoryNameForKey } from "#lib/data/categories.js";
   import { trackerData } from "#lib/data/index.js";
-  import { hasNames, loadNames, NAME_CHUNKS } from "#lib/data/names.js";
+  import { NAME_CHUNKS, hasNames, loadNames } from "#lib/data/names.js";
   import { showQuestToast, showUndoToast } from "#lib/effects/undo-toast.js";
+  import type { SearchCategoryKey } from "#lib/engine/categories.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { searchAllCategories } from "#lib/engine/search.js";
+  import type { SearchResult } from "#lib/engine/search.js";
+  import type { ReportCategory } from "#lib/feedback/types.js";
   import { hasAcquisitionUi, loadAcquisitionUi } from "#lib/i18n/acquisition-ui.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
-  import type { Attachment } from "svelte/attachments";
-
-  import type { SearchCategoryKey } from "#lib/engine/categories.js";
-  import type { SearchResult } from "#lib/engine/search.js";
-  import type { ReportCategory } from "#lib/feedback/types.js";
   import type { Source } from "#lib/types/acquisition.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type {
@@ -39,8 +36,16 @@
     RecipeId,
     VillagerId,
   } from "#lib/types/tracker-data.js";
+  import { hasKey } from "#lib/utils/record.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   let { locale, query }: { locale: LocaleCode; query: string } = $props();
+
+  const hasSearchCopy = (searchLocale: LocaleCode): boolean =>
+    hasNames(searchLocale, NAME_CHUNKS) &&
+    hasNames("en", NAME_CHUNKS) &&
+    hasAcquisitionUi(searchLocale) &&
+    hasAcquisitionUi("en");
 
   // Search matches game names and item variants in both the current locale and English.
   // Wait for both before projecting results. Seed from the cache to avoid a loading flash
@@ -52,23 +57,14 @@
   let retryToken = $state(0);
   let searchReady = $derived(readyLocale === locale);
 
-  function hasSearchCopy(searchLocale: LocaleCode): boolean {
-    return (
-      hasNames(searchLocale, NAME_CHUNKS) &&
-      hasNames("en", NAME_CHUNKS) &&
-      hasAcquisitionUi(searchLocale) &&
-      hasAcquisitionUi("en")
-    );
-  }
-
-  function retrySearchLoad(): void {
+  const retrySearchLoad = (): void => {
     retryToken += 1;
-  }
+  };
 
   $effect(() => {
     const targetLocale = locale;
     // Referenced only to make the effect re-run on retry; the value itself is unused.
-    const _retryToken = retryToken;
+    void retryToken;
 
     searchLoadError = false;
     if (hasSearchCopy(targetLocale)) {
@@ -85,10 +81,14 @@
           loadAcquisitionUi("en"),
         ]);
       } catch {
-        if (!cancelled) searchLoadError = true;
+        if (!cancelled) {
+          searchLoadError = true;
+        }
         return;
       }
-      if (!cancelled) readyLocale = targetLocale;
+      if (!cancelled) {
+        readyLocale = targetLocale;
+      }
     })();
     return () => {
       cancelled = true;
@@ -96,14 +96,13 @@
   });
 
   let results = $derived(
-    searchAllCategories(
-      query,
-      userState.state.progress,
-      userState.state.worldState,
-      userState.progressionState,
+    searchAllCategories(query, {
+      availabilityState: userState.progressContext.progressionState,
+      completed: userState.state.progress,
       locale,
-      userState.progressContext.progressionState,
-    ),
+      progressionState: userState.progressionState,
+      worldState: userState.state.worldState,
+    }),
   );
 
   // The same timed reveal as category lists: all matches arrive without scrolling or a button.
@@ -131,7 +130,7 @@
 
   let baseLookups = $derived(buildBaseSegmentLookups(spoileredStoreIds, locale));
 
-  function getSources(result: SearchResult): Source[] {
+  const getSources = (result: SearchResult): readonly Source[] => {
     if (result.category === "almanac" || result.category === "museum") {
       return trackerData.items[result.id as ItemId].sources;
     }
@@ -142,66 +141,93 @@
       return trackerData.recipes[result.id as RecipeId].sources;
     }
     return [];
-  }
+  };
 
-  function handleQuestToggle(result: SearchResult): void {
+  const handleQuestToggle = (result: SearchResult): void => {
     const questId = result.id as QuestId;
     const completion = userState.completeQuestWithRecipes(questId);
-    if (!completion) return;
+    if (!completion) {
+      return;
+    }
     const newState = userState.state.progress.questStates[questId] ?? "none";
-    showQuestToast(result.name, newState, completion.newlyAdded, locale, () => {
-      userState.undoQuestWithRecipes(questId, completion);
+    showQuestToast(result.name, newState, {
+      locale,
+      newlyAdded: completion.newlyAdded,
+      onUndo: () => {
+        userState.undoQuestWithRecipes(questId, completion);
+      },
     });
-  }
+  };
+
+  /** The progress field for each kind that {@link TOGGLE_ANIMAL_KIND} toggles. */
+  const ANIMAL_KIND_FIELDS = {
+    "mount-appearance": "mountAppearances",
+    "mount-perk": "unlockedPerks",
+    "pet-cosmetic": "petCosmetics",
+    "pet-skin": "petSkins",
+  } as const;
+
+  const animalFact = (result: SearchResult): string => {
+    const [kind, id] = result.id.split(":");
+    return hasKey(ANIMAL_KIND_FIELDS, kind)
+      ? factKey(ANIMAL_KIND_FIELDS[kind], id)
+      : factKey(result.fullName ? "animalCosmetics" : "animals", kind, id);
+  };
 
   /** The `factKey` a result toggles, mirroring {@link toggleResult}. */
-  function resultFact(result: SearchResult): string {
+  const resultFact = (result: SearchResult): string => {
     switch (result.category) {
-      case "almanac":
+      case "almanac": {
         return factKey("almanac", result.id);
+      }
       case "animals": {
-        const [kind, id] = result.id.split(":");
-        if (kind === "pet-cosmetic") return factKey("petCosmetics", id);
-        if (kind === "mount-appearance") return factKey("mountAppearances", id);
-        if (kind === "mount-perk") return factKey("unlockedPerks", id);
-        if (kind === "pet-skin") return factKey("petSkins", id);
-        return factKey(result.fullName ? "animalCosmetics" : "animals", kind, id);
+        return animalFact(result);
       }
-      case "cosmetics":
+      case "cosmetics": {
         return factKey("cosmetics", result.id);
-      case "museum":
+      }
+      case "museum": {
         return factKey("museum", result.id);
-      case "quests":
+      }
+      case "quests": {
         return factKey("questStates", result.id);
-      case "recipes":
+      }
+      case "recipes": {
         return factKey("almanacRecipes", result.id);
-      case "villagers":
+      }
+      case "villagers": {
         return factKey("villagerRelationships", result.id);
-    }
-  }
-
-  function toggleAnimalResult(result: SearchResult): void {
-    if (result.id.startsWith("pet-cosmetic:")) {
-      const petCosmeticId = result.id.slice("pet-cosmetic:".length);
-      userState.togglePetCosmetic(petCosmeticId as PetCosmeticSetId);
-    } else if (result.id.startsWith("mount-appearance:")) {
-      const appearanceId = result.id.slice("mount-appearance:".length);
-      userState.toggleMountAppearance(appearanceId as MountAppearanceId);
-    } else if (result.id.startsWith("mount-perk:")) {
-      const perkId = result.id.slice("mount-perk:".length);
-      userState.togglePerk(perkId as PerkId);
-    } else if (result.id.startsWith("pet-skin:")) {
-      const petSkinId = result.id.slice("pet-skin:".length);
-      userState.togglePetSkin(petSkinId as PetSkinId);
-    } else {
-      const [animalId, subId] = result.id.split(":");
-      if (result.fullName) {
-        userState.toggleAnimalCosmetic(animalId as AnimalId, subId as CosmeticId);
-      } else {
-        userState.toggleAnimalVariant(animalId as AnimalId, subId as AnimalVariantId);
       }
     }
-  }
+  };
+
+  /** Toggles for the results listed under animals that aren't an animal's variant or cosmetic. */
+  const TOGGLE_ANIMAL_KIND: Partial<Record<string, (id: string) => void>> = {
+    "mount-appearance": (id) => {
+      userState.toggleMountAppearance(id as MountAppearanceId);
+    },
+    "mount-perk": (id) => {
+      userState.togglePerk(id as PerkId);
+    },
+    "pet-cosmetic": (id) => {
+      userState.togglePetCosmetic(id as PetCosmeticSetId);
+    },
+    "pet-skin": (id) => {
+      userState.togglePetSkin(id as PetSkinId);
+    },
+  };
+
+  const toggleAnimalResult = (result: SearchResult): void => {
+    const [kind, id] = result.id.split(":");
+    const toggleKind = TOGGLE_ANIMAL_KIND[kind];
+    if (toggleKind) {
+      toggleKind(id);
+    } else if (result.fullName) {
+      userState.toggleAnimalCosmetic(kind as AnimalId, id as CosmeticId);
+    } else {
+      userState.toggleAnimalVariant(kind as AnimalId, id as AnimalVariantId);
+    }
+  };
 
   /** How each category's result toggles, keyed so a new searchable category can't be left out. */
   const TOGGLE_RESULT: Record<SearchCategoryKey, (result: SearchResult) => void> = {
@@ -216,17 +242,17 @@
       userState.toggleMuseumItem(result.id as ItemId);
     },
     // Quest results route through handleQuestToggle before reaching this table.
-    quests: () => undefined,
+    quests: () => {},
     recipes: (result) => {
       userState.toggleAlmanacRecipe(result.id as RecipeId);
     },
     // Villager results render as links to their records, never as toggles.
-    villagers: () => undefined,
+    villagers: () => {},
   };
 
-  function toggleResult(result: SearchResult): void {
+  const toggleResult = (result: SearchResult): void => {
     TOGGLE_RESULT[result.category](result);
-  }
+  };
 
   /** Search results report under the stable key of their row's own category, not a localized name. */
   const SEARCH_REPORT_CATEGORY = {
@@ -243,9 +269,9 @@
 {#if searchLoadError}
   <div class="search-results__error" role="alert">
     <p>We couldn’t load search. Check that you’re online, then try again.</p>
-    <button type="button" onclick={retrySearchLoad}
-      ><!-- @wc-context: action retry -->Try again</button
-    >
+    <button type="button" onclick={retrySearchLoad}>
+      <!-- @wc-context: action retry -->Try again
+    </button>
   </div>
 {:else if !searchReady}
   <p class="search-results__loading" role="status" aria-live="polite">Loading search…</p>
@@ -266,7 +292,7 @@
       {@attach measureRows}
     >
       {#each shown as result (result.category + result.id)}
-        {@const label = result.fullName ?? result.name}
+        {const label = $derived(result.fullName ?? result.name)}
         <div class="search-result">
           <!-- Each row takes its category's accent, as under its category page's layout, so a
              pictured row's silhouette has that page's tint. -->

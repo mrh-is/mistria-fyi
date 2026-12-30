@@ -1,6 +1,5 @@
 <script lang="ts">
   import IconCircleCheck from "@tabler/icons-svelte-runes/icons/circle-check";
-
   import type { Snippet } from "svelte";
 
   let {

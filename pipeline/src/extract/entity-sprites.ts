@@ -1,14 +1,15 @@
-import { expectArray, expectNonEmptyString, expectRecord } from "../data-shapes.js";
-import { forEachItem } from "../extractor-helpers.js";
-import { sourceFileFor } from "../parse/parse-fiddle.js";
-
 import type { SpriteKind } from "#lib/sprites/sprite-url.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 
+import { expectNonEmptyString, expectRecord } from "../data-shapes.js";
+import { forEachItem } from "../extractor-helpers.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import { sourceFileFor } from "../parse/parse-fiddle.js";
+import { mountPerkCandidates } from "./mount-perk-sprites.js";
 
 /** The entity kinds this module resolves; items & villagers keep their own extractors. */
-export type EntitySpriteKind = Exclude<SpriteKind, "items" | "villagers">;
+type EntitySpriteKind = Exclude<SpriteKind, "items" | "villagers">;
 
 /**
  * Per kind, each entity's candidate game sprite names in preference order. Sprite extraction takes
@@ -16,7 +17,9 @@ export type EntitySpriteKind = Exclude<SpriteKind, "items" | "villagers">;
  * entity, which only an entry in `NO_ART` may excuse. The names locate source PNGs only; they never
  * reach `tracker-data.json` or the app.
  */
-export type EntitySpriteCandidates = Record<EntitySpriteKind, Record<string, readonly string[]>>;
+type EntitySpriteCandidates = Readonly<
+  Record<EntitySpriteKind, Readonly<Record<string, readonly string[]>>>
+>;
 
 /**
  * Reviewed wardrobe looks the game ships no wearable icon for, pictured by another icon of the same
@@ -37,45 +40,45 @@ const COSMETIC_ICON_EXCEPTIONS: Readonly<Record<string, string>> = {
  * `spr_ui_item_<animal>_cosmetic_<id>`, and animal & mount looks use the ranching menu's
  * `spr_ui_icon_animal_<animal>_<ui_key>`.
  */
-export function extractEntitySpriteCandidates(
+const extractEntitySpriteCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): EntitySpriteCandidates {
-  return {
-    "animal-cosmetics": animalCosmeticCandidates(trackerData),
-    "animal-variants": animalVariantCandidates(fiddle, trackerData),
-    cosmetics: Object.fromEntries(
-      Object.keys(trackerData.cosmetics).map((id) => [
-        id,
-        [
-          `spr_ui_item_wearable_${id}`,
-          `spr_ui_item_wearable_${id}_merged`,
-          ...(Object.hasOwn(COSMETIC_ICON_EXCEPTIONS, id) ? [COSMETIC_ICON_EXCEPTIONS[id]] : []),
-        ],
-      ]),
-    ),
-    "mount-appearances": mountAppearanceCandidates(fiddle, trackerData),
-    "mount-perks": mountPerkCandidates(fiddle, trackerData),
-    "pet-cosmetics": petCosmeticCandidates(fiddle, trackerData),
-    "pet-skins": petSkinCandidates(fiddle, trackerData),
-    spells: spellCandidates(fiddle, trackerData),
-  };
-}
+): EntitySpriteCandidates => ({
+  "animal-cosmetics": animalCosmeticCandidates(trackerData),
+  "animal-variants": animalVariantCandidates(fiddle, trackerData),
+  cosmetics: Object.fromEntries(
+    Object.keys(trackerData.cosmetics).map((id) => [
+      id,
+      [
+        `spr_ui_item_wearable_${id}`,
+        `spr_ui_item_wearable_${id}_merged`,
+        ...(Object.hasOwn(COSMETIC_ICON_EXCEPTIONS, id) ? [COSMETIC_ICON_EXCEPTIONS[id]] : []),
+      ],
+    ]),
+  ),
+  "mount-appearances": mountAppearanceCandidates(fiddle, trackerData),
+  "mount-perks": mountPerkCandidates(fiddle, trackerData),
+  "pet-cosmetics": petCosmeticCandidates(fiddle, trackerData),
+  "pet-skins": petSkinCandidates(fiddle, trackerData),
+  spells: spellCandidates(fiddle, trackerData),
+});
 
 /**
  * The `icon_sprite` of every item a Renown level awards, for the item sprite index. Most are also
  * almanac items; the rest (the Golden Treasure Box, for one) would otherwise have no sprite.
  */
-export function renownRewardItemSprites(
+const renownRewardItemSprites = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, string> {
-  const wanted = new Set(
+): Record<string, string> => {
+  const wanted = new Set<string>(
     trackerData.renown.rewards.flatMap((reward) => (reward.type === "item" ? [reward.itemId] : [])),
   );
   const result: Record<string, string> = {};
-  forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
-    if (!wanted.has(itemId as never)) return;
+  forEachItem(fiddle, (itemId, item, { subCategory, topCategory }) => {
+    if (!wanted.has(itemId)) {
+      return;
+    }
     result[itemId] = expectNonEmptyString(item.icon_sprite, {
       entityId: itemId,
       fieldPath: "icon_sprite",
@@ -88,9 +91,9 @@ export function renownRewardItemSprites(
     }
   }
   return result;
-}
+};
 
-function animalCosmeticCandidates(trackerData: TrackerData): Record<string, readonly string[]> {
+const animalCosmeticCandidates = (trackerData: TrackerData): Record<string, readonly string[]> => {
   const result: Record<string, readonly string[]> = {};
   for (const [animalId, animal] of Object.entries(trackerData.animals)) {
     for (const cosmeticId of Object.keys(animal.cosmetics)) {
@@ -98,91 +101,54 @@ function animalCosmeticCandidates(trackerData: TrackerData): Record<string, read
     }
   }
   return result;
-}
+};
 
 /**
  * A variant with its own `male`/`female` look has its own ranching icon. A variant that only sets
  * a `lut_index` is the base animal recolored at runtime, which the game ships no picture of.
  */
-function animalVariantCandidates(
+const animalVariantCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
+): Record<string, readonly string[]> => {
   const result: Record<string, readonly string[]> = {};
   for (const [animalId, animal] of Object.entries(trackerData.animals)) {
     const variants = rawVariants(fiddle, animalId);
     for (const tier of animal.variantTiers) {
       for (const variantId of Object.keys(tier)) {
-        const uiKey = variantUiKey(fiddle, animalId, variants, variantId);
-        result[`${animalId}/${variantId}`] = uiKey
+        const uiKey = variantUiKey(fiddle, variantId, { animalId, variants });
+        result[`${animalId}/${variantId}`] = hasText(uiKey)
           ? [`spr_ui_icon_animal_${animalId}_${uiKey}`]
           : [];
       }
     }
   }
   return result;
-}
+};
 
-function mountAppearanceCandidates(
+const mountAppearanceCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
+): Record<string, readonly string[]> => {
   const variants = rawVariants(fiddle, "horse");
   const result: Record<string, readonly string[]> = {};
   for (const id of Object.keys(trackerData.mount.appearances)) {
-    const uiKey = variantUiKey(fiddle, "horse", variants, id);
-    if (!uiKey) {
+    const uiKey = variantUiKey(fiddle, id, { animalId: "horse", variants });
+    if (!hasText(uiKey)) {
       throw new Error(`Mount appearance "${id}" has no male or female look in its horse variant`);
     }
     result[id] = [`spr_ui_icon_animal_horse_${uiKey}`];
   }
   return result;
-}
+};
 
-function mountPerkCandidates(
+const petCosmeticCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
-  const sourcePath = sourceFileFor(fiddle, "ui.skill_menu.mount");
-  const ui = expectRecord((fiddle.ui as Record<string, unknown> | undefined)?.skill_menu, {
-    fieldPath: "skill_menu",
-    sourcePath,
-  });
-  const menu = expectRecord(ui.mount, { fieldPath: "mount", sourcePath });
-  const icons = new Map<string, string>();
-  for (const [key, value] of Object.entries(menu)) {
-    if (!key.startsWith("tier_")) continue;
-    for (const [index, entry] of expectArray<unknown>(value, {
-      fieldPath: key,
-      sourcePath,
-    }).entries()) {
-      const fieldPath = `${key}[${index}]`;
-      const record = expectRecord(entry, { fieldPath, sourcePath });
-      const perk = expectNonEmptyString(record.perk, {
-        fieldPath: `${fieldPath}.perk`,
-        sourcePath,
-      });
-      if (icons.has(perk)) throw new Error(`Duplicate mount perk "${perk}" in ${sourcePath}`);
-      icons.set(
-        perk,
-        expectNonEmptyString(record.icon, { fieldPath: `${fieldPath}.icon`, sourcePath }),
-      );
-    }
+): Record<string, readonly string[]> => {
+  if (Object.keys(trackerData.pets.cosmetics).length === 0) {
+    return {};
   }
-  return Object.fromEntries(
-    Object.keys(trackerData.mount.perks).map((id) => {
-      const icon = icons.get(id);
-      if (!icon) throw new Error(`Mount perk "${id}" has no icon in ${sourcePath}`);
-      return [id, [icon]];
-    }),
-  );
-}
-
-function petCosmeticCandidates(
-  fiddle: ParsedGameData,
-  trackerData: TrackerData,
-): Record<string, readonly string[]> {
-  if (Object.keys(trackerData.pets.cosmetics).length === 0) return {};
   const sourcePath = sourceFileFor(fiddle, "pets");
   const pets = expectRecord(fiddle.pets, { fieldPath: "pets", sourcePath });
   const sets = expectRecord(pets.cosmetic_sets, { fieldPath: "cosmetic_sets", sourcePath });
@@ -201,23 +167,27 @@ function petCosmeticCandidates(
       ];
     }),
   );
-}
+};
 
 /** A pet skin's picture is the icon of the item that unlocks it. */
-function petSkinCandidates(
+const petSkinCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
+): Record<string, readonly string[]> => {
   const result: Record<string, readonly string[]> = {};
-  forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
-    if (item.pet_skin_unlock === undefined) return;
+  forEachItem(fiddle, (itemId, item, { subCategory, topCategory }) => {
+    if (item.pet_skin_unlock === undefined) {
+      return;
+    }
     const sourcePath = `items/${topCategory}/${subCategory}`;
     const skinId = expectNonEmptyString(item.pet_skin_unlock, {
       entityId: itemId,
       fieldPath: "pet_skin_unlock",
       sourcePath,
     });
-    if (!Object.hasOwn(trackerData.pets.skins, skinId)) return;
+    if (!Object.hasOwn(trackerData.pets.skins, skinId)) {
+      return;
+    }
     if (Object.hasOwn(result, skinId)) {
       throw new Error(`Pet skin "${skinId}" has more than one unlock item (${itemId})`);
     }
@@ -230,16 +200,20 @@ function petSkinCandidates(
     ];
   });
   for (const id of Object.keys(trackerData.pets.skins)) {
-    if (!Object.hasOwn(result, id)) throw new Error(`Pet skin "${id}" has no unlock item`);
+    if (!Object.hasOwn(result, id)) {
+      throw new Error(`Pet skin "${id}" has no unlock item`);
+    }
   }
   return result;
-}
+};
 
-function spellCandidates(
+const spellCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
-): Record<string, readonly string[]> {
-  if (Object.keys(trackerData.mines.spells).length === 0) return {};
+): Record<string, readonly string[]> => {
+  if (Object.keys(trackerData.mines.spells).length === 0) {
+    return {};
+  }
   const sourcePath = sourceFileFor(fiddle, "spells");
   const spells = expectRecord(fiddle.spells, { fieldPath: "spells", sourcePath });
   return Object.fromEntries(
@@ -254,47 +228,49 @@ function spellCandidates(
       return [id, [`${iconKey}_main`]];
     }),
   );
-}
+};
 
-function rawVariants(
-  fiddle: ParsedGameData,
-  animalId: string,
-): Record<string, Record<string, unknown>> {
+const rawVariants = (fiddle: ParsedGameData, animalId: string): Record<string, unknown> => {
   const sourcePath = sourceFileFor(fiddle, `ranching.animals.${animalId}`);
   const ranching = expectRecord(fiddle.ranching, { fieldPath: "ranching", sourcePath });
   const animals = expectRecord(ranching.animals, { fieldPath: "animals", sourcePath });
   const animal = expectRecord(animals[animalId], { fieldPath: animalId, sourcePath });
-  return expectRecord(animal.variants, { fieldPath: "variants", sourcePath }) as Record<
-    string,
-    Record<string, unknown>
-  >;
+  return expectRecord(animal.variants, { fieldPath: "variants", sourcePath });
+};
+
+interface AnimalVariantTable {
+  readonly animalId: string;
+  readonly variants: Readonly<Record<string, unknown>>;
 }
 
 /** The female look's `ui_key` (or `key`), else the male's; undefined for a recolor-only variant. */
-function variantUiKey(
+const variantUiKey = (
   fiddle: ParsedGameData,
-  animalId: string,
-  variants: Record<string, Record<string, unknown>>,
   variantId: string,
-): string | undefined {
+  { animalId, variants }: AnimalVariantTable,
+): string | undefined => {
   const sourcePath = sourceFileFor(fiddle, `ranching.animals.${animalId}`);
   const variant = expectRecord(variants[variantId], {
     fieldPath: `variants.${variantId}`,
     sourcePath,
   });
-  for (const sex of ["female", "male"] as const) {
-    if (variant[sex] === undefined) continue;
+  const sexes = (["female", "male"] as const).filter((sex) => variant[sex] !== undefined);
+  for (const sex of sexes) {
     const look = expectRecord(variant[sex], {
       fieldPath: `variants.${variantId}.${sex}`,
       sourcePath,
     });
     // A look that only overrides `lut_index` is still a recolor of the base art.
-    if (look.ui_key === undefined && look.key === undefined) continue;
-    return expectNonEmptyString(look.ui_key ?? look.key, {
-      entityId: `${animalId}/${variantId}`,
-      fieldPath: `variants.${variantId}.${sex}.ui_key`,
-      sourcePath,
-    });
+    if (look.ui_key !== undefined || look.key !== undefined) {
+      return expectNonEmptyString(look.ui_key ?? look.key, {
+        entityId: `${animalId}/${variantId}`,
+        fieldPath: `variants.${variantId}.${sex}.ui_key`,
+        sourcePath,
+      });
+    }
   }
   return undefined;
-}
+};
+
+export { extractEntitySpriteCandidates, renownRewardItemSprites };
+export type { EntitySpriteCandidates, EntitySpriteKind };

@@ -1,19 +1,20 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { createAssetsFixture } from "../test-helpers.js";
-import { buildAtlas, extensionOf, ID_MAP_MIN_KEYS, shapeOf, topFolder } from "./inventory.js";
+import { ID_MAP_MIN_KEYS, buildAtlas, extensionOf, shapeOf, topFolder } from "./inventory.js";
 
-function writeAssetFiles(assetsDir: string, files: Record<string, string>): void {
+const writeAssetFiles = (assetsDir: string, files: Record<string, string>): void => {
   for (const [relativePath, contents] of Object.entries(files)) {
     const filePath = join(assetsDir, relativePath);
     mkdirSync(dirname(filePath), { recursive: true });
     writeFileSync(filePath, contents);
   }
-}
+};
 
-describe("shapeOf", () => {
+describe(shapeOf, () => {
   it("names primitive types", () => {
     expect(shapeOf("soup")).toBe("string");
     expect(shapeOf(3)).toBe("number");
@@ -34,16 +35,16 @@ describe("shapeOf", () => {
 
   it("collapses a large table of tables to an ID-keyed map", () => {
     const entries = Object.fromEntries(
-      Array.from({ length: 8 }, (_, index) => [`id_${index}`, { value: index }]),
+      Array.from({ length: 8 }, (_value, index) => [`id_${index}`, { value: index }]),
     );
 
     expect(shapeOf(entries)).toBe("map<{value: number}>");
-    expect(shapeOf({ a: { value: 1 } })).toBe("{a: {value: number}}");
+    expect(shapeOf({ iron: { value: 1 } })).toBe("{iron: {value: number}}");
   });
 
   it("spells out a table of tables below the map threshold, key by key", () => {
     const entries = Object.fromEntries(
-      Array.from({ length: ID_MAP_MIN_KEYS - 1 }, (_, index) => [`id_${index}`, { value: 1 }]),
+      Array.from({ length: ID_MAP_MIN_KEYS - 1 }, (_value, index) => [`id_${index}`, { value: 1 }]),
     );
 
     expect(shapeOf(entries)).toMatch(/^\{id_0: \{value: number\}, id_1: /u);
@@ -67,7 +68,7 @@ describe("path helpers", () => {
   });
 });
 
-describe("buildAtlas", () => {
+describe(buildAtlas, () => {
   it("inventories folders & fiddle roots, excluding .meta.toml from roots", () => {
     const assetsDir = createAssetsFixture({
       "fiddle.meta.toml": 'asset_kind = "Fiddle"',
@@ -91,7 +92,7 @@ describe("buildAtlas", () => {
     expect(atlas.version).toBe("9.9.9");
     expect(
       atlas.folders.map(({ extensions, files, name }) => ({ extensions, files, name })),
-    ).toEqual([
+    ).toStrictEqual([
       {
         extensions: { ".meta.toml": 1, ".toml": 2 },
         files: [
@@ -109,7 +110,7 @@ describe("buildAtlas", () => {
       },
       { extensions: { "(none)": 1 }, files: ["tiled/.gitignore"], name: "tiled" },
     ]);
-    expect(atlas.fiddle).toEqual([
+    expect(atlas.fiddle).toStrictEqual([
       {
         claims: [],
         keys: {

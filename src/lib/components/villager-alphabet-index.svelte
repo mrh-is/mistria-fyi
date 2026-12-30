@@ -3,7 +3,6 @@
   import { prefersReducedMotion } from "svelte/motion";
 
   import { nameCollator } from "#lib/data/names.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
 
   let {
@@ -30,23 +29,36 @@
     const firsts: { id: string; initial: string }[] = [];
     for (const entry of entries) {
       const [first] = entry.name;
-      if (first === undefined) continue;
-      const initial = first.toLocaleUpperCase(locale);
-      if (!firsts.some((existing) => collator.compare(existing.initial, initial) === 0)) {
+      const initial = first?.toLocaleUpperCase(locale);
+      if (
+        initial !== undefined &&
+        !firsts.some((existing) => collator.compare(existing.initial, initial) === 0)
+      ) {
         firsts.push({ id: entry.id, initial });
       }
     }
-    return firsts.toSorted((a, b) => collator.compare(a.initial, b.initial));
+    return firsts.toSorted((left, right) => collator.compare(left.initial, right.initial));
   });
 
-  function activate({ id, initial }: { id: string; initial: string }): void {
-    if (scrubbing && lastScrubbedInitial === initial) return;
-    let target = document.getElementById(id);
-    if (!target && revealTargets) {
-      flushSync(revealTargets);
-      target = document.getElementById(id);
+  /** The record an initial jumps to, revealing it first if it isn't on the page yet. */
+  const findTarget = (id: string): HTMLElement | null => {
+    const selector = `#${CSS.escape(id)}`;
+    const target = document.querySelector<HTMLElement>(selector);
+    if (target || !revealTargets) {
+      return target;
     }
-    if (!target) return;
+    flushSync(revealTargets);
+    return document.querySelector<HTMLElement>(selector);
+  };
+
+  const activate = ({ id, initial }: { id: string; initial: string }): void => {
+    if (scrubbing && lastScrubbedInitial === initial) {
+      return;
+    }
+    const target = findTarget(id);
+    if (!target) {
+      return;
+    }
 
     lastScrubbedInitial = initial;
     target.focus({ preventScroll: true });
@@ -54,35 +66,39 @@
       behavior: prefersReducedMotion.current ? "auto" : "smooth",
       block: "center",
     });
-  }
+  };
 
-  function cancelScrub(): void {
+  const cancelScrub = (): void => {
     scrubbing = false;
     lastScrubbedInitial = undefined;
     scrubStartInitial = undefined;
     suppressPointerClick = false;
-  }
+  };
 
-  function handleClick(event: MouseEvent, entry: { id: string; initial: string }): void {
+  const handleClick = (event: MouseEvent, entry: { id: string; initial: string }): void => {
     if (suppressPointerClick && event.detail > 0) {
       suppressPointerClick = false;
       return;
     }
     suppressPointerClick = false;
     activate(entry);
-  }
+  };
 
-  function scrub(event: PointerEvent): void {
-    if (!scrubbing) return;
+  const scrub = (event: PointerEvent): void => {
+    if (!scrubbing) {
+      return;
+    }
     const button = document
       .elementFromPoint(event.clientX, event.clientY)
       ?.closest<HTMLButtonElement>("[data-villager-index-initial]");
     const initial = button?.dataset.villagerIndexInitial;
     const entry = initials.find((candidate) => candidate.initial === initial);
-    if (entry) activate(entry);
-  }
+    if (entry) {
+      activate(entry);
+    }
+  };
 
-  function startScrub(event: PointerEvent, entry: { id: string; initial: string }): void {
+  const startScrub = (event: PointerEvent, entry: { id: string; initial: string }): void => {
     scrubbing = true;
     scrubStartInitial = entry.initial;
     suppressPointerClick = false;
@@ -93,15 +109,15 @@
       // Browsers throw if the pointer is no longer active; scrubbing still works without capture.
     }
     activate(entry);
-  }
+  };
 
-  function stopScrub(): void {
+  const stopScrub = (): void => {
     suppressPointerClick =
       lastScrubbedInitial !== undefined && lastScrubbedInitial !== scrubStartInitial;
     scrubbing = false;
     lastScrubbedInitial = undefined;
     scrubStartInitial = undefined;
-  }
+  };
 </script>
 
 <nav

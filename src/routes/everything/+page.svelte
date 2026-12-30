@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { building } from "$app/env";
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import { tick } from "svelte";
   import { SvelteURL } from "svelte/reactivity";
 
@@ -14,14 +17,10 @@
   import { CATEGORY_KEYS, getAllProgress, getOverallProgress } from "#lib/engine/categories.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { building } from "$app/env";
-  import { goto } from "$app/navigation";
-  import { page } from "$app/state";
-
-  import CategorySection from "./category-section.svelte";
-  import SourceContent from "./source-content.svelte";
 
   import type { PageProps } from "./$types";
+  import CategorySection from "./category-section.svelte";
+  import SourceContent from "./source-content.svelte";
 
   let { data }: PageProps = $props();
 
@@ -35,7 +34,9 @@
   let headerHeight = $state(0);
 
   $effect(() => {
-    if (!headerEl) return;
+    if (!headerEl) {
+      return;
+    }
     const el = headerEl;
     const ro = new ResizeObserver(() => {
       headerHeight = el.offsetHeight;
@@ -52,38 +53,45 @@
 
   let overallProgress = $derived(getOverallProgress(progress));
   let grouping = $derived.by(() => {
-    const requested = building ? null : page.url.searchParams.get("group");
-    if (requested === "source" || requested === "category") return requested;
+    const requested = building ? undefined : page.url.searchParams.get("group");
+    if (requested === "source" || requested === "category") {
+      return requested;
+    }
     return userState.state.everythingGrouping;
   });
   let anchor = $derived(building ? "" : page.url.hash.slice(1));
 
-  function changeGrouping(event: Event): void {
-    const value = (event.currentTarget as HTMLSelectElement).value;
+  const changeGrouping = (event: Event): void => {
+    const { value } = event.currentTarget as HTMLSelectElement;
     const next = value === "source" ? "source" : "category";
     userState.setEverythingGrouping(next);
     const url = new SvelteURL(page.url.href);
     url.searchParams.set("group", next);
     url.hash = "";
     void goto(url, { reset: false });
-  }
+  };
 
   $effect(() => {
     const target = anchor;
     void grouping;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     let cancelled = false;
-    async function scrollToAnchor(): Promise<void> {
+    const scrollToAnchor = async (): Promise<void> => {
       await tick();
       // A previous hash target can still be closing. Its slide changes the next target’s offset.
       const animations = document.getAnimations().filter((animation) => {
-        const element = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+        const element =
+          animation.effect instanceof KeyframeEffect ? animation.effect.target : undefined;
         return element instanceof Element && element.closest("[data-source-section]");
       });
       await Promise.allSettled(animations.map((animation) => animation.finished));
       await tick();
-      if (!cancelled) document.getElementById(target)?.scrollIntoView({ block: "start" });
-    }
+      if (!cancelled) {
+        document.querySelector(`#${CSS.escape(target)}`)?.scrollIntoView({ block: "start" });
+      }
+    };
     void scrollToAnchor();
     return () => {
       cancelled = true;

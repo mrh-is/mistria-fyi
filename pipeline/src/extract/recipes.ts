@@ -1,219 +1,86 @@
-import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { collectRecipeAcquisitionSources } from "../acquisition/collectors/recipe-acquisition.js";
-import {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  PetCosmeticSourceAccumulator,
-  RecipeSourceAccumulator,
-} from "../acquisition/source-accumulator.js";
-import { PipelineDiagnostics } from "../diagnostics.js";
-import { appendToMultimap, forEachItem } from "../extractor-helpers.js";
-import { compareStrings } from "../ordering.js";
-import { createRequirementContext } from "../parse/requirements.js";
-import { craftingMenuProducts } from "./recipe-menus.js";
-
-import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId, Recipe, RecipeId } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
+import { recordKeys } from "#lib/utils/record.js";
 
+import { AnimalCosmeticSourceAccumulator } from "../acquisition/animal-cosmetic-source-accumulator.js";
+import { collectRecipeAcquisitionSources } from "../acquisition/collectors/recipe-acquisition.js";
 import type { RecipeAcquisitionContext } from "../acquisition/recipe-target.js";
 import type { SourceDraft } from "../acquisition/required-sources.js";
+import { SourceAccumulator } from "../acquisition/source-accumulator.js";
+import { tableAt } from "../data-shapes.js";
+import { PipelineDiagnostics } from "../diagnostics.js";
+import type { EditableRegistry } from "../enrich/editable-tracker-data.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
-import type { CutsceneQuestMap } from "./cutscene-quest-map.js";
+import { createRequirementContext } from "../parse/requirements.js";
+import type { CutsceneQuestMap } from "./cutscene-quest-entry.js";
+import { buildRecipeDrafts, createRecipeAcquisitionContext } from "./recipe-drafts.js";
+import { groupRecipes } from "./recipe-entries.js";
+import type { RecipeNameSource } from "./recipe-names.js";
 
-export interface RecipeNameSource {
-  englishName: string;
-  itemId: ItemId;
-}
-
-interface RawRecipeEntry {
-  isDefault: boolean;
-  itemId: string;
-  name: string;
-  recipeId: string;
-}
-
-export function deriveRecipeLocaleNames(
-  sources: Record<RecipeId, RecipeNameSource>,
-  itemLocaleNames: Record<LocaleCode, Record<ItemId, string>>,
-): Record<LocaleCode, Record<RecipeId, string>> {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<RecipeId, string>
-  >;
-  for (const [recipeId, source] of Object.entries(sources) as [RecipeId, RecipeNameSource][]) {
-    localeNames.en[recipeId] = source.englishName;
-    for (const locale of LOCALE_CODES) {
-      if (locale === "en") continue;
-      const name = itemLocaleNames[locale][source.itemId];
-      if (!name) {
-        throw new Error(`Recipe "${recipeId}" has no "${locale}" item name for "${source.itemId}"`);
-      }
-      localeNames[locale][recipeId] = name;
-    }
+const collectStandaloneRecipeSources = (
+  { fiddle, cutsceneMap }: Readonly<{ cutsceneMap: CutsceneQuestMap; fiddle: ParsedGameData }>,
+  context: RecipeAcquisitionContext,
+  recipes: EditableRegistry<ReturnType<typeof buildRecipeDrafts>["recipes"]>,
+): void => {
+  const requirements = createRequirementContext(tableAt(fiddle, "requirements"), cutsceneMap);
+  collectRecipeAcquisitionSources(
+    fiddle,
+    { recipes: context, requirements },
+    {
+      animalCosmeticSources: new AnimalCosmeticSourceAccumulator(),
+      cosmeticSources: new SourceAccumulator("cosmetics"),
+      itemSources: new SourceAccumulator("items"),
+      petCosmeticSources: new SourceAccumulator("petCosmetics"),
+    },
+  );
+  for (const recipeId of recordKeys(recipes)) {
+    recipes[recipeId].sources = context.sources.get(recipeId);
   }
-  return localeNames;
+};
+
+interface RecipeExtractionContext {
+  readonly sharedDiagnostics?: Stateful<PipelineDiagnostics>;
+  readonly sharedSources?: Stateful<SourceAccumulator<"recipes">>;
 }
 
 /**
  * Extracts recipe identity, names, & native defaults. In assembly, pass the shared accumulator
  * and collect acquisition after this function. Standalone callers use the same collectors here.
  */
-export function extractRecipes(
+const extractRecipes = (
   fiddle: ParsedGameData,
   cutsceneMap: CutsceneQuestMap = {},
-  sharedDiagnostics?: PipelineDiagnostics,
-  sharedSources?: RecipeSourceAccumulator,
+  { sharedDiagnostics, sharedSources }: RecipeExtractionContext = {},
 ): {
-  recipeIdByItemId: Map<string, RecipeId>;
+  recipeIdByItemId: ReadonlyMap<string, RecipeId>;
   recipeMemberItems: Map<RecipeId, ItemId[]>;
   recipeNameSources: Record<RecipeId, RecipeNameSource>;
   recipes: Record<RecipeId, SourceDraft<Omit<Recipe, "stationId">>>;
-} {
+} => {
   const diagnostics = sharedDiagnostics ?? new PipelineDiagnostics();
-  const entries = collectRecipeEntries(fiddle);
-  const menuProducts = craftingMenuProducts(fiddle);
-  const menuRecipeIds =
-    menuProducts &&
-    new Set(
-      entries.filter(({ itemId }) => menuProducts.has(itemId)).map(({ recipeId }) => recipeId),
-    );
-  const itemIdToRecipeId = new Map<string, string>();
-  const grouped = new Map<string, RawRecipeEntry[]>();
-  for (const entry of entries) {
-    if (menuRecipeIds && !menuRecipeIds.has(entry.recipeId)) continue;
-    itemIdToRecipeId.set(entry.itemId, entry.recipeId);
-    appendToMultimap(grouped, entry.recipeId, entry);
-  }
-  validateRecipeIdCollisions(itemIdToRecipeId, grouped, diagnostics);
+  const { grouped, itemIdToRecipeId } = groupRecipes(fiddle, diagnostics);
 
-  const recipeIdByItemId = new Map<string, RecipeId>();
-  for (const [itemId, recipeId] of itemIdToRecipeId) {
-    recipeIdByItemId.set(itemId, recipeId as RecipeId);
-  }
-  const sources = sharedSources ?? new RecipeSourceAccumulator();
-  const context: RecipeAcquisitionContext = {
+  const context = createRecipeAcquisitionContext(
+    { grouped, itemIdToRecipeId },
     diagnostics,
-    knownRecipeIds: new Set(grouped.keys()),
-    recipeIdByItemId,
-    sources,
-  };
+    sharedSources,
+  );
 
-  const recipes: Record<RecipeId, SourceDraft<Omit<Recipe, "stationId">>> = {};
-  const recipeNameSources = {} as Record<RecipeId, RecipeNameSource>;
-  const recipeMemberItems = new Map<RecipeId, ItemId[]>();
-  for (const [recipeId, group] of grouped) {
-    const typedRecipeId = recipeId as RecipeId;
-    const memberItemIds = group.map((entry) => entry.itemId as ItemId).toSorted(compareStrings);
-    recipeMemberItems.set(typedRecipeId, memberItemIds);
-    const flags = group.map((entry) => entry.isDefault);
-    const allDefault = flags.every(Boolean);
-    if (flags.some(Boolean) && !allDefault) {
-      diagnostics.add({
-        fieldPath: `recipes.${recipeId}.recipe_is_default`,
-        kind: "mixed-recipe-default",
-        message: `recipe "${recipeId}" has mixed recipe_is_default flags`,
-        targetId: recipeId,
-      });
-    }
-    if (allDefault) sources.add(typedRecipeId, { type: "default" });
-    recipeNameSources[typedRecipeId] = deriveRecipeNameSource(recipeId, group);
-    recipes[typedRecipeId] = { sources: [] };
-  }
+  const { recipeMemberItems, recipeNameSources, recipes } = buildRecipeDrafts(grouped, context);
 
   if (!sharedSources) {
-    const requirements = createRequirementContext(
-      fiddle.requirements as Record<string, unknown> | undefined,
-      cutsceneMap,
-    );
-    collectRecipeAcquisitionSources(fiddle, context, requirements, {
-      animalCosmeticSources: new AnimalCosmeticSourceAccumulator(),
-      cosmeticSources: new CosmeticSourceAccumulator(),
-      itemSources: new ItemSourceAccumulator(),
-      petCosmeticSources: new PetCosmeticSourceAccumulator(),
-    });
-    for (const recipeId of Object.keys(recipes) as RecipeId[]) {
-      recipes[recipeId].sources = sources.get(recipeId);
-    }
+    collectStandaloneRecipeSources({ cutsceneMap, fiddle }, context, recipes);
   }
 
-  if (!sharedDiagnostics) diagnostics.validate();
-  return { recipeIdByItemId, recipeMemberItems, recipeNameSources, recipes };
-}
-
-function collectRecipeEntries(fiddle: ParsedGameData): RawRecipeEntry[] {
-  const entries: RawRecipeEntry[] = [];
-
-  forEachItem(fiddle, (itemId, item, _topCat, subCatKey) => {
-    if (subCatKey === "unreviewed_new_items") return;
-
-    const hasRecipe = Array.isArray(item.recipe) || typeof item.recipe_key === "string";
-    const isDefault = item.recipe_is_default === true;
-
-    if (!hasRecipe && isDefault) {
-      console.log(
-        `  Diagnostic: "${itemId}" has recipe_is_default but no recipe array or recipe_key — skipped`,
-      );
-      return;
-    }
-
-    if (!hasRecipe) return;
-
-    const recipeKey = item.recipe_key as string | undefined;
-    const recipeId = recipeKey ?? itemId;
-    const name = (item.name as string | undefined) ?? itemId;
-
-    entries.push({ isDefault, itemId, name, recipeId });
-  });
-
-  return entries;
-}
-
-function deriveRecipeNameSource(recipeId: string, group: RawRecipeEntry[]): RecipeNameSource {
-  const uniqueNames = [...new Set(group.map((e) => e.name))].toSorted(compareStrings);
-  if (uniqueNames.length === 1) {
-    return {
-      englishName: uniqueNames[0],
-      itemId: group.map(({ itemId }) => itemId).toSorted(compareStrings)[0] as ItemId,
-    };
+  if (!sharedDiagnostics) {
+    diagnostics.validate();
   }
+  return {
+    recipeIdByItemId: context.recipeIdByItemId,
+    recipeMemberItems,
+    recipeNameSources,
+    recipes,
+  };
+};
 
-  if (uniqueNames.length === 2) {
-    const plainBed = uniqueNames.find(
-      (name) =>
-        name.endsWith(" Single Bed") || (name.endsWith(" Bed") && !name.endsWith(" Double Bed")),
-    );
-    const doubleBed = uniqueNames.find((n) => n.endsWith(" Double Bed"));
-    if (plainBed && doubleBed) {
-      const prefix = doubleBed.slice(0, -" Double Bed".length);
-      const representative = group
-        .filter(({ name }) => name === plainBed)
-        .map(({ itemId }) => itemId)
-        .toSorted(compareStrings)[0];
-      return { englishName: `${prefix} Bed`, itemId: representative as ItemId };
-    }
-  }
-
-  throw new Error(
-    `Recipe "${recipeId}" has ${uniqueNames.length} distinct presentation names: ${uniqueNames.join(", ")}`,
-  );
-}
-
-function validateRecipeIdCollisions(
-  itemIdToRecipeId: Map<string, string>,
-  grouped: Map<string, RawRecipeEntry[]>,
-  diagnostics: PipelineDiagnostics,
-): void {
-  for (const [itemId, recipeId] of itemIdToRecipeId) {
-    if (itemId === recipeId) continue;
-    if (grouped.has(itemId) && itemId !== recipeId) {
-      diagnostics.add({
-        fieldPath: `recipes.${itemId}`,
-        kind: "recipe-id-collision",
-        message: `item ID "${itemId}" is also a recipe key for a different group`,
-        targetId: itemId,
-      });
-    }
-  }
-}
+export { extractRecipes };

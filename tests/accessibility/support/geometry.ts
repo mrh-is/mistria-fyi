@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-export interface ElementBox {
+interface ElementBox {
   bottom?: number;
   centerX?: number;
   centerY?: number;
@@ -14,7 +14,7 @@ export interface ElementBox {
   width?: number;
 }
 
-export interface OverflowViolation {
+interface OverflowViolation {
   label: string;
   left: number;
   right: number;
@@ -22,7 +22,7 @@ export interface OverflowViolation {
   viewportWidth: number;
 }
 
-export interface TargetSizeViolation {
+interface TargetSizeViolation {
   height: number;
   label: string;
   minimum: number;
@@ -30,13 +30,17 @@ export interface TargetSizeViolation {
   width: number;
 }
 
-export async function collectVisibleElementBoxes(page: Page): Promise<ElementBox[]> {
-  return page.locator("body").evaluate(() => {
+const collectVisibleElementBoxes = async (page: Page): Promise<ElementBox[]> =>
+  page.locator("body").evaluate(() => {
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs inside page.evaluate, so helpers must stay within the serialized callback
     const selectorFor = (element: Element): string => {
-      if (element.id) return `#${CSS.escape(element.id)}`;
+      if (element.id) {
+        return `#${CSS.escape(element.id)}`;
+      }
       const label = element.getAttribute("aria-label");
-      if (label) return `${element.tagName.toLowerCase()}[aria-label=${JSON.stringify(label)}]`;
+      if (label !== null && label !== "") {
+        return `${element.tagName.toLowerCase()}[aria-label=${JSON.stringify(label)}]`;
+      }
       return element.tagName.toLowerCase();
     };
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs inside page.evaluate, so helpers must stay within the serialized callback
@@ -49,7 +53,9 @@ export async function collectVisibleElementBoxes(page: Page): Promise<ElementBox
         const style = getComputedStyle(ancestor);
         if (["auto", "clip", "hidden", "scroll"].includes(style.overflowX)) {
           const bounds = ancestor.getBoundingClientRect();
-          if (rectangle.left < bounds.left || rectangle.right > bounds.right) return true;
+          if (rectangle.left < bounds.left || rectangle.right > bounds.right) {
+            return true;
+          }
         }
         ancestor = ancestor.parentElement;
       }
@@ -81,10 +87,9 @@ export async function collectVisibleElementBoxes(page: Page): Promise<ElementBox
       ];
     });
   });
-}
 
-export async function collectVisibleTargets(page: Page): Promise<ElementBox[]> {
-  return page
+const collectVisibleTargets = async (page: Page): Promise<ElementBox[]> =>
+  page
     .locator(
       'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="checkbox"], [role="link"], [role="radio"], [role="switch"], [tabindex]:not([tabindex="-1"])',
     )
@@ -121,12 +126,15 @@ export async function collectVisibleTargets(page: Page): Promise<ElementBox[]> {
         ];
       }),
     );
-}
 
-export function findOverflow(elements: ElementBox[], viewportWidth: number): OverflowViolation[] {
-  return elements.flatMap((element) => {
-    if (element.left === undefined || element.right === undefined) return [];
-    if (element.left >= -0.5 && element.right <= viewportWidth + 0.5) return [];
+const findOverflow = (elements: ElementBox[], viewportWidth: number): OverflowViolation[] =>
+  elements.flatMap((element) => {
+    if (element.left === undefined || element.right === undefined) {
+      return [];
+    }
+    if (element.left >= -0.5 && element.right <= viewportWidth + 0.5) {
+      return [];
+    }
     return [
       {
         label: element.label,
@@ -137,30 +145,42 @@ export function findOverflow(elements: ElementBox[], viewportWidth: number): Ove
       },
     ];
   });
-}
 
-export function findTargetSizeViolations(
+const findTargetSizeViolations = (
   targets: ElementBox[],
   fortyFourPixelSelectors: ReadonlySet<string> = new Set(),
-): TargetSizeViolation[] {
-  return targets.flatMap((target) => {
+): TargetSizeViolation[] =>
+  targets.flatMap((target) => {
     const height = target.height ?? 0;
     const width = target.width ?? 0;
     const minimum = fortyFourPixelSelectors.has(target.selector) ? 44 : 24;
     const meetsSize = height >= minimum && width >= minimum;
     const hasAaException =
       minimum === 24 && (target.inline === true || hasRequiredSpacing(target, targets));
-    if (meetsSize || hasAaException) return [];
+    if (meetsSize || hasAaException) {
+      return [];
+    }
     return [{ height, label: target.label, minimum, selector: target.selector, width }];
   });
-}
 
-function hasRequiredSpacing(target: ElementBox, allTargets: ElementBox[]): boolean {
-  if (target.centerX === undefined || target.centerY === undefined) return false;
+const hasRequiredSpacing = (target: ElementBox, allTargets: ElementBox[]): boolean => {
+  if (target.centerX === undefined || target.centerY === undefined) {
+    return false;
+  }
   const { centerX, centerY } = target;
 
   return allTargets.every((other) => {
-    if (other === target || other.centerX === undefined || other.centerY === undefined) return true;
+    if (other === target || other.centerX === undefined || other.centerY === undefined) {
+      return true;
+    }
     return Math.hypot(other.centerX - centerX, other.centerY - centerY) >= 24;
   });
-}
+};
+
+export {
+  collectVisibleElementBoxes,
+  collectVisibleTargets,
+  findOverflow,
+  findTargetSizeViolations,
+};
+export type { ElementBox, OverflowViolation, TargetSizeViolation };

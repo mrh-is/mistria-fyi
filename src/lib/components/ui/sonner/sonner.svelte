@@ -1,10 +1,11 @@
 <script lang="ts">
+  import OctagonXIcon from "@tabler/icons-svelte-runes/icons/alert-octagon";
+  import TriangleAlertIcon from "@tabler/icons-svelte-runes/icons/alert-triangle";
   import CircleCheckIcon from "@tabler/icons-svelte-runes/icons/circle-check";
   import InfoIcon from "@tabler/icons-svelte-runes/icons/info-circle";
   import Loader2Icon from "@tabler/icons-svelte-runes/icons/loader-2";
-  import OctagonXIcon from "@tabler/icons-svelte-runes/icons/alert-octagon";
-  import TriangleAlertIcon from "@tabler/icons-svelte-runes/icons/alert-triangle";
-  import { Toaster as Sonner, type ToasterProps as SonnerProps } from "svelte-sonner";
+  import { Toaster as Sonner } from "svelte-sonner";
+  import type { ToasterProps as SonnerProps } from "svelte-sonner";
 
   import { theme } from "#lib/stores/theme.svelte.js";
 

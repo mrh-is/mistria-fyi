@@ -1,28 +1,32 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { parse } from "smol-toml";
 
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
 import type { InfusionFormat, LocaleCode } from "#lib/types/locale.js";
+
+import { expectOneOf, expectRecord, expectString } from "../data-shapes.js";
+
+const assertLocaleCoverage = (): void => {
+  const mappedLocales = new Set(Object.values(GAME_LANGUAGE_TO_LOCALE));
+  const missingLocales = LOCALE_CODES.filter((locale) => !mappedLocales.has(locale));
+  if (missingLocales.length > 0) {
+    throw new Error(
+      `LOCALE_CODES has locale(s) no game language maps to: ${missingLocales.join(", ")}`,
+    );
+  }
+};
 
 /**
  * The game's own internal language codes, as they appear in `l10n.meta.toml` and as the filename
  * stem of each `translations/<code>.meta.toml` file. Never imported by app code — the app only
  * ever sees the translated {@link LocaleCode} tags.
  */
-export type GameLanguageCode =
-  | "eng"
-  | "fra"
-  | "jpn"
-  | "kor"
-  | "rus"
-  | "spa"
-  | "zh-Hans"
-  | "zh-Hant";
+type GameLanguageCode = "eng" | "fra" | "jpn" | "kor" | "rus" | "spa" | "zh-Hans" | "zh-Hant";
 
 /** The one place game language codes map to the BCP 47 tags the app uses. */
-export const GAME_LANGUAGE_TO_LOCALE: Readonly<Record<GameLanguageCode, LocaleCode>> = {
+const GAME_LANGUAGE_TO_LOCALE: Readonly<Record<GameLanguageCode, LocaleCode>> = {
   eng: "en",
   fra: "fr",
   jpn: "ja",
@@ -33,10 +37,11 @@ export const GAME_LANGUAGE_TO_LOCALE: Readonly<Record<GameLanguageCode, LocaleCo
   "zh-Hant": "zh-Hant",
 };
 
-export interface GameLanguageMeta {
-  displayName: string;
-  infusion: InfusionFormat;
-  ship: boolean;
+const INFUSION_ORDERS = ["Adjective", "Noun"] as const satisfies readonly InfusionFormat["order"][];
+
+interface GameLanguageMeta {
+  readonly displayName: string;
+  readonly infusion: InfusionFormat;
 }
 
 /**
@@ -44,7 +49,7 @@ export interface GameLanguageMeta {
  * know how to map, or if the map has stale entries the game no longer ships — guards against the
  * game silently adding (or removing) a language this pipeline hasn't been updated for.
  */
-export function assertGameLanguageMapExhaustive(assetsDir: string): void {
+const assertGameLanguageMapExhaustive = (assetsDir: string): void => {
   const actual = new Set(Object.keys(readGameLanguages(assetsDir)));
   const known = new Set(Object.keys(GAME_LANGUAGE_TO_LOCALE));
 
@@ -62,43 +67,38 @@ export function assertGameLanguageMapExhaustive(assetsDir: string): void {
     );
   }
 
-  const mappedLocales = new Set(Object.values(GAME_LANGUAGE_TO_LOCALE));
-  const missingLocales = LOCALE_CODES.filter((locale) => !mappedLocales.has(locale));
-  if (missingLocales.length > 0) {
-    throw new Error(
-      `LOCALE_CODES has locale(s) no game language maps to: ${missingLocales.join(", ")}`,
-    );
-  }
-}
+  assertLocaleCoverage();
+};
 
 /**
- * Reads `l10n.meta.toml`'s `display_name`, `ship`, `infusion_order`, and `infusion_space` fields,
+ * Reads `l10n.meta.toml`'s `display_name`, `infusion_order`, and `infusion_space` fields,
  * keyed by game language code.
  */
-export function readGameLanguages(assetsDir: string): Record<GameLanguageCode, GameLanguageMeta> {
+const readGameLanguages = (assetsDir: string): Record<string, GameLanguageMeta> => {
   const path = join(assetsDir, "localization", "l10n.meta.toml");
-  const toml = parse(readFileSync(path, "utf8")) as {
-    asset_properties: {
-      languages: Record<
-        string,
-        {
-          display_name: string;
-          infusion_order: InfusionFormat["order"];
-          infusion_space: string;
-          ship: boolean;
-        }
-      >;
-    };
-  };
-
-  const languages = toml.asset_properties.languages;
-  const result = {} as Record<GameLanguageCode, GameLanguageMeta>;
-  for (const [code, meta] of Object.entries(languages)) {
-    result[code as GameLanguageCode] = {
-      displayName: meta.display_name,
-      infusion: { order: meta.infusion_order, space: meta.infusion_space },
-      ship: meta.ship,
+  const properties = expectRecord(parse(readFileSync(path, "utf8")).asset_properties, {
+    fieldPath: "asset_properties",
+    sourcePath: path,
+  });
+  const languages = expectRecord(properties.languages, {
+    fieldPath: "languages",
+    sourcePath: path,
+  });
+  const result: Record<string, GameLanguageMeta> = {};
+  for (const [code, rawMeta] of Object.entries(languages)) {
+    const meta = expectRecord(rawMeta, { fieldPath: code, sourcePath: path });
+    const text = (fieldPath: string): string =>
+      expectString(meta[fieldPath], { entityId: code, fieldPath, sourcePath: path });
+    result[code] = {
+      displayName: text("display_name"),
+      infusion: {
+        order: expectOneOf(INFUSION_ORDERS, meta.infusion_order, `${code}.infusion_order`),
+        space: text("infusion_space"),
+      },
     };
   }
   return result;
-}
+};
+
+export { assertGameLanguageMapExhaustive, GAME_LANGUAGE_TO_LOCALE, readGameLanguages };
+export type { GameLanguageCode, GameLanguageMeta };

@@ -1,22 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import { deepMerge } from "./deep-partial.js";
-
 import type { DeepPartial } from "./deep-partial.js";
 
-describe("deepMerge", () => {
+describe(deepMerge, () => {
   it("returns target unchanged if source is undefined", () => {
-    const target = { a: 1, b: "hello" };
+    const target = { count: 1, greeting: "hello" };
     const result = deepMerge(target);
 
-    expect(result).toEqual({ a: 1, b: "hello" });
+    expect(result).toStrictEqual({ count: 1, greeting: "hello" });
   });
 
   it("shallow merges top-level primitive properties", () => {
-    const target = { a: 1, b: "hello", c: true };
-    const result = deepMerge(target, { b: "world" });
+    const target = { count: 1, enabled: true, greeting: "hello" };
+    const result = deepMerge(target, { greeting: "world" });
 
-    expect(result).toEqual({ a: 1, b: "world", c: true });
+    expect(result).toStrictEqual({ count: 1, enabled: true, greeting: "world" });
   });
 
   it("deeply merges nested objects without overwriting peer properties", () => {
@@ -36,7 +35,7 @@ describe("deepMerge", () => {
 
     const result = deepMerge(target, source);
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       quests: {
         crown: { id: 99 },
         fetch: { id: 2 },
@@ -56,7 +55,7 @@ describe("deepMerge", () => {
       perkTierLevels: [100],
     });
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       items: { tags: ["c"] },
       perkTierLevels: [100],
     });
@@ -66,7 +65,7 @@ describe("deepMerge", () => {
     const target = { level: 5, name: "Default" };
     const result = deepMerge(target, { level: 10, name: undefined });
 
-    expect(result).toEqual({ level: 10, name: "Default" });
+    expect(result).toStrictEqual({ level: 10, name: "Default" });
   });
 
   it("does not mutate the original target object", () => {

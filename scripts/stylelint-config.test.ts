@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import config from "../stylelint.config.js";
 
-async function lintSvelte(css: string): Promise<string[]> {
+const lintSvelte = async (css: string): Promise<string[]> => {
   const result = await stylelint.lint({
     code: `<div class="x"></div>\n\n<style>\n  .x {\n${css}\n  }\n</style>\n`,
     codeFilename: "src/lib/components/example.svelte",
@@ -11,7 +11,7 @@ async function lintSvelte(css: string): Promise<string[]> {
   });
   // Disable-comment problems (e.g. a missing justification) land in warnings too.
   return result.results.flatMap((lintResult) => lintResult.warnings.map(({ rule }) => rule));
-}
+};
 
 describe("stylelint config", () => {
   it("accepts token-based declarations", async () => {
@@ -22,7 +22,7 @@ describe("stylelint config", () => {
     border-radius: var(--radius);
     box-shadow: var(--shadow-small);
     font-size: var(--text-2xs);`),
-    ).resolves.toEqual([]);
+    ).resolves.toStrictEqual([]);
   });
 
   it.each([
@@ -52,7 +52,7 @@ describe("stylelint config", () => {
       lintSvelte(`
     /* stylelint-disable-next-line color-no-hex -- fixed share-image ink */
     color: #514b45;`),
-    ).resolves.toEqual([]);
+    ).resolves.toStrictEqual([]);
   });
 
   it("rejects a disable comment without a justification", async () => {
@@ -60,6 +60,6 @@ describe("stylelint config", () => {
       lintSvelte(`
     /* stylelint-disable-next-line color-no-hex */
     color: #514b45;`),
-    ).resolves.toEqual(["--report-descriptionless-disables"]);
+    ).resolves.toStrictEqual(["--report-descriptionless-disables"]);
   });
 });

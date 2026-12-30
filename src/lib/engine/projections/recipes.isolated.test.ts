@@ -5,16 +5,13 @@ import { recipePlacements } from "#lib/engine/projections/recipes.js";
 import { searchRecipes } from "#lib/engine/search-providers.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-
-import type * as DataModule from "#lib/data/index.js";
-import type * as NamesModule from "#lib/data/names.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
 
 // A semantic fixture: two products share a recipe, a colorway has a different recipe, one
 // recipe spans categories, & a valid product is absent from the almanac. Expectations below
 // are literal outcomes, independent of recipeForItem & recipePlacements.
-vi.mock("#lib/data/index.js", async (importOriginal) => {
-  const original = await importOriginal<typeof DataModule>();
+vi.mock(import("#lib/data/index.js"), async (importOriginal) => {
+  const original = await importOriginal();
   const fixture = {
     almanac: {
       fish: { items: [{ itemIds: ["first", "colorway"] }, { itemIds: ["second"] }] },
@@ -22,11 +19,11 @@ vi.mock("#lib/data/index.js", async (importOriginal) => {
       materials: { items: [{ itemIds: ["second"] }, { itemIds: ["other"] }] },
     },
     items: {
-      absent: { sources: [{ type: "recipe", recipeId: "unlisted" }] },
-      colorway: { sources: [{ type: "recipe", recipeId: "unlisted" }] },
-      first: { sources: [{ type: "forage" }, { type: "recipe", recipeId: "shared" }] },
-      other: { sources: [{ type: "recipe", recipeId: "other" }] },
-      second: { sources: [{ type: "recipe", recipeId: "shared" }] },
+      absent: { sources: [{ recipeId: "unlisted", type: "recipe" }] },
+      colorway: { sources: [{ recipeId: "unlisted", type: "recipe" }] },
+      first: { sources: [{ type: "forage" }, { recipeId: "shared", type: "recipe" }] },
+      other: { sources: [{ recipeId: "other", type: "recipe" }] },
+      second: { sources: [{ recipeId: "shared", type: "recipe" }] },
       uncraftable: { sources: [] },
     },
     recipes: { other: { sources: [] }, shared: { sources: [] }, unlisted: { sources: [] } },
@@ -37,14 +34,14 @@ vi.mock("#lib/data/index.js", async (importOriginal) => {
   };
 });
 
-vi.mock("#lib/data/names.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof NamesModule>()),
+vi.mock(import("#lib/data/names.js"), async (importOriginal) => ({
+  ...(await importOriginal()),
   getName: (_chunk: string, id: string) => id,
 }));
 
 describe("recipe placement semantic fixture", () => {
   it("selects canonical products, deduplicates within categories, & omits empty categories", () => {
-    expect(recipePlacements()).toEqual([
+    expect(recipePlacements()).toStrictEqual([
       { categoryId: "fish", recipes: [{ itemId: "first", recipeId: "shared" }] },
       {
         categoryId: "materials",
@@ -70,12 +67,13 @@ describe("recipe placement semantic fixture", () => {
         },
       }),
     ];
+
     expect(
       candidates.map((candidate) => {
         const { id, sprite } = candidate.result();
         return { id, sprite };
       }),
-    ).toEqual([
+    ).toStrictEqual([
       { id: "other", sprite: "other" },
       { id: "shared", sprite: "first" },
       { id: "unlisted", sprite: undefined },

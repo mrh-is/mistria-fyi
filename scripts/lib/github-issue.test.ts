@@ -13,10 +13,12 @@ describe("command runner", () => {
 
   it("retains stdout from an explicitly accepted advisory exit", async () => {
     await expect(
-      defaultCommandRunner(process.execPath, advisoryCommand, undefined, [0, 1]),
+      defaultCommandRunner(process.execPath, advisoryCommand, { acceptedExitCodes: [0, 1] }),
     ).resolves.toBe("advisory JSON");
     await expect(
-      defaultCommandRunner(process.execPath, ["-e", "process.exitCode = 2"], undefined, [0, 1]),
+      defaultCommandRunner(process.execPath, ["-e", "process.exitCode = 2"], {
+        acceptedExitCodes: [0, 1],
+      }),
     ).rejects.toThrow("status 2");
   });
 });

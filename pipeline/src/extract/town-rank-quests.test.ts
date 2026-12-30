@@ -4,16 +4,14 @@ import { makeFiddle } from "../test-helpers.js";
 import { extractTownRankQuestLevels } from "./town-rank-quests.js";
 
 const ranks = [
-  { levels: { start: 0, end: 9 } },
-  { levels: { start: 10, end: 19 } },
-  { levels: { start: 20, end: 20 } },
+  { levels: { end: 9, start: 0 } },
+  { levels: { end: 19, start: 10 } },
+  { levels: { end: 20, start: 20 } },
 ];
 
-function rankQuest(requirements: Record<string, unknown>) {
-  return { stages: [{ requirements }] };
-}
+const rankQuest = (requirements: Record<string, unknown>) => ({ stages: [{ requirements }] });
 
-describe("extractTownRankQuestLevels", () => {
+describe(extractTownRankQuestLevels, () => {
   it("derives rank thresholds from native stage requirements & rank boundaries", () => {
     const fiddle = makeFiddle({
       quests: {
@@ -23,7 +21,8 @@ describe("extractTownRankQuestLevels", () => {
         },
       },
     });
-    expect(extractTownRankQuestLevels(fiddle, ranks)).toEqual(
+
+    expect(extractTownRankQuestLevels(fiddle, ranks)).toStrictEqual(
       new Map([["reach_example_town_rank", 20]]),
     );
   });
@@ -36,8 +35,9 @@ describe("extractTownRankQuestLevels", () => {
         },
       },
     });
+
     expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(
-      /reach_unknown_town_rank.*no matching town rank/,
+      /reach_unknown_town_rank.*no matching town rank/u,
     );
   });
 
@@ -51,8 +51,9 @@ describe("extractTownRankQuestLevels", () => {
           },
         },
       });
+
       expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(
-        /renown requirement|reached_renown_level/,
+        /renown requirement|reached_renown_level/u,
       );
     },
   );
@@ -68,7 +69,8 @@ describe("extractTownRankQuestLevels", () => {
         },
       },
     });
-    expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/additional requirements/);
+
+    expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/additional requirements/u);
   });
 
   it.each([
@@ -83,6 +85,7 @@ describe("extractTownRankQuestLevels", () => {
     const fiddle = makeFiddle({
       quests: { story_quests: { reach_example_town_rank: { stages } } },
     });
-    expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/reach_example_town_rank/);
+
+    expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/reach_example_town_rank/u);
   });
 });

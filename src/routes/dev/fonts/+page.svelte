@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { onMount } from "svelte";
 
   import { getName } from "#lib/data/names.js";
   import { LOCALE_CODES } from "#lib/types/locale.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { page } from "$app/state";
 
   // Real UI strings so each role is judged on what the app actually sets in it.
   const roles = [
@@ -41,7 +41,9 @@
     },
   ] as const;
 
-  const weights = [400, 500, 600, 700] as const;
+  const weights = Object.values({ bold: 700, medium: 500, regular: 400, semibold: 600 }).toSorted(
+    (left, right) => left - right,
+  );
   const manualSample = "Or start manually to check off the items you begin the game with.";
   const mobileSample =
     "Already tracking on another device? Scan its QR code to bring your progress here.";
@@ -85,9 +87,7 @@
               {weight} · {manualSample}
             </p>
           {/each}
-          <p class="font-body text-base italic">
-            <!-- @wc-ignore -->italic · {mobileSample}
-          </p>
+          <p class="font-body text-base italic"><!-- @wc-ignore -->italic · {mobileSample}</p>
         </div>
       {/if}
     </section>

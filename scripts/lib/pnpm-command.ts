@@ -1,8 +1,9 @@
+import { hasText } from "#lib/utils/has-text.ts";
 /** A process to spawn that runs pnpm with the given arguments. */
 export interface PnpmCommand {
-  args: string[];
-  command: string;
-  shell: boolean;
+  readonly args: readonly string[];
+  readonly command: string;
+  readonly shell: boolean;
 }
 
 /**
@@ -13,17 +14,17 @@ export interface PnpmCommand {
  * Scripts import this as `#scripts/lib/pnpm-command`: plain `node` won't resolve a `.js` specifier
  * to its `.ts` source, so `package.json`'s `#scripts/*` entry maps to the `.ts` file directly.
  */
-export function pnpmCommand(
-  args: string[],
-  env: NodeJS.ProcessEnv = process.env,
+export const pnpmCommand = (
+  args: readonly string[],
+  env: Readonly<NodeJS.ProcessEnv> = process.env,
   platform: NodeJS.Platform = process.platform,
-): PnpmCommand {
+): PnpmCommand => {
   const execPath = env.npm_execpath;
-  if (!execPath) {
+  if (!hasText(execPath)) {
     return { args, command: "pnpm", shell: platform === "win32" };
   }
-  if (/\.[cm]?js$/.test(execPath)) {
+  if (/\.[cm]?js$/u.test(execPath)) {
     return { args: [execPath, ...args], command: process.execPath, shell: false };
   }
   return { args, command: execPath, shell: false };
-}
+};

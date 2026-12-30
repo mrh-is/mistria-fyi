@@ -1,9 +1,8 @@
 <script lang="ts">
   import SpriteSlot from "#lib/components/sprite-slot.svelte";
-  import { SPRITE_PREVIEW_HOLD_MS } from "#lib/utils/row-timing.js";
-
   import type { SpriteSlotState } from "#lib/components/sprite-slot.svelte";
   import type { SpriteRef } from "#lib/sprites/sprite-url.js";
+  import { SPRITE_PREVIEW_HOLD_MS } from "#lib/utils/row-timing.js";
 
   let {
     class: className = "",
@@ -24,20 +23,22 @@
   // row stays behind its spoiler cover until the player reveals it.
   let canPreview = $derived(slotState === "ready");
 
-  function stopPreview(): void {
+  const stopPreview = (): void => {
     clearTimeout(holdTimer);
     holdTimer = undefined;
     previewing = false;
-  }
+  };
 
-  function startPreview(): void {
+  const startPreview = (): void => {
     clearTimeout(holdTimer);
     previewing = true;
     holdTimer = setTimeout(stopPreview, SPRITE_PREVIEW_HOLD_MS);
-  }
+  };
 
   $effect(() => {
-    if (!canPreview) stopPreview();
+    if (!canPreview) {
+      stopPreview();
+    }
   });
 
   $effect(() => stopPreview);

@@ -9,7 +9,6 @@ import {
   progressShelf,
   rowShelf,
 } from "./shelves.js";
-
 import type { ShelfRow } from "./shelves.js";
 
 const sourceDisclosure = { hiddenCount: 0, visibleSources: [] };
@@ -40,11 +39,10 @@ const hiddenTodo: ShelfRow = { ...doableElsewhere, shown: false };
 const hiddenWaiting: ShelfRow = { ...waiting, shown: false };
 const hiddenDone: ShelfRow = { ...done, shown: false };
 
-function shelf(...rows: ShelfRow[]): ReturnType<typeof progressShelf> {
-  return progressShelf(countShelfRows(rows));
-}
+const shelf = (...rows: ShelfRow[]): ReturnType<typeof progressShelf> =>
+  progressShelf(countShelfRows(rows));
 
-describe("rowShelf", () => {
+describe(rowShelf, () => {
   it.each([
     ["todo", todo],
     ["notNow", waiting],
@@ -59,7 +57,7 @@ describe("rowShelf", () => {
   });
 });
 
-describe("progressShelf", () => {
+describe(progressShelf, () => {
   it("is To do with one unfinished row doable through a shown source", () => {
     expect(shelf(done, waiting, todo)).toBe("todo");
   });
@@ -83,9 +81,9 @@ describe("progressShelf", () => {
   });
 });
 
-describe("countShelfRows", () => {
+describe(countShelfRows, () => {
   it("keeps the full total & completed count, whatever the filters show", () => {
-    expect(countShelfRows([todo, waiting, done, hiddenDone, hiddenTodo])).toEqual({
+    expect(countShelfRows([todo, waiting, done, hiddenDone, hiddenTodo])).toStrictEqual({
       completed: 2,
       completedShown: 1,
       todo: 1,
@@ -95,32 +93,37 @@ describe("countShelfRows", () => {
   });
 });
 
-describe("addProgress", () => {
+describe(addProgress, () => {
   it("sums every field, so a parent's shelf matches its parts", () => {
     const sum = addProgress([countShelfRows([todo, done]), countShelfRows([waiting])]);
-    expect(sum).toEqual({ completed: 1, completedShown: 1, todo: 1, total: 3, waiting: 1 });
+
+    expect(sum).toStrictEqual({ completed: 1, completedShown: 1, todo: 1, total: 3, waiting: 1 });
   });
 
   it("starts empty", () => {
-    expect(addProgress([])).toEqual(emptyProgress());
+    expect(addProgress([])).toStrictEqual(emptyProgress());
   });
 });
 
-describe("alwaysToDo", () => {
+describe(alwaysToDo, () => {
   it("is To do until finished, then Completed", () => {
     expect(progressShelf(alwaysToDo(3, 5))).toBe("todo");
     expect(progressShelf(alwaysToDo(5, 5))).toBe("completed");
   });
 });
 
-describe("filteredCounts", () => {
+describe(filteredCounts, () => {
   it("counts what the filters took from each shelf", () => {
     expect(
       filteredCounts([todo, waiting, done, doableElsewhere, hiddenTodo, hiddenWaiting, hiddenDone]),
-    ).toEqual({ completed: 1, notNow: 1, todo: 2 });
+    ).toStrictEqual({ completed: 1, notNow: 1, todo: 2 });
   });
 
   it("is empty when nothing is filtered", () => {
-    expect(filteredCounts([todo, waiting, done])).toEqual({ completed: 0, notNow: 0, todo: 0 });
+    expect(filteredCounts([todo, waiting, done])).toStrictEqual({
+      completed: 0,
+      notNow: 0,
+      todo: 0,
+    });
   });
 });

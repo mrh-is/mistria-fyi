@@ -1,12 +1,11 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { toast } from "svelte-sonner";
 
   import { userState } from "#lib/stores/user-state.svelte.js";
+  import type { PersistenceFailureKind } from "#lib/stores/user-state.svelte.js";
   import { BACKUP_FILE_PREFIX, downloadJson } from "#lib/utils/download.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { goto } from "$app/navigation";
-
-  import type { PersistenceFailureKind } from "#lib/stores/user-state.svelte.js";
 
   interface Warning {
     action?: { label: string; onClick: () => void };
@@ -52,7 +51,7 @@
   let activeToastId: number | string | undefined;
   let deferredTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function showToast() {
+  const showToast = () => {
     if (activeToastId !== undefined) {
       toast.dismiss(activeToastId);
     }
@@ -76,31 +75,36 @@
       duration: Infinity,
       onDismiss: dismissed,
     });
-  }
+  };
+
+  /** Shows the warning now, or once the quiet spell after the last dismissal ends. */
+  const warn = (): void => {
+    const now = Date.now();
+    if (now >= suppressedUntil) {
+      cancelDeferred();
+      showToast();
+    } else if (deferredTimer === undefined) {
+      deferredTimer = setTimeout(() => {
+        deferredTimer = undefined;
+        if (userState.persistenceFailed) {
+          showToast();
+        }
+      }, suppressedUntil - now);
+    }
+  };
+
+  const cancelDeferred = (): void => {
+    clearTimeout(deferredTimer);
+    deferredTimer = undefined;
+  };
 
   $effect(() => {
-    const generation = userState.persistenceFailureGeneration;
-
-    if (generation > 0) {
-      const now = Date.now();
-      if (now >= suppressedUntil) {
-        clearTimeout(deferredTimer);
-        deferredTimer = undefined;
-        showToast();
-      } else if (deferredTimer === undefined) {
-        const delay = suppressedUntil - now;
-        deferredTimer = setTimeout(() => {
-          deferredTimer = undefined;
-          if (userState.persistenceFailed) {
-            showToast();
-          }
-        }, delay);
-      }
+    if (userState.persistenceFailureGeneration > 0) {
+      warn();
     } else if (activeToastId !== undefined) {
       toast.dismiss(activeToastId);
       activeToastId = undefined;
-      clearTimeout(deferredTimer);
-      deferredTimer = undefined;
+      cancelDeferred();
     }
   });
 </script>

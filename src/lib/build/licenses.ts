@@ -1,123 +1,40 @@
-import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
-import type { Plugin } from "vite";
+import type { Plugin, Rolldown } from "vite";
+
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+
+import type { LicenseEntry } from "./license-entries.js";
+import {
+  cleanModuleId,
+  compareText,
+  packageRootOf,
+  readLicenseEntry,
+  uniqueEntries,
+} from "./license-entries.js";
 
 /** Where the build publishes the notices; the About page links here. */
-export const LICENSES_FILE_NAME = "licenses.txt";
+const LICENSES_FILE_NAME = "licenses.txt";
 
 /**
  * Bundled packages whose license text is knowingly absent, keyed by package name, each with the
  * reason it was reviewed & accepted. Adding one is a deliberate decision: say where the license
  * text lives instead & why shipping without it is fine.
  */
-export const LICENSE_ALLOWLIST: Readonly<Record<string, string>> = {
+const LICENSE_ALLOWLIST: Readonly<Record<string, string>> = {
   "@wuchale/svelte": "The reviewed upstream MIT license is included in the Wuchale runtime notice.",
   wuchale: "The reviewed upstream MIT license is included in the Wuchale runtime notice.",
 };
 
-/**
- * Filenames that carry a license grant or notice: `LICENSE`, `LICENCE`, `COPYING`, or `NOTICE`, with
- * an optional `-<ID>` suffix (`LICENSE-MIT`, `LICENSE-APACHE-2.0`) & an optional prose extension.
- * Source files such as `license.js` are not notices.
- */
-const LICENSE_FILE =
-  /^(?:licen[cs]e|copying|notice)(?:-[a-z0-9+-]+(?:\.\d+)*)?(?:\.(?:md|txt|markdown|rst))?$/iu;
-
-export interface LicenseEntry {
-  /** The `license` field of the package's `package.json`, when it declares one. */
-  declared: string | undefined;
-  name: string;
-  /** Contents of each license or notice file found in the package root. */
-  texts: string[];
-  /** Empty for code copied into the project, which has no version of its own. */
-  version: string;
-}
-
-/**
- * The package root a bundled module belongs to: the nearest ancestor directory whose parent is
- * `node_modules` (or a scope directory inside it), so a nested `node_modules` resolves to the inner
- * package. Module ids use `/` on every platform, so this stays on `path.posix`. Returns `undefined`
- * for modules outside `node_modules`.
- */
-export function packageRootOf(moduleId: string): string | undefined {
-  const file = cleanModuleId(moduleId);
-  let directory = path.posix.dirname(file);
-  while (directory !== path.posix.dirname(directory)) {
-    const parent = path.posix.dirname(directory);
-    if (path.posix.basename(parent) === "node_modules") return directory;
-    if (
-      path.posix.basename(parent).startsWith("@") &&
-      path.posix.basename(path.posix.dirname(parent)) === "node_modules"
-    ) {
-      return directory;
-    }
-    directory = parent;
-  }
-  return undefined;
-}
-
-/** A module id without the virtual-module marker or a query/fragment suffix. */
-function cleanModuleId(moduleId: string): string {
-  return moduleId.replace(/^\0/u, "").replace(/[?#].*$/u, "");
-}
-
-function declaredLicense(manifest: Record<string, unknown>): string | undefined {
-  const { license, licenses } = manifest;
-  if (typeof license === "string") return license;
-  if (typeof license === "object" && license !== null && "type" in license) {
-    return String(license.type);
-  }
-  if (Array.isArray(licenses)) {
-    const types = licenses.map((entry: unknown) =>
-      typeof entry === "object" && entry !== null && "type" in entry ? String(entry.type) : "",
-    );
-    return types.filter(Boolean).join(" OR ") || undefined;
-  }
-  return undefined;
-}
-
-/** Reads one package's name, version, declared license, & license files from its root. */
-export function readLicenseEntry(root: string): LicenseEntry {
-  const manifest = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as Record<
-    string,
-    unknown
-  >;
-  const texts = readdirSync(root)
-    .filter((file) => LICENSE_FILE.test(file) && statSync(path.join(root, file)).isFile())
-    .toSorted(compareText)
-    .map((file) => readFileSync(path.join(root, file), "utf8").trim())
-    .filter((text) => text.length > 0);
-  return {
-    declared: declaredLicense(manifest),
-    name: typeof manifest.name === "string" ? manifest.name : path.basename(root),
-    texts,
-    version: typeof manifest.version === "string" ? manifest.version : "0.0.0",
-  };
-}
-
-/** Code-unit order, so the output never depends on the build machine's locale. */
-function compareText(a: string, b: string): number {
-  if (a < b) return -1;
-  return a > b ? 1 : 0;
-}
-
-/** Drops repeat copies of one package version (pnpm can install the same version twice). */
-export function uniqueEntries(entries: readonly LicenseEntry[]): LicenseEntry[] {
-  return [...new Map(entries.map((entry) => [`${entry.name}@${entry.version}`, entry])).values()];
-}
-
 /** Entries with no license text whose package the allowlist does not cover. */
-export function findMissingLicenses(
+const findMissingLicenses = (
   entries: readonly LicenseEntry[],
   allowlist: Readonly<Record<string, string>> = LICENSE_ALLOWLIST,
-): LicenseEntry[] {
-  return entries.filter(
-    (entry) => entry.texts.length === 0 && !Object.hasOwn(allowlist, entry.name),
-  );
-}
+): LicenseEntry[] =>
+  entries.filter((entry) => entry.texts.length === 0 && !Object.hasOwn(allowlist, entry.name));
 
-export function describeMissingLicenses(missing: readonly LicenseEntry[]): string {
+const describeMissingLicenses = (missing: readonly LicenseEntry[]): string => {
   const list = missing
     .map((entry) => `  ${entry.name}@${entry.version} (declares ${entry.declared ?? "no license"})`)
     .join("\n");
@@ -126,16 +43,22 @@ export function describeMissingLicenses(missing: readonly LicenseEntry[]): strin
     "Add a license file upstream, or list the package in LICENSE_ALLOWLIST " +
     "(src/lib/build/licenses.ts) with the reason it was reviewed."
   );
-}
+};
+
+/** The width of the line between packages. */
+const RULE_WIDTH = 72;
 
 /** The `licenses.txt` body: one block per package, sorted by name & version. */
-export function renderLicenses(
+const renderLicenses = (
   entries: readonly LicenseEntry[],
   allowlist: Readonly<Record<string, string>> = LICENSE_ALLOWLIST,
-): string {
-  const rule = "=".repeat(72);
+): string => {
+  const rule = "=".repeat(RULE_WIDTH);
   const blocks = entries
-    .toSorted((a, b) => compareText(a.name, b.name) || compareText(a.version, b.version))
+    .toSorted(
+      (left, right) =>
+        compareText(left.name, right.name) || compareText(left.version, right.version),
+    )
     .map((entry) => {
       const heading = `${entry.name} ${entry.version}`.trim();
       const declared = entry.declared === undefined ? "" : `License: ${entry.declared}\n`;
@@ -150,59 +73,115 @@ export function renderLicenses(
     "Open-source licenses for the packages bundled into the Mistria Field Guide client.\n\n" +
     `${rule}\n\n${blocks.join(`\n\n${rule}\n\n`)}\n`
   );
-}
+};
 
 /**
  * Packages a stylesheet pulls in with a bare `@import "name"`. Tailwind & friends inline their CSS
  * into the client stylesheet without adding a JavaScript module, so the chunk scan never sees them.
  * Comments, relative paths, & URL imports (`https:`, `//host`) are not packages.
  */
-export function cssImportedPackages(css: string): string[] {
+const cssImportedPackages = (css: string): string[] => {
   const code = css.replaceAll(/\/\*[\s\S]*?\*\//gu, "");
   const names = new Set<string>();
   for (const match of code.matchAll(
-    /@import\s+["'](?![a-z][a-z0-9+.-]*:)(@[^/"'\s]+\/[^/"'\s]+|[^@./"'\s][^/"'\s]*)/giu,
+    /@import\s+["'](?![a-z][a-z0-9+.-]*:)(?<name>@[^/"'\s]+\/[^/"'\s]+|[^@./"'\s][^/"'\s]*)/giu,
   )) {
     names.add(match[1]);
   }
   return [...names].toSorted(compareText);
-}
+};
+
+const FENCE_LINE = "```\n";
 
 /**
  * The first fenced code block under a Markdown heading, which is how `THIRD-PARTY-NOTICES.md` holds
  * a license text. Throws when the heading or its block is missing, so a reworded notice fails the
  * build instead of silently shipping without the text.
  */
-export function noticeBlock(markdown: string, heading: string): string {
+const noticeBlock = (markdown: string, heading: string): string => {
   const start = markdown.indexOf(`\n${heading}\n`);
-  const fence = start === -1 ? -1 : markdown.indexOf("```\n", start);
-  const end = fence === -1 ? -1 : markdown.indexOf("\n```", fence + 4);
-  if (end === -1) throw new Error(`No fenced license text under "${heading}".`);
-  return markdown.slice(fence + 4, end).trim();
-}
+  const fence = start === -1 ? -1 : markdown.indexOf(FENCE_LINE, start);
+  const end = fence === -1 ? -1 : markdown.indexOf("\n```", fence + FENCE_LINE.length);
+  if (end === -1) {
+    throw new Error(`No fenced license text under "${heading}".`);
+  }
+  return markdown.slice(fence + FENCE_LINE.length, end).trim();
+};
 
 /** Code copied into the project (not installed from npm) that carries its own license. */
-export interface VendoredSource {
-  declared: string;
+interface VendoredSource {
+  readonly declared: string;
   /** Resolved when the bundle is generated, so a missing source fails the build, not the config. */
-  licenseText: () => string;
-  name: string;
+  readonly licenseText: () => string;
+  readonly name: string;
   /** Project-relative directory (with a trailing `/`) holding the copied code. */
-  prefix: string;
+  readonly prefix: string;
 }
 
-export interface LicensesPluginOptions {
-  allowlist?: Readonly<Record<string, string>>;
+interface LicensesPluginOptions {
+  readonly allowlist?: Readonly<Record<string, string>>;
   /**
    * Project directories whose generated code comes from an installed package, keyed by prefix (for
    * example a generated dependency runtime). A bundled module under a prefix counts that package.
    */
-  generatedFrom?: Readonly<Record<string, string>>;
+  readonly generatedFrom?: Readonly<Record<string, string>>;
   /** Stylesheets (relative to the project root) whose bare `@import`s ship in the bundle. */
-  stylesheets?: readonly string[];
+  readonly stylesheets?: readonly string[];
   /** Copied code, listed when at least one of its modules rendered into the bundle. */
-  vendored?: readonly VendoredSource[];
+  readonly vendored?: readonly VendoredSource[];
 }
+
+/** The modules that rendered code into a chunk. */
+const renderedModuleIds = (bundle: DeepReadonly<Rolldown.OutputBundle>): string[] =>
+  Object.values(bundle)
+    .filter((output) => output.type === "chunk")
+    .flatMap(({ modules }) => Object.entries(modules))
+    .filter(([, { renderedLength }]) => renderedLength !== 0)
+    .map(([id]) => id);
+
+const vendoredEntry = ({ declared, licenseText, name }: VendoredSource): LicenseEntry => ({
+  declared,
+  name,
+  texts: [licenseText()],
+  version: "",
+});
+
+const installedRoot = (projectRoot: string, name: string): string =>
+  realpathSync(path.join(projectRoot, "node_modules", name));
+
+const stylesheetPackages = (projectRoot: string, stylesheet: string): string[] =>
+  cssImportedPackages(readFileSync(path.resolve(projectRoot, stylesheet), "utf8"));
+
+/** A license entry for everything the bundle ships; see {@link licensesPlugin}. */
+const bundledEntries = (
+  bundle: DeepReadonly<Rolldown.OutputBundle>,
+  projectRoot: string,
+  {
+    generatedFrom,
+    stylesheets,
+    vendored,
+  }: Required<Pick<LicensesPluginOptions, "generatedFrom" | "stylesheets" | "vendored">>,
+): LicenseEntry[] => {
+  const posixRoot = projectRoot.replaceAll("\\", "/");
+  const ids = renderedModuleIds(bundle);
+  const roots = ids.map((id) => packageRootOf(id)).filter((root) => root !== undefined);
+  const projectPaths = ids
+    .filter((id) => packageRootOf(id) === undefined)
+    .map((id) => path.posix.relative(posixRoot, cleanModuleId(id)));
+  const isRendered = (prefix: string): boolean =>
+    projectPaths.some((projectPath) => projectPath.startsWith(prefix));
+  const packages = [
+    ...Object.entries(generatedFrom)
+      .filter(([prefix]) => isRendered(prefix))
+      .map(([, name]) => name),
+    ...stylesheets.flatMap((stylesheet) => stylesheetPackages(projectRoot, stylesheet)),
+  ];
+  const installed = packages.map((name) => installedRoot(projectRoot, name));
+  return uniqueEntries([
+    ...[...new Set([...roots, ...installed])].map((root) => readLicenseEntry(root)),
+    ...vendored.filter(({ prefix }) => isRendered(prefix)).map((source) => vendoredEntry(source)),
+  ]);
+};
 
 /**
  * Publishes `licenses.txt` with the client bundle & fails the build when a bundled package ships
@@ -218,68 +197,46 @@ export interface LicensesPluginOptions {
  * the service worker bundle imports nothing from `node_modules` today, & the server bundle is never
  * sent to players.
  */
-export function licensesPlugin({
+const licensesPlugin = ({
   allowlist = LICENSE_ALLOWLIST,
   generatedFrom = {},
   stylesheets = [],
   vendored = [],
-}: LicensesPluginOptions = {}): Plugin {
+}: LicensesPluginOptions = {}): Plugin => {
   let projectRoot = process.cwd();
+
   return {
     apply: "build",
     configResolved(config) {
       projectRoot = config.root;
     },
     generateBundle(_options, bundle) {
-      if (this.environment.name !== "client") return;
-      const posixRoot = projectRoot.replaceAll("\\", "/");
-      const roots = new Set<string>();
-      const copied = new Set<VendoredSource>();
-      for (const output of Object.values(bundle)) {
-        if (output.type !== "chunk") continue;
-        for (const [id, rendered] of Object.entries(output.modules)) {
-          if (rendered.renderedLength === 0) continue;
-          const root = packageRootOf(id);
-          if (root !== undefined) {
-            roots.add(root);
-            continue;
-          }
-          const projectPath = path.posix.relative(posixRoot, cleanModuleId(id));
-          for (const source of vendored) {
-            if (projectPath.startsWith(source.prefix)) copied.add(source);
-          }
-          for (const [prefix, name] of Object.entries(generatedFrom)) {
-            if (projectPath.startsWith(prefix)) roots.add(installedRoot(name));
-          }
-        }
+      if (this.environment.name !== "client") {
+        return;
       }
-      for (const stylesheet of stylesheets) {
-        const css = readFileSync(path.resolve(projectRoot, stylesheet), "utf8");
-        for (const name of cssImportedPackages(css)) roots.add(installedRoot(name));
-      }
-      const entries = uniqueEntries([
-        ...[...roots].map((root) => readLicenseEntry(root)),
-        ...[...copied].map(
-          (source): LicenseEntry => ({
-            declared: source.declared,
-            name: source.name,
-            texts: [source.licenseText()],
-            version: "",
-          }),
-        ),
-      ]);
+      const entries = bundledEntries(bundle, projectRoot, { generatedFrom, stylesheets, vendored });
       const missing = findMissingLicenses(entries, allowlist);
-      if (missing.length > 0) this.error(describeMissingLicenses(missing));
+      if (missing.length > 0) {
+        this.error(describeMissingLicenses(missing));
+      }
       this.emitFile({
-        type: "asset",
         fileName: LICENSES_FILE_NAME,
         source: renderLicenses(entries, allowlist),
+        type: "asset",
       });
     },
     name: "mfg:licenses",
   };
+};
 
-  function installedRoot(name: string): string {
-    return realpathSync(path.join(projectRoot, "node_modules", name));
-  }
-}
+export {
+  cssImportedPackages,
+  describeMissingLicenses,
+  findMissingLicenses,
+  LICENSE_ALLOWLIST,
+  LICENSES_FILE_NAME,
+  licensesPlugin,
+  noticeBlock,
+  renderLicenses,
+};
+export type { LicensesPluginOptions, VendoredSource };

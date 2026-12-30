@@ -1,5 +1,6 @@
-import { forEachQuest, TRACKED_QUEST_GROUPS } from "../extractor-helpers.js";
+import { hasText } from "#lib/utils/has-text.js";
 
+import { TRACKED_QUEST_GROUPS, forEachQuest } from "../extractor-helpers.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { AcquisitionReferenceRegistries } from "./reference-index.js";
 
@@ -8,7 +9,7 @@ import type { AcquisitionReferenceRegistries } from "./reference-index.js";
  * game has no activity registry of its own, so an activity ID is real only while one of its
  * backing tables exists.
  */
-export const FESTIVAL_ACTIVITY_TABLES = {
+const FESTIVAL_ACTIVITY_TABLES = {
   animal_contest: ["small_animal_festival_rewards", "large_animal_festival_rewards"],
   pumpkin_patch: ["pumpkin_patch_options"],
 } as const satisfies Record<string, readonly string[]>;
@@ -21,30 +22,30 @@ export const FESTIVAL_ACTIVITY_TABLES = {
  * `dialogueChoices` and `dungeonLootGroups` are deliberately absent: no parsed table enumerates
  * them, so any reference to either kind is unresolved until one is identified.
  */
-export function collectNativeReferenceRegistries(
+const collectNativeReferenceRegistries = (
   fiddle: ParsedGameData,
-): AcquisitionReferenceRegistries {
-  return {
-    activities: collectActivities(fiddle),
-    cutscenes: tableKeys(fiddle, "cutscenes"),
-    dates: tableKeys(fiddle, "dates"),
-    letters: fiddle.letters === undefined ? [] : tableKeys(fiddle, "letters"),
-    locations: tableKeys(fiddle, "locations"),
-    monsters: nestedTableKeys(fiddle, "monsters"),
-    quests: collectQuests(fiddle),
-    stations: nestedTableKeys(fiddle, "object_prototypes"),
-    treasureChestTiers: tableKeys(requireTable(fiddle, "fishing"), "chest_tables", "fishing"),
-    waterTypes: collectWaterTypes(fiddle),
-  };
-}
+): AcquisitionReferenceRegistries => ({
+  activities: collectActivities(fiddle),
+  cutscenes: tableKeys(fiddle, "cutscenes"),
+  dates: tableKeys(fiddle, "dates"),
+  letters: fiddle.letters === undefined ? [] : tableKeys(fiddle, "letters"),
+  locations: tableKeys(fiddle, "locations"),
+  monsters: nestedTableKeys(fiddle, "monsters"),
+  quests: collectQuests(fiddle),
+  stations: nestedTableKeys(fiddle, "object_prototypes"),
+  treasureChestTiers: tableKeys(requireTable(fiddle, "fishing"), "chest_tables", "fishing"),
+  waterTypes: collectWaterTypes(fiddle),
+});
 
-function collectActivities(fiddle: ParsedGameData): string[] {
+const collectActivities = (fiddle: ParsedGameData): string[] => {
   const misc = requireTable(fiddle, "misc");
   return Object.entries(FESTIVAL_ACTIVITY_TABLES)
     .filter(([activityId, tables]) =>
       tables.some((table) => {
         const value = misc[table];
-        if (value === undefined) return false;
+        if (value === undefined) {
+          return false;
+        }
         if (!Array.isArray(value)) {
           throw new TypeError(
             `Expected misc.${table} to be an array backing activity "${activityId}", got ${describe(value)}`,
@@ -54,22 +55,27 @@ function collectActivities(fiddle: ParsedGameData): string[] {
       }),
     )
     .map(([activityId]) => activityId);
-}
+};
 
-function collectQuests(fiddle: ParsedGameData): string[] {
+const collectQuests = (fiddle: ParsedGameData): string[] => {
   requireTable(fiddle, "quests");
   const ids: string[] = [];
-  forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (_group, questId) => ids.push(questId));
+  forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (_group, questId) => {
+    ids.push(questId);
+  });
   return ids;
-}
+};
 
-function collectWaterTypes(fiddle: ParsedGameData): string[] {
+const collectWaterTypes = (fiddle: ParsedGameData): string[] => {
   const waterTypes = new Set<string>();
-  for (const [fishId, fish] of Object.entries(requireTable(fiddle, "fish"))) {
-    if (fishId === "default") continue;
-    if (!isRecord(fish)) throw new TypeError(`Expected fish.${fishId} to be a table`);
+  const addWaterTypes = (fishId: string, fish: unknown): void => {
+    if (!isRecord(fish)) {
+      throw new TypeError(`Expected fish.${fishId} to be a table`);
+    }
     const waterType = fish.water_type;
-    if (waterType === undefined) continue;
+    if (waterType === undefined) {
+      return;
+    }
     const values: unknown[] = Array.isArray(waterType) ? waterType : [waterType];
     for (const value of values) {
       if (typeof value !== "string") {
@@ -79,22 +85,29 @@ function collectWaterTypes(fiddle: ParsedGameData): string[] {
       }
       waterTypes.add(value);
     }
+  };
+  const realFish = Object.entries(requireTable(fiddle, "fish")).filter(
+    ([fishId]) => fishId !== "default",
+  );
+  for (const [fishId, fish] of realFish) {
+    addWaterTypes(fishId, fish);
   }
   return [...waterTypes];
-}
+};
 
-function describe(value: unknown): string {
-  if (value === null) return "null";
+const describe = (value: unknown): string => {
+  if (value === null) {
+    return "null";
+  }
   return Array.isArray(value) ? "array" : typeof value;
-}
+};
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Every `<table>.<group>.<id>` key, excluding `default` rows at either level. */
-function nestedTableKeys(fiddle: ParsedGameData, key: string): string[] {
-  return Object.entries(requireTable(fiddle, key))
+const nestedTableKeys = (fiddle: ParsedGameData, key: string): string[] =>
+  Object.entries(requireTable(fiddle, key))
     .filter(([groupId]) => groupId !== "default")
     .flatMap(([groupId, group]) => {
       if (!isRecord(group)) {
@@ -102,26 +115,25 @@ function nestedTableKeys(fiddle: ParsedGameData, key: string): string[] {
       }
       return Object.keys(group).filter((id) => id !== "default");
     });
-}
 
-function requireTable(
+const requireTable = (
   parent: Readonly<Record<string, unknown>>,
   key: string,
   parentPath?: string,
-): Record<string, unknown> {
+): Record<string, unknown> => {
   const value = parent[key];
-  const path = parentPath ? `${parentPath}.${key}` : key;
+  const path = hasText(parentPath) ? `${parentPath}.${key}` : key;
   if (!isRecord(value)) {
     throw new TypeError(`Expected game table ${path} to be a table, got ${describe(value)}`);
   }
   return value;
-}
+};
 
 /** Every `<table>.<id>` key, excluding the `default` template row. */
-function tableKeys(
+const tableKeys = (
   parent: Readonly<Record<string, unknown>>,
   key: string,
   parentPath?: string,
-): string[] {
-  return Object.keys(requireTable(parent, key, parentPath)).filter((id) => id !== "default");
-}
+): string[] => Object.keys(requireTable(parent, key, parentPath)).filter((id) => id !== "default");
+
+export { collectNativeReferenceRegistries, FESTIVAL_ACTIVITY_TABLES };

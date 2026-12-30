@@ -1,20 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { makeFiddle, stubLocalizer } from "../test-helpers.js";
-import { extractQuests } from "./quests.js";
-
 import type { QuestId, RecipeId } from "#lib/types/tracker-data.js";
 
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import { makeFiddle, stubLocalizer } from "../test-helpers.js";
+import { extractQuests } from "./quests.js";
 
 const localizer = stubLocalizer();
 
-describe("extractQuests", () => {
+const emptyQuests = { cooking: {}, crown: {}, fetch: {}, heart: {}, mission: {}, story: {} };
+
+describe("extractQuests: tracked groups", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
-
-  const emptyQuests = { cooking: {}, crown: {}, fetch: {}, heart: {}, mission: {}, story: {} };
 
   it("preserves a present tracked quest group with no accepted quests", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -26,7 +25,7 @@ describe("extractQuests", () => {
       },
     } as unknown as ParsedGameData;
 
-    expect(extractQuests(fiddle, localizer).quests).toEqual(emptyQuests);
+    expect(extractQuests(fiddle, localizer).quests).toStrictEqual(emptyQuests);
   });
 
   it("maps a populated tracked quest with its name, Villager, and itemId", () => {
@@ -44,7 +43,8 @@ describe("extractQuests", () => {
     });
 
     const { localeNames, quests } = extractQuests(fiddle, localizer);
-    expect(quests).toEqual({
+
+    expect(quests).toStrictEqual({
       ...emptyQuests,
       fetch: {
         meet_juniper: {
@@ -60,8 +60,14 @@ describe("extractQuests", () => {
   it("does not log a summary when the quest root is absent", () => {
     const logSpy = vi.spyOn(console, "log").mockReturnValue(undefined);
 
-    expect(extractQuests({} as ParsedGameData, localizer).quests).toEqual(emptyQuests);
+    expect(extractQuests({} as ParsedGameData, localizer).quests).toStrictEqual(emptyQuests);
     expect(logSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("extractQuests: heart & cooking quests", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("maps a heart quest with villager and heartLevel 0 (stamped later by visibility)", () => {
@@ -78,7 +84,7 @@ describe("extractQuests", () => {
       },
     });
 
-    expect(extractQuests(fiddle, localizer).quests).toEqual({
+    expect(extractQuests(fiddle, localizer).quests).toStrictEqual({
       ...emptyQuests,
       heart: {
         tall_dark_and_mysterious: {
@@ -103,7 +109,7 @@ describe("extractQuests", () => {
       },
     });
 
-    expect(extractQuests(fiddle, localizer).quests).toEqual({
+    expect(extractQuests(fiddle, localizer).quests).toStrictEqual({
       ...emptyQuests,
       heart: {
         adeline_pregnancy_request: {
@@ -132,7 +138,7 @@ describe("extractQuests", () => {
       ["crispy_fried_earthshroom", "crispy_fried_earthshroom" as RecipeId],
     ]);
 
-    expect(extractQuests(fiddle, localizer, recipeIdByItemId).quests).toEqual({
+    expect(extractQuests(fiddle, localizer, recipeIdByItemId).quests).toStrictEqual({
       ...emptyQuests,
       cooking: {
         crispy_fried_earthshroom_challenge: {
@@ -141,6 +147,12 @@ describe("extractQuests", () => {
         },
       },
     });
+  });
+});
+
+describe("extractQuests: cooking requirements", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("throws when a cooking quest has no has_item requirement", () => {
@@ -195,9 +207,16 @@ describe("extractQuests", () => {
     const recipeIdByItemId = new Map([["some_dish", "some_dish" as RecipeId]]);
 
     const result = extractQuests(fiddle, localizer, recipeIdByItemId);
+
     expect(result.quests.cooking["qty_challenge" as QuestId]).toMatchObject({
       recipeId: "some_dish",
     });
+  });
+});
+
+describe("extractQuests: scroll rewards & native group shapes", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it.each(["recipe_scroll", "crafting_scroll"])(

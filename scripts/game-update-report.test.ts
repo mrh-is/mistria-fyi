@@ -2,93 +2,132 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  compareData,
-  COVERAGE,
-  DOMAINS,
-  parseArgs,
-  renderReport,
-  reportPasses,
-} from "./game-update-report.js";
-
-import type { SpriteCheck } from "./game-update-report.js";
+import { parseArgs, reportPasses } from "./game-update-report.js";
+import { compareData } from "./game-update-report/compare-data.js";
+import { COVERAGE, DOMAINS } from "./game-update-report/domains.js";
+import { renderReport } from "./game-update-report/render.js";
+import type { SpriteCheck } from "./game-update-report/sprites.js";
 
 const script = fileURLToPath(new URL("game-update-report.ts", import.meta.url));
 
 /** A tracker data fixture with a little of every shape the domains read. */
-function data(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    almanac: {
-      fish: {
-        items: [{ itemIds: ["bass", "bass_gold"] }, { itemIds: ["carp"], recipeId: "carp_stew" }],
-      },
+const data = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+  almanac: {
+    fish: {
+      items: [{ itemIds: ["bass", "bass_gold"] }, { itemIds: ["carp"], recipeId: "carp_stew" }],
     },
-    animals: {
-      chicken: {
-        cosmetics: { hat: { sources: [] } },
-        variantTiers: [{ white: { source: { type: "default" } } }],
-      },
+  },
+  animals: {
+    chicken: {
+      cosmetics: { hat: { sources: [] } },
+      variantTiers: [{ white: { source: { type: "default" } } }],
     },
-    categoryVisibility: {},
-    cosmetics: { hat: { slot: "hats", sources: [] } },
-    cosmeticSlots: { hats: { subCategories: [] } },
-    dates: {},
-    festivals: { spring: {} },
-    items: { bass: { name: "x" }, carp: { name: "y" } },
-    mines: { biomes: [{ floors: [1, 5], id: "cave" }], spells: { fireball: {} } },
-    mount: { appearances: { mistmare: { sources: [] } } },
-    museum: { art: { sets: { paintings: { items: ["bass"] } } } },
-    perkTierLevels: [1, 2, 3, 4, 5],
-    pets: { cosmetics: {}, skins: { tabby: {} } },
-    pregnancyQuestByVillager: {},
-    questOrder: {},
-    quests: { main: { first: { name: "a" } } },
-    recipes: { carp_stew: {} },
-    renown: { rewards: [], townRanks: [] },
-    skills: { farming: { perkTiers: [{ green_thumb: {} }, {}, {}, {}, {}] } },
-    stores: { general: {} },
-    treasureChestTiers: {},
-    version: "1.0.0",
-    villagers: { adeline: { birthday: 1 } },
-    ...overrides,
-  };
-}
+  },
+  categoryVisibility: {},
+  cosmeticSlots: { hats: { subCategories: [] } },
+  cosmetics: { hat: { slot: "hats", sources: [] } },
+  dates: {},
+  festivals: { spring: {} },
+  items: { bass: { name: "x" }, carp: { name: "y" } },
+  mines: { biomes: [{ floors: [1, 5], id: "cave" }], spells: { fireball: {} } },
+  mount: { appearances: { mistmare: { sources: [] } } },
+  museum: { art: { sets: { paintings: { items: ["bass"] } } } },
+  perkTierLevels: [1, 2, 3, 4, 5],
+  pets: { cosmetics: {}, skins: { tabby: {} } },
+  pregnancyQuestByVillager: {},
+  questOrder: {},
+  quests: { main: { first: { name: "a" } } },
+  recipes: { carp_stew: {} },
+  renown: { rewards: [], townRanks: [] },
+  skills: { farming: { perkTiers: [{ green_thumb: {} }, {}, {}, {}, {}] } },
+  stores: { general: {} },
+  treasureChestTiers: {},
+  version: "1.0.0",
+  villagers: { adeline: { birthday: 1 } },
+  ...overrides,
+});
 
-function row(comparison: ReturnType<typeof compareData>, name: string) {
+const row = (comparison: ReturnType<typeof compareData>, name: string) => {
   const found = comparison.domains.find((domain) => domain.name === name);
-  if (!found) throw new Error(`No domain ${name}`);
+  if (!found) {
+    throw new Error(`No domain ${name}`);
+  }
   return found;
-}
+};
+const readLines = (
+  value:
+    | "none"
+    | readonly ["almanac categories", "almanac entries (canonical ID)", "almanac members"]
+    | readonly ["animals", "animal cosmetics", "animal variants"]
+    | readonly ["cosmetics"]
+    | readonly ["cosmetic slots"]
+    | readonly ["dates"]
+    | readonly ["festivals"]
+    | readonly ["items"]
+    | readonly ["mines biomes", "mines spells"]
+    | readonly ["mount appearances"]
+    | readonly ["museum wings", "museum sets", "museum set members"]
+    | readonly ["pet cosmetics", "pet skins"]
+    | readonly ["quests (type/ID)"]
+    | readonly ["recipes"]
+    | readonly ["skills", "perks"]
+    | readonly ["stations"]
+    | readonly ["stores"]
+    | readonly ["treasure chest tiers"]
+    | readonly ["villagers"],
+) => (value === "none" ? [] : value);
 
 describe("domains", () => {
   it("covers every top-level key of the tracker data contract by naming real domains", () => {
     const names = new Set(DOMAINS.map(({ name }) => name));
-    for (const covered of Object.values(COVERAGE)) {
-      if (covered === "none") continue;
-      for (const name of covered) expect(names, name).toContain(name);
-    }
-    const claimed = Object.values(COVERAGE).flatMap((value) => (value === "none" ? [] : value));
-    expect(new Set(claimed)).toEqual(names);
+    const claimed = Object.values(COVERAGE).flatMap((entry) => readLines(entry));
+
+    expect(new Set(claimed)).toStrictEqual(names);
   });
 });
 
-describe("compareData", () => {
+const comparisonWithNestedEntries = () => {
+  const head = data({
+    almanac: {
+      fish: {
+        items: [
+          // `bass_gold` regrouped under a new canonical ID: the entry is removed & added, the
+          // member list shows only the new member.
+          { itemIds: ["aaa_first", "bass_gold"] },
+          { itemIds: ["bass"] },
+          { itemIds: ["carp"], recipeId: "carp_stew" },
+        ],
+      },
+    },
+    museum: { art: { sets: { paintings: { items: [] }, statues: { items: [] } } } },
+  });
+
+  const comparison = compareData(data(), head);
+  return comparison;
+};
+
+describe(compareData, () => {
   it("reports no change for identical data", () => {
     const comparison = compareData(data(), data());
 
     expect(comparison.baseVersion).toBe("1.0.0");
+
     for (const domain of comparison.domains) {
-      expect([domain.name, domain.added, domain.removed]).toEqual([domain.name, [], []]);
+      expect([domain.name, domain.added, domain.removed]).toStrictEqual([domain.name, [], []]);
       expect(domain.baseCount).toBe(domain.headCount);
     }
-    expect(comparison.topLevelAdded).toEqual([]);
-    expect(comparison.topLevelRemoved).toEqual([]);
+
+    expect(comparison.topLevelAdded).toStrictEqual([]);
+    expect(comparison.topLevelRemoved).toStrictEqual([]);
   });
 
   it("lists added & removed IDs per domain, in sorted order", () => {
@@ -110,22 +149,7 @@ describe("compareData", () => {
   });
 
   it("keys nested domains by their parent & the almanac by canonical ID & member", () => {
-    const head = data({
-      almanac: {
-        fish: {
-          items: [
-            // `bass_gold` regrouped under a new canonical ID: the entry is removed & added, the
-            // member list shows only the new member.
-            { itemIds: ["aaa_first", "bass_gold"] },
-            { itemIds: ["bass"] },
-            { itemIds: ["carp"], recipeId: "carp_stew" },
-          ],
-        },
-      },
-      museum: { art: { sets: { paintings: { items: [] }, statues: { items: [] } } } },
-    });
-
-    const comparison = compareData(data(), head);
+    const comparison = comparisonWithNestedEntries();
 
     expect(row(comparison, "almanac entries (canonical ID)")).toMatchObject({
       added: ["fish/aaa_first"],
@@ -136,11 +160,23 @@ describe("compareData", () => {
       added: ["fish/aaa_first"],
       removed: [],
     });
+    expect({
+      animalCosmetics: row(comparison, "animal cosmetics").headCount,
+      animalVariants: row(comparison, "animal variants").headCount,
+      mineBiomes: row(comparison, "mines biomes").headCount,
+      quests: row(comparison, "quests (type/ID)").headCount,
+    }).toStrictEqual({
+      animalCosmetics: 1,
+      animalVariants: 1,
+      mineBiomes: 1,
+      quests: 1,
+    });
+  });
+
+  it("keys museum sets by wing & set members by item", () => {
+    const comparison = comparisonWithNestedEntries();
+
     expect(row(comparison, "museum sets")).toMatchObject({ added: ["art/statues"] });
-    expect(row(comparison, "animal cosmetics").headCount).toBe(1);
-    expect(row(comparison, "animal variants").headCount).toBe(1);
-    expect(row(comparison, "quests (type/ID)").headCount).toBe(1);
-    expect(row(comparison, "mines biomes").headCount).toBe(1);
     expect(row(comparison, "museum set members")).toMatchObject({
       baseCount: 1,
       headCount: 0,
@@ -157,7 +193,7 @@ describe("compareData", () => {
     const comparison = compareData(data(), head);
 
     expect(row(comparison, "perks")).toMatchObject({ added: ["farming/deep_roots"], headCount: 2 });
-    expect(comparison.containers.find(({ name }) => name === "mines")).toEqual({
+    expect(comparison.containers.find(({ name }) => name === "mines")).toStrictEqual({
       added: ["extra"],
       name: "mines",
       removed: [],
@@ -175,43 +211,44 @@ describe("compareData", () => {
       data({ villagers: { adeline: { birthday: 1, dateable: true } } }),
     );
 
-    expect(comparison.topLevelAdded).toEqual(["mount"]);
-    expect(row(comparison, "villagers").fieldsAdded).toEqual(["dateable"]);
+    expect(comparison.topLevelAdded).toStrictEqual(["mount"]);
+    expect(row(comparison, "villagers").fieldsAdded).toStrictEqual(["dateable"]);
     expect(row(comparison, "mount appearances")).toMatchObject({
       added: ["mistmare"],
       baseCount: 0,
     });
 
     const reverse = compareData(data(), withoutMount);
-    expect(reverse.topLevelRemoved).toEqual(["mount"]);
-    expect(row(reverse, "villagers").fieldsRemoved).toEqual([]);
+
+    expect(reverse.topLevelRemoved).toStrictEqual(["mount"]);
+    expect(row(reverse, "villagers").fieldsRemoved).toStrictEqual([]);
   });
 
   it("throws on a domain of the wrong shape instead of guessing", () => {
-    expect(() => compareData(data(), data({ items: [] }))).toThrow(/items/);
+    expect(() => compareData(data(), data({ items: [] }))).toThrow(/items/u);
     expect(() => compareData(data(), data({ almanac: { fish: { items: "x" } } }))).toThrow(
-      /almanac.fish.items/,
+      /almanac.fish.items/u,
     );
-    expect(() => compareData([], data())).toThrow(/baseline/);
+    expect(() => compareData([], data())).toThrow(/baseline/u);
   });
 
   it("throws on a missing ID or a repeated one instead of coercing or overwriting", () => {
     expect(() =>
       compareData(data(), data({ mines: { biomes: [{ floors: [1, 5] }], spells: {} } })),
-    ).toThrow(/mines.biomes\[\].id/);
+    ).toThrow(/mines.biomes\[\].id/u);
     expect(() =>
       compareData(data(), data({ almanac: { fish: { items: [{ itemIds: [7] }] } } })),
-    ).toThrow(/almanac.fish item IDs/);
+    ).toThrow(/almanac.fish item IDs/u);
     expect(() =>
       compareData(
         data(),
         data({ almanac: { fish: { items: [{ itemIds: ["bass"] }, { itemIds: ["bass"] }] } } }),
       ),
-    ).toThrow(/bass repeats/);
+    ).toThrow(/bass repeats/u);
   });
 });
 
-describe("renderReport", () => {
+describe(renderReport, () => {
   const skipped: SpriteCheck = { kind: "skipped" };
 
   it("renders the inventory table, ID lists, key changes, & a skipped sprite check", () => {
@@ -222,13 +259,17 @@ describe("renderReport", () => {
 
     const markdown = renderReport(comparison, skipped, "origin/main");
 
-    expect(markdown).toContain("| items | 2 | 2 | 1 | 1 |");
-    expect(markdown).toContain("#### items (+1 / -1)");
-    expect(markdown).toContain("<summary>Added (1)</summary>");
-    expect(markdown).toContain("`trout`");
-    expect(markdown).toContain("`bass`");
-    expect(markdown).toContain("- villagers, entry fields added: `extra`");
-    expect(markdown).toContain("The sprite dry run was skipped");
+    for (const fragment of [
+      "| items | 2 | 2 | 1 | 1 |",
+      "#### items (+1 / -1)",
+      "<summary>Added (1)</summary>",
+      "`trout`",
+      "`bass`",
+      "- villagers, entry fields added: `extra`",
+      "The sprite dry run was skipped",
+    ]) {
+      expect(markdown).toContain(fragment);
+    }
   });
 
   it("says so when nothing changed", () => {
@@ -274,7 +315,7 @@ describe("renderReport", () => {
   });
 });
 
-describe("reportPasses", () => {
+describe(reportPasses, () => {
   it("fails only while the sprite dry run lists pending objects", () => {
     expect(reportPasses({ kind: "skipped" })).toBe(true);
     expect(reportPasses({ kind: "checked", pending: [], staged: 3, unstaged: [] })).toBe(true);
@@ -289,7 +330,7 @@ describe("reportPasses", () => {
   });
 });
 
-describe("parseArgs", () => {
+describe(parseArgs, () => {
   it("takes one baseline ref, with optional sprite flags", () => {
     expect(parseArgs(["--", "origin/main"], "/repo")).toMatchObject({
       baseRef: "origin/main",
@@ -310,34 +351,100 @@ describe("parseArgs", () => {
   });
 });
 
+const serveStagedSprite = (
+  present: Set<string>,
+  request: IncomingMessage,
+  response: { req: IncomingMessage } & ServerResponse,
+) => {
+  const known = present.has(new URL(request.url ?? "/", "http://x").pathname);
+  response.statusCode = known ? 200 : 404;
+  if (known) {
+    response.setHeader("etag", `"${md5("pixels")}"`);
+  }
+  response.end();
+};
+
+const listenPort = (address: AddressInfo | null | string) =>
+  typeof address === "object" ? address?.port : 0;
+const stageTroutSprite = (repository: string) => {
+  const sprites = path.join(repository, "sprites");
+  mkdirSync(path.join(sprites, "items"), { recursive: true });
+  writeFileSync(path.join(sprites, "items", "trout.webp"), "pixels");
+  return sprites;
+};
+const serveStagedSpritesForReport = async () => {
+  const present = new Set<string>();
+  const server = createServer((request, response) => {
+    serveStagedSprite(present, request, response);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  const origin = `http://127.0.0.1:${String(listenPort(address))}`;
+  return { origin, present, server };
+};
+
+const expectMissingProductionSprite = async (
+  run: (
+    args: string[],
+    env?: Record<string, string>,
+  ) => Promise<{ status: null | number; stderr: string; stdout: string }>,
+  sprites: string,
+  origin: string,
+) => {
+  const pending = await run(["base", `--sprites=${sprites}`], { ASSET_ORIGIN: origin });
+
+  expect(pending.status).toBe(1);
+  expect(pending.stdout).toContain("would still send 1 of 1 staged sprites");
+  expect(pending.stdout).toContain("`sprites/items/trout.webp`");
+};
+
+let repository: string;
+
+const git = (...args: string[]): void => {
+  execFileSync(
+    "git",
+    [
+      "-c",
+      "commit.gpgsign=false",
+      "-c",
+      "tag.gpgsign=false",
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t",
+      ...args,
+    ],
+    { cwd: repository, stdio: "ignore" },
+  );
+};
+
+const writeData = (contents: Record<string, unknown>): void => {
+  writeFileSync(
+    path.join(repository, "src", "lib", "data", "tracker-data.json"),
+    JSON.stringify(contents),
+  );
+};
+
+const run = async (args: string[], env: Record<string, string> = {}) => {
+  const child = spawn(process.execPath, [script, ...args], {
+    cwd: repository,
+    env: { ...process.env, ...env },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.on("data", (chunk: Buffer) => {
+    stdout += chunk.toString();
+  });
+  child.stderr.on("data", (chunk: Buffer) => {
+    stderr += chunk.toString();
+  });
+  const [status] = (await once(child, "close")) as [null | number];
+  return { status, stderr, stdout };
+};
+
 describe("command line", () => {
-  let repository: string;
-
-  function git(...args: string[]): void {
-    execFileSync(
-      "git",
-      [
-        "-c",
-        "commit.gpgsign=false",
-        "-c",
-        "tag.gpgsign=false",
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@t",
-        ...args,
-      ],
-      { cwd: repository, stdio: "ignore" },
-    );
-  }
-
-  function writeData(contents: Record<string, unknown>): void {
-    writeFileSync(
-      path.join(repository, "src", "lib", "data", "tracker-data.json"),
-      JSON.stringify(contents),
-    );
-  }
-
   beforeEach(() => {
     repository = mkdtempSync(path.join(tmpdir(), "game-update-report-"));
     mkdirSync(path.join(repository, "src", "lib", "data"), { recursive: true });
@@ -353,24 +460,10 @@ describe("command line", () => {
     rmSync(repository, { force: true, recursive: true });
   });
 
-  async function run(args: string[], env: Record<string, string> = {}) {
-    const child = spawn(process.execPath, [script, ...args], {
-      cwd: repository,
-      env: { ...process.env, ...env },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
-    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
-    const [status] = (await once(child, "close")) as [null | number];
-    return { status, stderr, stdout };
-  }
-
   it("prints the report from a baseline ref & exits 0 with the sprite check skipped", async () => {
     const result = await run(["base", "--skip-sprites"]);
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
     expect(result.stdout).toContain("`1.0.0` (`base`) to `1.1.0`");
     expect(result.stdout).toContain("| items | 2 | 2 | 1 | 1 |");
   });
@@ -379,7 +472,7 @@ describe("command line", () => {
     const out = path.join(repository, "update-report.md");
     const result = await run(["base", "--skip-sprites", `--out=${out}`]);
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
     expect(result.stdout).toBe("");
     expect(readFileSync(out, "utf8")).toContain("## Game update review report");
   });
@@ -401,6 +494,7 @@ describe("command line", () => {
     const empty = path.join(repository, "empty");
     mkdirSync(empty);
     const emptyResult = await run(["base", `--sprites=${empty}`]);
+
     expect(emptyResult.status).toBe(1);
     expect(emptyResult.stderr).toContain("No staged sprites");
   });
@@ -417,29 +511,15 @@ describe("command line", () => {
   });
 
   it("prints the report but fails while production lacks a staged sprite, & passes once it has it", async () => {
-    const sprites = path.join(repository, "sprites");
-    mkdirSync(path.join(sprites, "items"), { recursive: true });
-    writeFileSync(path.join(sprites, "items", "trout.webp"), "pixels");
-    const present = new Set<string>();
-    const server = createServer((request, response) => {
-      const known = present.has(new URL(request.url ?? "/", "http://x").pathname);
-      response.statusCode = known ? 200 : 404;
-      if (known) response.setHeader("etag", `"${md5("pixels")}"`);
-      response.end();
-    });
-    server.listen(0, "127.0.0.1");
-    await once(server, "listening");
-    const address = server.address();
-    const origin = `http://127.0.0.1:${String(typeof address === "object" ? address?.port : 0)}`;
+    const sprites = stageTroutSprite(repository);
+    const { present, server, origin } = await serveStagedSpritesForReport();
     try {
-      const pending = await run(["base", `--sprites=${sprites}`], { ASSET_ORIGIN: origin });
-      expect(pending.status).toBe(1);
-      expect(pending.stdout).toContain("would still send 1 of 1 staged sprites");
-      expect(pending.stdout).toContain("`sprites/items/trout.webp`");
+      await expectMissingProductionSprite(run, sprites, origin);
 
       present.add("/sprites/items/trout.webp");
       const clean = await run(["base", `--sprites=${sprites}`], { ASSET_ORIGIN: origin });
-      expect(clean.status, clean.stderr).toBe(0);
+
+      expect([clean.status, clean.stderr]).toStrictEqual([0, expect.any(String)]);
       expect(clean.stdout).toContain("production has all 1 staged sprites");
     } finally {
       server.close();
@@ -447,6 +527,4 @@ describe("command line", () => {
   });
 });
 
-function md5(contents: string): string {
-  return createHash("md5").update(contents).digest("hex");
-}
+const md5 = (contents: string): string => createHash("md5").update(contents).digest("hex");

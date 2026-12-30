@@ -6,31 +6,31 @@ import { isIosDevice } from "#lib/utils/ios-device.js";
  */
 
 /** The parts of `navigator` & `window` the checks read, so tests can pass their own. */
-export interface DeviceSignals {
-  matchMedia: (query: string) => { matches: boolean };
-  maxTouchPoints: number;
-  platform: string;
+interface DeviceSignals {
+  readonly matchMedia: (query: string) => { matches: boolean };
+  readonly maxTouchPoints: number;
+  readonly platform: string;
   /** Safari's home screen flag. */
-  standalone?: boolean;
-  userAgent: string;
+  readonly standalone?: boolean;
+  readonly userAgent: string;
   /** User-Agent Client Hints, where the browser supports them. */
-  userAgentData?: { mobile: boolean };
+  readonly userAgentData?: { readonly mobile: boolean };
 }
 
-export interface DeviceTraits {
+interface DeviceTraits {
   /** The browser's name, for “Sync in {browser}” on iOS. */
-  browserName: string;
+  readonly browserName: string;
   /** A computer rather than a phone or tablet. */
-  computer: boolean;
+  readonly computer: boolean;
   /** An iPhone or iPad browser, not the home screen app. */
-  iosBrowser: boolean;
-  /** A Mac, where the game has no build of its own. */
-  mac: boolean;
+  readonly iosBrowser: boolean;
+  /** A Mac, which gets its own wording for “on this computer” (#779). */
+  readonly mac: boolean;
 }
 
-const MOBILE_OS = /iPhone|iPad|iPod|Android/;
+const MOBILE_OS = /iPhone|iPad|iPod|Android/u;
 
-export function detectDevice(signals: DeviceSignals): DeviceTraits {
+const detectDevice = (signals: DeviceSignals): DeviceTraits => {
   const { maxTouchPoints, userAgent } = signals;
   const ios = isIosDevice(signals);
   const standalone =
@@ -45,24 +45,30 @@ export function detectDevice(signals: DeviceSignals): DeviceTraits {
     iosBrowser: ios && !standalone,
     mac: userAgent.includes("Macintosh") && maxTouchPoints === 0,
   };
-}
+};
 
-function iosBrowserName(userAgent: string): string {
-  if (userAgent.includes("CriOS")) return "Chrome";
-  if (userAgent.includes("FxiOS")) return "Firefox";
-  if (userAgent.includes("EdgiOS")) return "Edge";
+const iosBrowserName = (userAgent: string): string => {
+  if (userAgent.includes("CriOS")) {
+    return "Chrome";
+  }
+  if (userAgent.includes("FxiOS")) {
+    return "Firefox";
+  }
+  if (userAgent.includes("EdgiOS")) {
+    return "Edge";
+  }
   return "Safari";
-}
+};
 
 /** This browser's traits; a server render assumes a computer, which the page corrects on mount. */
-export function currentDevice(): DeviceTraits {
+const currentDevice = (): DeviceTraits => {
   if (typeof navigator === "undefined" || !("matchMedia" in globalThis)) {
     return { browserName: "Safari", computer: true, iosBrowser: false, mac: false };
   }
-  const nav = navigator as Navigator & {
+  const nav = navigator as {
     standalone?: boolean;
     userAgentData?: { mobile: boolean };
-  };
+  } & Navigator;
   return detectDevice({
     matchMedia: (query) => globalThis.matchMedia(query),
     maxTouchPoints: nav.maxTouchPoints,
@@ -71,4 +77,7 @@ export function currentDevice(): DeviceTraits {
     userAgent: nav.userAgent,
     userAgentData: nav.userAgentData,
   });
-}
+};
+
+export { currentDevice, detectDevice };
+export type { DeviceSignals, DeviceTraits };

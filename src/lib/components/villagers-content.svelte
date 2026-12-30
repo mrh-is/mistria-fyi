@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import BlockySwitch from "#lib/components/blocky-switch.svelte";
   import CompletionSection from "#lib/components/completion-section.svelte";
   import ShelfGroups from "#lib/components/shelf-groups.svelte";
@@ -7,16 +9,14 @@
   import { registerPageSearch } from "#lib/controllers/page-search.svelte.js";
   import { getName } from "#lib/data/names.js";
   import { isVillagerComplete } from "#lib/engine/progress.js";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import { buildVillagerRoster } from "#lib/engine/villager-roster.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import type { VillagerRosterEntry } from "#lib/engine/villager-roster.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { page } from "$app/state";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
-  import type { VillagerRosterEntry } from "#lib/engine/villager-roster.js";
   import type { LocaleCode } from "#lib/types/locale.js";
+  import { matchesName } from "#lib/utils/name-match.js";
 
   let {
     compact = false,
@@ -39,7 +39,7 @@
 
   let villagers = $derived(buildVillagerRoster(locale));
   // A villager linked by hash (e.g. from search) opens the fold they sit in.
-  let targetedId = $derived(page.url.hash.replace(/^#villager-/, ""));
+  let targetedId = $derived(page.url.hash.replace(/^#villager-/u, ""));
   let nameFilter = $derived(toolbarState.searchQuery);
   // The alphabet index can jump to anyone, so using it opens the folds.
   let indexOpenedFolds = $state(false);
@@ -55,11 +55,13 @@
   );
   let visibleVillagers = $derived(namedVillagers);
 
-  function villagerShelf(villager: VillagerRosterEntry): Shelf {
-    if (isVillagerComplete(villager.id, userState.state.progress)) return "completed";
+  const villagerShelf = (villager: VillagerRosterEntry): Shelf => {
+    if (isVillagerComplete(villager.id, userState.state.progress)) {
+      return "completed";
+    }
     const met = isConditionVisible(villager.visibility, userState.progressContext.progressionState);
     return met ? "todo" : "notNow";
-  }
+  };
 
   registerPageSearch(() => ({
     filtered: { completed: 0, notNow: 0, todo: 0 },
@@ -111,7 +113,7 @@
   </div>
 {/if}
 
-<div class:villager-roster-shell={indexed}>
+<div class={{ "villager-roster-shell": indexed }}>
   {#if compact}
     {@render roster(visibleVillagers)}
   {:else}

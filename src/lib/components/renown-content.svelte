@@ -6,28 +6,30 @@
   import { trackerData } from "#lib/data/index.js";
   import { getName } from "#lib/data/names.js";
   import { getMaxRenownLevel } from "#lib/engine/progress.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
+  import type { LocaleCode } from "#lib/types/locale.js";
   import { matchesName } from "#lib/utils/name-match.js";
   import { townRankColor } from "#lib/utils/palette.js";
-
-  import type { LocaleCode } from "#lib/types/locale.js";
 
   /** `compact` (on `/everything`) shows only the current-rank record, without the rank register. */
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();
 
-  function isRankVisible(minLevel: number): boolean {
-    return isConditionVisible({ type: "renownLevel", level: minLevel }, userState.progressionState);
-  }
+  const isRankVisible = (minLevel: number): boolean =>
+    isConditionVisible({ level: minLevel, type: "renownLevel" }, userState.progressionState);
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
-  function matchesSearch(minLevel: number, index: number): boolean {
-    if (!nameFilter) return true;
-    if (!isRankVisible(minLevel)) return false;
+  const matchesSearch = (minLevel: number, index: number): boolean => {
+    if (!nameFilter) {
+      return true;
+    }
+    if (!isRankVisible(minLevel)) {
+      return false;
+    }
     return matchesName(getName("town-ranks", index.toString(), locale), nameFilter, locale);
-  }
+  };
 
   // The current-rank record has no name to search, so only the register's ranks can match.
   registerPageSearch(() => {

@@ -1,9 +1,9 @@
 <script lang="ts">
   // Initialize theme store (side-effect: applies .dark class + syncs with localStorage)
   import "#lib/stores/theme.svelte.js";
-
   import "../app.css";
-
+  import { afterNavigate } from "$app/navigation";
+  import { page } from "$app/state";
   import { onMount, untrack } from "svelte";
 
   import AppUpdater from "#lib/components/app-updater.svelte";
@@ -19,16 +19,15 @@
   import { Toaster } from "#lib/components/ui/sonner/index.js";
   import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
   import { errorPageMetadata } from "#lib/data/page-metadata.js";
-  import { showStarterItemsToast, VISIBLE_TOASTS } from "#lib/effects/undo-toast.js";
+  import { VISIBLE_TOASTS, showStarterItemsToast } from "#lib/effects/undo-toast.js";
   import { FeedbackContext, setFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { localeFontStylesheet } from "#lib/fonts/locale-fonts.js";
   import { getTextDirection } from "#lib/i18n/locale-runtime.js";
   import { keepLocaleOffline } from "#lib/pwa/offline-locales.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { keepRetiring } from "#lib/sync/sharing.js";
-  import { afterNavigate } from "$app/navigation";
-  import { page } from "$app/state";
+  import { keepRetiring } from "#lib/sync/sharing/retires.js";
+  import { HTTP_BAD_REQUEST } from "#lib/utils/http-status.js";
 
   import ErrorPage from "./+error.svelte";
 
@@ -37,7 +36,9 @@
 
   // Clear search when navigating so home search doesn't bleed into category pages
   afterNavigate(({ shallow }) => {
-    if (shallow) return;
+    if (shallow) {
+      return;
+    }
 
     feedbackContext.reset();
     toolbarState.finishSearchAfterNavigation();
@@ -46,7 +47,9 @@
 
   onMount(() => {
     userState.loadFromStorage();
-    if (!page.data.catalogLoadFailed) void trackingReminders.opened();
+    if (!page.data.catalogLoadFailed) {
+      void trackingReminders.opened();
+    }
     // A retire the relay hasn't confirmed yet tries again on every visit, then with backoff & on
     // coming back online for as long as the page is open.
     const stopRetiring = keepRetiring();
@@ -57,10 +60,14 @@
   });
 
   let metadata = $derived(
-    page.status >= 400 ? errorPageMetadata(page.status, page.data.locale) : page.data.metadata,
+    page.status >= HTTP_BAD_REQUEST
+      ? errorPageMetadata(page.status, page.data.locale)
+      : page.data.metadata,
   );
   $effect(() => {
-    if (page.data.catalogLoadFailed) return;
+    if (page.data.catalogLoadFailed) {
+      return;
+    }
     // Read progress and the dialog state so closing an install nudge can reveal a due backup.
     void userState.factCount;
     void userState.trackingLane;
@@ -73,11 +80,12 @@
   let fontStylesheet = $derived(localeFontStylesheet(page.data.locale));
   // Toasts sit 8 pixels above the toolbar (12 pixels of inset plus 44-pixel buttons), or above an
   // open toolbar panel so they never cover it.
+  const TOAST_GAP_PX = 8;
   const toastOffset = "calc(56px + env(safe-area-inset-bottom))";
   const toastAboveToolbar = "calc(64px + env(safe-area-inset-bottom))";
   let toastBottom = $derived(
     toolbarState.panelClearance > 0
-      ? `max(${toastAboveToolbar}, ${toolbarState.panelClearance + 8}px)`
+      ? `max(${toastAboveToolbar}, ${toolbarState.panelClearance + TOAST_GAP_PX}px)`
       : toastAboveToolbar,
   );
 
@@ -94,7 +102,9 @@
   });
 
   $effect(() => {
-    if (page.data.catalogLoadFailed) return;
+    if (page.data.catalogLoadFailed) {
+      return;
+    }
     const batch = userState.starterItems;
     return batch && untrack(() => showStarterItemsToast(batch.count, batch.undo, batch.dismiss));
   });

@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeFiddle as makeFiddleBase } from "../test-helpers.js";
-import { assignRecipeStations } from "./recipe-menus.js";
-import { deriveRecipeLocaleNames, extractRecipes } from "./recipes.js";
-
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
-import type { CutsceneQuestMap } from "./cutscene-quest-map.js";
+import { makeFiddle as makeFiddleBase } from "../test-helpers.js";
+import type { CutsceneQuestMap } from "./cutscene-quest-entry.js";
+import { assignRecipeStations } from "./recipe-menus.js";
+import { deriveRecipeLocaleNames } from "./recipe-names.js";
+import { extractRecipes } from "./recipes.js";
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     chicken_statue: {},
     dungeons: {},
     festivals: {},
@@ -27,23 +27,25 @@ function makeFiddle(overrides: Record<string, unknown> = {}) {
     wishing_well: {},
     ...overrides,
   });
-}
 
-it("rejects recipes that match zero or multiple station menus", () => {
-  const members = new Map([["widget" as RecipeId, ["widget" as ItemId]]]);
-  const menu = { categories: [{ sub_categories: [{ manual_order: ["widget"] }] }] };
-  expect(() => assignRecipeStations(makeFiddle(), members)).toThrow(/widget.*none/);
-  expect(() =>
-    assignRecipeStations(
-      makeFiddle({ ui: { crafting: { milling: menu, refining: menu } } }),
-      members,
-    ),
-  ).toThrow(/widget.*mill, stone_refinery/);
+describe("recipes & station menus", () => {
+  it("rejects recipes that match zero or multiple station menus", () => {
+    const members = new Map([["widget" as RecipeId, ["widget" as ItemId]]]);
+    const menu = { categories: [{ sub_categories: [{ manual_order: ["widget"] }] }] };
+
+    expect(() => assignRecipeStations(makeFiddle(), members)).toThrow(/widget.*none/u);
+    expect(() =>
+      assignRecipeStations(
+        makeFiddle({ ui: { crafting: { milling: menu, refining: menu } } }),
+        members,
+      ),
+    ).toThrow(/widget.*mill, stone_refinery/u);
+  });
 });
 
 /** A one-bundle set, the Void Chair, whose bundle scroll is stocked by `stores`. */
-function bundleFiddle(stores: Record<string, unknown>) {
-  return makeFiddle({
+const bundleFiddle = (stores: Record<string, unknown>) =>
+  makeFiddle({
     items: {
       furniture: {
         test_set: {
@@ -59,9 +61,8 @@ function bundleFiddle(stores: Record<string, unknown>) {
     },
     stores,
   });
-}
 
-describe("extractRecipes", () => {
+describe("extractRecipes: recipe identity", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     vi.spyOn(console, "warn").mockReturnValue(undefined);
@@ -102,11 +103,12 @@ describe("extractRecipes", () => {
 
     const { recipeIdByItemId, recipes } = extractRecipes(fiddle);
 
-    expect(Object.keys(recipes).toSorted()).toEqual(["chair", "drink", "food", "treat"]);
+    expect(Object.keys(recipes).toSorted()).toStrictEqual(["chair", "drink", "food", "treat"]);
     expect(recipeIdByItemId.get("chair_blue")).toBe("chair");
     expect(recipeIdByItemId.has("oil")).toBe(false);
 
     millFeed.manual_order.push("oil");
+
     expect(extractRecipes(fiddle).recipeIdByItemId.get("oil")).toBe("oil");
   });
 
@@ -114,6 +116,7 @@ describe("extractRecipes", () => {
     const fiddle = makeFiddle({
       items: { weapons: { swords: { dragon_forged_sword: { recipe: [], tags } } } },
     });
+
     expect(() => extractRecipes(fiddle, {})).toThrow("dragon_forged_sword.tags in items.toml");
   });
 
@@ -143,20 +146,23 @@ describe("extractRecipes", () => {
       },
     });
 
-    const { recipeIdByItemId, recipeMemberItems, recipeNameSources, recipes } =
-      extractRecipes(fiddle);
+    const { recipeIdByItemId, recipeMemberItems, recipeNameSources, recipes } = extractRecipes(
+      fiddle,
+      undefined,
+    );
     const recipe = recipes["sapling_chair" as RecipeId];
+
     expect(recipe).toBeDefined();
-    expect(recipeNameSources["sapling_chair" as RecipeId]).toEqual({
+    expect(recipeNameSources["sapling_chair" as RecipeId]).toStrictEqual({
       englishName: "Sapling Chair",
       itemId: "chair_blue",
     });
-    expect(recipeMemberItems.get("sapling_chair" as RecipeId)).toEqual([
+    expect(recipeMemberItems.get("sapling_chair" as RecipeId)).toStrictEqual([
       "chair_blue",
       "chair_green",
       "chair_purple",
     ]);
-    expect(recipe.sources).toEqual([]);
+    expect(recipe.sources).toStrictEqual([]);
     expect(recipeIdByItemId.get("chair_blue")).toBe("sapling_chair");
   });
 
@@ -185,8 +191,20 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["basic_table" as RecipeId];
-    expect(recipe.sources).toEqual([{ type: "default" }]);
+
+    expect(recipe.sources).toStrictEqual([{ type: "default" }]);
     expect(recipe).not.toHaveProperty("defaultUnlocked");
+  });
+});
+
+describe("extractRecipes: member defaults & quest rewards", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("rejects members that disagree on recipe_is_default", () => {
@@ -211,7 +229,7 @@ describe("extractRecipes", () => {
       },
     });
 
-    expect(() => extractRecipes(fiddle)).toThrow(/mixed.*recipe_is_default/);
+    expect(() => extractRecipes(fiddle)).toThrow(/mixed.*recipe_is_default/u);
   });
 
   it("maps quest crafting_scroll rewards to recipe sources", () => {
@@ -240,12 +258,13 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["sapling_chair" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "quest",
         questId: "green_sapling_surprise",
         questType: "mission",
         trigger: "completion",
+        type: "quest",
       },
     ]);
   });
@@ -275,9 +294,10 @@ describe("extractRecipes", () => {
 
     const { recipeNameSources, recipes } = extractRecipes(fiddle);
     const recipe = recipes["vegetable_soup" as RecipeId];
+
     expect(recipe).toBeDefined();
-    expect(recipe.sources).toEqual([
-      { type: "quest", questId: "cooking_101", questType: "story", trigger: "completion" },
+    expect(recipe.sources).toStrictEqual([
+      { questId: "cooking_101", questType: "story", trigger: "completion", type: "quest" },
     ]);
     expect(recipeNameSources["vegetable_soup" as RecipeId].englishName).toBe("Vegetable Soup");
   });
@@ -305,7 +325,18 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
 
-    expect(recipes["heart_chair" as RecipeId].sources).toEqual([]);
+    expect(recipes["heart_chair" as RecipeId].sources).toStrictEqual([]);
+  });
+});
+
+describe("extractRecipes: membership & scroll validation", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("excludes items without a recipe array or recipe_key", () => {
@@ -321,7 +352,8 @@ describe("extractRecipes", () => {
     });
 
     const { recipes } = extractRecipes(fiddle);
-    expect(Object.keys(recipes)).toEqual([]);
+
+    expect(Object.keys(recipes)).toStrictEqual([]);
   });
 
   it("sorts recipeMemberItems alphabetically", () => {
@@ -346,7 +378,8 @@ describe("extractRecipes", () => {
     });
 
     const { recipeMemberItems } = extractRecipes(fiddle);
-    expect(recipeMemberItems.get("widget" as RecipeId)).toEqual(["aaa_first", "zzz_last"]);
+
+    expect(recipeMemberItems.get("widget" as RecipeId)).toStrictEqual(["aaa_first", "zzz_last"]);
   });
 
   it("rejects unresolved scroll targets", () => {
@@ -361,7 +394,7 @@ describe("extractRecipes", () => {
       },
     });
 
-    expect(() => extractRecipes(fiddle)).toThrow(/unknown_dish.*no matching item/);
+    expect(() => extractRecipes(fiddle)).toThrow(/unknown_dish.*no matching item/u);
   });
 
   it.each([
@@ -374,6 +407,7 @@ describe("extractRecipes", () => {
       },
       letters: { bad_letter: { items: [{ recipe_scroll: "soup" }], requirements } },
     });
+
     expect(() => extractRecipes(fiddle)).toThrow(kind);
   });
 
@@ -388,7 +422,19 @@ describe("extractRecipes", () => {
         },
       },
     });
-    expect(() => extractRecipes(fiddle)).toThrow(/recipe-id-collision/);
+
+    expect(() => extractRecipes(fiddle)).toThrow(/recipe-id-collision/u);
+  });
+});
+
+describe("extractRecipes: letters, stores, & museum rewards", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("maps letter recipe_scroll with shipped_item requirement", () => {
@@ -414,7 +460,8 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["tomato_soup" as RecipeId];
-    expect(recipe.sources).toEqual([{ type: "ship_item", triggerItemId: "tomato" }]);
+
+    expect(recipe.sources).toStrictEqual([{ triggerItemId: "tomato", type: "ship_item" }]);
   });
 
   it("maps store recipe_scroll via categories[] to store source", () => {
@@ -439,7 +486,8 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fancy_lamp" as RecipeId];
-    expect(recipe.sources).toEqual([{ type: "store", storeId: "furniture_store" }]);
+
+    expect(recipe.sources).toStrictEqual([{ storeId: "furniture_store", type: "store" }]);
   });
 
   it("maps store include_recipe=true to store source", () => {
@@ -464,7 +512,8 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["bookshelf" as RecipeId];
-    expect(recipe.sources).toEqual([{ type: "store", storeId: "general_store" }]);
+
+    expect(recipe.sources).toStrictEqual([{ storeId: "general_store", type: "store" }]);
   });
 
   it("maps store seasonal stock scrolls via categories[]", () => {
@@ -489,13 +538,25 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["summer_chair" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "store",
-        availability: { type: "season", seasons: ["summer"] },
+        availability: { seasons: ["summer"], type: "season" },
         storeId: "seasonal_store",
+        type: "store",
       },
     ]);
+  });
+});
+
+describe("extractRecipes: museum & chicken statue rewards", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("maps museum wing crafting_scroll to museum_donation source", () => {
@@ -520,8 +581,9 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fossil_table" as RecipeId];
-    expect(recipe.sources).toEqual([
-      { type: "museum_donation", setCount: 1, wingId: "archaeology" },
+
+    expect(recipe.sources).toStrictEqual([
+      { setCount: 1, type: "museum_donation", wingId: "archaeology" },
     ]);
   });
 
@@ -547,7 +609,8 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["egg_dish" as RecipeId];
-    expect(recipe.sources).toEqual([{ type: "chicken_statue", cost: 10 }]);
+
+    expect(recipe.sources).toStrictEqual([{ cost: 10, type: "chicken_statue" }]);
   });
 
   it("rejects non-numeric chicken statue prices", () => {
@@ -578,6 +641,17 @@ describe("extractRecipes", () => {
       'Invalid or missing numeric value "misc.chicken_statue.low_price"',
     );
   });
+});
+
+describe("extractRecipes: fishing chests & wishing wells", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("maps fishing chest entries with kind=recipe to treasure_chest source", () => {
     const fiddle = makeFiddle({
@@ -603,7 +677,8 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fish_stew" as RecipeId];
-    expect(recipe.sources).toEqual([{ type: "treasure_chest", tier: "bronze" }]);
+
+    expect(recipe.sources).toStrictEqual([{ tier: "bronze", type: "treasure_chest" }]);
   });
 
   it("maps wishing well recipe_scroll to wishing_well source", () => {
@@ -628,7 +703,8 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["wish_cake" as RecipeId];
-    expect(recipe.sources).toEqual([{ type: "wishing_well", cost: 500 }]);
+
+    expect(recipe.sources).toStrictEqual([{ cost: 500, type: "wishing_well" }]);
   });
 
   it("rejects missing wishing well prices", () => {
@@ -659,6 +735,17 @@ describe("extractRecipes", () => {
       'Invalid or missing numeric value "misc.wishing_well.high_price"',
     );
   });
+});
+
+describe("extractRecipes: festival & Mines sources", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("maps festival recipe_scroll via stocks[storeId] to festival source", () => {
     const fiddle = makeFiddle({
@@ -684,12 +771,13 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["festival_treat" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "festival",
-        availability: { type: "season", seasons: ["fall"] },
+        availability: { seasons: ["fall"], type: "season" },
         festivalId: "harvest",
         storeId: "nora_souvenir_stall",
+        type: "festival",
       },
     ]);
   });
@@ -722,7 +810,8 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["cave_stew" as RecipeId];
-    expect(recipe.sources).toEqual([]);
+
+    expect(recipe.sources).toStrictEqual([]);
   });
 
   it("maps taste_maker items to mines_chest source", () => {
@@ -753,8 +842,9 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["spicy_soup" as RecipeId];
-    expect(recipe.sources).toEqual([
-      { type: "mines_chest", biomeId: "biome_1", perkId: "taste_maker" },
+
+    expect(recipe.sources).toStrictEqual([
+      { biomeId: "biome_1", perkId: "taste_maker", type: "mines_chest" },
     ]);
   });
 
@@ -786,9 +876,21 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["cave_shelf" as RecipeId];
-    expect(recipe.sources).toEqual([
-      { type: "mines_dig_site", biomeId: "biome_1", perkId: "natural_beauty" },
+
+    expect(recipe.sources).toStrictEqual([
+      { biomeId: "biome_1", perkId: "natural_beauty", type: "mines_dig_site" },
     ]);
+  });
+});
+
+describe("extractRecipes: default markers & store availability", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("logs diagnostic for items with recipe_is_default but no recipe array or recipe_key", () => {
@@ -807,8 +909,17 @@ describe("extractRecipes", () => {
     });
 
     const { recipes } = extractRecipes(fiddle);
+
     expect(recipes["ore_gold" as RecipeId]).toBeUndefined();
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining("ore_gold"));
+  });
+
+  it("rejects a malformed recipe_is_default on an item without a recipe", () => {
+    const fiddle = makeFiddle({
+      items: { other: { materials: { ore_gold: { name: "Gold Ore", recipe_is_default: 1 } } } },
+    });
+
+    expect(() => extractRecipes(fiddle)).toThrow("Expected boolean for recipe_is_default");
   });
 
   it("retains repaired-store availability on recipe stock", () => {
@@ -842,11 +953,12 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["inn_special" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "store",
-        availability: { type: "gamePredicate", predicate: "repaired_inn", value: true },
+        availability: { predicate: "repaired_inn", type: "gamePredicate", value: true },
         storeId: "sleeping_dragon_inn",
+        type: "store",
       },
     ]);
   });
@@ -883,13 +995,25 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["espresso" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "store",
-        availability: { type: "perkUnlocked", perkId: "espresso_yourself" },
+        availability: { perkId: "espresso_yourself", type: "perkUnlocked" },
         storeId: "darcy_stall",
+        type: "store",
       },
     ]);
+  });
+});
+
+describe("extractRecipes: dated & spouse letters", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("shares spouse and explicit year-one letter semantics with items", () => {
@@ -914,11 +1038,12 @@ describe("extractRecipes", () => {
       },
     });
     const { recipes } = extractRecipes(fiddle);
-    expect(recipes["spouse_soup" as RecipeId].sources).toEqual([
+
+    expect(recipes["spouse_soup" as RecipeId].sources).toStrictEqual([
       { type: "spouseGift", villagerId: "juniper" },
     ]);
-    expect(recipes["first_year_soup" as RecipeId].sources).toEqual([
-      { type: "reach_day", triggerDate: { day: 5, season: "summer", year: 1 } },
+    expect(recipes["first_year_soup" as RecipeId].sources).toStrictEqual([
+      { triggerDate: { day: 5, season: "summer", year: 1 }, type: "reach_day" },
     ]);
   });
 
@@ -945,8 +1070,9 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["seasonal_dish" as RecipeId];
-    expect(recipe.sources).toEqual([
-      { type: "reach_day", triggerDate: { day: 15, season: "fall" } },
+
+    expect(recipe.sources).toStrictEqual([
+      { triggerDate: { day: 15, season: "fall" }, type: "reach_day" },
     ]);
   });
 
@@ -977,10 +1103,22 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["seasonal_dish" as RecipeId];
-    expect(recipe.sources).toEqual([
-      { type: "reach_day", triggerDate: { day: 15, season: "fall" } },
-      { type: "reach_day", triggerDate: { day: 16, season: "fall" } },
+
+    expect(recipe.sources).toStrictEqual([
+      { triggerDate: { day: 15, season: "fall" }, type: "reach_day" },
+      { triggerDate: { day: 16, season: "fall" }, type: "reach_day" },
     ]);
+  });
+});
+
+describe("extractRecipes: source deduplication & ordering", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("deduplicates identical sources from different chest tiers", () => {
@@ -1007,10 +1145,11 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["rare_fish" as RecipeId];
-    expect(recipe.sources).toEqual([
-      { type: "treasure_chest", tier: "bronze" },
-      { type: "treasure_chest", tier: "gold" },
-      { type: "treasure_chest", tier: "silver" },
+
+    expect(recipe.sources).toStrictEqual([
+      { tier: "bronze", type: "treasure_chest" },
+      { tier: "gold", type: "treasure_chest" },
+      { tier: "silver", type: "treasure_chest" },
     ]);
   });
 
@@ -1047,9 +1186,28 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["multi_source_item" as RecipeId];
+
     expect(recipe.sources[0].type).toBe("quest");
-    expect(recipe.sources[1]).toEqual({ type: "store", storeId: "aaa_store" });
-    expect(recipe.sources[2]).toEqual({ type: "store", storeId: "zzz_store" });
+    expect(recipe.sources[1]).toStrictEqual({ storeId: "aaa_store", type: "store" });
+    expect(recipe.sources[2]).toStrictEqual({ storeId: "zzz_store", type: "store" });
+  });
+});
+
+const mermaidBedName = (locale: string) => [
+  locale,
+  {
+    mermaid_bed_single_blue: locale === "ja" ? "マーメイドシングルベッド" : "Mermaid Single Bed",
+  },
+];
+
+describe("extractRecipes: display names & scroll keys", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("collapses single/double bed names into a unified bed name", () => {
@@ -1079,21 +1237,19 @@ describe("extractRecipes", () => {
     });
 
     const { recipeNameSources } = extractRecipes(fiddle);
-    expect(recipeNameSources["mermaid_bed" as RecipeId]).toEqual({
+
+    expect(recipeNameSources["mermaid_bed" as RecipeId]).toStrictEqual({
       englishName: "Mermaid Bed",
       itemId: "mermaid_bed_single_blue",
     });
 
     const itemLocaleNames = Object.fromEntries(
-      ["en", "es", "fr", "ja", "ko", "ru", "zh-Hans", "zh-Hant"].map((locale) => [
-        locale,
-        {
-          mermaid_bed_single_blue:
-            locale === "ja" ? "マーメイドシングルベッド" : "Mermaid Single Bed",
-        },
-      ]),
+      ["en", "es", "fr", "ja", "ko", "ru", "zh-Hans", "zh-Hant"].map((entry) =>
+        mermaidBedName(entry),
+      ),
     ) as never;
     const localeNames = deriveRecipeLocaleNames(recipeNameSources, itemLocaleNames);
+
     expect(localeNames.en["mermaid_bed" as RecipeId]).toBe("Mermaid Bed");
     expect(localeNames.ja["mermaid_bed" as RecipeId]).toBe("マーメイドシングルベッド");
   });
@@ -1102,7 +1258,8 @@ describe("extractRecipes", () => {
     const fiddle = makeFiddle();
 
     const { recipeIdByItemId, recipes } = extractRecipes(fiddle);
-    expect(Object.keys(recipes)).toEqual([]);
+
+    expect(Object.keys(recipes)).toStrictEqual([]);
     expect(recipeIdByItemId.size).toBe(0);
   });
 
@@ -1132,9 +1289,21 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
-    expect(recipe.sources).toEqual([
-      { type: "quest", questId: "widget_quest", questType: "fetch", trigger: "completion" },
+
+    expect(recipe.sources).toStrictEqual([
+      { questId: "widget_quest", questType: "fetch", trigger: "completion", type: "quest" },
     ]);
+  });
+});
+
+describe("extractRecipes: donations & engagement", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("maps letter recipe_scroll with donated_item requirement", () => {
@@ -1160,7 +1329,10 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["rare_stew" as RecipeId];
-    expect(recipe.sources).toEqual([{ type: "donate_item", triggerItemId: "ancient_fossil" }]);
+
+    expect(recipe.sources).toStrictEqual([
+      { triggerItemId: "ancient_fossil", type: "donate_item" },
+    ]);
   });
 
   it("emits an engagement source for the engagement ring", () => {
@@ -1180,7 +1352,19 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["engagement_ring" as RecipeId];
-    expect(recipe.sources).toEqual([{ type: "engagement" }]);
+
+    expect(recipe.sources).toStrictEqual([{ type: "engagement" }]);
+  });
+});
+
+describe("extractRecipes: fetch quest requirements", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("resolves a scalar has_item fetch quest requirement to requestedItemId", () => {
@@ -1209,13 +1393,14 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "quest",
         questId: "get_widget",
         questType: "fetch",
         requestedItemId: "wild_berries",
         trigger: "completion",
+        type: "quest",
       },
     ]);
   });
@@ -1246,13 +1431,14 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "quest",
         questId: "get_widget",
         questType: "fetch",
         requestedItemId: "wild_berries",
         trigger: "completion",
+        type: "quest",
       },
     ]);
   });
@@ -1289,15 +1475,27 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "quest",
         questId: "get_widget",
         questType: "fetch",
         requestedItemId: "wild_berries",
         trigger: "completion",
+        type: "quest",
       },
     ]);
+  });
+});
+
+describe("extractRecipes: cooking challenge recipes", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("resolves Tali challenge item IDs through itemIdToRecipeId to challengeRecipeId", () => {
@@ -1330,19 +1528,20 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "quest",
         challengeRecipeId: "challenge_dish",
         questId: "challenge_one",
         questType: "cooking",
         trigger: "completion",
+        type: "quest",
       },
     ]);
   });
 });
 
-describe("extractRecipes — stock requirement metadata", () => {
+describe("extractRecipes: stock requirement metadata: named requirements", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     vi.spyOn(console, "warn").mockReturnValue(undefined);
@@ -1392,12 +1591,13 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle, cutsceneMap);
     const recipe = recipes["general_dish" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "store",
-        availability: { type: "quest", questId: "repair_the_general_store", state: "completed" },
-        stockGate: { type: "questCompleted", questId: "repair_the_general_store" },
+        availability: { questId: "repair_the_general_store", state: "completed", type: "quest" },
+        stockGate: { questId: "repair_the_general_store", type: "questCompleted" },
         storeId: "general",
+        type: "store",
       },
     ]);
   });
@@ -1442,14 +1642,26 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle, cutsceneMap);
     const recipe = recipes["deep_woods_dish" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "store",
-        availability: { type: "quest", questId: "destroy_the_vines", state: "available" },
-        stockGate: { type: "questAvailable", questId: "destroy_the_vines" },
+        availability: { questId: "destroy_the_vines", state: "available", type: "quest" },
+        stockGate: { questId: "destroy_the_vines", type: "questAvailable" },
         storeId: "general",
+        type: "store",
       },
     ]);
+  });
+});
+
+describe("extractRecipes: stock requirement metadata: exact dates & upgrades", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("preserves day-level reached_date as an unknown availability gate", () => {
@@ -1483,15 +1695,16 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["dated_dish" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "store",
         availability: {
-          type: "gamePredicate",
           predicate: "reached_date",
+          type: "gamePredicate",
           value: { day: 1, season: "spring" },
         },
         storeId: "general",
+        type: "store",
       },
     ]);
   });
@@ -1541,15 +1754,27 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle, cutsceneMap);
     const recipe = recipes["void_chair" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "scroll_bundle",
-        availability: { type: "quest", questId: "repair_the_general_store", state: "completed" },
+        availability: { questId: "repair_the_general_store", state: "completed", type: "quest" },
         bundleItemId: "void_bundle_scroll",
-        stockGate: { type: "questCompleted", questId: "repair_the_general_store" },
+        stockGate: { questId: "repair_the_general_store", type: "questCompleted" },
         storeId: "general",
+        type: "scroll_bundle",
       },
     ]);
+  });
+});
+
+describe("extractRecipes: stock requirement metadata: multiple bundles & perk gates", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe("a scroll bundle stocked more than once", () => {
@@ -1562,8 +1787,8 @@ describe("extractRecipes — stock requirement metadata", () => {
         },
       });
 
-      expect(extractRecipes(fiddle).recipes["void_chair" as RecipeId].sources).toEqual([
-        { type: "scroll_bundle", bundleItemId: "void_bundle_scroll", storeId: "general" },
+      expect(extractRecipes(fiddle).recipes["void_chair" as RecipeId].sources).toStrictEqual([
+        { bundleItemId: "void_bundle_scroll", storeId: "general", type: "scroll_bundle" },
       ]);
     });
 
@@ -1574,7 +1799,7 @@ describe("extractRecipes — stock requirement metadata", () => {
       });
 
       expect(() => extractRecipes(fiddle)).toThrow(
-        /Scroll bundle set "void_set_tag" has conflicting store listings/,
+        /Scroll bundle set "void_set_tag" has conflicting store listings/u,
       );
     });
   });
@@ -1611,11 +1836,12 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["espresso" as RecipeId];
-    expect(recipe.sources).toEqual([
+
+    expect(recipe.sources).toStrictEqual([
       {
-        type: "store",
-        availability: { type: "perkUnlocked", perkId: "espresso_yourself" },
+        availability: { perkId: "espresso_yourself", type: "perkUnlocked" },
         storeId: "darcy_stall",
+        type: "store",
       },
     ]);
   });

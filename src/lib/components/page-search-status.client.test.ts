@@ -6,30 +6,29 @@ import MuseumContent from "#lib/components/museum-content.svelte";
 import PageSearchStatus from "#lib/components/page-search-status.svelte";
 import SearchGuideLink from "#lib/components/search-guide-link.svelte";
 import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
+import type { FilteredCounts } from "#lib/engine/shelves.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
-import type { FilteredCounts } from "#lib/engine/shelves.js";
-
 const KEY = Symbol("test");
 
-function report(visible: number, filtered: Partial<FilteredCounts> = {}): void {
+const report = (visible: number, filtered: Partial<FilteredCounts> = {}): void => {
   toolbarState.registerPageSearch(KEY, () => ({
     filtered: { completed: 0, notNow: 0, todo: 0, ...filtered },
     visible,
   }));
-}
+};
 
-async function search(query: string) {
+const search = async (query: string) => {
   toolbarState.openSearch();
   toolbarState.setSearchQuery(query);
   const view = renderWithFeedback(PageSearchStatus);
   await tick();
   return view;
-}
+};
 
-describe("PageSearchStatus", () => {
+describe("<PageSearchStatus> search & filter status", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
@@ -79,7 +78,9 @@ describe("PageSearchStatus", () => {
     expect(view.getByRole("status")).toHaveTextContent("2 To do items are being filtered out.");
 
     await fireEvent.click(view.getByRole("button", { name: "Show anyway" }));
+
     expect(toolbarState.isSourceFilterNarrowing).toBe(false);
+
     toolbarState.unregisterSourceFilters("test");
   });
 
@@ -91,12 +92,14 @@ describe("PageSearchStatus", () => {
     await tick();
 
     expect(view.getByRole("status")).toHaveTextContent("Your filters leave nothing on this page.");
+
     toolbarState.unregisterSourceFilters("test");
   });
 
   it("announces a changed query", async () => {
     report(2);
     const view = await search("bass");
+
     expect(view.getByRole("status")).toHaveTextContent("2 results");
 
     report(1);
@@ -104,6 +107,12 @@ describe("PageSearchStatus", () => {
     await tick();
 
     expect(view.getByRole("status")).toHaveTextContent("1 result");
+  });
+});
+
+describe("<PageSearchStatus> filter pause", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
   });
 
   it("pauses filters for the search without changing them, & can undo that", async () => {
@@ -138,6 +147,12 @@ describe("PageSearchStatus", () => {
     expect(toolbarState.searchQuery).toBe("");
     expect(toolbarState.searchShowsAll).toBe(false);
   });
+});
+
+describe("<PageSearchStatus> whole-guide search", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+  });
 
   it("offers the whole guide below the page, as a link that keeps the query", async () => {
     toolbarState.setSearchQuery("zzz");
@@ -145,6 +160,7 @@ describe("PageSearchStatus", () => {
     await tick();
 
     const link = view.getByRole("link", { name: "Search the entire Field Guide for “zzz”" });
+
     expect(view.getByText("Don’t see what you’re looking for?")).toBeInTheDocument();
 
     link.addEventListener("click", (event) => {
@@ -152,6 +168,7 @@ describe("PageSearchStatus", () => {
     });
     await fireEvent.click(link);
     toolbarState.finishSearchAfterNavigation();
+
     expect(toolbarState.searchQuery).toBe("zzz");
   });
 
@@ -167,9 +184,11 @@ describe("PageSearchStatus", () => {
 
     toolbarState.carrySearchToNextPage();
     toolbarState.finishSearchAfterNavigation();
+
     expect(toolbarState.searchQuery).toBe("bass");
 
     toolbarState.finishSearchAfterNavigation();
+
     expect(toolbarState.searchQuery).toBe("");
   });
 
@@ -180,6 +199,6 @@ describe("PageSearchStatus", () => {
     await tick();
     await tick();
 
-    expect(await museum.findByText("Flathead Catfish")).toBeInTheDocument();
+    await expect(museum.findByText("Flathead Catfish")).resolves.toBeInTheDocument();
   });
 });

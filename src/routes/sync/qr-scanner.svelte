@@ -5,7 +5,6 @@
   import { Button } from "#lib/components/ui/button/index.js";
 
   import { closeScanner, startQrCamera } from "./qr.js";
-
   import type { ClosableScanner } from "./qr.js";
 
   let {
@@ -20,42 +19,47 @@
 
   let video = $state<HTMLVideoElement>();
   let overlay = $state<HTMLCanvasElement>();
-  let closeButton = $state<HTMLButtonElement | null>(null);
-  let scanner: ClosableScanner | null = null;
+  let closeButton = $state<HTMLButtonElement>();
+  let scanner: ClosableScanner | undefined;
   let closed = false;
 
-  async function start(): Promise<void> {
+  const cameraMessage = (error?: unknown): string => {
+    const denied =
+      (error instanceof Error || error instanceof DOMException) &&
+      error.name === /* @wc-ignore */ "NotAllowedError";
+    return denied
+      ? "The field guide doesn’t have permission to use your camera. You can allow it in your browser’s settings, or paste the link from your gaming computer below instead."
+      : "Hmm, we couldn’t start your camera. If another app is using it, close that app and try again, or paste the link below instead.";
+  };
+
+  /** Opens the camera, or reports why it can't. */
+  const openCamera = async (): Promise<ClosableScanner | undefined> => {
     if (!video || !overlay) {
-      onerror(
-        "Hmm, we couldn’t start your camera. If another app is using it, close that app and try again, or paste the link below instead.",
-      );
-      return;
+      onerror(cameraMessage());
+      return undefined;
     }
-    let started: ClosableScanner;
     try {
-      started = await startQrCamera(video, overlay, (data) => {
-        scanner = closeScanner(scanner);
+      return await startQrCamera(video, overlay, (data) => {
+        closeScanner(scanner);
+        scanner = undefined;
         onresult(data);
       });
     } catch (error) {
-      const denied =
-        (error instanceof Error || error instanceof DOMException) &&
-        error.name === /* @wc-ignore */ "NotAllowedError";
-      onerror(
-        denied
-          ? "The field guide doesn’t have permission to use your camera. You can allow it in your browser’s settings, or paste the link from your gaming computer below instead."
-          : "Hmm, we couldn’t start your camera. If another app is using it, close that app and try again, or paste the link below instead.",
-      );
-      return;
+      onerror(cameraMessage(error));
+      return undefined;
     }
-    // The scanner closed while the camera permission prompt was open.
-    if (closed) {
+  };
+
+  const start = async (): Promise<void> => {
+    const started = await openCamera();
+    if (started && closed) {
+      // The scanner closed while the camera permission prompt was open.
       closeScanner(started);
-      return;
+    } else if (started) {
+      scanner = started;
+      closeButton?.focus();
     }
-    scanner = started;
-    closeButton?.focus();
-  }
+  };
 
   onMount(() => {
     void start();
@@ -63,7 +67,8 @@
 
   onDestroy(() => {
     closed = true;
-    scanner = closeScanner(scanner);
+    closeScanner(scanner);
+    scanner = undefined;
   });
 </script>
 

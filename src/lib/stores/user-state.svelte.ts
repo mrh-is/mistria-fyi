@@ -1,48 +1,34 @@
+import type { FactProvenance, Resolution } from "#lib/engine/provenance.js";
 import { progressFingerprint } from "#lib/engine/tracking-reminders.js";
 import { applySaveDay, isWeatherInSeason } from "#lib/engine/world-state.js";
 import { createBackupFacade } from "#lib/progress/backup.js";
 import { createImportFacade } from "#lib/progress/import.js";
 import { createSyncFacade } from "#lib/progress/sync.svelte.js";
-
-import { createHandEdits } from "./progress-hand-edits.svelte.js";
-import { createProgressShell } from "./progress-shell.svelte.js";
-
-import type { FactProvenance, Resolution } from "#lib/engine/provenance.js";
-import type { DeviceLocalState, TrackingReminders } from "#lib/sync/lane-state.js";
+import { copyDeviceLocal } from "#lib/sync/lane-state.js";
+import type { TrackingReminders } from "#lib/sync/lane-state.js";
 import type { JsonValue, Season, Weather } from "#lib/types/tracker-data.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
-import type { PersistenceFailureKind } from "./progress-repository.js";
-import type { UserState } from "./progress-shell.svelte.js";
-import type { LoadedProgress } from "./progress-storage.js";
-
-export type { QuestCompletion } from "#lib/engine/progress-edits.js";
-export type { BackupRestoreErrorKind, BackupRestoreResult } from "#lib/progress/backup.js";
-export type {
-  SyncApplyOutcome,
-  SyncApplyQuestion,
-  SyncedSave,
-  TrackingLane,
-  TrackingReminders,
-} from "#lib/sync/lane-state.js";
-
-export { PERSIST_DEBOUNCE_MS } from "./progress-repository.js";
-export type { PersistenceFailureKind, SerializedPreferences } from "./progress-repository.js";
-export type { UserState } from "./progress-shell.svelte.js";
+import type { UserState } from "./progress-default-state.js";
+import { createHandEdits } from "./progress-hand-edits.svelte.js";
+import type { PersistenceFailureKind } from "./progress-repository/contract.js";
+import { createProgressShell } from "./progress-shell.svelte.js";
+import type { LoadedProgress } from "./progress-storage/loaded-progress.js";
 
 const shell = createProgressShell();
 const { persistence, repository } = shell;
 const hand = createHandEdits(shell);
 let resetGeneration = 0;
 
-function replaceProgress(loaded: Omit<LoadedProgress, "local">): void {
+const replaceProgress = (loaded: Mutable<Omit<LoadedProgress, "local">>): void => {
   hand.clearStarterItems();
   shell.replaceProgress(loaded);
-}
+};
 
 repository.onExternalChange(replaceProgress);
 
-export const progressBackup = createBackupFacade(repository, {
+const progressBackup = createBackupFacade(repository, {
   clearLaneChoice() {
     resetGeneration += 1;
     hand.takePendingHandEdit();
@@ -65,13 +51,13 @@ export const progressBackup = createBackupFacade(repository, {
   },
 });
 
-export const progressImport = createImportFacade(repository, {
+const progressImport = createImportFacade(repository, {
   get lastImport() {
     return shell.state.lastImport;
   },
 });
 
-export const progressSync = createSyncFacade(repository, {
+const progressSyncing = createSyncFacade(repository, {
   get canStartTrackingByHand() {
     return hand.canStartTrackingByHand;
   },
@@ -138,11 +124,11 @@ const core = {
     return shell.progressionState;
   },
   /** Where a fact came from, if it has been recorded; see `factKey`. */
-  provenanceOf(key: string): DeepReadonly<FactProvenance> | undefined {
+  provenanceOf(key: string): FactProvenance | undefined {
     return shell.history.provenance[key];
   },
   /** The data-loss reminders this device has shown; see `tracking-reminders.ts`. */
-  get reminders(): DeepReadonly<TrackingReminders> | undefined {
+  get reminders(): TrackingReminders | undefined {
     return shell.local.reminders;
   },
   /** The player's “keep mine” for a fact, if any; see `resolutionHolds`. */
@@ -169,18 +155,36 @@ const core = {
   },
   /** Records a reminder as a patch to the stored `local` section. */
   updateReminders(
-    change: (current: DeepReadonly<TrackingReminders> | undefined) => TrackingReminders,
+    change: (current: TrackingReminders | undefined) => TrackingReminders,
   ): Promise<boolean> {
     return repository.writeLocal((stored) => ({
-      ...(structuredClone(stored) as DeviceLocalState),
+      ...copyDeviceLocal(stored),
       reminders: change(stored.reminders),
     }));
   },
 };
 
 // Copy descriptors so the compatibility API's getters keep reading live state.
-export const userState = Object.defineProperties(core, {
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the descriptors copied here are exactly those of the types joined below
+const userState = Object.defineProperties(core, {
   ...Object.getOwnPropertyDescriptors(hand.actions),
   ...Object.getOwnPropertyDescriptors(progressBackup),
-  ...Object.getOwnPropertyDescriptors(progressSync),
-}) as typeof core & typeof hand.actions & typeof progressBackup & typeof progressSync;
+  ...Object.getOwnPropertyDescriptors(progressSyncing),
+}) as typeof core & typeof hand.actions & typeof progressBackup & typeof progressSyncing;
+
+export type { UserState } from "./progress-default-state.js";
+export type {
+  PersistenceFailureKind,
+  SerializedPreferences,
+} from "./progress-repository/contract.js";
+export { PERSIST_DEBOUNCE_MS } from "./progress-repository/save-timer.js";
+export type { QuestCompletion } from "#lib/engine/progress-edits.js";
+export type { BackupRestoreErrorKind, BackupRestoreResult } from "#lib/progress/backup.js";
+export type {
+  SyncApplyOutcome,
+  SyncApplyQuestion,
+  SyncedSave,
+  TrackingLane,
+  TrackingReminders,
+} from "#lib/sync/lane-state.js";
+export { progressBackup, progressImport, progressSyncing, userState };

@@ -5,19 +5,17 @@ import { extractMines as extractLocalizedMines } from "./mines.js";
 
 const localizer = stubLocalizer();
 
-function extractMines(fiddle: ReturnType<typeof makeFiddleBase>, _localizer = localizer) {
-  return extractLocalizedMines(fiddle, _localizer);
-}
+const extractMines = (fiddle: ReturnType<typeof makeFiddleBase>, _localizer = localizer) =>
+  extractLocalizedMines(fiddle, _localizer);
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     dungeons: { dungeons: { biomes: [] }, misc: { max_floors: 100 } },
     seals: {},
     ...overrides,
   });
-}
 
-describe("extractMines", () => {
+describe("extractMines: seals", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -32,7 +30,8 @@ describe("extractMines", () => {
         },
       }),
     );
-    expect(result.seals).toEqual([
+
+    expect(result.seals).toStrictEqual([
       { floor: 20, id: "water", questId: "the_water_tablet", stage: 1 },
       { floor: 40, id: "earth", questId: "the_earth_tablet", stage: 1 },
     ]);
@@ -40,6 +39,7 @@ describe("extractMines", () => {
 
   it("throws on a seal with no known floor", () => {
     const seals = { new_seal: { quest: "a_quest", stage: 0 } };
+
     expect(() => extractMines(makeFiddle({ seals }))).toThrow("No mine floor recorded");
   });
 
@@ -52,6 +52,12 @@ describe("extractMines", () => {
 
   it("throws without a seals table", () => {
     expect(() => extractMines(makeFiddle({ seals: undefined }))).toThrow("Missing seals table");
+  });
+});
+
+describe("extractMines: biomes & monsters", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("extracts biomes with floor ranges", () => {
@@ -70,10 +76,10 @@ describe("extractMines", () => {
 
     const { mines: result } = extractMines(fiddle, localizer);
 
-    expect(result.biomes).toEqual([
-      { floors: { start: 1, end: 20 }, id: "upper_mines" },
-      { floors: { start: 21, end: 40 }, id: "tide_caverns" },
-      { floors: { start: 41, end: 60 }, id: "deep_earth" },
+    expect(result.biomes).toStrictEqual([
+      { floors: { end: 20, start: 1 }, id: "upper_mines" },
+      { floors: { end: 40, start: 21 }, id: "tide_caverns" },
+      { floors: { end: 60, start: 41 }, id: "deep_earth" },
     ]);
   });
 
@@ -103,7 +109,8 @@ describe("extractMines", () => {
         monsters: { sap: { sapling: { sap_children_species: "mini_sapling" } } },
       }),
     );
-    expect(mines.monsters).toEqual({
+
+    expect(mines.monsters).toStrictEqual({
       griffin_statue: { biomes: ["ancient_ruins"] },
       mimic: { biomes: ["upper_mines", "ancient_ruins"] },
       mini_sapling: { biomes: ["upper_mines"] },
@@ -125,6 +132,7 @@ describe("extractMines", () => {
     });
 
     const { mines: result } = extractMines(fiddle, localizer);
+
     expect(result.biomes[0].id).toBe("lava_caves");
     expect(result.biomes[1].id).toBe("ancient_ruins");
   });
@@ -156,6 +164,12 @@ describe("extractMines", () => {
       "Expected nonempty string for dungeons.biomes[0].name in dungeons.toml",
     );
   });
+});
+
+describe("extractMines: spells & floor count", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+  });
 
   it("rejects a spell without a source name", () => {
     const fiddle = makeFiddle({
@@ -185,7 +199,8 @@ describe("extractMines", () => {
     });
 
     const { mines: result, spellLocaleNames } = extractMines(fiddle, localizer);
-    expect(result.spells).toEqual({
+
+    expect(result.spells).toStrictEqual({
       fireball: { sources: [] },
       ice_lance: { sources: [] },
     });
@@ -205,6 +220,7 @@ describe("extractMines", () => {
     });
 
     const { mines: result } = extractMines(fiddle, localizer);
+
     expect(result.spells).not.toHaveProperty("default");
     expect(result.spells).toHaveProperty("zap");
   });
@@ -225,7 +241,8 @@ describe("extractMines", () => {
   it("returns empty spells when spells data is absent", () => {
     const fiddle = makeFiddle();
     const { mines: result } = extractMines(fiddle, localizer);
-    expect(result.spells).toEqual({});
+
+    expect(result.spells).toStrictEqual({});
   });
 
   it("uses the biome name as fallback ID when name is a single word", () => {
@@ -239,6 +256,7 @@ describe("extractMines", () => {
     });
 
     const { mines: result } = extractMines(fiddle, localizer);
+
     expect(result.biomes[0].id).toBe("abyss");
   });
 });

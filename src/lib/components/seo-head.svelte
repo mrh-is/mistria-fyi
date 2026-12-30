@@ -1,17 +1,16 @@
 <script lang="ts">
   import { SITE_NAME, SITE_ORIGIN } from "#lib/data/page-metadata.js";
+  import type { PageMetadata } from "#lib/data/page-metadata.js";
   import { localizePath, stripLocale } from "#lib/i18n/locale-path.js";
   import { LOCALE_CODES } from "#lib/types/locale.js";
-
-  import type { PageMetadata } from "#lib/data/page-metadata.js";
 
   let { metadata, pathname }: { metadata: PageMetadata; pathname: string } = $props();
   let canonicalUrl = $derived(new URL(pathname, SITE_ORIGIN).href);
   let title = $derived(
     metadata.title === SITE_NAME ? SITE_NAME : `${metadata.title} — ${SITE_NAME}`,
   );
-  // hreflang alternates for every locale this same page is available in. The current locale is
-  // included on purpose: a page must list itself alongside the others for the set to be valid,
+  // The `hreflang` alternates for every locale this same page is available in. The current locale
+  // is included on purpose: a page must list itself alongside the others for the set to be valid,
   // matching what `sitemap.xml` emits.
   let alternateLocaleHrefs = $derived(
     LOCALE_CODES.map((locale) => ({ href: localizePath(pathname, locale), locale })),

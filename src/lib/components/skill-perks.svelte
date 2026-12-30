@@ -7,19 +7,18 @@
   import Spoiler from "#lib/components/spoiler.svelte";
   import TrackerCheckbox from "#lib/components/tracker-checkbox.svelte";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
+  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import { trackerData } from "#lib/data/index.js";
   import { getName } from "#lib/data/names.js";
   import { perkUnlocksFor } from "#lib/engine/perk-unlocks.js";
   import { factKey } from "#lib/engine/provenance.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { recordKeys } from "#lib/utils/record.js";
-
-  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { PerkId, SkillId } from "#lib/types/tracker-data.js";
   import type { VisibilityCondition } from "#lib/types/visibility.js";
+  import { recordKeys } from "#lib/utils/record.js";
 
   let {
     id,
@@ -33,48 +32,12 @@
   /** Perks whose spoiler cover the player has tapped away, for this drawer's lifetime. */
   const revealed = new SvelteSet<PerkId>();
 
-  /**
-   * The skill's perk tiers in game order. A tier opens at its skill level; until then its unbought
-   * perks are spoilered, & checking one asks the spoiler guard first.
-   */
-  let tiers = $derived(
-    trackerData.skills[id].perkTiers.map((tier, index) => {
-      const level = trackerData.perkTierLevels[index];
-      const condition: VisibilityCondition = { type: "skillLevel", level, skillId: id };
-      const visible = isConditionVisible(condition, userState.progressionState);
-      return {
-        condition,
-        level,
-        number: index + 1,
-        perks: recordKeys(tier).map((perkId) => {
-          const unlocked = userState.state.progress.unlockedPerks.has(perkId);
-          return {
-            id: perkId,
-            name: getName("perks", perkId, locale),
-            spoilered: !visible && !unlocked,
-            unlocked,
-            unlocks: unlocksOf(perkId),
-          };
-        }),
-        reached: (userState.state.progress.skillLevels[id] ?? 0) >= level,
-      };
-    }),
-  );
-  let perks = $derived(tiers.flatMap((tier) => tier.perks.map((perk) => ({ ...perk, tier }))));
-  let unlocked = $derived(perks.filter((perk) => perk.unlocked).length);
-  /** Perks the player could have now: every perk in a reached tier, plus any already unlocked. */
-  let available = $derived(perks.filter((perk) => perk.tier.reached || perk.unlocked).length);
-  let locked = $derived(perks.length - available);
-  let toggleLabel = $derived.by(() => {
-    if (available === 0) return `${name} perks, ${locked} locked`;
-    if (locked === 0) return `${name} perks, ${unlocked} of ${available} unlocked`;
-    return `${name} perks, ${unlocked} of ${available} unlocked, ${locked} more locked`;
-  });
-
   /** What a perk unlocks, one note per kind. Plain text until rows can be linked directly. */
-  function unlocksOf(perkId: PerkId): { count: number; id: string; label: string }[] {
+  const unlocksOf = (perkId: PerkId): { count: number; id: string; label: string }[] => {
     const unlocks = perkUnlocksFor(perkId);
-    if (!unlocks) return [];
+    if (!unlocks) {
+      return [];
+    }
     const { almanac, cosmetics, recipes } = unlocks;
     return [
       {
@@ -102,9 +65,51 @@
         ]),
       },
     ].filter(({ count }) => count > 0);
-  }
+  };
 
-  function togglePerk(perk: (typeof perks)[number]): void {
+  /**
+   * The skill's perk tiers in game order. A tier opens at its skill level; until then its unbought
+   * perks are spoilered, & checking one asks the spoiler guard first.
+   */
+  let tiers = $derived(
+    trackerData.skills[id].perkTiers.map((tier, index) => {
+      const level = trackerData.perkTierLevels[index];
+      const condition: VisibilityCondition = { level, skillId: id, type: "skillLevel" };
+      const visible = isConditionVisible(condition, userState.progressionState);
+      return {
+        condition,
+        level,
+        number: index + 1,
+        perks: recordKeys(tier).map((perkId) => {
+          const unlocked = userState.state.progress.unlockedPerks.has(perkId);
+          return {
+            id: perkId,
+            name: getName("perks", perkId, locale),
+            spoilered: !visible && !unlocked,
+            unlocked,
+            unlocks: unlocksOf(perkId),
+          };
+        }),
+        reached: (userState.state.progress.skillLevels[id] ?? 0) >= level,
+      };
+    }),
+  );
+  let perks = $derived(tiers.flatMap((tier) => tier.perks.map((perk) => ({ ...perk, tier }))));
+  let unlocked = $derived(perks.filter((perk) => perk.unlocked).length);
+  /** Perks the player could have now: every perk in a reached tier, plus any already unlocked. */
+  let available = $derived(perks.filter((perk) => perk.tier.reached || perk.unlocked).length);
+  let locked = $derived(perks.length - available);
+  let toggleLabel = $derived.by(() => {
+    if (available === 0) {
+      return `${name} perks, ${locked} locked`;
+    }
+    if (locked === 0) {
+      return `${name} perks, ${unlocked} of ${available} unlocked`;
+    }
+    return `${name} perks, ${unlocked} of ${available} unlocked, ${locked} more locked`;
+  });
+
+  const togglePerk = (perk: (typeof perks)[number]): void => {
     const toggle = (): void => {
       celebrateProgress("skills", () => {
         userState.togglePerk(perk.id);
@@ -116,7 +121,7 @@
     } else {
       toggle();
     }
-  }
+  };
 </script>
 
 <div class="skill-perks" data-skill-perks data-expanded={expanded}>
@@ -158,9 +163,9 @@
       {#each tiers as tier (tier.number)}
         <li class="skill-perks__tier" data-perk-tier data-reached={tier.reached}>
           <span class="skill-perks__tier-heading" aria-hidden="true">
-            <span class="skill-perks__tier-name"
-              >{getName("ui", `tier_${tier.number.toString()}`, locale)}</span
-            >
+            <span class="skill-perks__tier-name">
+              {getName("ui", `tier_${tier.number.toString()}`, locale)}
+            </span>
             <span class="skill-perks__tier-rule"></span>
             <span class="skill-perks__tier-level">{`Level ${tier.level}`}</span>
           </span>
@@ -169,17 +174,19 @@
             aria-label={`${name} perks, ${getName("ui", `tier_${tier.number.toString()}`, locale)}, level ${tier.level}`}
           >
             {#each tier.perks as perk (perk.id)}
-              {@const covered = perk.spoilered && !revealed.has(perk.id)}
+              {const covered = $derived(perk.spoilered && !revealed.has(perk.id))}
               <li class="skill-perks__perk" data-unlocked={perk.unlocked}>
                 <TrackerCheckbox
                   fact={factKey("unlockedPerks", perk.id)}
                   provenance={userState.provenanceOf(factKey("unlockedPerks", perk.id))}
                   state={perk.unlocked ? "checked" : "unchecked"}
-                  label={perk.unlocked
-                    ? `Uncheck ${perk.name}`
-                    : covered
-                      ? "Check spoilered item"
-                      : `Check ${perk.name}`}
+                  label={
+                    perk.unlocked
+                      ? `Uncheck ${perk.name}`
+                      : covered
+                        ? "Check spoilered item"
+                        : `Check ${perk.name}`
+                  }
                   onclick={() => {
                     togglePerk({ ...perk, tier });
                   }}
@@ -191,8 +198,10 @@
                         spoilered={covered}
                         onReveal={() => {
                           revealed.add(perk.id);
-                        }}>{perk.name}</Spoiler
+                        }}
                       >
+                        {perk.name}
+                      </Spoiler>
                     {:else}
                       {perk.name}
                     {/if}

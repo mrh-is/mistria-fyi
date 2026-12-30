@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { AlmanacCategoryId, ItemId } from "#lib/types/tracker-data.js";
 
 import { createAssetsLocalizer } from "../localize/localize.js";
 import { ITEM_VARIANT_SETS } from "../overrides/item-variants.js";
@@ -7,20 +9,23 @@ import { parseFiddle } from "../parse/parse-fiddle.js";
 import { requireGameAssetsDir } from "../test-helpers.js";
 import { extractAlmanac } from "./almanac.js";
 
-import type { AlmanacCategoryId, ItemId } from "#lib/types/tracker-data.js";
+const extractInstalledAlmanac = () => {
+  const assetsDir = requireGameAssetsDir();
+  const fiddle = parseFiddle(assetsDir).data;
+  evaluateExpressions(fiddle);
+  const log = vi.spyOn(console, "log").mockReturnValue(undefined);
+  const { almanac, localeNames } = extractAlmanac(fiddle, createAssetsLocalizer(assetsDir), {
+    reviewedVariants: ITEM_VARIANT_SETS,
+  });
+  return { almanac, localeNames, log };
+};
 
 describe("extractAlmanac — real assets", () => {
-  it("matches the verified category totals while preserving distinct bed presentations", () => {
-    const assetsDir = requireGameAssetsDir();
-    const fiddle = parseFiddle(assetsDir).data;
-    evaluateExpressions(fiddle);
-    const log = vi.spyOn(console, "log").mockReturnValue(undefined);
-    const { almanac, localeNames } = extractAlmanac(
-      fiddle,
-      createAssetsLocalizer(assetsDir),
-      undefined,
-      ITEM_VARIANT_SETS,
-    );
+  afterEach(() => vi.restoreAllMocks());
+
+  it("matches the verified fish, material, & furniture totals", () => {
+    const { almanac } = extractInstalledAlmanac();
+
     const fish = almanac["fish" as AlmanacCategoryId];
     const furniture = almanac["furniture" as AlmanacCategoryId];
     const materials = almanac["materials" as AlmanacCategoryId];
@@ -35,7 +40,13 @@ describe("extractAlmanac — real assets", () => {
     expect(materials.items.some((entry) => entry.itemIds.includes("perfect_ruby" as ItemId))).toBe(
       true,
     );
-    expect(furniture.items.filter((entry) => entry.recipeId === "emerald_bed")).toEqual([
+  });
+
+  it("preserves distinct bed presentations in a single recipe row", () => {
+    const { almanac } = extractInstalledAlmanac();
+    const furniture = almanac["furniture" as AlmanacCategoryId];
+
+    expect(furniture.items.filter((entry) => entry.recipeId === "emerald_bed")).toStrictEqual([
       {
         itemIds: [
           "emerald_bed_v1",
@@ -46,6 +57,11 @@ describe("extractAlmanac — real assets", () => {
         recipeId: "emerald_bed",
       },
     ]);
+  });
+
+  it("omits excluded item names & localizes turnip", () => {
+    const { localeNames } = extractInstalledAlmanac();
+
     // 2,722 named items, less the four `ITEM_EXCLUSIONS`: three cutscene props & the unfinished
     // `gold_chest`.
     expect(Object.keys(localeNames.en)).toHaveLength(2718);
@@ -53,11 +69,15 @@ describe("extractAlmanac — real assets", () => {
     expect(localeNames.en).not.toHaveProperty("gold_chest");
     expect(localeNames.en).not.toHaveProperty("harvest_day_pie");
     expect(localeNames.ja["turnip" as ItemId]).not.toBe(localeNames.en["turnip" as ItemId]);
-    // 1.0.7's twelve new named items ship untranslated.
-    expect(log).toHaveBeenCalledWith(expect.stringContaining("ja: 314"));
+  });
+
+  it("reports Japanese fallbacks & nameless items", () => {
+    const { log } = extractInstalledAlmanac();
+
+    // 1.0.9 translated 126 more Japanese item names, so 188 still fall back to English.
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("ja: 188"));
     expect(log).toHaveBeenCalledWith("  Nameless items skipped (6):");
     expect(log).toHaveBeenCalledWith("    - other/misc/animal_cosmetic (missing name)");
     expect(log).toHaveBeenCalledWith("    - other/misc/stinky_stamina_potion (missing name)");
-    log.mockRestore();
   });
 });

@@ -35,14 +35,14 @@ Other languages download the first time the player uses them, then stay availabl
   otherwise show the offline page. Every page is prerendered, so each version’s install precaches
   every prerendered page (`/en`, `/en/animals`, …) of each offline locale and of the last-used one,
   picked from `$app/manifest`’s `prerendered` by extensionless path, since a request for
-  `/en/animals.html` reaches the Function and 404s. The same `mfg:cache-locales` message that caches
-  a locale’s name chunks caches its pages too, after its reply, so a language first used after the
-  install, or on the first visit, gets them without waiting for the next version. Both are
-  best-effort: a page that fails doesn’t fail the install, and the next message retries it. A
-  prerendered page embeds its build’s version, so the copy in `cache-<version>` always matches that
-  cache’s chunks; a page still running an older version keeps importing from its own version’s kept
-  cache. Prerendering ignores the query, so an offline navigation to a page with one
-  (`/en/data?section=import`) gets that page’s cached copy and keeps its URL.
+  `/en/animals.html` gets a redirect. The same `mfg:cache-locales` message that caches a locale’s
+  name chunks caches its pages too, after its reply, so a language first used after the install, or
+  on the first visit, gets them without waiting for the next version. Both are best-effort: a page
+  that fails doesn’t fail the install, and the next message retries it. A prerendered page embeds
+  its build’s version, so the copy in `cache-<version>` always matches that cache’s chunks; a page
+  still running an older version keeps importing from its own version’s kept cache. Prerendering
+  ignores the query, so an offline navigation to a page with one (`/en/data?section=import`) gets
+  that page’s cached copy and keeps its URL.
 - **An undownloaded language says so.** Before switching, the picker asks the controlling worker to
   cache every chunk for the new language and waits for its answer. The worker’s cache is the
   authority: a download the network cut off leaves a locale partly cached, and modules the page
@@ -85,7 +85,7 @@ embeds its build’s version.
 ## Update flow
 
 Decided in #111 (see [the decision record](decisions/2026-10-20-automatic-app-updates.md)), which
-replaced #360’s consent prompt. Updates apply without a prompt, and never mid-task. Cloudflare Pages
+replaced #360’s consent prompt. Updates apply without a prompt, and never mid-task. Cloudflare
 serves only the current deployment, so a tab still running an older version’s JavaScript can load a
 chunk only from that version’s cache.
 
@@ -259,8 +259,8 @@ Use a production deployment or `pnpm run test:pwa`’s preview, not the Vite dev
    offline page. Go back: it should show the home page.
 6. While offline, navigate to a same-origin path that has never been requested. Confirm the page
    displays the “You’re offline” heading. The worker bundles that page rather than precaching it,
-   since Cloudflare Pages redirects `.html` paths (#226). It should share the app’s paper colours,
-   fonts, & saved theme: pick the theme opposite the device’s setting online, then repeat offline.
+   since Cloudflare redirects `.html` paths (#226). It should share the app’s paper colours, fonts,
+   & saved theme: pick the theme opposite the device’s setting online, then repeat offline.
 7. Still offline, open `/`. Confirm it lands on the language you last used online (for example
    `/en`), not the offline page. On an installed app, launch it from its icon instead. If it
    doesn’t, check Cache Storage for `/__last-locale` in `offline-locales-v1` and for `/` and the

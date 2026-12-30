@@ -4,9 +4,9 @@
   import { cn } from "#lib/utils.js";
 
   let {
-    ref = $bindable(null),
-    class: className,
     children,
+    class: className,
+    ref = $bindable(null),
     ...restProps
   }: AlertDialogPrimitive.TitleProps = $props();
 </script>

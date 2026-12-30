@@ -50,7 +50,7 @@ containing_remote() {
 disposable() {
   [ -L "$1/${2%/}" ] && return 0
   case "$2" in
-    node_modules/ | */node_modules/ | .svelte-kit/ | .wrangler/ | build/ | .husky/_/ | \
+    node_modules/ | */node_modules/ | .svelte-kit/ | .cloudflare/ | .wrangler/ | build/ | .husky/_/ | \
       _headers | _redirects | .playwright-*/) return 0 ;;
     # Claude Code copies it into each worktree; it holds that session's permission approvals.
     .claude/settings.local.json) return 0 ;;
@@ -121,7 +121,9 @@ while IFS=$'\t' read -r path branch_type locked; do
   fi
   case "$cwd/" in "$path"/*) echo "keep $path: current worktree"; continue ;; esac
   # A nested worktree sits in an ignored folder, which removing its parent would delete.
-  git worktree list --porcelain | grep -qF "worktree $path/" &&
+  worktrees=$(git worktree list --porcelain) ||
+    { echo "keep $path: couldn't list worktrees"; continue; }
+  [[ "$worktrees" != *"worktree $path/"* ]] ||
     { echo "keep $path: holds another worktree"; continue; }
   # Idle first: a status refresh may rewrite the index, so it also skips optional locks.
   gitdir=$(git -C "$path" rev-parse --absolute-git-dir)

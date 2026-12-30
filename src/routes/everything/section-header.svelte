@@ -1,15 +1,14 @@
 <script lang="ts">
-  import { Icon } from "#lib/components/icon/index.js";
-  import { categoryForKey } from "#lib/data/categories.js";
-  import { formatNumber } from "#lib/utils/format.js";
   import { page } from "$app/state";
-
-  import GroupSection from "./group-section.svelte";
-
   import type { Snippet } from "svelte";
 
+  import { Icon } from "#lib/components/icon/index.js";
+  import { categoryForKey } from "#lib/data/categories.js";
   import type { CategoryKey } from "#lib/engine/categories.js";
   import type { CategoryProgress } from "#lib/engine/progress.js";
+  import { formatNumber } from "#lib/utils/format.js";
+
+  import GroupSection from "./group-section.svelte";
 
   let {
     children,
@@ -38,11 +37,11 @@
 >
   {#snippet icon()}<Icon.Category category={key} class="size-4" style="color: {color}" />{/snippet}
   {#snippet count()}
-    <span class="font-data text-sm font-normal text-muted-foreground" aria-hidden="true"
-      >{formatNumber(progress.completed, page.data.locale)}/{formatNumber(
+    <span class="font-data text-sm font-normal text-muted-foreground" aria-hidden="true">
+      {formatNumber(progress.completed, page.data.locale)}/{formatNumber(
         progress.total,
         page.data.locale,
-      )}</span
-    >
+      )}
+    </span>
   {/snippet}
 </GroupSection>

@@ -1,17 +1,16 @@
 import { trackerData } from "#lib/data/index.js";
 import { getName, getNameTable } from "#lib/data/names.js";
+import type { NameChunk } from "#lib/data/names.js";
 import {
   buildAnimalNames,
   buildLocationNames,
   buildMonsterNames,
   buildWaterNames,
 } from "#lib/sources/source-names.js";
-import { recordEntries, recordKeys, recordMap } from "#lib/utils/record.js";
-
-import type { NameChunk } from "#lib/data/names.js";
-import type { SegmentLookups } from "#lib/sources/source-segments.js";
+import type { SegmentLookups } from "#lib/sources/source-segments/segments.js";
 import type { LocaleCode } from "#lib/types/locale.js";
-import type { QuestType, StoreId } from "#lib/types/tracker-data.js";
+import type { StoreId } from "#lib/types/tracker-data.js";
+import { recordEntries, recordKeys, recordMap } from "#lib/utils/record.js";
 
 /**
  * Builds the shared portion of a `SegmentLookups` object from `trackerData`.
@@ -22,25 +21,51 @@ import type { QuestType, StoreId } from "#lib/types/tracker-data.js";
  * Location, monster, & water names have no game-translated table the pipeline extracts yet;
  * `source-names.ts` covers them with interim translations.
  */
-export function buildBaseSegmentLookups(
+const buildBaseSegmentLookups = (
   spoileredStoreIds: ReadonlySet<StoreId>,
   locale: LocaleCode,
-): Omit<SegmentLookups, "entityVisibility"> {
-  return {
-    ...staticBaseSegmentLookups,
-    ...getLocalizedBaseSegmentLookups(locale),
-    locale,
-    seasonNames: {
-      fall: getName("ui", "fall", locale),
-      spring: getName("ui", "spring", locale),
-      summer: getName("ui", "summer", locale),
-      winter: getName("ui", "winter", locale),
-    },
-    skillNames: getNameTable("skills", locale),
-    spoileredStoreIds,
-    villagerNames: getNameTable("villagers", locale),
-  };
-}
+): Omit<SegmentLookups, "entityVisibility"> => ({
+  ...staticBaseSegmentLookups,
+  ...getLocalizedBaseSegmentLookups(locale),
+  locale,
+  seasonNames: {
+    fall: getName("ui", "fall", locale),
+    spring: getName("ui", "spring", locale),
+    summer: getName("ui", "summer", locale),
+    winter: getName("ui", "winter", locale),
+  },
+  skillNames: getNameTable("skills", locale),
+  spoileredStoreIds,
+  villagerNames: getNameTable("villagers", locale),
+});
+
+const buildStaticBaseSegmentLookups = (): Omit<
+  SegmentLookups,
+  | "entityVisibility"
+  | "locale"
+  | "seasonNames"
+  | "skillNames"
+  | "spoileredStoreIds"
+  | "villagerNames"
+  | LocalizedLookupKey
+> => ({
+  categoryVisibility: trackerData.categoryVisibility,
+  itemVisibility: Object.fromEntries(
+    Object.entries(trackerData.items)
+      .filter(([, item]) => item.visibility)
+      .map(([id, item]) => [id, item.visibility]),
+  ),
+  perkTierLevels: trackerData.perkTierLevels,
+  questTypes: Object.fromEntries(
+    recordEntries(trackerData.quests).flatMap(([questType, group]) =>
+      Object.keys(group).map((id) => [id, questType]),
+    ),
+  ),
+  questVillagerIds: recordMap(trackerData.quests.fetch, ({ villager }) => villager),
+  recipeStations: recordMap(trackerData.recipes, ({ stationId }) => stationId),
+  storeVisibility: recordMap(trackerData.stores, ({ visibility }) => visibility),
+  villagerVisibility: recordMap(trackerData.villagers, ({ visibility }) => visibility),
+});
 
 const staticBaseSegmentLookups = buildStaticBaseSegmentLookups();
 const localizedBaseSegmentLookups = new Map<LocaleCode, Pick<SegmentLookups, LocalizedLookupKey>>();
@@ -63,41 +88,11 @@ type LocalizedLookupKey =
   | "treasureChestTiers"
   | "waterNames";
 
-function buildStaticBaseSegmentLookups(): Omit<
-  SegmentLookups,
-  | "entityVisibility"
-  | "locale"
-  | "seasonNames"
-  | "skillNames"
-  | "spoileredStoreIds"
-  | "villagerNames"
-  | LocalizedLookupKey
-> {
-  return {
-    categoryVisibility: trackerData.categoryVisibility,
-    itemVisibility: Object.fromEntries(
-      Object.entries(trackerData.items)
-        .filter(([, item]) => item.visibility)
-        .map(([id, item]) => [id, item.visibility]),
-    ),
-    perkTierLevels: trackerData.perkTierLevels,
-    questTypes: Object.fromEntries(
-      (Object.entries(trackerData.quests) as [QuestType, Record<string, unknown>][]).flatMap(
-        ([questType, group]) => Object.keys(group).map((id) => [id, questType]),
-      ),
-    ),
-    questVillagerIds: recordMap(trackerData.quests.fetch, ({ villager }) => villager),
-    recipeStations: recordMap(trackerData.recipes, ({ stationId }) => stationId),
-    storeVisibility: recordMap(trackerData.stores, ({ visibility }) => visibility),
-    villagerVisibility: recordMap(trackerData.villagers, ({ visibility }) => visibility),
-  };
-}
-
 /**
  * Every name category {@link buildBaseSegmentLookups} resolves. A route whose page renders source
  * segments must await these (see `localizedPageLoad`) alongside its own category's chunk.
  */
-export const SEGMENT_LOOKUP_NAME_CHUNKS = [
+const SEGMENT_LOOKUP_NAME_CHUNKS = [
   "animals",
   "dates",
   "festivals",
@@ -116,11 +111,37 @@ export const SEGMENT_LOOKUP_NAME_CHUNKS = [
   "treasure-chest-tiers",
 ] as const satisfies readonly NameChunk[];
 
-function getLocalizedBaseSegmentLookups(
+/** Every perk's name, with the skill & tier that hold it. */
+const buildPerks = (locale: LocaleCode): SegmentLookups["perks"] =>
+  Object.fromEntries(
+    recordEntries(trackerData.skills).flatMap(([skillId, skill]) =>
+      skill.perkTiers.flatMap((tier, tierIndex) =>
+        recordKeys(tier).map((perkId) => [
+          perkId,
+          {
+            name: getName("perks", perkId, locale),
+            skillId,
+            tier: tierIndex + 1,
+          },
+        ]),
+      ),
+    ),
+  );
+
+const buildQuestNames = (locale: LocaleCode): SegmentLookups["questNames"] =>
+  Object.fromEntries(
+    Object.values(trackerData.quests).flatMap((group) =>
+      recordKeys(group).map((id) => [id, getName("quests", id, locale)]),
+    ),
+  );
+
+const getLocalizedBaseSegmentLookups = (
   locale: LocaleCode,
-): Pick<SegmentLookups, LocalizedLookupKey> {
+): Pick<SegmentLookups, LocalizedLookupKey> => {
   const cached = localizedBaseSegmentLookups.get(locale);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
 
   const itemNames = getNameTable("items", locale);
   const lookups = {
@@ -141,25 +162,8 @@ function getLocalizedBaseSegmentLookups(
     monsterNames: buildMonsterNames(locale),
     mountNames: getNameTable("mount", locale),
     museumWingNames: getNameTable("museum_wings", locale),
-    perks: Object.fromEntries(
-      recordEntries(trackerData.skills).flatMap(([skillId, skill]) =>
-        skill.perkTiers.flatMap((tier, tierIndex) =>
-          recordKeys(tier).map((perkId) => [
-            perkId,
-            {
-              name: getName("perks", perkId, locale),
-              skillId,
-              tier: tierIndex + 1,
-            },
-          ]),
-        ),
-      ),
-    ),
-    questNames: Object.fromEntries(
-      Object.values(trackerData.quests).flatMap((group) =>
-        recordKeys(group).map((id) => [id, getName("quests", id, locale)]),
-      ),
-    ),
+    perks: buildPerks(locale),
+    questNames: buildQuestNames(locale),
     recipeNames: getNameTable("recipes", locale),
     stationNames: itemNames,
     stores: Object.fromEntries(
@@ -178,4 +182,6 @@ function getLocalizedBaseSegmentLookups(
   };
   localizedBaseSegmentLookups.set(locale, lookups);
   return lookups;
-}
+};
+
+export { buildBaseSegmentLookups, SEGMENT_LOOKUP_NAME_CHUNKS };

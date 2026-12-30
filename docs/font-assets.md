@@ -47,8 +47,7 @@ Set it up in Cloudflare as follows:
 3. Upload the unmodified Satoshi Regular WOFF2 file as `fonts/satoshi-regular.woff2`.
 4. Set its HTTP metadata to `Content-Type: font/woff2` and, when replacing the object only at a new
    URL, `Cache-Control: public, max-age=31536000, immutable`.
-5. Add the following bucket CORS policy so production and Cloudflare Pages previews may load the
-   public font:
+5. Add the following bucket CORS policy so production and Previews may load the public font:
 
 ```json
 [
@@ -88,13 +87,14 @@ The stylesheets and the woff2 chunks they reference are produced by `scripts/loc
   unicode-range table Google serves for Noto Sans SC (`simplified-chinese-unicode-ranges.json`).
 - `pnpm run fonts:install` installs that package's locked dependencies. Run it once before the other
   font commands, and whenever `scripts/locale-fonts/pnpm-lock.yaml` changes. Ordinary root
-  installation deliberately omits this roughly 430 MB maintainer-only toolchain.
+  installation deliberately omits this maintainer-only toolchain, whose fonts alone take roughly 250
+  MB.
 - `pnpm run fonts:build` writes the stylesheets (committed) and stages the chunks under
   `.locale-fonts-dist/` (ignored). Only the stylesheets ship with the app; the chunks are served
   from `https://assets.mistria.fyi/fonts/<family>-<version>/…` so the service worker does not
   precache thousands of files and the Pages build stays small.
-- `pnpm run fonts:check` type-checks the isolated builder, and `pnpm run fonts:lint` applies the
-  repository's script lint rules to it.
+- `pnpm run fonts:check` type-checks the isolated builder. `pnpm run lint` covers it along with the
+  rest of the repository, and doesn't need its dependencies.
 - `pnpm run fonts:upload` pushes the staged chunks to the `mistria-fyi-assets` R2 bucket with the
   workspace `wrangler`, marked `immutable`. Keys embed the family version, so a font upgrade means
   bumping the version (or the Fontsource package), rebuilding, uploading, and committing the new

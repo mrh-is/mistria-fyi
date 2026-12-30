@@ -566,7 +566,6 @@
       {
         "file": "src/routes/sync/qr-scanner.svelte",
         "refs": [
-          null,
           null
         ]
       }
@@ -805,6 +804,28 @@
       "fr": "Linux et Steam Deck",
       "ko": "Linux와 Steam Deck",
       "ru": "Linux и Steam Deck"
+    },
+    "references": [
+      {
+        "file": "src/routes/sync/find-save-step.svelte",
+        "refs": [
+          null
+        ]
+      }
+    ],
+    "urlAdapters": [],
+    "attribs": {}
+  },
+  {
+    "translations": {
+      "en": "Mac",
+      "ja": "Mac",
+      "zh-Hans": "Mac",
+      "zh-Hant": "Mac",
+      "es": "Mac",
+      "fr": "Mac",
+      "ko": "Mac",
+      "ru": "Mac"
     },
     "references": [
       {

@@ -20,16 +20,13 @@
   import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName, matchesTerms } from "#lib/utils/name-match.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { AlmanacCategoryId, AlmanacEntry, ItemId } from "#lib/types/tracker-data.js";
+  import { matchesName, matchesTerms } from "#lib/utils/name-match.js";
 
   let { locale }: { locale: LocaleCode } = $props();
 
-  function isItemCompleted(itemId: ItemId): boolean {
-    return userState.state.progress.almanac.has(itemId);
-  }
+  const isItemCompleted = (itemId: ItemId): boolean => userState.state.progress.almanac.has(itemId);
 
   let spoileredStoreIds = $derived(computeSpoileredStoreIds(userState.progressionState));
 
@@ -45,30 +42,28 @@
     },
   });
 
-  function isAlmanacComplete(): boolean {
-    return isCategoryComplete("almanac", userState.progressContext);
-  }
+  const isAlmanacComplete = (): boolean => isCategoryComplete("almanac", userState.progressContext);
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
   registerSourceFilters("almanac", () => trackerIndex.categorySourceTypes.almanac);
 
-  function matchesEntry(entry: AlmanacEntry): boolean {
+  const matchesEntry = (entry: AlmanacEntry): boolean => {
     const names = getAlmanacEntryNames(entry, locale);
     const variant = getAlmanacEntryVariant(entry, locale);
     return (
       names.some((name) => matchesName(name, nameFilter, locale)) ||
-      matchesTerms(names, variant ? [variant] : [], nameFilter, locale)
+      matchesTerms(names, variant ? [variant] : [], { locale, query: nameFilter })
     );
-  }
+  };
 
   let projection = $derived(
     projectAlmanac(userState.progressContext, {
       hideSpoilered: Boolean(nameFilter),
       matchesEntry,
       progressionState: userState.progressionState,
-      showsSource: toolbarState.showsSource,
       showUnobtainable: toolbarState.showUnobtainable,
+      showsSource: toolbarState.showsSource,
     }),
   );
 
@@ -78,15 +73,17 @@
   }));
 
   let sectionViews = $derived(
-    projection.sections.map((section) => ({
-      ...section,
-      visibleRows: section.visibleRows
+    projection.sections.map(({ canonicalIds, id, progress, visibleRows }) => ({
+      canonicalIds,
+      id,
+      progress,
+      visibleRows: visibleRows
         .map((row) => ({
           ...row,
           name: getAlmanacEntryNames(row.entry, locale)[0],
           variant: getAlmanacEntryVariant(row.entry, locale),
         }))
-        .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+        .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
     })),
   );
 </script>
@@ -115,8 +112,8 @@
         items={visibleRows}
       >
         {#snippet row(row)}
-          {@const { canonicalId, item, name, sources, variant } = row}
-          {@const itemVisibility = item.visibility}
+          {const { canonicalId, item, name, sources, variant } = $derived(row)}
+          {const itemVisibility = $derived(item.visibility)}
           <TrackerRow
             fact={factKey("almanac", canonicalId)}
             display={checkOff.rowDisplay(canonicalId, itemVisibility)}

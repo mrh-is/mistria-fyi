@@ -1,8 +1,8 @@
 <script lang="ts">
-  import CategoryStripe from "#lib/components/category-stripe.svelte";
-  import { categoryForKey } from "#lib/data/categories.js";
   import { page } from "$app/state";
 
+  import CategoryStripe from "#lib/components/category-stripe.svelte";
+  import { categoryForKey } from "#lib/data/categories.js";
   import type { CategoryKey } from "#lib/engine/categories.js";
   import type { CategoryProgress } from "#lib/engine/progress.js";
 

@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import { getContext, setContext } from "svelte";
   import type { VariantProps } from "tailwind-variants";
+
   import { toggleVariants } from "#lib/components/ui/toggle/index.js";
 
   interface ToggleGroupContext extends ToggleVariants {
@@ -9,38 +10,40 @@
 
   type ToggleVariants = VariantProps<typeof toggleVariants>;
 
-  export function getToggleGroupCtx() {
-    return getContext<Required<ToggleGroupContext>>("toggleGroup");
-  }
+  const getToggleGroupCtx = (): Required<ToggleGroupContext> =>
+    getContext<Required<ToggleGroupContext>>("toggleGroup");
 
-  export function setToggleGroupCtx(props: ToggleGroupContext) {
+  const setToggleGroupCtx = (props: ToggleGroupContext): void => {
     setContext("toggleGroup", props);
-  }
+  };
+
+  export { getToggleGroupCtx, setToggleGroupCtx };
 </script>
 
 <script lang="ts">
   import { ToggleGroup as ToggleGroupPrimitive } from "bits-ui";
+
   import { cn } from "#lib/utils.js";
 
   let {
-    ref = $bindable(null),
-    value = $bindable(),
     class: className,
+    ref = $bindable(null),
     size = "default",
     spacing = 0,
+    value = $bindable(),
     variant = "default",
     ...restProps
-  }: ToggleGroupPrimitive.RootProps & ToggleVariants & { spacing?: number } = $props();
+  }: { spacing?: number } & ToggleGroupPrimitive.RootProps & ToggleVariants = $props();
 
   setToggleGroupCtx({
-    get variant() {
-      return variant;
-    },
     get size() {
       return size;
     },
     get spacing() {
       return spacing;
+    },
+    get variant() {
+      return variant;
     },
   });
 </script>

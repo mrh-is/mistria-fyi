@@ -1,24 +1,30 @@
 import type { RecipeId } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { PipelineDiagnostics } from "../diagnostics.js";
+import { toRecipeId } from "../ids.js";
 import type { PipelineSource as Source } from "./pipeline-source.js";
-import type { RecipeSourceAccumulator } from "./source-accumulator.js";
+import type { SourceAccumulator } from "./source-accumulator.js";
 
-export interface RecipeAcquisitionContext {
-  diagnostics: PipelineDiagnostics;
-  knownRecipeIds: Set<string>;
-  recipeIdByItemId: Map<string, RecipeId>;
-  sources: RecipeSourceAccumulator;
+interface RecipeAcquisitionContext {
+  readonly diagnostics: Stateful<PipelineDiagnostics>;
+  readonly knownRecipeIds: ReadonlySet<string>;
+  readonly recipeIdByItemId: ReadonlyMap<string, RecipeId>;
+  readonly sources: Stateful<SourceAccumulator<"recipes">>;
 }
 
-export function resolveRecipeTarget(
+const resolveRecipeTarget = (
   target: string,
   context: RecipeAcquisitionContext,
   sourcePath: string,
-): RecipeId | undefined {
+): RecipeId | undefined => {
   const recipeId = context.recipeIdByItemId.get(target);
-  if (recipeId) return recipeId;
-  if (context.knownRecipeIds.has(target)) return target as RecipeId;
+  if (recipeId !== undefined) {
+    return recipeId;
+  }
+  if (context.knownRecipeIds.has(target)) {
+    return toRecipeId(target);
+  }
   context.diagnostics.add({
     fieldPath: sourcePath,
     kind: "unresolved-scroll-target",
@@ -26,14 +32,23 @@ export function resolveRecipeTarget(
     targetId: target,
   });
   return undefined;
+};
+
+interface RecipeScrollLocation {
+  readonly context: RecipeAcquisitionContext;
+  readonly sourcePath: string;
 }
 
-export function addRecipeScrollSource(
+const addRecipeScrollSource = (
   target: string,
   source: Source,
-  context: RecipeAcquisitionContext,
-  sourcePath: string,
-): void {
+  { context, sourcePath }: RecipeScrollLocation,
+): void => {
   const recipeId = resolveRecipeTarget(target, context, sourcePath);
-  if (recipeId) context.sources.add(recipeId, source);
-}
+  if (recipeId !== undefined) {
+    context.sources.add(recipeId, source);
+  }
+};
+
+export { addRecipeScrollSource, resolveRecipeTarget };
+export type { RecipeAcquisitionContext };

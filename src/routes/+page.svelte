@@ -14,6 +14,7 @@
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { formatNumber } from "#lib/utils/format.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   import type { PageProps } from "./$types";
 
@@ -23,17 +24,23 @@
   // A replacement query reveals from the beginning. Keep its first screenful visible rather
   // than preserving a deep offset over reserved space; completion & undo keep the same query.
   $effect.pre(() => {
-    const _query = toolbarState.searchQuery;
+    void toolbarState.searchQuery;
     // Reset scroll on a locale navigation, even when the query carries over.
-    const _locale = data.locale;
-    if (content) content.scrollTop = 0;
+    void data.locale;
+    if (content) {
+      content.scrollTop = 0;
+    }
   });
 
   let allProgress = $derived(getAllProgress(userState.progressContext));
 
   let overall = $derived(getOverallProgress(allProgress));
-  let overallPct = $derived(overall.total > 0 ? (overall.completed / overall.total) * 100 : 0);
-  let overallTodoPct = $derived(overall.total > 0 ? (overall.todo / overall.total) * 100 : 0);
+  let overallPct = $derived(
+    overall.total > 0 ? (overall.completed / overall.total) * FULL_PERCENT : 0,
+  );
+  let overallTodoPct = $derived(
+    overall.total > 0 ? (overall.todo / overall.total) * FULL_PERCENT : 0,
+  );
   let totalCompleted = $derived(formatNumber(overall.completed, data.locale));
   let grandTotal = $derived(formatNumber(overall.total, data.locale));
 </script>
@@ -41,8 +48,7 @@
 <!-- While searching, the page pins itself to the visible viewport so the header stays on screen
      above the on-screen keyboard and only the results scroll. -->
 <div
-  class="home-page"
-  class:home-page--searching={toolbarState.searchOpen}
+  class={["home-page", { "home-page--searching": toolbarState.searchOpen }]}
   {@attach toolbarState.searchOpen ? trackVisualViewport : undefined}
 >
   <header

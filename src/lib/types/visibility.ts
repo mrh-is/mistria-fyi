@@ -1,13 +1,16 @@
-import type * as v from "valibot";
+import type { InferOutput } from "valibot";
 
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
-import type { VisibilityLeafSchema } from "./tracker-data-schema.js";
+import type { VisibilityLeafSchema } from "./tracker-data-schema/conditions.js";
 
-export type QuestVisibility = "available" | "completed" | "unavailable";
+type QuestVisibility = "available" | "completed" | "unavailable";
 
 /** Only recursive edges are annotated; leaf payloads derive from the shared schema. */
-export type VisibilityCondition =
-  | v.InferOutput<typeof VisibilityLeafSchema>
-  | { type: "and"; conditions: NonEmptyArray<VisibilityCondition> }
-  | { type: "or"; conditions: NonEmptyArray<VisibilityCondition> };
+type VisibilityCondition =
+  | { readonly conditions: NonEmptyArray<VisibilityCondition>; readonly type: "and" }
+  | { readonly conditions: NonEmptyArray<VisibilityCondition>; readonly type: "or" }
+  | DeepReadonly<InferOutput<typeof VisibilityLeafSchema>>;
+
+export type { QuestVisibility, VisibilityCondition };

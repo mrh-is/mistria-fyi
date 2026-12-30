@@ -96,10 +96,13 @@ Import the component and add it to the appropriate mapping table in
 import CustomBlizzard from "#lib/components/icon/custom/custom-blizzard.svelte";
 
 // In the relevant mapping table:
-export const WEATHER_ICON: Record<string, AppIcon> = {
+const WEATHER_ICON: Record<string, AppIcon> = {
   // ...
   blizzard: CustomBlizzard as unknown as AppIcon,
 };
+
+// At the end of the file, with the other names:
+export { WEATHER_ICON };
 ```
 
 The `as unknown as AppIcon` cast is needed because custom components' `IconProps` interface uses an

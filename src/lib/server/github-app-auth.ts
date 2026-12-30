@@ -1,3 +1,5 @@
+import { isRecord } from "#lib/utils/record.js";
+import { MS_PER_SECOND } from "#lib/utils/units.js";
 /**
  * GitHub App authentication for server routes: signs an App JWT with Web Crypto, exchanges it for an
  * installation access token, & caches that token per isolate until shortly before it expires.
@@ -13,9 +15,9 @@ const USER_AGENT = "Mistria-Field-Guide-Feedback";
 /** GitHub rejects an `iat` in the future, so backdate it to absorb clock drift. */
 const JWT_BACKDATE_SECONDS = 60;
 /** GitHub caps an App JWT at ten minutes; stay under it. */
-const JWT_LIFETIME_SECONDS = 9 * 60;
+const JWT_LIFETIME_SECONDS = 540;
 /** Refresh this long before GitHub's `expires_at`, so a request never starts with a stale token. */
-const REFRESH_MARGIN_MS = 5 * 60 * 1000;
+const REFRESH_MARGIN_MS = 300_000;
 const DEFAULT_TIMEOUT_MS = 10_000;
 /**
  * Downscopes every installation token to filing issues on this repository, so a permission or
@@ -26,21 +28,21 @@ const TOKEN_SCOPE = {
   repositories: ["mistria-fyi"],
 } as const;
 
-export interface GitHubAppCredentials {
+interface GitHubAppCredentials {
   /** The App ID (or client ID), used as the JWT issuer. */
-  appId: string;
-  installationId: string;
+  readonly appId: string;
+  readonly installationId: string;
   /** A PKCS#8 PEM (`BEGIN PRIVATE KEY`). GitHub downloads PKCS#1, which must be converted first. */
-  privateKeyPem: string;
+  readonly privateKeyPem: string;
 }
 
-export interface GitHubAppFailureDiagnostics {
-  requestId: null | string;
-  status: number;
+interface GitHubAppFailureDiagnostics {
+  readonly requestId: null | string;
+  readonly status: number;
 }
 
 /** A GitHub App authentication failure whose message & diagnostics are safe to log. */
-export class GitHubAppAuthError extends Error {
+class GitHubAppAuthError extends Error {
   readonly diagnostics: GitHubAppFailureDiagnostics | undefined;
 
   constructor(message: string, diagnostics?: GitHubAppFailureDiagnostics) {
@@ -51,9 +53,9 @@ export class GitHubAppAuthError extends Error {
 }
 
 interface CachedToken {
-  key: string;
-  refreshAt: number;
-  token: string;
+  readonly key: string;
+  readonly refreshAt: number;
+  readonly token: string;
 }
 
 interface InstallationTokenProvider {
@@ -61,32 +63,31 @@ interface InstallationTokenProvider {
    * Drops the cached token after GitHub rejects `rejectedToken`, unless another request has already
    * cached a newer one. With no argument, drops whatever is cached.
    */
-  clear: (rejectedToken?: string) => void;
-  getToken: (credentials: GitHubAppCredentials) => Promise<string>;
+  readonly clear: (rejectedToken?: string) => void;
+  readonly getToken: (credentials: GitHubAppCredentials) => Promise<string>;
 }
 
 interface InstallationTokenProviderOptions {
   /** Defaults to the global `fetch`, looked up per call. */
-  fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  readonly fetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** Milliseconds since the epoch. Defaults to `Date.now`. */
-  now?: () => number;
-  timeoutMs?: number;
+  readonly now?: () => number;
+  readonly timeoutMs?: number;
 }
 
-function base64UrlEncode(bytes: Uint8Array): string {
+const base64UrlEncode = (bytes: Uint8Array): string => {
   let binary = "";
   for (const byte of bytes) {
     binary += String.fromCodePoint(byte);
   }
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/[=]+$/, "");
-}
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/[=]+$/u, "");
+};
 
-function base64UrlEncodeJson(value: unknown): string {
-  return base64UrlEncode(new TextEncoder().encode(JSON.stringify(value)));
-}
+const base64UrlEncodeJson = (value: unknown): string =>
+  base64UrlEncode(new TextEncoder().encode(JSON.stringify(value)));
 
-/** Decodes a PKCS#8 PEM body, accepting newlines stored as literal `\n` (a common env-var paste). */
-function decodePkcs8Pem(pem: string): Uint8Array<ArrayBuffer> {
+/** A PKCS#8 PEM's base64, accepting newlines stored as literal `\n` (a common env-var paste). */
+const pkcs8PemBody = (pem: string): string => {
   const normalized = pem.replaceAll(String.raw`\n`, "\n");
   if (normalized.includes("-----BEGIN RSA PRIVATE KEY-----")) {
     throw new GitHubAppAuthError(
@@ -96,9 +97,11 @@ function decodePkcs8Pem(pem: string): Uint8Array<ArrayBuffer> {
   if (!normalized.includes("-----BEGIN PRIVATE KEY-----")) {
     throw new GitHubAppAuthError("GitHub App private key is not a PKCS#8 PEM (BEGIN PRIVATE KEY)");
   }
-  const body = normalized
-    .replaceAll(/-----(?:BEGIN|END) PRIVATE KEY-----/g, "")
-    .replaceAll(/\s/g, "");
+  return normalized.replaceAll(/-----(?:BEGIN|END) PRIVATE KEY-----/gu, "").replaceAll(/\s/gu, "");
+};
+
+const decodePkcs8Pem = (pem: string): Uint8Array<ArrayBuffer> => {
+  const body = pkcs8PemBody(pem);
   let binary: string;
   try {
     binary = atob(body);
@@ -106,9 +109,9 @@ function decodePkcs8Pem(pem: string): Uint8Array<ArrayBuffer> {
     throw new GitHubAppAuthError("GitHub App private key is not valid base64");
   }
   return Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0);
-}
+};
 
-async function importPrivateKey(pem: string): Promise<CryptoKey> {
+const importPrivateKey = async (pem: string): Promise<CryptoKey> => {
   const der = decodePkcs8Pem(pem);
   try {
     return await crypto.subtle.importKey(
@@ -122,16 +125,16 @@ async function importPrivateKey(pem: string): Promise<CryptoKey> {
     // The underlying error adds nothing a maintainer can act on, so it is not chained.
     throw new GitHubAppAuthError("GitHub App private key could not be imported as an RSA key");
   }
-}
+};
 
 /** Signs a GitHub App JWT (RS256) valid from a minute before `nowMs` for nine minutes. */
-export async function createAppJwt(
+const createAppJwt = async (
   appId: string,
   privateKeyPem: string,
   nowMs: number,
-): Promise<string> {
+): Promise<string> => {
   const key = await importPrivateKey(privateKeyPem);
-  const nowSeconds = Math.floor(nowMs / 1000);
+  const nowSeconds = Math.floor(nowMs / MS_PER_SECOND);
   const signingInput = `${base64UrlEncodeJson({ alg: "RS256", typ: "JWT" })}.${base64UrlEncodeJson({
     exp: nowSeconds + JWT_LIFETIME_SECONDS,
     iat: nowSeconds - JWT_BACKDATE_SECONDS,
@@ -143,26 +146,41 @@ export async function createAppJwt(
     new TextEncoder().encode(signingInput),
   );
   return `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`;
-}
+};
 
-async function readJson(response: Response): Promise<unknown> {
+const readJson = async (response: Response): Promise<unknown> => {
   try {
     return (await response.json()) as unknown;
   } catch {
-    return null;
+    return undefined;
   }
-}
+};
 
-function parseTokenResponse(body: unknown): { expiresAt: number; token: string } {
-  if (typeof body === "object" && body !== null) {
-    const { expires_at: expiresAtText, token } = body as Record<string, unknown>;
+const parseTokenResponse = (body: unknown): { expiresAt: number; token: string } => {
+  if (isRecord(body)) {
+    const { expires_at: expiresAtText, token } = body;
     const expiresAt = typeof expiresAtText === "string" ? Date.parse(expiresAtText) : Number.NaN;
     if (typeof token === "string" && token.length > 0 && Number.isFinite(expiresAt)) {
       return { expiresAt, token };
     }
   }
   throw new GitHubAppAuthError("GitHub App token response had no usable token or expiry");
-}
+};
+
+const accessTokensUrl = ({ installationId }: GitHubAppCredentials): string =>
+  `${GITHUB_API}/app/installations/${encodeURIComponent(installationId)}/access_tokens`;
+
+const tokenRequest = (jwt: string): RequestInit => ({
+  body: JSON.stringify(TOKEN_SCOPE),
+  headers: {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${jwt}`,
+    "Content-Type": "application/json",
+    "User-Agent": USER_AGENT,
+    "X-GitHub-Api-Version": GITHUB_API_VERSION,
+  },
+  method: "POST",
+});
 
 /**
  * Creates a token provider with its own cache. Only a settled token is shared between callers: on a
@@ -170,15 +188,15 @@ function parseTokenResponse(body: unknown): { expiresAt: number; token: string }
  * can hang if that request is torn down, so each caller without a fresh cached token runs its own
  * exchange. A failed exchange is never cached, so the next call retries.
  */
-export function createInstallationTokenProvider(
+const createInstallationTokenProvider = (
   options: InstallationTokenProviderOptions = {},
-): InstallationTokenProvider {
+): InstallationTokenProvider => {
   const now = options.now ?? Date.now;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const fetchFn = options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
   let cached: CachedToken | undefined;
 
-  async function exchange(credentials: GitHubAppCredentials, key: string): Promise<CachedToken> {
+  const exchange = async (credentials: GitHubAppCredentials, key: string): Promise<CachedToken> => {
     const jwt = await createAppJwt(credentials.appId, credentials.privateKeyPem, now());
     const controller = new AbortController();
     const timeout = setTimeout(() => {
@@ -186,21 +204,10 @@ export function createInstallationTokenProvider(
     }, timeoutMs);
 
     try {
-      const response = await fetchFn(
-        `${GITHUB_API}/app/installations/${encodeURIComponent(credentials.installationId)}/access_tokens`,
-        {
-          body: JSON.stringify(TOKEN_SCOPE),
-          headers: {
-            Accept: "application/vnd.github+json",
-            Authorization: `Bearer ${jwt}`,
-            "Content-Type": "application/json",
-            "User-Agent": USER_AGENT,
-            "X-GitHub-Api-Version": GITHUB_API_VERSION,
-          },
-          method: "POST",
-          signal: controller.signal,
-        },
-      );
+      const response = await fetchFn(accessTokensUrl(credentials), {
+        ...tokenRequest(jwt),
+        signal: controller.signal,
+      });
       if (!response.ok) {
         throw new GitHubAppAuthError("GitHub App token exchange was refused", {
           requestId: response.headers.get("x-github-request-id"),
@@ -212,7 +219,7 @@ export function createInstallationTokenProvider(
     } finally {
       clearTimeout(timeout);
     }
-  }
+  };
 
   return {
     clear(rejectedToken) {
@@ -230,7 +237,10 @@ export function createInstallationTokenProvider(
       return fresh.token;
     },
   };
-}
+};
 
 /** The isolate-wide provider the feedback endpoint uses; tests reset it with `clear()`. */
-export const installationTokens = createInstallationTokenProvider();
+const installationTokens = createInstallationTokenProvider();
+
+export { createAppJwt, createInstallationTokenProvider, GitHubAppAuthError, installationTokens };
+export type { GitHubAppCredentials, GitHubAppFailureDiagnostics };

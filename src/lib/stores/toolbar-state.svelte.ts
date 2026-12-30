@@ -3,19 +3,20 @@ import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { SourceFilter, SourceFilterId } from "#lib/data/source-filters.js";
 import type { FilteredCounts } from "#lib/engine/shelves.js";
 import type { Source } from "#lib/types/acquisition.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 /** What one part of a page holds, given the current search & filters. */
-export interface PageSearchCount {
+interface PageSearchCount {
   /** What the filters take from each shelf, among the rows that match any search. */
-  filtered: FilteredCounts;
+  readonly filtered: FilteredCounts;
   /** The matching rows on screen now. */
-  visible: number;
+  readonly visible: number;
 }
 
 /** The filter-panel sections that collapse into disclosures on phones. */
-export type FilterSectionId = "show" | "sources";
+type FilterSectionId = "show" | "sources";
 
-export class ToolbarState {
+class ToolbarState {
   enabledSourceFilterIds = $state<SvelteSet<SourceFilterId>>(new SvelteSet());
   // Phone-width disclosure state; session-only, so sections start collapsed on each visit.
   readonly expandedFilterSections = new SvelteSet<FilterSectionId>();
@@ -41,7 +42,7 @@ export class ToolbarState {
 
   /** The page's totals: what's on screen, & what the filters take from each shelf. */
   get pageSearchCount(): PageSearchCount {
-    const filtered: FilteredCounts = { completed: 0, notNow: 0, todo: 0 };
+    const filtered: Mutable<FilteredCounts> = { completed: 0, notNow: 0, todo: 0 };
     let visible = 0;
     for (const count of this.pageSearchCounters.values()) {
       const part = count();
@@ -79,7 +80,9 @@ export class ToolbarState {
 
   /** Ends the search a navigation leaves behind, unless it was carried to the new page. */
   finishSearchAfterNavigation(): void {
-    if (!this.carriesSearch) this.closeSearch();
+    if (!this.carriesSearch) {
+      this.closeSearch();
+    }
     this.carriesSearch = false;
   }
 
@@ -129,12 +132,16 @@ export class ToolbarState {
   setSearchQuery(query: string): void {
     // Spaces alone aren't a search, so they can't keep filters paused with no notice on screen.
     this.searchQuery = query.trim() ? query : "";
-    if (!this.searchQuery) this.searchShowsAll = false;
+    if (!this.searchQuery) {
+      this.searchShowsAll = false;
+    }
   }
 
   /** Whether the filters show `source`. An arrow, since projections take it as a callback. */
   readonly showsSource = (source: Source): boolean => {
-    if (this.searchShowsAll || !this.isSourceFilterNarrowing) return true;
+    if (this.searchShowsAll || !this.isSourceFilterNarrowing) {
+      return true;
+    }
     const group = this.sourceFilters.find((filter) => filter.types.includes(source.type));
     return group === undefined || this.enabledSourceFilterIds.has(group.id);
   };
@@ -165,13 +172,17 @@ export class ToolbarState {
   }
 
   private rebuildSourceFilters(): void {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- A scratch index; only the sorted array is stored.
+    // oxlint-disable-next-line svelte/prefer-svelte-reactivity -- A scratch index; only the sorted array is stored.
     const filtersById = new Map<SourceFilterId, SourceFilter>();
     for (const filters of this.sourceFilterRegistrations.values()) {
-      for (const filter of filters) filtersById.set(filter.id, filter);
+      for (const filter of filters) {
+        filtersById.set(filter.id, filter);
+      }
     }
     // ID order keeps identity and change detection locale-independent; the panel sorts by label.
-    const nextFilters = [...filtersById.values()].toSorted((a, b) => a.id.localeCompare(b.id));
+    const nextFilters = [...filtersById.values()].toSorted((left, right) =>
+      left.id.localeCompare(right.id),
+    );
     const currentIds = this.sourceFilters.map(({ id }) => id).join("\0");
     const nextIds = nextFilters.map(({ id }) => id).join("\0");
     if (currentIds !== nextIds) {
@@ -181,4 +192,7 @@ export class ToolbarState {
   }
 }
 
-export const toolbarState = new ToolbarState();
+const toolbarState = new ToolbarState();
+
+export { ToolbarState, toolbarState };
+export type { FilterSectionId, PageSearchCount };

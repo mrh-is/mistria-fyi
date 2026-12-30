@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { projectRequirementExpressionToAvailability } from "./requirement-projector.js";
-
 import type { RequirementContext, RequirementExpression } from "../parse/requirements.js";
+import { projectRequirementExpressionToAvailability } from "./requirement-projector.js";
 
 const context: RequirementContext = {
   cutsceneMap: {
@@ -19,14 +18,13 @@ const sourceLocation = {
   sourcePath: "stores.toml",
 };
 
-function project(expression: RequirementExpression) {
-  return projectRequirementExpressionToAvailability(expression, context, sourceLocation);
-}
+const project = (expression: RequirementExpression) =>
+  projectRequirementExpressionToAvailability(expression, context, sourceLocation);
 
-describe("projectRequirementExpressionToAvailability", () => {
+describe("projectRequirementExpressionToAvailability: boolean composition & calendars", () => {
   it("handles empty conjunctions and disjunctions without fabricating nonempty arrays", () => {
-    expect(project({ all: [] })).toEqual({ type: "always" });
-    expect(project({ any: [] })).toEqual({ type: "not", condition: { type: "always" } });
+    expect(project({ all: [] })).toStrictEqual({ type: "always" });
+    expect(project({ any: [] })).toStrictEqual({ condition: { type: "always" }, type: "not" });
   });
 
   it("preserves mixed sibling requirements as an all condition", () => {
@@ -37,12 +35,12 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "is_season", value: "spring" },
         ],
       }),
-    ).toEqual({
-      type: "all",
+    ).toStrictEqual({
       conditions: [
-        { type: "perkUnlocked", perkId: "steady_supplies" },
-        { type: "season", seasons: ["spring"] },
+        { perkId: "steady_supplies", type: "perkUnlocked" },
+        { seasons: ["spring"], type: "season" },
       ],
+      type: "all",
     });
   });
 
@@ -54,19 +52,19 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "is_season", value: "summer" },
         ],
       }),
-    ).toEqual({
-      type: "any",
+    ).toStrictEqual({
       conditions: [
-        { type: "season", seasons: ["spring"] },
-        { type: "season", seasons: ["summer"] },
+        { seasons: ["spring"], type: "season" },
+        { seasons: ["summer"], type: "season" },
       ],
+      type: "any",
     });
   });
 
   it("preserves inverted requirements as not conditions", () => {
-    expect(project({ not: { predicate: "has_perk", value: "steady_supplies" } })).toEqual({
+    expect(project({ not: { predicate: "has_perk", value: "steady_supplies" } })).toStrictEqual({
+      condition: { perkId: "steady_supplies", type: "perkUnlocked" },
       type: "not",
-      condition: { type: "perkUnlocked", perkId: "steady_supplies" },
     });
   });
 
@@ -76,9 +74,11 @@ describe("projectRequirementExpressionToAvailability", () => {
         predicate: "is_season",
         value: ["spring", "summer", "fall", "winter"],
       }),
-    ).toEqual({ type: "always" });
+    ).toStrictEqual({ type: "always" });
   });
+});
 
+describe("projectRequirementExpressionToAvailability: typed progression gates", () => {
   it("maps weather and time predicates to typed leaves", () => {
     expect(
       project({
@@ -87,12 +87,12 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "in_time_range", value: [18, 26] },
         ],
       }),
-    ).toEqual({
-      type: "all",
+    ).toStrictEqual({
       conditions: [
         { type: "weather", weathers: ["inclement", "heavy_inclement"] },
-        { type: "time", start: 18, end: 26 },
+        { end: 26, start: 18, type: "time" },
       ],
+      type: "all",
     });
   });
 
@@ -104,12 +104,12 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "has_perk", value: "deep_delver" },
         ],
       }),
-    ).toEqual({
-      type: "all",
+    ).toStrictEqual({
       conditions: [
-        { type: "mineFloor", floor: 60 },
-        { type: "perkUnlocked", perkId: "deep_delver" },
+        { floor: 60, type: "mineFloor" },
+        { perkId: "deep_delver", type: "perkUnlocked" },
       ],
+      type: "all",
     });
   });
 
@@ -122,13 +122,13 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "seen_cutscene", value: "completed_scene" },
         ],
       }),
-    ).toEqual({
-      type: "all",
+    ).toStrictEqual({
       conditions: [
-        { type: "quest", questId: "repair_the_general_store", state: "completed" },
-        { type: "quest", questId: "meet_the_vendors", state: "available" },
-        { type: "quest", questId: "repair_the_inn", state: "completed" },
+        { questId: "repair_the_general_store", state: "completed", type: "quest" },
+        { questId: "meet_the_vendors", state: "available", type: "quest" },
+        { questId: "repair_the_inn", state: "completed", type: "quest" },
       ],
+      type: "all",
     });
   });
 
@@ -140,96 +140,121 @@ describe("projectRequirementExpressionToAvailability", () => {
           { predicate: "reached_heart_level", value: { celine: 4, march: 6 } },
         ],
       }),
-    ).toEqual({
-      type: "all",
+    ).toStrictEqual({
       conditions: [
         {
-          type: "skillLevel",
           level: 20,
           skillId: "cooking",
+          type: "skillLevel",
         },
         {
-          type: "skillLevel",
           level: 10,
           skillId: "fishing",
+          type: "skillLevel",
         },
         {
-          type: "heartLevel",
           level: 4,
+          type: "heartLevel",
           villagerId: "celine",
         },
         {
-          type: "heartLevel",
           level: 6,
+          type: "heartLevel",
           villagerId: "march",
         },
       ],
+      type: "all",
     });
   });
 
   it("maps reached_date with season string to reachedSeason", () => {
-    expect(project({ predicate: "reached_date", value: "summer" })).toEqual({
-      type: "reachedSeason",
+    expect(project({ predicate: "reached_date", value: "summer" })).toStrictEqual({
       season: "summer",
+      type: "reachedSeason",
     });
   });
+});
 
+describe("projectRequirementExpressionToAvailability: dates, world facts, & cutscenes", () => {
   it("preserves reached_date with day granularity as an unknown gate", () => {
     expect(
       project({
         predicate: "reached_date",
         value: { day: 28, exact: true, season: "summer", year: 2 },
       }),
-    ).toEqual({
-      type: "gamePredicate",
+    ).toStrictEqual({
       predicate: "reached_date",
+      type: "gamePredicate",
       value: { day: 28, exact: true, season: "summer", year: 2 },
     });
   });
 
   it("maps has_upper_floor to hasUpperFloor", () => {
-    expect(project({ predicate: "has_upper_floor", value: true })).toEqual({
+    expect(project({ predicate: "has_upper_floor", value: true })).toStrictEqual({
       type: "hasUpperFloor",
     });
   });
 
   it("maps is_dating_someone to isDating", () => {
-    expect(project({ predicate: "is_dating_someone", value: true })).toEqual({
+    expect(project({ predicate: "is_dating_someone", value: true })).toStrictEqual({
       type: "isDating",
     });
   });
 
   it("maps unlocked_animal to repair_haydens_barn quest", () => {
-    expect(project({ predicate: "unlocked_animal", value: "duck" })).toEqual({
-      type: "quest",
+    expect(project({ predicate: "unlocked_animal", value: "duck" })).toStrictEqual({
       questId: "repair_haydens_barn",
       state: "completed",
+      type: "quest",
     });
   });
 
   it("maps seen_cutscene elsie_dating_tutorial to isDating", () => {
-    expect(project({ predicate: "seen_cutscene", value: "elsie_dating_tutorial" })).toEqual({
+    expect(project({ predicate: "seen_cutscene", value: "elsie_dating_tutorial" })).toStrictEqual({
       type: "isDating",
     });
   });
 
   it("falls back to reviewed cutscene overrides absent from the extracted map", () => {
-    expect(project({ predicate: "seen_cutscene", value: "destroy_vines_eastern_road" })).toEqual({
-      type: "quest",
+    expect(
+      project({ predicate: "seen_cutscene", value: "destroy_vines_eastern_road" }),
+    ).toStrictEqual({
       questId: "breaking_the_fire_seal",
       state: "completed",
+      type: "quest",
     });
   });
+});
 
+const arraysWithNonJsonFields = (sparse: unknown[]) => {
+  sparse.length = 1;
+  const symbolArray: unknown[] = ["calm"];
+  Object.defineProperty(symbolArray, Symbol("weather"), { enumerable: true, value: true });
+  const extraArray: unknown[] = ["calm"];
+  return { extraArray, symbolArray };
+};
+
+const nonJsonRequirementFixtures = () => {
+  const sparse: unknown[] = [];
+  const { symbolArray, extraArray } = arraysWithNonJsonFields(sparse);
+  Object.defineProperty(extraArray, "label", { enumerable: true, value: "market" });
+  const symbolLevelRecord: Record<string, unknown> = { cooking: 20 };
+  Object.defineProperty(symbolLevelRecord, Symbol("level"), { enumerable: true, value: true });
+  const extraRange: unknown[] = [18, 26];
+  Object.defineProperty(extraRange, "label", { enumerable: true, value: "market" });
+  return { extraArray, extraRange, sparse, symbolArray, symbolLevelRecord };
+};
+
+describe("projectRequirementExpressionToAvailability: JSON diagnostics", () => {
   it("preserves unknown nested predicates as JSON-safe game predicates", () => {
     expect(
       project({
         predicate: "future_gate",
         value: { alternatives: [{ flags: ["alpha", false] }], minimum: 3 },
       }),
-    ).toEqual({
-      type: "gamePredicate",
+    ).toStrictEqual({
       predicate: "future_gate",
+      type: "gamePredicate",
       value: { alternatives: [{ flags: ["alpha", false] }], minimum: 3 },
     });
   });
@@ -238,13 +263,7 @@ describe("projectRequirementExpressionToAvailability", () => {
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
 
-    for (const value of [
-      undefined,
-      () => undefined,
-      Symbol("gate"),
-      Number.POSITIVE_INFINITY,
-      cyclic,
-    ]) {
+    for (const value of [undefined, () => {}, Symbol("gate"), Number.POSITIVE_INFINITY, cyclic]) {
       expect(() => project({ predicate: "future_gate", value })).toThrow(
         "town_store/copper_sword.requirements.future_gate",
       );
@@ -263,9 +282,9 @@ describe("projectRequirementExpressionToAvailability", () => {
   it.each(["reached_skill_level", "reached_heart_level"])(
     "preserves null %s payloads and diagnoses undefined payloads",
     (predicate) => {
-      expect(project({ predicate, value: null })).toEqual({
-        type: "gamePredicate",
+      expect(project({ predicate, value: null })).toStrictEqual({
         predicate,
+        type: "gamePredicate",
         value: null,
       });
       expect(() => project({ predicate, value: undefined })).toThrow(
@@ -279,24 +298,16 @@ describe("projectRequirementExpressionToAvailability", () => {
     ["is_season", ["spring", "monsoon"]],
     ["is_weather", ["inclement", "sandstorm"]],
   ])("preserves invalid or non-unique %s members as game predicates", (predicate, value) => {
-    expect(project({ predicate, value })).toEqual({
-      type: "gamePredicate",
+    expect(project({ predicate, value })).toStrictEqual({
       predicate,
+      type: "gamePredicate",
       value,
     });
   });
 
   it("rejects non-JSON array and record structures without discarding their data", () => {
-    // oxlint-disable-next-line unicorn/no-new-array -- the test needs a sparse array
-    const sparse: unknown[] = new Array(1);
-    const symbolArray: unknown[] = ["calm"];
-    Object.defineProperty(symbolArray, Symbol("weather"), { enumerable: true, value: true });
-    const extraArray: unknown[] = ["calm"];
-    Object.defineProperty(extraArray, "label", { enumerable: true, value: "market" });
-    const symbolLevelRecord: Record<string, unknown> = { cooking: 20 };
-    Object.defineProperty(symbolLevelRecord, Symbol("level"), { enumerable: true, value: true });
-    const extraRange: unknown[] = [18, 26];
-    Object.defineProperty(extraRange, "label", { enumerable: true, value: "market" });
+    const { sparse, symbolArray, extraArray, symbolLevelRecord, extraRange } =
+      nonJsonRequirementFixtures();
 
     expect(() => project({ predicate: "future_gate", value: sparse })).toThrow(
       "town_store/copper_sword.requirements.future_gate[0] in stores.toml",

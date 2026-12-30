@@ -8,11 +8,12 @@ const children = createRawSnippet(() => ({
   render: () => `<p data-testid="revealed-section">Revealed section</p>`,
 }));
 
-describe("SpoilerSection", () => {
+describe("<SpoilerSection>", () => {
   it("makes the spoiler mask, not the header row, the one reveal button", () => {
     const view = render(SpoilerSection, { children, name: "Town Quests", spoilered: true });
 
     const header = view.container.querySelector("[data-section-trigger]");
+
     expect(header?.tagName).toBe("DIV");
     expect(view.getAllByRole("button")).toHaveLength(1);
     expect(header).toContainElement(view.getByRole("button", { name: "Reveal spoiler" }));
@@ -23,7 +24,9 @@ describe("SpoilerSection", () => {
     const view = render(SpoilerSection, { children, name: "Town Quests", spoilered: true });
 
     const header = view.container.querySelector("[data-section-trigger]");
+
     expect(header).toBeInstanceOf(HTMLElement);
+
     await fireEvent.click(header as HTMLElement);
 
     expect(view.queryByTestId("revealed-section")).not.toBeInTheDocument();
@@ -33,6 +36,7 @@ describe("SpoilerSection", () => {
     const view = render(SpoilerSection, { children, name: "Town Quests", spoilered: true });
 
     const header = view.container.querySelector("[data-section-trigger]");
+
     expect(header?.querySelector(".section-disclosure")).toBeInTheDocument();
     expect(header?.querySelector(".text-muted-foreground")).toBeNull();
     expect(header?.querySelector(".font-semibold")).toBeInTheDocument();
@@ -42,7 +46,7 @@ describe("SpoilerSection", () => {
     const view = render(SpoilerSection, { children, name: "Town Quests", spoilered: true });
 
     expect(view.queryByTestId("section-progress")).not.toBeInTheDocument();
-    expect(view.queryByText(/\d+ \/ \d+/)).not.toBeInTheDocument();
+    expect(view.queryByText(/\d+ \/ \d+/u)).not.toBeInTheDocument();
   });
 
   it("renders the section itself once the spoiler is revealed", async () => {

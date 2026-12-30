@@ -1,244 +1,191 @@
-import { simplifyAvailabilityCondition } from "#lib/engine/availability-condition.js";
-
-import { expectStringArray } from "../../data-shapes.js";
-import { forEachItem, forEachStockEntry } from "../../extractor-helpers.js";
-import { sourceFileFor } from "../../parse/parse-fiddle.js";
-import { parseRequirements } from "../../parse/requirements.js";
-import { addRecipeScrollSource } from "../recipe-target.js";
-import { projectRequirements } from "../requirement-projector.js";
-
 import type { AvailabilityCondition } from "#lib/types/acquisition.js";
-import type { AnimalId, CosmeticId, ItemId, Season, StoreId } from "#lib/types/tracker-data.js";
-import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { SEASONS } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
+import { isRecord } from "#lib/utils/record.js";
 
-import type { SourceFieldLocation } from "../../data-shapes.js";
+import { expectOneOf, optionalField } from "../../data-shapes.js";
+import { forEachStockEntry, scrollTargetOf } from "../../extractor-helpers.js";
+import { toAnimalId, toCosmeticId, toItemId } from "../../ids.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { RequirementContext } from "../../parse/requirements.js";
+import type { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
 import type { PipelineSource as Source } from "../pipeline-source.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
-import type {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-} from "../source-accumulator.js";
+import { addRecipeScrollSource } from "../recipe-target.js";
+import type { SourceAccumulator } from "../source-accumulator.js";
+import { addBundleSources, indexScrollBundles, readScrollBundleListing } from "./scroll-bundles.js";
+import type { BundleListing } from "./scroll-bundles.js";
+import type { StoreStockContext } from "./store-stock.js";
+import { buildStoreSource, combineAvailability, projectStockRequirements } from "./store-stock.js";
 
-export function collectStoreSources(
+interface StoreSourceTargets {
+  readonly accumulator: Stateful<SourceAccumulator<"items">>;
+  readonly animalCosmeticAccumulator: Stateful<AnimalCosmeticSourceAccumulator>;
+  readonly cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">>;
+  readonly recipes: RecipeAcquisitionContext;
+}
+
+const collectStoreSources = (
   fiddle: ParsedGameData,
   requirementContext: RequirementContext,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
-  recipes: RecipeAcquisitionContext,
-): void {
-  const bundleByItem = new Map<string, { setTag: string }>();
-  const recipeProductTags = new Map<string, string[]>();
-  forEachItem(fiddle, (itemId, item, category, subcategory) => {
-    if (typeof item.set_unlock === "string") {
-      bundleByItem.set(itemId, {
-        setTag: item.set_unlock,
-      });
-    }
-    if (recipes.recipeIdByItemId.has(itemId)) {
-      recipeProductTags.set(
-        itemId,
-        item.tags === undefined
-          ? []
-          : expectStringArray(item.tags, {
-              entityId: itemId,
-              fieldPath: "tags",
-              sourcePath: sourceFileFor(fiddle, `items.${category}.${subcategory}.${itemId}`),
-            }),
-      );
-    }
-  });
-  const bundleListings = new Map<
-    string,
-    {
-      availability?: AvailabilityCondition;
-      bundleItemId: ItemId;
-      stockGate?: VisibilityCondition;
-      storeId: StoreId;
-    }
-  >();
+  targets: StoreSourceTargets,
+): void => {
+  const { recipes } = targets;
+  const { bundleByItem, recipeProductTags } = indexScrollBundles(fiddle, recipes);
+  const bundleListings = new Map<string, BundleListing>();
   forEachStockEntry(fiddle, (storeId, entry, season) => {
     const seasonAvailability: AvailabilityCondition | undefined =
-      season === undefined ? undefined : { type: "season", seasons: [season as Season] };
-    const obj =
-      typeof entry === "object" && entry !== null ? (entry as Record<string, unknown>) : undefined;
-    let itemId: string | undefined;
-    if (typeof entry === "string") itemId = entry;
-    else if (typeof obj?.item === "string") itemId = obj.item;
-    const bundle = itemId ? bundleByItem.get(itemId) : undefined;
-    if (bundle) {
-      const projected = projectStockRequirements(
-        obj?.requirements,
-        `${storeId}/${itemId}`,
-        requirementContext,
-      );
-      const listing = {
-        availability: combineAvailability(seasonAvailability, projected.availability),
-        bundleItemId: itemId as ItemId,
-        storeId: storeId as StoreId,
-        ...(projected.visibility.type === "always" ? {} : { stockGate: projected.visibility }),
-      };
-      const existing = bundleListings.get(bundle.setTag);
-      if (existing && JSON.stringify(existing) !== JSON.stringify(listing)) {
-        throw new Error(
-          `Scroll bundle set "${bundle.setTag}" has conflicting store listings: ${JSON.stringify(existing)} and ${JSON.stringify(listing)}`,
-        );
-      }
-      bundleListings.set(bundle.setTag, listing);
-    }
+      season === undefined
+        ? undefined
+        : { seasons: [expectOneOf(SEASONS, season, `stores.${storeId} season`)], type: "season" };
+    readScrollBundleListing(
+      entry,
+      { baseAvailability: seasonAvailability, requirementContext, storeId },
+      { bundleByItem, bundleListings },
+    );
     processStoreEntry(
       entry,
-      storeId,
-      seasonAvailability,
-      requirementContext,
-      accumulator,
-      cosmeticAccumulator,
-      animalCosmeticAccumulator,
-      recipes,
+      { baseAvailability: seasonAvailability, requirementContext, storeId },
+      targets,
     );
   });
-  for (const [itemId, tags] of recipeProductTags) {
-    const recipeId = recipes.recipeIdByItemId.get(itemId);
-    if (!recipeId) continue;
-    for (const [setTag, listing] of bundleListings) {
-      if (!tags.includes(setTag)) continue;
-      recipes.sources.add(recipeId, {
-        type: "scroll_bundle",
-        bundleItemId: listing.bundleItemId,
-        storeId: listing.storeId,
-        ...(listing.availability ? { availability: listing.availability } : {}),
-        ...(listing.stockGate ? { stockGate: listing.stockGate } : {}),
-      });
-    }
-  }
-}
+  addBundleSources(recipeProductTags, bundleListings, recipes);
+};
 
-function buildStoreSource(
-  storeId: string,
-  availability: AvailabilityCondition | undefined,
-): Source {
+const buildStoreRecipeSource = (
+  requirements: unknown,
+  recipeTarget: string,
+  { baseAvailability, requirementContext, storeId }: StoreStockContext,
+): Source => {
+  const projected = projectStockRequirements(
+    requirements,
+    `${storeId}/${recipeTarget}`,
+    requirementContext,
+  );
+  const availability = combineAvailability(baseAvailability, projected.availability);
   return {
-    ...(availability ? { availability } : {}),
-    type: "store",
-    storeId: storeId as StoreId,
+    ...buildStoreSource(storeId, availability),
+    ...(projected.visibility.type === "always" ? {} : { stockGate: projected.visibility }),
   };
-}
+};
 
-function combineAvailability(
-  base: AvailabilityCondition | undefined,
-  requirement: AvailabilityCondition | undefined,
-): AvailabilityCondition | undefined {
-  if (!base && !requirement) return undefined;
-  if (!base) return requirement;
-  if (!requirement) return base;
-  if (requirement.type === "always") return base;
-  return simplifyAvailabilityCondition({
-    type: "all",
-    conditions: [base, requirement],
-  });
-}
-
-function processStoreEntry(
-  entry: unknown,
-  storeId: string,
-  baseAvailability: AvailabilityCondition | undefined,
-  requirementContext: RequirementContext,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
+const addStoreRecipeSource = (
+  entry: Readonly<Record<string, unknown>>,
+  { baseAvailability, requirementContext, storeId }: StoreStockContext,
   recipes: RecipeAcquisitionContext,
-): void {
-  if (typeof entry === "string") {
-    const source = buildStoreSource(storeId, baseAvailability);
-    accumulator.add(entry as ItemId, source);
-    return;
-  }
-
-  if (typeof entry !== "object" || entry === null) return;
-  const obj = entry as Record<string, unknown>;
-
-  const scrollTarget = obj.recipe_scroll ?? obj.crafting_scroll;
+): boolean => {
+  const scrollTarget = scrollTargetOf(entry);
   const includedRecipeId =
-    obj.include_recipe === true && typeof obj.item === "string"
-      ? recipes.recipeIdByItemId.get(obj.item)
+    entry.include_recipe === true && typeof entry.item === "string"
+      ? recipes.recipeIdByItemId.get(entry.item)
       : undefined;
-  const recipeTarget = typeof scrollTarget === "string" ? scrollTarget : includedRecipeId;
-  if (recipeTarget) {
-    const projected = projectStockRequirements(
-      obj.requirements,
-      `${storeId}/${recipeTarget}`,
+  const recipeTarget = scrollTarget ?? includedRecipeId;
+  if (recipeTarget !== undefined) {
+    const source = buildStoreRecipeSource(entry.requirements, recipeTarget, {
+      baseAvailability,
       requirementContext,
-    );
-    const availability = combineAvailability(baseAvailability, projected.availability);
-    const source: Source = {
-      ...buildStoreSource(storeId, availability),
-      ...(projected.visibility.type === "always" ? {} : { stockGate: projected.visibility }),
-    };
-    if (typeof scrollTarget === "string") {
-      addRecipeScrollSource(scrollTarget, source, recipes, `stores/${storeId}`);
-    } else if (includedRecipeId) {
+      storeId,
+    });
+    if (scrollTarget !== undefined) {
+      addRecipeScrollSource(scrollTarget, source, {
+        context: recipes,
+        sourcePath: `stores/${storeId}`,
+      });
+    } else if (includedRecipeId !== undefined) {
       recipes.sources.add(includedRecipeId, source);
     }
-    if (!obj.item) return;
+    return entry.item === undefined;
   }
+  return false;
+};
 
-  const animalCosmeticId = obj.animal_cosmetic as CosmeticId | undefined;
-  const animalId = obj.animal as AnimalId | undefined;
-  if (animalCosmeticId && animalId && animalCosmeticAccumulator) {
+const addStoreAnimalCosmeticSource = (
+  entry: Readonly<Record<string, unknown>>,
+  { baseAvailability, requirementContext, storeId }: StoreStockContext,
+  animalCosmeticAccumulator: Stateful<AnimalCosmeticSourceAccumulator>,
+): boolean => {
+  const animalCosmeticId = optionalField(entry, "animal_cosmetic", toCosmeticId);
+  const animalId = optionalField(entry, "animal", toAnimalId);
+  if (animalCosmeticId !== undefined && animalId !== undefined) {
     const requirementAvailability = projectStockRequirements(
-      obj.requirements,
+      entry.requirements,
       `${storeId}/${animalId}:${animalCosmeticId}`,
       requirementContext,
     ).availability;
     const availability = combineAvailability(baseAvailability, requirementAvailability);
     const source = buildStoreSource(storeId, availability);
     animalCosmeticAccumulator.add(animalId, animalCosmeticId, source);
-    return;
+    return true;
   }
+  return false;
+};
 
-  const itemId = obj.item as ItemId | undefined;
-  const cosmeticId = obj.cosmetic as CosmeticId | undefined;
-  const targetId = itemId ?? cosmeticId;
-  if (!targetId) return;
-
+const projectStoreSource = (
+  requirements: unknown,
+  targetId: string,
+  { baseAvailability, requirementContext, storeId }: StoreStockContext,
+): Source => {
   const requirementAvailability = projectStockRequirements(
-    obj.requirements,
+    requirements,
     `${storeId}/${targetId}`,
     requirementContext,
   ).availability;
 
   const availability = combineAvailability(baseAvailability, requirementAvailability);
-  const source = buildStoreSource(storeId, availability);
+  return buildStoreSource(storeId, availability);
+};
 
-  if (cosmeticId && cosmeticAccumulator) {
-    cosmeticAccumulator.add(targetId as CosmeticId, source);
-  } else {
-    accumulator.add(targetId as ItemId, source);
+const addStoreItemOrCosmeticSource = (
+  entry: Readonly<Record<string, unknown>>,
+  { baseAvailability, requirementContext, storeId }: StoreStockContext,
+  {
+    accumulator,
+    cosmeticAccumulator,
+  }: Pick<StoreSourceTargets, "accumulator" | "cosmeticAccumulator">,
+): void => {
+  const itemId = optionalField(entry, "item", toItemId);
+  const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
+  const targetId = itemId ?? cosmeticId;
+  if (targetId === undefined) {
+    return;
   }
-}
 
-export function projectStockRequirements(
-  requirements: unknown,
-  entityId: string,
-  context: RequirementContext,
-): { availability: AvailabilityCondition | undefined; visibility: VisibilityCondition } {
-  const location: SourceFieldLocation = {
-    entityId,
-    fieldPath: "requirements",
-    sourcePath: "fiddle/stores.toml",
-  };
-  const expression = parseRequirements(
-    requirements,
-    context.namedRequirements,
-    context.primitivePredicates,
-    location,
-  );
-  const projected = projectRequirements(expression, context, location);
-  return {
-    availability: requirements === undefined ? undefined : projected.availability,
-    visibility: projected.spoilerVisibility,
-  };
-}
+  const source = projectStoreSource(entry.requirements, targetId, {
+    baseAvailability,
+    requirementContext,
+    storeId,
+  });
+
+  if (cosmeticId === undefined) {
+    accumulator.add(toItemId(targetId), source);
+  } else {
+    cosmeticAccumulator.add(toCosmeticId(targetId), source);
+  }
+};
+
+const processStoreEntry = (
+  entry: unknown,
+  stock: StoreStockContext,
+  { accumulator, animalCosmeticAccumulator, cosmeticAccumulator, recipes }: StoreSourceTargets,
+): void => {
+  if (typeof entry === "string") {
+    const source = buildStoreSource(stock.storeId, stock.baseAvailability);
+    accumulator.add(toItemId(entry), source);
+    return;
+  }
+
+  if (!isRecord(entry)) {
+    return;
+  }
+
+  if (
+    addStoreRecipeSource(entry, stock, recipes) ||
+    addStoreAnimalCosmeticSource(entry, stock, animalCosmeticAccumulator)
+  ) {
+    return;
+  }
+
+  addStoreItemOrCosmeticSource(entry, stock, { accumulator, cosmeticAccumulator });
+};
+
+export { collectStoreSources };

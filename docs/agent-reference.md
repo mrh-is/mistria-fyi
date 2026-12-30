@@ -65,7 +65,7 @@ session’s own worktree, including in `.worktrees/`. So spawn editing subagents
 **Check `pipeline/input/` before assuming a machine has no game files.** Worktree setup symlinks it
 from the main checkout (`SHARED_DIRECTORIES` in `scripts/setup-worktree.ts`), so `ls pipeline/input`
 settles the question once setup has run. Before setup, look in the main checkout’s
-`pipeline/input/`. A `needs game installation` label alone doesn’t block a task.
+`pipeline/input/`. A `requires game install` label alone doesn’t block a task.
 
 When present, `pipeline/input/` holds one `vX.Y.Z/` folder per release. Each has `assets/`, `save/`,
 or both. The `assets/` folder holds:
@@ -88,14 +88,17 @@ To work with these files:
 
 Use **pnpm** only. Do **not** use `npm`, `npx`, `yarn`, `bun`, or `pnpx`.
 
-Wrangler comes into the workspace through `@sveltejs/adapter-cloudflare`. `allowBuilds` in
-`pnpm-workspace.yaml` approves its native dependencies, `esbuild` & `workerd`. So run Wrangler as
-`pnpm exec wrangler <command>`, including `pnpm exec wrangler login`. `pnpx wrangler` installs a
-separate copy that ignores `allowBuilds` and fails with `ERR_PNPM_IGNORED_BUILDS`. The R2 uploader
-(`scripts/lib/r2-upload.ts`, behind `sprites:upload` & `fonts:upload`) runs the workspace binary the
-same way. It loads `R2_UPLOAD_TOKEN` from 1Password or the shell, hands it to Wrangler as
-`CLOUDFLARE_API_TOKEN`, and refuses a real upload without that token rather than falling back to a
-stored login.
+Wrangler is a direct development dependency, because `@sveltejs/adapter-cloudflare` no longer
+provides its command. `allowBuilds` in `pnpm-workspace.yaml` approves its native dependencies,
+`esbuild` & `workerd`. So run Wrangler as `pnpm exec wrangler <command>`, including
+`pnpm exec wrangler login`. `pnpx wrangler` installs a separate copy that ignores `allowBuilds` and
+fails with `ERR_PNPM_IGNORED_BUILDS`. The R2 uploader (`scripts/lib/r2-upload.ts`, behind
+`sprites:upload` & `fonts:upload`) runs the workspace binary the same way. It loads
+`R2_UPLOAD_TOKEN` from 1Password or the shell, hands it to Wrangler as `CLOUDFLARE_API_TOKEN`, and
+refuses a real upload without that token rather than falling back to a stored login.
+
+The site’s own configuration & deploys use Cloudflare’s newer CLI, `cf`, which has a separate login
+from Wrangler. Workers Builds runs it, so agents never deploy; see [deployment.md](deployment.md).
 
 Wrangler may need access to Cloudflare’s API & to upload credentials supplied by `op-agent`. Never
 read or expose stored secret values.
@@ -118,10 +121,10 @@ package ships no license text. Instead of weakening that check, list the package
 | ----------------------------- | ------------------------------------------------------------------ |
 | `pnpm run dev`                | Dev server                                                         |
 | `pnpm run preview`            | Preview the production build locally                               |
-| `pnpm run build`              | Production build (Cloudflare Pages)                                |
+| `pnpm run build`              | Production build (Cloudflare Worker & its static assets)           |
 | `pnpm run check`              | SvelteKit type checking                                            |
 | `pnpm run check:i18n`         | Verify Wuchale extraction and translation completeness             |
-| `pnpm run check:routes`       | Verify built static assets bypass Functions                        |
+| `pnpm run check:routes`       | Verify built static assets bypass the Worker script                |
 | `pnpm run knip`               | Find unused files, exports, & dependencies                         |
 | `pnpm run lint`               | oxfmt, oxlint, ESLint, Stylelint, directive reasons, & ShellCheck  |
 | `pnpm run lint:fix`           | Auto-fix formatting & lint                                         |
@@ -240,17 +243,21 @@ These rules rest on `AGENTS.md` alone:
 
 ## Code conventions
 
-- **TypeScript:** type-aware oxlint runs with every non-nursery category on, and each disabled rule
-  states why. The tsconfigs set `strict: true` & `noImplicitReturns`. Use `type` imports
-  (`consistent-type-imports`).
+- **TypeScript:** type-aware oxlint runs with every category on except `nursery` & `restriction`,
+  and each disabled rule states why. The tsconfigs set `strict: true` & `noImplicitReturns`. Use
+  `type` imports (`consistent-type-imports`).
 - **Formatting:** oxfmt, with double quotes, no tabs, trailing commas, a 100-character width, &
   semicolons.
 - **Linting:** oxlint covers every script, and ESLint covers only Svelte templates.
   [docs/development-workflow.md](development-workflow.md#linting--formatting) says which tool owns
   which rule & how to suppress each.
+- **Functions:** write arrow functions (`eslint/func-style`). Define one above any code that runs it
+  while the file loads, or the call throws a `ReferenceError`. TypeScript reports a direct call, but
+  not one inside a callback, such as Svelte’s `untrack(() => …)`. Generators & functions that use
+  `this` need `const name = function name() {…}`, and overloads keep a declaration.
 - **Imports:**
-  - oxfmt sorts imports: externals first, then `#lib`, `#scripts`, & `$app` internals, then relative
-    imports.
+  - oxfmt sorts imports with its default groups: Node built-ins, packages (with `$app`), `#` paths,
+    then relative paths. Type imports sort with the rest. It never moves a side-effect import.
   - Import `src/lib` through the `#lib` subpath import, declared in `package.json`’s `imports`.
     SvelteKit 3 removed the `$lib` alias.
   - Always write the file extension. `#lib` subpath imports don’t resolve without one, and relative
@@ -277,6 +284,6 @@ These rules rest on `AGENTS.md` alone:
   `kebab-case` for files. Use branded IDs for type safety.
 - **Tests:** colocate each test as `foo.test.ts` beside `foo.ts`, with no `__tests__/` directories.
   See [docs/development-workflow.md §4](development-workflow.md#test-file-placement).
-- **Rules:** `eqeqeq`, `prefer-const`, `no-var`, `object-shorthand`, `prefer-template`, & `curly`
-  (multi-line). oxlint applies `prefer-const` to scripts, and `svelte/prefer-const` applies it to
+- **Rules:** `eqeqeq`, `prefer-const`, `object-shorthand`, `prefer-template`, & `curly` (braces on
+  every block). oxlint applies `prefer-const` to scripts, and `svelte/prefer-const` applies it to
   Svelte files. `$props()` destructuring must use `let`, which lint checks.

@@ -6,33 +6,37 @@
 // has to run synchronously while the config loads. See #330.
 import { execFileSync } from "node:child_process";
 
-/** Served from the preview root; lives only in the local build output, never in `static/`. */
-export const OWNER_FILE = "playwright-owner.json";
+import { HTTP_OK } from "#lib/utils/http-status.ts";
+import { anything, nullable, number, object, parseJson } from "#scripts/lib/check-json";
 
-export interface PreviewOwner {
-  checkout: string;
-  startedAt: string;
+/** Served from the preview root; lives only in the local build output, never in `static/`. */
+const OWNER_FILE = "playwright-owner.json";
+
+interface PreviewOwner {
+  readonly checkout: string;
+  readonly startedAt: string;
 }
 
-export type PreviewProbe =
-  | { kind: "foreign"; status: number }
-  | { kind: "owner"; owner: PreviewOwner }
-  | { kind: "unreachable" };
+type PreviewProbe =
+  | { readonly kind: "foreign"; readonly status: number }
+  | { readonly kind: "owner"; readonly owner: PreviewOwner }
+  | { readonly kind: "unreachable" };
 
-/** Explains why a run must not proceed against the server on the port, or null when it's free. */
-export function assessPreviewProbe(
+/** Explains why a run must not proceed against the server on the port, or `undefined` when it's free. */
+const assessPreviewProbe = (
   probe: PreviewProbe,
   url: string,
   checkout: string,
-): null | string {
+): string | undefined => {
   switch (probe.kind) {
-    case "foreign":
+    case "foreign": {
       return (
         `${url} is already served by something that is not a Playwright preview ` +
         `(HTTP ${String(probe.status)} for /${OWNER_FILE}). ` +
         "Stop that process or set PLAYWRIGHT_PORT to a free port."
       );
-    case "owner":
+    }
+    case "owner": {
       if (probe.owner.checkout === checkout) {
         return (
           `${url} is still served by a Playwright preview from this checkout ` +
@@ -45,14 +49,18 @@ export function assessPreviewProbe(
         `This run would test that checkout instead of ${checkout}. ` +
         "Stop the other preview or set PLAYWRIGHT_PORT to a free port."
       );
-    case "unreachable":
-      return null;
+    }
+    case "unreachable": {
+      return undefined;
+    }
   }
-}
+};
 
 /** Turns the owner file's HTTP response into a probe result. */
-export function classifyOwnerResponse(status: number, body: unknown): PreviewProbe {
-  if (status !== 200) return { kind: "foreign", status };
+const classifyOwnerResponse = (status: number, body: unknown): PreviewProbe => {
+  if (status !== HTTP_OK) {
+    return { kind: "foreign", status };
+  }
   if (
     typeof body === "object" &&
     body !== null &&
@@ -64,7 +72,7 @@ export function classifyOwnerResponse(status: number, body: unknown): PreviewPro
     return { kind: "owner", owner: { checkout: body.checkout, startedAt: body.startedAt } };
   }
   return { kind: "foreign", status };
-}
+};
 
 // Runs in a child process so the config can await nothing: prints `{status, body}` or `null`.
 const probeSource = `
@@ -77,14 +85,23 @@ else {
 }
 `;
 
+const probeResult = nullable(
+  object<{ body: unknown; status: number }>({ body: anything, status: number }),
+);
+
 /** Synchronously checks who, if anyone, is serving the preview URL. */
-export function probePreviewOwner(baseUrl: string): PreviewProbe {
+const probePreviewOwner = (baseUrl: string): PreviewProbe => {
   const output = execFileSync(
     process.execPath,
     ["--input-type=module", "--eval", probeSource, `${baseUrl}/${OWNER_FILE}`],
     { encoding: "utf8", timeout: 5000 },
   );
-  const result = JSON.parse(output) as null | { body: unknown; status: number };
-  if (result === null) return { kind: "unreachable" };
+  const result = parseJson(output, "preview probe", probeResult);
+  if (result === null) {
+    return { kind: "unreachable" };
+  }
   return classifyOwnerResponse(result.status, result.body);
-}
+};
+
+export { assessPreviewProbe, classifyOwnerResponse, OWNER_FILE, probePreviewOwner };
+export type { PreviewOwner, PreviewProbe };

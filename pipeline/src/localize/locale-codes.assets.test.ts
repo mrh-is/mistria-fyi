@@ -10,10 +10,10 @@ describe("locale-codes — real assets", () => {
     }).not.toThrow();
   });
 
-  it("reads display names and ship flags", () => {
+  it("reads display names", () => {
     const languages = readGameLanguages(requireGameAssetsDir());
 
-    expect(languages.eng).toMatchObject({ displayName: "English", ship: true });
-    expect(languages.jpn).toMatchObject({ displayName: "日本語", ship: false });
+    expect(languages.eng).toMatchObject({ displayName: "English" });
+    expect(languages.jpn).toMatchObject({ displayName: "日本語" });
   });
 });

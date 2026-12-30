@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { loadNames } from "#lib/data/names.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
@@ -10,11 +10,9 @@ import {
   buildWaterNames,
 } from "./source-names.js";
 
-beforeAll(async () => {
-  await Promise.all(
-    LOCALE_CODES.map((locale) => loadNames(locale, ["items", "locations", "pets/skins"])),
-  );
-});
+await Promise.all(
+  LOCALE_CODES.map((locale) => loadNames(locale, ["items", "locations", "pets/skins"])),
+);
 
 describe("game-data tables", () => {
   it("name every monster through its pet skin in every locale", () => {
@@ -22,12 +20,15 @@ describe("game-data tables", () => {
       const monsters = buildMonsterNames(locale);
 
       expect(Object.keys(monsters).length).toBeGreaterThan(0);
-      for (const name of Object.values(monsters)) expect(name).not.toBe("");
+
+      for (const name of Object.values(monsters)) {
+        expect(name).not.toBe("");
+      }
     }
   });
 });
 
-describe("buildLocationNames", () => {
+describe(buildLocationNames, () => {
   it("names every location in English", () => {
     const names = buildLocationNames("en");
 
@@ -38,7 +39,9 @@ describe("buildLocationNames", () => {
   });
 
   it("lowercases English articles, since names only appear mid-sentence", () => {
-    for (const name of Object.values(buildLocationNames("en"))) expect(name).not.toMatch(/^The /);
+    for (const name of Object.values(buildLocationNames("en"))) {
+      expect(name).not.toMatch(/^The /u);
+    }
   });
 
   it("names the Bell Tower's unnamed upper floor after the building", () => {
@@ -53,14 +56,14 @@ describe("buildLocationNames", () => {
   });
 });
 
-describe("buildWaterNames", () => {
+describe(buildWaterNames, () => {
   it("names each water body", () => {
-    expect(Object.keys(buildWaterNames("en")).toSorted()).toEqual(["ocean", "pond", "river"]);
+    expect(Object.keys(buildWaterNames("en")).toSorted()).toStrictEqual(["ocean", "pond", "river"]);
     expect(buildWaterNames("en").river).toBe("River");
   });
 });
 
-describe("buildMonsterNames", () => {
+describe(buildMonsterNames, () => {
   it("names a base monster after its pet skin family", () => {
     const names = buildMonsterNames("en");
 
@@ -86,7 +89,7 @@ describe("buildMonsterNames", () => {
   });
 });
 
-describe("buildAnimalNames", () => {
+describe(buildAnimalNames, () => {
   it("keys names by animal id with the /core suffix removed", () => {
     const names = buildAnimalNames("en");
     const keys = Object.keys(names);

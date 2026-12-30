@@ -7,11 +7,10 @@ const localizer = stubLocalizer((input, locale) =>
   locale === "ja" ? `JA ${input.englishValue}` : undefined,
 );
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ fishing: {}, items: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ fishing: {}, items: {}, ...overrides });
 
-describe("extractTreasureChestTiers", () => {
+describe(extractTreasureChestTiers, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -42,7 +41,8 @@ describe("extractTreasureChestTiers", () => {
     });
 
     const { localeNames, tiers } = extractTreasureChestTiers(fiddle, localizer);
-    expect(tiers).toEqual({
+
+    expect(tiers).toStrictEqual({
       copper: {},
       gold: {},
       wood: {},
@@ -57,7 +57,8 @@ describe("extractTreasureChestTiers", () => {
     });
 
     const { localeNames, tiers } = extractTreasureChestTiers(fiddle, localizer);
-    expect(tiers).toEqual({ abyss: {} });
+
+    expect(tiers).toStrictEqual({ abyss: {} });
     expect(localeNames.ja["abyss" as never]).toBe("JA Abyssal Chest");
   });
 
@@ -86,6 +87,7 @@ describe("extractTreasureChestTiers", () => {
   it("returns empty when no fishing data", () => {
     const fiddle = makeFiddle({ fishing: undefined });
     const { tiers } = extractTreasureChestTiers(fiddle, localizer);
-    expect(Object.keys(tiers)).toEqual([]);
+
+    expect(Object.keys(tiers)).toStrictEqual([]);
   });
 });

@@ -1,20 +1,19 @@
 import { trackerData } from "#lib/data/index.js";
 import { getName, nameCollator } from "#lib/data/names.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { Villager, VillagerId } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 export interface VillagerRosterEntry extends Villager {
-  id: VillagerId;
-  name: string;
+  readonly id: VillagerId;
+  readonly name: string;
 }
 
-export function buildVillagerRoster(locale: LocaleCode): VillagerRosterEntry[] {
+export const buildVillagerRoster = (locale: LocaleCode): VillagerRosterEntry[] => {
   const collator = nameCollator(locale);
-  return Object.entries(trackerData.villagers)
-    .map(([id, villager]) => {
-      const villagerId = id as VillagerId;
-      return { ...villager, id: villagerId, name: getName("villagers", villagerId, locale) };
-    })
-    .toSorted((a, b) => collator.compare(a.name, b.name));
-}
+  const roster: VillagerRosterEntry[] = [];
+  for (const [id, villager] of recordEntries(trackerData.villagers)) {
+    roster.push({ ...villager, id, name: getName("villagers", id, locale) });
+  }
+  return roster.toSorted((left, right) => collator.compare(left.name, right.name));
+};

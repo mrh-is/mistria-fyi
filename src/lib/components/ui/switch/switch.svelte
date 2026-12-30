@@ -1,17 +1,19 @@
 <script lang="ts">
   import { Switch as SwitchPrimitive } from "bits-ui";
   import type { Component } from "svelte";
-  import { cn, type WithoutChildrenOrChild } from "#lib/utils.js";
+
+  import { cn } from "#lib/utils.js";
+  import type { WithoutChildrenOrChild } from "#lib/utils.js";
 
   let {
-    ref = $bindable(null),
-    class: className,
     checked = $bindable(false),
+    class: className,
+    ref = $bindable(null),
     thumbIcon,
     ...restProps
-  }: WithoutChildrenOrChild<SwitchPrimitive.RootProps> & {
+  }: {
     thumbIcon?: Component<{ class?: string }>;
-  } = $props();
+  } & WithoutChildrenOrChild<SwitchPrimitive.RootProps> = $props();
 </script>
 
 <SwitchPrimitive.Root
@@ -27,11 +29,11 @@
   <SwitchPrimitive.Thumb
     data-slot="switch-thumb"
     class={cn(
-      "pointer-events-none flex size-4 items-center justify-center rounded-full bg-background ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground",
+      "pointer-events-none flex size-4 items-center justify-center rounded-full bg-background ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 [&:dir(rtl)]:data-[state=checked]:-translate-x-[calc(100%-2px)] dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground",
     )}
   >
     {#if thumbIcon}
-      {@const Icon = thumbIcon}
+      {const Icon = $derived(thumbIcon)}
       <Icon class="size-3 text-muted-foreground" />
     {/if}
   </SwitchPrimitive.Thumb>

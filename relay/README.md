@@ -9,9 +9,9 @@ Never replace their namespaces or remove their storage during a routine deployme
 ## Local checks
 
 Run `pnpm exec vitest run relay/worker.test.ts` from the repository root. Tests transpile the
-production module into Miniflare’s workerd runtime, use SQLite storage, mock only the external
+production modules into Miniflare’s workerd runtime, use SQLite storage, mock only the external
 Siteverify service, & provide placeholder secrets. Test-only subclasses expose storage aging & alarm
-invocation inside the local namespace; neither the production module nor its public router contains
+invocation inside the local namespace; neither the production modules nor its public router contains
 those controls. Tests cover hibernation, eviction, & a runtime restart with persistent SQLite
 storage.
 
@@ -22,9 +22,9 @@ admin endpoint fail closed. Never put secrets in `wrangler.toml` or commit a `.d
 ## Wire contract
 
 [`wire.ts`](wire.ts) holds the protocol version, paths, headers, & state strings, and both the
-Worker & `src/lib/sync/follow.ts` import it. `worker.test.ts` drives the app’s real client against
-the Worker. The two deploy separately, so a shared file can’t stop a running pair from disagreeing:
-an upload under another protocol version gets `400 { "state": "unsupported-version" }`, which the
+Worker & `src/lib/sync/follow/` import it. `worker.test.ts` drives the app’s real client against the
+Worker. The two deploy separately, so a shared file can’t stop a running pair from disagreeing: an
+upload under another protocol version gets `400 { "state": "unsupported-version" }`, which the
 courier shows as a request to refresh the page.
 
 The courier & followers use `https://relay.mistria.fyi`. There are no cookies or accounts;
@@ -145,7 +145,7 @@ storage, they can stay in Cloudflare’s recovery copy for 30 days.
 
 ## Maintainer launch
 
-1. Keep this Worker separate from the Pages project. Review its name, binding namespace IDs `132`
+1. Keep this Worker separate from the site’s Worker. Review its name, binding namespace IDs `132`
    (creation) & `133` (reads), SQLite migrations, & the existing account’s usage before deployment.
    Choose unique rate-limit namespace IDs if either is already used by another binding in the
    account.
@@ -162,7 +162,7 @@ storage, they can stay in Cloudflare’s recovery copy for 30 days.
    the class names, migration history, & singleton name on every update. Leave invocation logs,
    observability, tail consumers, & Logpush disabled; platform-level Cloudflare security processing
    still occurs.
-5. Verify the Pages branch preview’s delivered CSP allows `https://relay.mistria.fyi` &
+5. Verify the branch Preview’s delivered CSP allows `https://relay.mistria.fyi` &
    `wss://relay.mistria.fyi`; test an actual browser subscription against the isolated relay, then
    creation, upload, read, retirement, & a pause that expires automatically. Confirm the privacy
    page update (#136) ships before enabling sync for players, including Cloudflare’s recovery

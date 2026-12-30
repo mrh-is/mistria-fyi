@@ -1,8 +1,10 @@
+<script lang="ts" module>
+  export type Visibility = "private" | "public";
+</script>
+
 <script lang="ts">
   import IconLock from "@tabler/icons-svelte-runes/icons/lock";
   import IconWorld from "@tabler/icons-svelte-runes/icons/world";
-
-  export type Visibility = "private" | "public";
 
   let { id, visibility }: { id?: string; visibility: Visibility } = $props();
 </script>

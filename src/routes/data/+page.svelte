@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { version } from "$app/env";
+  import { page } from "$app/state";
   import { tick } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
 
@@ -6,8 +8,6 @@
   import { trackerData } from "#lib/data/index.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { version } from "$app/env";
-  import { page } from "$app/state";
 
   import BackupCard from "./backup-card.svelte";
   import DangerZoneCard from "./danger-zone-card.svelte";
@@ -16,9 +16,9 @@
   import SyncCard from "./sync-card.svelte";
   import TransferCard from "./transfer-card.svelte";
 
-  let importSection = $state<HTMLElement | null>(null);
-  let transferSection = $state<HTMLElement | null>(null);
-  let backupSection = $state<HTMLElement | null>(null);
+  let importSection = $state<HTMLElement>();
+  let transferSection = $state<HTMLElement>();
+  let backupSection = $state<HTMLElement>();
   let backupOpen = $state(false);
   // `?section=` opens a tool once the page is in the browser (the effect below). The page is
   // prerendered, and a prerendered page can't read its query on the server.
@@ -27,7 +27,7 @@
   // A syncing lane already gets the save file by itself, so manual import steps aside.
   let syncing = $derived(userState.syncLane !== undefined);
 
-  function scrollToTransfer(): void {
+  const scrollToTransfer = (): void => {
     void openThenScroll(
       () => {
         transferOpen = true;
@@ -39,9 +39,9 @@
         }),
       tick,
     );
-  }
+  };
 
-  function scrollToBackup(): void {
+  const scrollToBackup = (): void => {
     void openThenScroll(
       () => {
         backupOpen = true;
@@ -53,12 +53,14 @@
         }),
       tick,
     );
-  }
+  };
 
   $effect(() => {
     const section = page.url.searchParams.get("section");
     const target = section === "transfer" ? transferSection : importSection;
-    if (section !== "transfer" && section !== "import") return;
+    if (section !== "transfer" && section !== "import") {
+      return;
+    }
     void openThenScroll(
       () => {
         if (section === "transfer") {
