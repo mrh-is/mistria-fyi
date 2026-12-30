@@ -33,7 +33,8 @@ const storeClauses = (
   const hasStoreGate =
     storeGate !== undefined &&
     storeGate.type !== "always" &&
-    visibilityContains(sourceVisibility, storeGate);
+    (visibilityContains(sourceVisibility, { state: "available", storeId, type: "storeUnlock" }) ||
+      visibilityContains(sourceVisibility, storeGate));
   const storeQuestIds = storeGate ? collectQuestIds(storeGate) : new Set<QuestId>();
   const stockClauses = availability
     ? describeStoreAvailability(availability, lookups, storeQuestIds)
@@ -88,6 +89,9 @@ const visibilityContains = (
   condition: VisibilityCondition,
   expected: VisibilityCondition,
 ): boolean => {
+  if (condition.type === "storeUnlock" && expected.type === "storeUnlock") {
+    return condition.storeId === expected.storeId && condition.state === expected.state;
+  }
   if (
     (condition.type === "questAvailable" || condition.type === "questCompleted") &&
     (expected.type === "questAvailable" || expected.type === "questCompleted")

@@ -1,7 +1,7 @@
-import type { QuestId, TrackerData } from "#lib/types/tracker-data.js";
+import type { QuestId, QuestType, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import type { Mutable, Stateful } from "#lib/utils/mutable.js";
-import { lookup } from "#lib/utils/record.js";
+import { lookup, recordEntries } from "#lib/utils/record.js";
 
 import { resolveToVisibility } from "../acquisition/requirement-projector.js";
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-entry.js";
@@ -53,11 +53,12 @@ const extractFetchQuestVisibility = (
 const assignOrderedChain = (
   questGroup: Readonly<Record<QuestId, Stateful<{ visibility?: VisibilityCondition }>>> | undefined,
   order: readonly QuestId[],
-  baseCondition: VisibilityCondition,
+  questType: QuestType,
 ): void => {
   if (!questGroup) {
     return;
   }
+  const baseCondition: VisibilityCondition = { questType, type: "questCategoryVisible" };
   const gateQuest = (index: number, questId: QuestId): void => {
     const quest = lookup(questGroup, questId);
     if (!quest) {
@@ -74,7 +75,7 @@ const assignOrderedChain = (
 };
 
 const addPreviousRankGate = (
-  { questId, townRankLevel }: Readonly<{ questId: string; townRankLevel: number | undefined }>,
+  { questId, townRankLevel }: Readonly<{ questId: QuestId; townRankLevel: number | undefined }>,
   townRanks: TrackerData["renown"]["townRanks"],
   conditions: Mutable<VisibilityCondition[]>,
 ): void => {
@@ -84,7 +85,7 @@ const addPreviousRankGate = (
     if (!previousRank) {
       throw new Error(`Town rank quest "${questId}" has no preceding town rank`);
     }
-    conditions.push({ level: previousRank.levels.start, type: "renownLevel" });
+    conditions.push({ questId, type: "previousTownRank" });
   }
 };
 
@@ -92,8 +93,8 @@ const assignStoryQuestVisibility = (
   trackerData: EditableTrackerData,
   story: QuestChainData["story"],
 ): void => {
-  for (const [questId, quest] of Object.entries(trackerData.quests.story)) {
-    const prerequisites = lookup(story, toQuestId(questId))?.prerequisites ?? [];
+  for (const [questId, quest] of recordEntries(trackerData.quests.story)) {
+    const prerequisites = lookup(story, questId)?.prerequisites ?? [];
     const conditions: VisibilityCondition[] = prerequisites.map((prereq) => ({
       questId: prereq,
       type: "questCompleted",
@@ -126,7 +127,11 @@ const assignHeartQuestVisibility = (
       quest.heartLevel = entry.heartLevel;
       const conditions: VisibilityCondition[] = [
         { type: "villagerKnown", villagerId: toVillagerId(villagerId) },
-        { level: entry.heartLevel, type: "heartLevel", villagerId: toVillagerId(villagerId) },
+        {
+          questId: entry.questId,
+          type: "heartQuestLevel",
+          villagerId: toVillagerId(villagerId),
+        },
       ];
       if (entry.prerequisiteQuest !== undefined) {
         conditions.push({ questId: entry.prerequisiteQuest, type: "questCompleted" });
@@ -144,8 +149,6 @@ const assignQuestVisibility = (
   cutsceneMap: CutsceneQuestMap,
   chains: QuestChainData,
 ): void => {
-  const categoryVisibility = extractCategoryVisibility();
-
   assignStoryQuestVisibility(trackerData, chains.story);
 
   assignHeartQuestVisibility(trackerData, chains.heart);
@@ -155,9 +158,9 @@ const assignQuestVisibility = (
     quest.visibility = fetchVisibility[toQuestId(questId)] ?? ALWAYS_VISIBLE;
   }
 
-  assignOrderedChain(trackerData.quests.crown, chains.crown, categoryVisibility.crown);
-  assignOrderedChain(trackerData.quests.mission, chains.mission, categoryVisibility.mission);
-  assignOrderedChain(trackerData.quests.cooking, chains.cooking, categoryVisibility.cooking);
+  assignOrderedChain(trackerData.quests.crown, chains.crown, "crown");
+  assignOrderedChain(trackerData.quests.mission, chains.mission, "mission");
+  assignOrderedChain(trackerData.quests.cooking, chains.cooking, "cooking");
 };
 
 export {

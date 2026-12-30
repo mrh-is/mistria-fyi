@@ -15,6 +15,7 @@ import {
   validatePets,
   validateSpells,
 } from "./validation/registries.js";
+import { validateVisibilityResolution } from "./validation/visibility-resolution.js";
 import { validateCategoryVisibility, validateVisibilityOnly } from "./validation/visibility.js";
 
 /**
@@ -31,9 +32,12 @@ type AcquisitionSourceAssembly = Pick<
   | "mines"
   | "mount"
   | "museum"
+  | "perkTierLevels"
   | "pets"
   | "quests"
   | "recipes"
+  | "renown"
+  | "skills"
   | "stores"
   | "villagers"
 >;
@@ -104,6 +108,7 @@ const validateAcquisitionSources = (
   validateSourcedRegistries(data, references, diagnostics);
   validateVisibilityRegistries(data, references, diagnostics);
   validateRecipeCycles(data.recipes, diagnostics);
+  validateVisibilityResolution(data, trackerData, diagnostics);
 
   diagnostics.sort(compareDiagnostics);
   if (diagnostics.length > 0) {

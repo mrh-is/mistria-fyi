@@ -33,7 +33,7 @@ const readFestivalDate = (festivalId: string, dateObj: unknown) => {
   return { day, season };
 };
 
-export const extractFestivals = (
+const extractFestivals = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
@@ -78,3 +78,5 @@ export const extractFestivals = (
   console.log(`  Festivals: ${Object.keys(result).length}`);
   return { festivals: result, localeNames };
 };
+
+export { extractFestivals, readFestivalDate };

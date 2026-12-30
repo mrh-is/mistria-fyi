@@ -24,6 +24,7 @@ import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import { addRecipeScrollSource } from "../recipe-target.js";
 import { projectRequirementExpressionToAvailability } from "../requirement-projector.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
+import { withFestivalDate } from "./festival-letters.js";
 import type { RewardTargets } from "./reward-targets.js";
 
 type LetterRewardSource = Extract<
@@ -230,7 +231,7 @@ const readLetterRewardSource = (
   }: Readonly<{ recipes: RecipeAcquisitionContext; requirementContext: RequirementContext }>,
 ): LetterRewardSource | undefined => {
   const reqs = tableAt(letter, "requirements");
-  return classifyLetterTrigger(
+  const source = classifyLetterTrigger(
     reqs,
     {
       entityId: letterId,
@@ -239,6 +240,7 @@ const readLetterRewardSource = (
     },
     { recipes, requirementContext },
   );
+  return withFestivalDate(letterId, source, fiddle);
 };
 
 const addLetterRewardEntries = (

@@ -6,9 +6,30 @@ import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
 import trackerDataJson from "../data/tracker-data.json";
 import { ItemSchema, TrackerDataSchema } from "./tracker-data-schema.js";
+import { VisibilityLeafSchema } from "./tracker-data-schema/conditions.js";
+import { SourceSchema } from "./tracker-data-schema/sources.js";
 import type { ItemId, Source, TrackerData } from "./tracker-data.js";
 
 describe("tracker data schema", () => {
+  it.each([
+    { biomeId: "ancient_ruins", floor: 80, type: "biomeReached" },
+    { state: "obtained", storeId: "merri", type: "storeUnlock" },
+    { recipeId: 12, type: "recipeVisible" },
+    { level: 2, questId: "bird_song", type: "heartQuestLevel", villagerId: "ryis" },
+    { level: 20, perkId: "taste_maker", type: "perkTierReached" },
+  ])("rejects malformed visibility references: %j", (condition) => {
+    expect(safeParse(VisibilityLeafSchema, condition).success).toBe(false);
+  });
+
+  it("requires a single owner for a letter trigger date", () => {
+    const source = { festivalId: "shooting_star", type: "reach_day" };
+
+    expect(parse(SourceSchema, source)).toStrictEqual(source);
+    expect(
+      safeParse(SourceSchema, { ...source, triggerDate: { day: 28, season: "summer" } }).success,
+    ).toBe(false);
+  });
+
   it("preserves fixed-scroll grants while allowing items without them", () => {
     const item = { category: "misc", sources: [{ type: "default" }] };
     const items = [

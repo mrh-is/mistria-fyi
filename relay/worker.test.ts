@@ -32,6 +32,9 @@ const OTHER_TOKEN = "b".repeat(43);
 const ADMIN = TEST_ADMIN;
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
+const MINUTE = 60_000;
+/** Room for a rate-limit test to finish. The slowest took 70 ms alone. */
+const RATE_TEST_TIME = 3000;
 const runtimes: Miniflare[] = [];
 const directories: string[] = [];
 let verifications: number;
@@ -155,12 +158,25 @@ const modules = await relayTestModules({
   worker: testSubclass,
 });
 
+/**
+ * Miniflare's rate limiter starts each count over on the clock minute, so a test that crossed into a
+ * new minute would get its budget back. When this minute is about to end, waits for the next one.
+ */
+const leaveEndingMinute = async (): Promise<void> => {
+  const remaining = MINUTE - (Date.now() % MINUTE);
+  if (remaining < RATE_TEST_TIME) {
+    // A timer can fire slightly early, so go a little past the minute.
+    await delay(remaining + 50);
+  }
+};
+
 const setUp = async () => {
   verifications = 0;
   testCount.value++;
   caseIndex = testCount.value;
   mailboxId = Buffer.alloc(16, caseIndex).toString("base64url");
   await inspectControl(runtime(), { reset: true });
+  await leaveEndingMinute();
 };
 
 const stopRuntimes = async (): Promise<void> => {

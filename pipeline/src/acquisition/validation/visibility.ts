@@ -2,7 +2,7 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
 import type { Mutable } from "#lib/utils/mutable.js";
 import { hasKey } from "#lib/utils/record.js";
 
-import type { AcquisitionReferenceIndex, AcquisitionReferenceKind } from "../reference-index.js";
+import type { AcquisitionReferenceIndex } from "../reference-index.js";
 import { isValidConditionObject, validateConditionFields } from "./conditions.js";
 import type {
   AcquisitionSourceDiagnostic,
@@ -10,8 +10,17 @@ import type {
   ValidationScope,
 } from "./diagnostics.js";
 import { malformed } from "./diagnostics.js";
-import { SEASON_VALUES, reference, requireNumber, requireRecord, requireString } from "./fields.js";
+import { SEASON_VALUES, requireNumber, requireRecord, requireString } from "./fields.js";
 import { getDenseJsonArrayValues, sortedEntries } from "./json-values.js";
+import {
+  validateVisibilityBiomeReached,
+  validateVisibilityHeartQuestLevel,
+  validateVisibilityMountVisible,
+  validateVisibilityQuestCategory,
+  validateVisibilityRecipeVisible,
+  validateVisibilityStoreUnlock,
+  visibilityReference,
+} from "./visibility-references.js";
 
 interface EntityVisibilityTarget extends ValidationScope {
   readonly entityPath: string;
@@ -21,19 +30,27 @@ interface EntityVisibilityTarget extends ValidationScope {
 const VISIBILITY_FIELDS = {
   always: [],
   and: ["conditions"],
+  biomeReached: ["biomeId"],
   hasUpperFloor: [],
   heartLevel: ["level", "villagerId"],
+  heartQuestLevel: ["questId", "villagerId"],
   isDating: [],
   married: ["villagerId"],
   mineFloor: ["floor"],
+  mountVisible: ["mountAppearanceId"],
   or: ["conditions"],
+  perkTierReached: ["perkId"],
   perkUnlocked: ["perkId"],
+  previousTownRank: ["questId"],
   questAvailable: ["questId"],
+  questCategoryVisible: ["questType"],
   questCompleted: ["questId"],
   reachedSeason: ["season"],
+  recipeVisible: ["recipeId"],
   renownLevel: ["level"],
   skillLevel: ["level", "skillId"],
   station: ["stationId"],
+  storeUnlock: ["state", "storeId"],
   villagerKnown: ["villagerId"],
 } as const satisfies Record<VisibilityCondition["type"], readonly string[]>;
 
@@ -76,17 +93,6 @@ const validateEntityVisibility = (
     fieldPath: `${entityPath}.visibility`,
     source: undefined,
   });
-};
-
-const visibilityReference = (
-  value: Readonly<Record<string, unknown>>,
-  { field, kind }: Readonly<{ field: string; kind: AcquisitionReferenceKind }>,
-  target: ConditionValidationContext<object | undefined>,
-): void => {
-  const { fieldPath } = target;
-  if (requireString(value, field, target)) {
-    reference(kind, value[field], { ...target, fieldPath: `${fieldPath}.${field}` });
-  }
 };
 
 const validateVisibilityAnd = (
@@ -187,19 +193,27 @@ const noVisibilityFields: VisibilityValidator = () => {};
 const VISIBILITY_VALIDATORS: Record<keyof typeof VISIBILITY_FIELDS, VisibilityValidator> = {
   always: noVisibilityFields,
   and: validateVisibilityAnd,
+  biomeReached: validateVisibilityBiomeReached,
   hasUpperFloor: noVisibilityFields,
   heartLevel: validateVisibilityHeartLevel,
+  heartQuestLevel: validateVisibilityHeartQuestLevel,
   isDating: noVisibilityFields,
   married: validateVisibilityMarried,
   mineFloor: validateVisibilityMineFloor,
+  mountVisible: validateVisibilityMountVisible,
   or: validateVisibilityAnd,
+  perkTierReached: validateVisibilityPerkUnlocked,
   perkUnlocked: validateVisibilityPerkUnlocked,
+  previousTownRank: validateVisibilityQuestAvailable,
   questAvailable: validateVisibilityQuestAvailable,
+  questCategoryVisible: validateVisibilityQuestCategory,
   questCompleted: validateVisibilityQuestAvailable,
   reachedSeason: validateVisibilityReachedSeason,
+  recipeVisible: validateVisibilityRecipeVisible,
   renownLevel: validateVisibilityRenownLevel,
   skillLevel: validateVisibilitySkillLevel,
   station: validateVisibilityStation,
+  storeUnlock: validateVisibilityStoreUnlock,
   villagerKnown: validateVisibilityMarried,
 };
 

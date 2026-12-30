@@ -105,7 +105,8 @@ const placeInstance = (source: Source): SourceInstance | undefined => {
   if ("storeId" in source && source.type !== "festival") {
     return { group: "stores", id: `store-${source.storeId}`, source };
   }
-  if ("festivalId" in source) {
+  // A letter names a festival only for its date, so it isn't something to do there.
+  if ("festivalId" in source && source.type !== "reach_day") {
     return { group: "festivals", id: `festival-${source.festivalId}`, source };
   }
   if (source.type === "recipe") {

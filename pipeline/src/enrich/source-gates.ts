@@ -1,5 +1,4 @@
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import { lookup } from "#lib/utils/record.js";
 
 import type { PipelineSource as AcquisitionSource } from "../acquisition/pipeline-source.js";
 import { availabilityToVisibility, toAvailableVisibility } from "./availability-projection.js";
@@ -27,33 +26,23 @@ const sourceGateForMineFloor = (
 
 const sourceGateForMinesChest = (
   source: Extract<AcquisitionSource, { type: "mines_chest" | "mines_dig_site" }>,
-  ctx: SourceVisibilityContext,
+  _ctx: SourceVisibilityContext,
   entity: VisibilityCondition,
-): SourceVisibility => {
-  const floor = ctx.biomeFloor(source.biomeId);
-  const minesCondition: VisibilityCondition =
-    floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
-  return {
-    entity,
-    source: minesCondition,
-  };
-};
+): SourceVisibility => ({
+  entity,
+  source: { biomeId: source.biomeId, type: "biomeReached" },
+});
 
 const sourceGateForPerk = (
   source: Extract<AcquisitionSource, { type: "perk" }>,
   ctx: SourceVisibilityContext,
   entity: VisibilityCondition,
-): SourceVisibility => {
-  const perk = lookup(ctx.perks, source.perkId);
-  const level = perk ? ctx.perkTierLevels[perk.tier - 1] : undefined;
-  return {
-    entity,
-    source:
-      perk && level !== undefined
-        ? { level, skillId: perk.skillId, type: "skillLevel" }
-        : ALWAYS_VISIBLE,
-  };
-};
+): SourceVisibility => ({
+  entity,
+  source: ctx.perks.has(source.perkId)
+    ? { perkId: source.perkId, type: "perkTierReached" }
+    : ALWAYS_VISIBLE,
+});
 
 const sourceGateForHorseStatue = (
   source: Extract<AcquisitionSource, { type: "horse_statue" }>,
@@ -79,11 +68,11 @@ const sourceGateForScrollBundle = (
   ctx: SourceVisibilityContext,
   entity: VisibilityCondition,
 ): SourceVisibility => {
-  const storeGate = storeGateCondition(source.storeId, ctx.storeVisibility);
+  const storeGate = storeGateCondition(source.storeId, ctx.stores, "available");
   const stockGate = source.stockGate ?? ALWAYS_VISIBLE;
   return {
     entity: andSimplify([entity, stockGate]),
-    source: andSimplify([toAvailableVisibility(storeGate), toAvailableVisibility(stockGate)]),
+    source: andSimplify([storeGate, toAvailableVisibility(stockGate)]),
   };
 };
 

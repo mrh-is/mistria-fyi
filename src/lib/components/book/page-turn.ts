@@ -21,6 +21,8 @@ interface PageShift {
 }
 
 let latestTurn = 0;
+/** Set from a turn's start until its navigation may update the page. */
+let pendingStart: Promise<void> | undefined;
 
 /**
  * Turns the page for a client-side navigation: the old page slides off the desk while the next one
@@ -31,13 +33,23 @@ let latestTurn = 0;
  * Returns the promise `onNavigate` waits on before it updates the DOM, or nothing for a plain cut: a
  * full load, reduced motion, a browser without view transitions, or a query or hash change on the
  * same page.
+ *
+ * A plain cut still waits for a turn that is starting. SvelteKit doesn't check for a newer navigation
+ * after this hook, so a quick Back & Forward would otherwise show the page Forward just left.
  */
-const turnPage = (navigation: Navigation): Promise<void> | undefined =>
-  prefersReducedMotion.current ||
-  typeof document.startViewTransition !== "function" ||
-  navigation.from?.url.pathname === navigation.to?.url.pathname
-    ? undefined
-    : startTurn(navigation);
+const turnPage = (navigation: Navigation): Promise<void> | undefined => {
+  if (
+    prefersReducedMotion.current ||
+    typeof document.startViewTransition !== "function" ||
+    navigation.from?.url.pathname === navigation.to?.url.pathname
+  ) {
+    return pendingStart;
+  }
+  const start = startTurn(navigation);
+  pendingStart = start;
+  void clearPendingStart(start);
+  return start;
+};
 
 const startTurn = async ({ complete }: Navigation): Promise<void> => {
   const root = document.documentElement;
@@ -57,6 +69,13 @@ const startTurn = async ({ complete }: Navigation): Promise<void> => {
   void animateWhenReady(transition, root, () => shift);
   void finishTurn(transition, root, turn);
   await promise;
+};
+
+const clearPendingStart = async (start: Promise<void>): Promise<void> => {
+  await start;
+  if (pendingStart === start) {
+    pendingStart = undefined;
+  }
 };
 
 const animateWhenReady = async (

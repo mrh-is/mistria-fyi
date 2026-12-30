@@ -218,7 +218,7 @@ describe("assembleTrackerData: validation & assembly", () => {
         },
       ],
       // The perk needs the Mistmare, so it shares the Mistmare's gate.
-      visibility: { questId: "find_the_weathervane", type: "questAvailable" },
+      visibility: { mountAppearanceId: "mistmare", type: "mountVisible" },
     });
   });
 

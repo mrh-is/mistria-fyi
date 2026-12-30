@@ -433,14 +433,15 @@ describe("assignEntityVisibility: items: secret areas", () => {
     });
 
     const gate = { stationId, type: "station" };
+    const recipeGate = { recipeId: "product", type: "recipeVisible" };
 
     expect(trackerData.recipes["product" as RecipeId].visibility).toStrictEqual(gate);
-    expect(trackerData.items["product" as ItemId].visibility).toStrictEqual(gate);
+    expect(trackerData.items["product" as ItemId].visibility).toStrictEqual(recipeGate);
 
     const alternate = trackerData.items["alternate" as ItemId];
 
     expect(alternate.visibility).toBeUndefined();
-    expect(alternate.sources[1]).toHaveProperty("visibility", gate);
+    expect(alternate.sources[1]).toHaveProperty("visibility", recipeGate);
   });
 });
 
@@ -486,8 +487,9 @@ describe("assignEntityVisibility: items: inline sources", () => {
     });
 
     expect(trackerData.items["fancy_seed" as ItemId].visibility).toStrictEqual({
-      questId: "repair_the_general_store",
-      type: "questCompleted",
+      state: "completed",
+      storeId: "general",
+      type: "storeUnlock",
     });
   });
 
@@ -517,7 +519,7 @@ describe("assignEntityVisibility: items: inline sources", () => {
 
     expect(trackerData.items["dual_source_item" as ItemId].visibility).toStrictEqual({
       conditions: [
-        { questId: "repair_the_general_store", type: "questCompleted" },
+        { state: "completed", storeId: "general", type: "storeUnlock" },
         { questId: "find_the_thing", type: "questCompleted" },
       ],
       type: "or",
@@ -558,7 +560,7 @@ describe("assignEntityVisibility: items: composed source gates", () => {
 
     expect(item.visibility).toStrictEqual({
       conditions: [
-        { questId: "upgrade_the_carpenters_shop", type: "questCompleted" },
+        { state: "completed", storeId: "carpenter", type: "storeUnlock" },
         { level: 15, skillId: "woodcrafting", type: "skillLevel" },
       ],
       type: "and",
@@ -566,7 +568,7 @@ describe("assignEntityVisibility: items: composed source gates", () => {
     expect(item.sources[0]).toMatchObject({
       visibility: {
         conditions: [
-          { questId: "upgrade_the_carpenters_shop", type: "questAvailable" },
+          { state: "available", storeId: "carpenter", type: "storeUnlock" },
           { level: 15, skillId: "woodcrafting", type: "skillLevel" },
         ],
         type: "and",
@@ -705,7 +707,7 @@ describe("assignEntityVisibility: recipes: availability & perk gates", () => {
     });
   });
 
-  it("gives a perk-sourced recipe an entity gate of perkUnlocked and a source gate of skillLevel", () => {
+  it("gates a perk-sourced recipe on the perk and its source on the perk tier", () => {
     const trackerData = makeTrackerData({
       recipes: {
         stew: {
@@ -733,13 +735,12 @@ describe("assignEntityVisibility: recipes: availability & perk gates", () => {
 
     expect(source).not.toHaveProperty("stockGate");
     expect(source.visibility).toStrictEqual({
-      level: 20,
-      skillId: "cooking",
-      type: "skillLevel",
+      perkId: "taste_maker",
+      type: "perkTierReached",
     });
   });
 
-  it("gives a store-sourced recipe entity questCompleted and source questAvailable", () => {
+  it("references the store’s unlock quest with distinct entity and source thresholds", () => {
     const trackerData = makeTrackerData({
       recipes: {
         stairs: {
@@ -761,8 +762,9 @@ describe("assignEntityVisibility: recipes: availability & perk gates", () => {
     const recipe = trackerData.recipes["stairs" as RecipeId];
 
     expect(recipe.visibility).toStrictEqual({
-      questId: "upgrade_the_carpenters_shop",
-      type: "questCompleted",
+      state: "completed",
+      storeId: "carpenter",
+      type: "storeUnlock",
     });
 
     const [source] = recipe.sources;
@@ -770,8 +772,9 @@ describe("assignEntityVisibility: recipes: availability & perk gates", () => {
 
     expect(source).not.toHaveProperty("stockGate");
     expect(source.visibility).toStrictEqual({
-      questId: "upgrade_the_carpenters_shop",
-      type: "questAvailable",
+      state: "available",
+      storeId: "carpenter",
+      type: "storeUnlock",
     });
   });
 });
@@ -832,7 +835,7 @@ describe("assignEntityVisibility: recipes: default, quest, & chest sources", () 
     });
   });
 
-  it("gives a mines_chest source an and(mineFloor, perkUnlocked) entity gate and a bare mineFloor source gate", () => {
+  it("gates a chest source on reaching the biome and its recipe on the biome and perk", () => {
     const trackerData = makeTrackerData({
       mines: {
         biomes: [
@@ -862,7 +865,7 @@ describe("assignEntityVisibility: recipes: default, quest, & chest sources", () 
 
     expect(recipe.visibility).toStrictEqual({
       conditions: [
-        { floor: 1, type: "mineFloor" },
+        { biomeId: "upper_mines", type: "biomeReached" },
         { perkId: "taste_maker", type: "perkUnlocked" },
       ],
       type: "and",
@@ -872,7 +875,7 @@ describe("assignEntityVisibility: recipes: default, quest, & chest sources", () 
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toStrictEqual({ floor: 1, type: "mineFloor" });
+    expect(source.visibility).toStrictEqual({ biomeId: "upper_mines", type: "biomeReached" });
   });
 });
 
@@ -932,8 +935,9 @@ describe("assignEntityVisibility: recipes: museum & store sources", () => {
     const recipe = trackerData.recipes["bundle_recipe" as RecipeId];
 
     expect(recipe.visibility).toStrictEqual({
-      questId: "upgrade_the_saturday_market_plaza",
-      type: "questCompleted",
+      state: "completed",
+      storeId: "zorel",
+      type: "storeUnlock",
     });
 
     const [source] = recipe.sources;
@@ -941,8 +945,9 @@ describe("assignEntityVisibility: recipes: museum & store sources", () => {
 
     expect(source).not.toHaveProperty("stockGate");
     expect(source.visibility).toStrictEqual({
-      questId: "upgrade_the_saturday_market_plaza",
-      type: "questAvailable",
+      state: "available",
+      storeId: "zorel",
+      type: "storeUnlock",
     });
   });
 
@@ -1024,7 +1029,7 @@ describe("assignEntityVisibility: recipes: store prerequisites: perk-locked stoc
 
     expect(recipe.visibility).toStrictEqual({
       conditions: [
-        { questId: "repair_the_bridge", type: "questCompleted" },
+        { state: "completed", storeId: "darcy", type: "storeUnlock" },
         { questId: "repair_the_general_store", type: "questCompleted" },
       ],
       type: "and",
@@ -1036,7 +1041,7 @@ describe("assignEntityVisibility: recipes: store prerequisites: perk-locked stoc
     expect(source).not.toHaveProperty("stockGate");
     expect(source.visibility).toStrictEqual({
       conditions: [
-        { questId: "repair_the_bridge", type: "questAvailable" },
+        { state: "available", storeId: "darcy", type: "storeUnlock" },
         { questId: "repair_the_general_store", type: "questAvailable" },
       ],
       type: "and",
@@ -1240,8 +1245,9 @@ describe("assignEntityVisibility — cosmetics", () => {
     });
 
     expect(trackerData.cosmetics["fancy_hat" as CosmeticId].visibility).toStrictEqual({
-      questId: "upgrade_the_saturday_market",
-      type: "questCompleted",
+      state: "completed",
+      storeId: "wheedle",
+      type: "storeUnlock",
     });
   });
 
@@ -1318,7 +1324,7 @@ describe("assignEntityVisibility — spells", () => {
 });
 
 describe("assignEntityVisibility: quests: quest types", () => {
-  it("gates a heart quest behind villagerKnown, heartLevel, and the prerequisite quest", () => {
+  it("gates a heart quest on its villager, its own heart threshold, and the prerequisite quest", () => {
     const trackerData = makeTrackerData({
       quests: { heart: { bird_song: { name: "Bird Song" } } },
     });
@@ -1342,14 +1348,14 @@ describe("assignEntityVisibility: quests: quest types", () => {
     expect(trackerData.quests.heart["bird_song" as QuestId].visibility).toStrictEqual({
       conditions: [
         { type: "villagerKnown", villagerId: "ryis" },
-        { level: 4, type: "heartLevel", villagerId: "ryis" },
+        { questId: "bird_song", type: "heartQuestLevel", villagerId: "ryis" },
         { questId: "bird_song_prereq", type: "questCompleted" },
       ],
       type: "and",
     });
   });
 
-  it("gates the first crown quest behind renownLevel and the second behind renownLevel + the prior quest", () => {
+  it("references the crown category gate alongside the prior quest", () => {
     const trackerData = makeTrackerData({
       quests: {
         crown: {
@@ -1367,12 +1373,12 @@ describe("assignEntityVisibility: quests: quest types", () => {
     });
 
     expect(trackerData.quests.crown["first_crown_quest" as QuestId].visibility).toStrictEqual({
-      level: CROWN_QUEST_RENOWN_LEVEL,
-      type: "renownLevel",
+      questType: "crown",
+      type: "questCategoryVisible",
     });
     expect(trackerData.quests.crown["second_crown_quest" as QuestId].visibility).toStrictEqual({
       conditions: [
-        { level: CROWN_QUEST_RENOWN_LEVEL, type: "renownLevel" },
+        { questType: "crown", type: "questCategoryVisible" },
         { questId: "first_crown_quest", type: "questCompleted" },
       ],
       type: "and",
@@ -1437,7 +1443,7 @@ const rankThresholds = (starts: number[], start: number, index: number) => ({
   levels: { end: (starts.at(index + 1) ?? start + 1) - 1, start },
 });
 
-const expectedRankGate = (id: string, gate: { level: number; type: string }) =>
+const expectedRankGate = (id: string, gate: { questId: string; type: string }) =>
   id === "ruby"
     ? {
         conditions: [{ questId: "prior_quest", type: "questCompleted" }, gate],
@@ -1480,8 +1486,8 @@ describe("assignEntityVisibility: quests: rank boundaries", () => {
 
     expect(Object.keys(trackerData.quests.story)).toHaveLength(9);
 
-    for (const [index, id] of ids.entries()) {
-      const gate = { level: starts[index + 1], type: "renownLevel" };
+    for (const id of ids) {
+      const gate = { questId: `reach_${id}`, type: "previousTownRank" };
 
       expect(trackerData.quests.story[`reach_${id}` as QuestId].visibility).toStrictEqual(
         expectedRankGate(id, gate),
@@ -1489,7 +1495,7 @@ describe("assignEntityVisibility: quests: rank boundaries", () => {
     }
   });
 
-  it("uses the preceding rank boundary even when rank widths differ", () => {
+  it("references the preceding rank even when rank widths differ", () => {
     const trackerData = makeTrackerData({
       quests: { story: { rank_quest: { sources: [], townRankLevel: 20 } } },
       renown: {
@@ -1507,8 +1513,8 @@ describe("assignEntityVisibility: quests: rank boundaries", () => {
     });
 
     expect(trackerData.quests.story["rank_quest" as QuestId].visibility).toStrictEqual({
-      level: 7,
-      type: "renownLevel",
+      questId: "rank_quest",
+      type: "previousTownRank",
     });
   });
 
@@ -1556,7 +1562,7 @@ describe("assignEntityVisibility — mount appearances", () => {
     );
     expect(
       trackerData.mount.appearances["giant_chicken_gold" as MountAppearanceId].visibility,
-    ).toStrictEqual(gate);
+    ).toStrictEqual({ mountAppearanceId: "mistmare", type: "mountVisible" });
   });
 
   it("hides the Mistmare's perks until the Mistmare itself is revealed", () => {
@@ -1580,8 +1586,8 @@ describe("assignEntityVisibility — mount appearances", () => {
     });
 
     expect(trackerData.mount.perks["horsepower" as PerkId].visibility).toStrictEqual({
-      questId: "find_the_weathervane",
-      type: "questAvailable",
+      mountAppearanceId: "mistmare",
+      type: "mountVisible",
     });
   });
 });

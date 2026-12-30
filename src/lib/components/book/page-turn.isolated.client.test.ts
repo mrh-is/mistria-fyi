@@ -35,6 +35,21 @@ const navigation = (from: string, to: string) =>
     to: { url: new URL(to, "https://mistria.fyi") },
   }) as Parameters<typeof turnPage>[0];
 
+/** Leaves the next turn waiting for the browser, & returns the function that starts it. */
+const holdNextTurn = () => {
+  let start: (() => Promise<void>) | undefined;
+  startViewTransition.mockImplementationOnce((update) => {
+    start = update;
+    return {
+      finish: () => {},
+      finished: Promise.resolve(undefined),
+      ready: Promise.resolve(),
+      updateCallbackDone: Promise.resolve(),
+    };
+  });
+  return async () => start?.();
+};
+
 const setUp = () => {
   Object.defineProperty(document, "startViewTransition", {
     configurable: true,
@@ -110,6 +125,25 @@ describe(turnPage, () => {
     await vi.waitFor(() => {
       expect(document.documentElement.classList).not.toContain(TURNING_CLASS);
     });
+  });
+
+  it("holds a return to the same page until the turn it replaces has started", async () => {
+    const start = holdNextTurn();
+    const order: string[] = [];
+    const commit = async (name: string, waiting: Promise<void> | undefined) => {
+      await waiting;
+      order.push(name);
+    };
+    const back = commit("back", turnPage(navigation("/en/recipes", "/en")));
+    const forward = commit("forward", turnPage(navigation("/en/recipes", "/en/recipes")));
+
+    expect(order).toStrictEqual([]);
+
+    await start();
+    await Promise.all([back, forward]);
+
+    expect(order).toStrictEqual(["back", "forward"]);
+    expect(turnPage(navigation("/en", "/en"))).toBeUndefined();
   });
 
   it("cuts straight to the next page under reduced motion", () => {

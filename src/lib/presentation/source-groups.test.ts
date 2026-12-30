@@ -51,6 +51,14 @@ describe("source instances", () => {
       "mine-upper",
     );
   });
+
+  it("keeps a letter dated by a festival with the other letters", () => {
+    const letter = source({ festivalId: "shooting_star", type: "reach_day" });
+    const activity = source({ festivalId: "shooting_star", type: "festival_activity" });
+
+    expect(sourceInstances(letter)[0].group).toBe("progress");
+    expect(sourceInstances(activity)[0].group).toBe("festivals");
+  });
 });
 
 const seasonalStockRows = () => {

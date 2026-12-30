@@ -97,7 +97,7 @@ const SOURCE_FIELDS = {
   perk_drop: ["activity", "perkId"],
   proposal: ["villagerId"],
   quest: ["challengeRecipeId", "choiceId", "questId", "questType", "requestedItemId", "trigger"],
-  reach_day: ["triggerDate"],
+  reach_day: ["festivalId", "triggerDate"],
   recipe: ["recipeId"],
   renown: ["level"],
   ritual_chamber: ["perkId"],

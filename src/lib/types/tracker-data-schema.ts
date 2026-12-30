@@ -175,9 +175,11 @@ const SkillSchema = strictObject({
   ]),
 });
 
+const StoreGateSchema = strictObject({ questId: id("QuestId"), type: literal("questCompleted") });
+
 const StoreSchema = strictObject({
   upgradeAction: optional(picklist(STORE_UPGRADE_ACTIONS)),
-  visibility: optional(VisibilitySchema),
+  visibility: optional(StoreGateSchema),
 });
 
 const TownRankSchema = strictObject({ levels: LevelRangeSchema });

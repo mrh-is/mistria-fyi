@@ -197,7 +197,11 @@ const validateSourceReachDay = (
   source: Readonly<Record<string, unknown>>,
   target: VariantValidationContext,
 ): void => {
-  validateReachedDay(source, target);
+  if (source.festivalId === undefined) {
+    validateReachedDay(source, target);
+    return;
+  }
+  target.stringReferences.push(["festivalId", "festival"]);
 };
 
 const validateSourceLetter = (

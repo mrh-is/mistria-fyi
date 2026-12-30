@@ -86,6 +86,7 @@ const SOURCES = [
   source("reach_day", {
     triggerDate: strictObject({ ...DaySchema.entries, year: optional(finiteNumber) }),
   }),
+  source("reach_day", { festivalId: id("FestivalId") }),
   source("recipe", { recipeId: id("RecipeId") }),
   source("renown", { level: finiteNumber }),
   source("ritual_chamber", { perkId: id("PerkId") }),

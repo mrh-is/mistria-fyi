@@ -54,7 +54,6 @@ const stripAllAlwaysVisibility = (trackerData: EditableTrackerData): void => {
     trackerData.mines.spells,
     ...Object.values(trackerData.quests),
     trackerData.villagers,
-    trackerData.stores,
   ]) {
     stripEntityVisibility(entities);
   }
@@ -64,4 +63,4 @@ const stripAllAlwaysVisibility = (trackerData: EditableTrackerData): void => {
   stripCategoryVisibility(trackerData);
 };
 
-export { stripAllAlwaysVisibility };
+export { isAlwaysVisible, stripAllAlwaysVisibility };
