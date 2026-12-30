@@ -1,11 +1,13 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { compareStrings } from "../ordering.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { TreasureChestTier, TreasureChestTierId } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
+import { tableAt } from "../data-shapes.js";
+import { toTreasureChestTierId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
+import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /**
@@ -16,54 +18,72 @@ const REVIEWED_TIER_ITEMS: Partial<Record<string, { category: string; itemId: st
   abyss: { category: "other/misc", itemId: "abyssal_chest" },
 };
 
-export function extractTreasureChestTiers(
+const readTierItem = (items: ReturnType<typeof tableAt>, tier: string) => {
+  const { category, itemId: itemKey } = REVIEWED_TIER_ITEMS[tier] ?? {
+    category: "fish/misc",
+    itemId: `treasure_box_${tier}`,
+  };
+  const [top, sub] = category.split("/");
+  const name = tableAt(items, top, sub, itemKey)?.name;
+  if (typeof name !== "string" || name === "") {
+    throw new Error(
+      `Chest tier "${tier}" has no item "${category}/${itemKey}" — add it to REVIEWED_TIER_ITEMS`,
+    );
+  }
+  return { category, itemKey, name };
+};
+
+const addTier = (
+  tier: string,
+  { items, localizer }: Readonly<{ items: ReturnType<typeof tableAt>; localizer: Localizer }>,
+  {
+    result,
+    localeNames,
+  }: Readonly<{
+    localeNames: Mutable<Record<LocaleCode, Record<TreasureChestTierId, string>>>;
+    result: Mutable<Record<TreasureChestTierId, TreasureChestTier>>;
+  }>,
+): void => {
+  const { category, itemKey, name } = readTierItem(items, tier);
+
+  const tierId = toTreasureChestTierId(tier);
+  result[tierId] = {};
+  const { values } = localizer.localizeField({
+    category: `items/${category}`,
+    classification: "localizable",
+    englishValue: name,
+    field: "name",
+    id: itemKey,
+  });
+  for (const locale of LOCALE_CODES) {
+    localeNames[locale][tierId] = values[locale];
+  }
+};
+
+export const extractTreasureChestTiers = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
   localeNames: Record<LocaleCode, Record<TreasureChestTierId, string>>;
   tiers: Record<TreasureChestTierId, TreasureChestTier>;
-} {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<TreasureChestTierId, string>
-  >;
-  const fishing = fiddle.fishing as Record<string, unknown> | undefined;
-  if (!fishing) return { localeNames, tiers: {} };
+} => {
+  const localeNames = recordFromKeys<LocaleCode, Record<TreasureChestTierId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  const chestTables = tableAt(tableAt(fiddle, "fishing"), "chest_tables");
+  if (!chestTables) {
+    return { localeNames, tiers: {} };
+  }
 
-  const chestTables = fishing.chest_tables as Record<string, unknown> | undefined;
-  if (!chestTables) return { localeNames, tiers: {} };
+  const items = tableAt(fiddle, "items");
 
-  const items = fiddle.items as
-    | Record<string, Record<string, Record<string, Record<string, unknown>>>>
-    | undefined;
-
-  const result = {} as Record<TreasureChestTierId, TreasureChestTier>;
+  const result: Record<TreasureChestTierId, TreasureChestTier> = {};
 
   for (const tier of Object.keys(chestTables).toSorted(compareStrings)) {
-    const { category, itemId: itemKey } = REVIEWED_TIER_ITEMS[tier] ?? {
-      category: "fish/misc",
-      itemId: `treasure_box_${tier}`,
-    };
-    const [top, sub] = category.split("/");
-    const name = items?.[top]?.[sub]?.[itemKey]?.name;
-    if (typeof name !== "string" || name === "") {
-      throw new Error(
-        `Chest tier "${tier}" has no item "${category}/${itemKey}" — add it to REVIEWED_TIER_ITEMS`,
-      );
-    }
-
-    const tierId = tier as TreasureChestTierId;
-    result[tierId] = {};
-    const { values } = localizer.localizeField({
-      category: `items/${category}`,
-      classification: "localizable",
-      englishValue: name,
-      field: "name",
-      id: itemKey,
-    });
-    for (const locale of LOCALE_CODES) localeNames[locale][tierId] = values[locale];
+    addTier(tier, { items, localizer }, { localeNames, result });
   }
 
   console.log(`  Treasure chest tiers: ${Object.keys(result).length}`);
   return { localeNames, tiers: result };
-}
+};

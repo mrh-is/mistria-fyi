@@ -6,14 +6,13 @@
 
   import StatusNote from "#lib/components/status-note.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { parseFollowLink } from "#lib/sync/follow.js";
+  import { parseFollowLink } from "#lib/sync/follow/codes.js";
+  import type { FollowKey } from "#lib/sync/follow/codes.js";
+  import type { FollowOutcome } from "#lib/sync/sharing.js";
   import { messageParts } from "#lib/utils/message-parts.js";
 
   import QrScanner from "./qr-scanner.svelte";
   import SetupStep from "./setup-step.svelte";
-
-  import type { FollowKey } from "#lib/sync/follow.js";
-  import type { FollowOutcome } from "#lib/sync/sharing.js";
 
   let {
     onkey,
@@ -36,7 +35,7 @@
   let scanning = $state(false);
   let pasted = $state("");
   let pasteError = $state(false);
-  let cameraError = $state<null | string>(null);
+  let cameraError = $state<string>();
   let pasteField = $state<HTMLInputElement>();
 
   const scanBody = $derived(
@@ -46,18 +45,21 @@
     ),
   );
 
-  function submit(text: string): void {
+  const submit = (text: string): void => {
     const key = parseFollowLink(text);
     pasteError = key === undefined;
-    if (key) onkey(key);
-    else pasteField?.focus();
-  }
+    if (key) {
+      onkey(key);
+    } else {
+      pasteField?.focus();
+    }
+  };
 
-  function handleScan(data: string): void {
+  const handleScan = (data: string): void => {
     scanning = false;
     pasted = data;
     submit(data);
-  }
+  };
 
   onDestroy(() => {
     scanning = false;
@@ -96,9 +98,9 @@
           Scan the code
         </Button>
         {#if showStop}
-          <Button size="sm" variant="outline" onclick={onstop}
-            ><!-- @wc-context: sync retired stop -->Stop syncing</Button
-          >
+          <Button size="sm" variant="outline" onclick={onstop}>
+            <!-- @wc-context: sync retired stop -->Stop syncing
+          </Button>
         {/if}
       </div>
     </div>
@@ -115,7 +117,7 @@
         class="w-full"
         disabled={pending}
         onclick={() => {
-          cameraError = null;
+          cameraError = undefined;
           scanning = true;
         }}
       >
@@ -138,17 +140,19 @@
             id="sync-paste"
             bind:this={pasteField}
             bind:value={pasted}
-            class="scan__input"
-            class:scan__input--invalid={pasteError || outcome?.kind === "invalid"}
+            class={[
+              "scan__input",
+              { "scan__input--invalid": pasteError || outcome?.kind === "invalid" },
+            ]}
             type="text"
             inputmode="url"
             autocomplete="off"
             spellcheck="false"
             placeholder="Paste the link here"
             aria-invalid={pasteError || outcome?.kind === "invalid" ? "true" : undefined}
-            aria-describedby={pasteError || outcome?.kind === "invalid"
-              ? "sync-paste-error"
-              : undefined}
+            aria-describedby={
+              pasteError || outcome?.kind === "invalid" ? "sync-paste-error" : undefined
+            }
             oninput={() => {
               pasteError = false;
             }}

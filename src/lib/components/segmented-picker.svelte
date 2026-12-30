@@ -1,7 +1,7 @@
 <script lang="ts" generics="Choice extends string">
-  import * as ToggleGroup from "#lib/components/ui/toggle-group/index.js";
-
   import type { Snippet } from "svelte";
+
+  import { ToggleGroup, ToggleGroupItem } from "#lib/components/ui/toggle-group/index.js";
 
   let {
     choices,
@@ -30,35 +30,43 @@
   const interactionClass =
     "focus-visible:panel-segment-outline enabled:hover:panel-segment-outline";
 
+  const ARROW_STEPS: Partial<Record<string, number>> = {
+    ArrowDown: 1,
+    ArrowLeft: -1,
+    ArrowRight: 1,
+    ArrowUp: -1,
+  };
+
   // Native radio-group keyboard model: arrows move selection (wrapping), Home & End jump.
-  function moveRadioFocus(event: KeyboardEvent & { currentTarget: HTMLElement }): void {
-    const step: Record<string, number> = {
-      ArrowDown: 1,
-      ArrowLeft: -1,
-      ArrowRight: 1,
-      ArrowUp: -1,
-    };
-    const group = event.currentTarget.closest('[role="radiogroup"]');
-    if (!group) return;
-    const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)')];
-    const current = radios.indexOf(event.currentTarget as HTMLButtonElement);
-    let next: number | undefined;
-    if (event.key === /* @wc-ignore */ "Home") {
-      next = 0;
-    } else if (event.key === /* @wc-ignore */ "End") {
-      next = radios.length - 1;
-    } else if (event.key in step) {
-      next = (current + (step[event.key] ?? 0) + radios.length) % radios.length;
+  const nextRadioIndex = (key: string, current: number, count: number): number | undefined => {
+    if (key === /* @wc-ignore */ "Home") {
+      return 0;
     }
-    if (current === -1 || next === undefined) return;
+    if (key === /* @wc-ignore */ "End") {
+      return count - 1;
+    }
+    const step = ARROW_STEPS[key];
+    return step === undefined ? undefined : (current + step + count) % count;
+  };
+
+  const moveRadioFocus = (event: { currentTarget: HTMLElement } & KeyboardEvent): void => {
+    const group = event.currentTarget.closest('[role="radiogroup"]');
+    const radios = [
+      ...(group?.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)') ?? []),
+    ];
+    const current = radios.indexOf(event.currentTarget as HTMLButtonElement);
+    const next = current === -1 ? undefined : nextRadioIndex(event.key, current, radios.length);
+    if (next === undefined) {
+      return;
+    }
     event.preventDefault();
     radios[next]?.focus();
     radios[next]?.click();
-  }
+  };
 </script>
 
 {#if mode === "theme"}
-  <ToggleGroup.Root
+  <ToggleGroup
     class="segmented-picker-theme"
     type="single"
     {value}
@@ -68,32 +76,30 @@
     }}
   >
     {#each choices as choice (choice)}
-      <ToggleGroup.Item
+      <ToggleGroupItem
         class="segmented-picker-option hover:bg-transparent hover:text-inherit focus-visible:ring-0 {interactionClass}"
         value={choice}
       >
         {@render content(choice)}
-      </ToggleGroup.Item>
+      </ToggleGroupItem>
     {/each}
-  </ToggleGroup.Root>
+  </ToggleGroup>
 {:else}
   <div
-    class="strip"
-    class:slotted={columns !== undefined}
+    class={["strip", { slotted: columns !== undefined }]}
     role="radiogroup"
     aria-label={label}
     style:grid-template-columns={columns}
     style:transition-duration="{duration}ms"
   >
     {#each choices as choice, index (choice)}
-      {@const hidden = choice === hiddenChoice}
-      {@const last = index === choices.length - 1 || choices[index + 1] === hiddenChoice}
+      {const hidden = $derived(choice === hiddenChoice)}
+      {const last = $derived(index === choices.length - 1 || choices[index + 1] === hiddenChoice)}
       {#snippet segment()}
         <button
           type="button"
           role="radio"
-          class="segment {interactionClass}"
-          class:last
+          class={[`segment ${interactionClass}`, { last }]}
           aria-label={labelFor?.(choice)}
           aria-checked={choice === value}
           aria-hidden={hidden}

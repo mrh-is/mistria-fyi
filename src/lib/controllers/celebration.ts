@@ -1,9 +1,8 @@
 import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
 import { celebrate, celebrateCategory } from "#lib/effects/celebrate.js";
 import { isCategoryComplete } from "#lib/engine/categories.js";
-import { userState } from "#lib/stores/user-state.svelte.js";
-
 import type { CategoryKey } from "#lib/engine/categories.js";
+import { userState } from "#lib/stores/user-state.svelte.js";
 
 /**
  * Runs a progress action & celebrates only what it finished: the category if it wasn’t complete
@@ -11,11 +10,11 @@ import type { CategoryKey } from "#lib/engine/categories.js";
  * two never overlap. Undo callbacks call the store directly, so undoing an untick stays quiet.
  * Returns the action's result.
  */
-export function celebrateProgress<Result>(
+export const celebrateProgress = <Result>(
   category: CategoryKey,
   action: () => Result,
   sections: readonly (() => boolean)[] = [],
-): Result {
+): Result => {
   const categoryWasComplete = isCategoryComplete(category, userState.progressContext);
   const sectionsWereComplete = sections.map((isComplete) => isComplete());
   const result = action();
@@ -27,4 +26,4 @@ export function celebrateProgress<Result>(
     void trackingReminders.checkInstall("milestone");
   }
   return result;
-}
+};

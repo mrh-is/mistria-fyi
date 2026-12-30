@@ -1,16 +1,17 @@
 <script lang="ts">
-  import { getOverallProgress } from "#lib/engine/categories.js";
-  import { formatNumber, formatPercent, formatPercentParts } from "#lib/utils/format.js";
   import { page } from "$app/state";
 
+  import { getOverallProgress } from "#lib/engine/categories.js";
   import type { AllProgress } from "#lib/engine/categories.js";
+  import { formatNumber, formatPercent, formatPercentParts } from "#lib/utils/format.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   let { progress }: { progress: AllProgress } = $props();
 
   let overall = $derived.by(() => {
     const sum = getOverallProgress(progress);
     const { completed, total } = sum;
-    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const pct = total > 0 ? Math.round((completed / total) * FULL_PERCENT) : 0;
     return { completed, pct, total };
   });
 </script>
@@ -22,15 +23,16 @@
   role="img"
 >
   <span class="overall-count" aria-hidden="true">
-    {formatNumber(overall.completed, page.data.locale)} / {formatNumber(
-      overall.total,
-      page.data.locale,
-    )}
+    {formatNumber(overall.completed, page.data.locale)} /
+    {formatNumber(overall.total, page.data.locale)}
   </span>
   <span class="overall-percent" aria-hidden="true">
     {#each formatPercentParts(overall.pct, page.data.locale) as part, index (index)}
-      {#if part.type === "percentSign"}<span class="overall-percent__sign">{part.value}</span
-        >{:else}{part.value}{/if}
+      {#if part.type === "percentSign"}
+        <span class="overall-percent__sign">{part.value}</span>
+      {:else}
+        {part.value}
+      {/if}
     {/each}
   </span>
 </div>

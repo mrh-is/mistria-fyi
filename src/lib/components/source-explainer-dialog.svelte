@@ -1,14 +1,14 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { SOURCE_FILTER_ICON } from "#lib/components/icon/index.js";
   import TagDialog from "#lib/components/tag-dialog.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import { DialogClose, DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
   import {
     sortSourceFiltersByLabel,
     sourceFilterLabel,
     sourceFilterMembersLabel,
   } from "#lib/data/source-filters.js";
-  import { page } from "$app/state";
-
   import type { SourceFilter } from "#lib/data/source-filters.js";
 
   let { filters, open = $bindable(false) }: { filters: readonly SourceFilter[]; open?: boolean } =
@@ -19,27 +19,27 @@
   <div class="inventory-tag__body">
     <div class="inventory-tag__heading">
       <span class="inventory-tag__overline">Field Guide inventory</span>
-      <Dialog.Title>Source types</Dialog.Title>
-      <Dialog.Description class="sr-only"
-        >The source types shown in the filter panel.</Dialog.Description
-      >
+      <DialogTitle>Source types</DialogTitle>
+      <DialogDescription class="sr-only">
+        The source types shown in the filter panel.
+      </DialogDescription>
     </div>
     <ul class="inventory-tag__list">
       {#each sortSourceFiltersByLabel(filters, page.data.locale) as filter (filter.id)}
-        {@const SourceIcon = SOURCE_FILTER_ICON[filter.id]}
+        {const SourceIcon = $derived(SOURCE_FILTER_ICON[filter.id])}
         <li>
           <SourceIcon class="size-4" />
           <div>
-            <strong>{sourceFilterLabel(filter.id, page.data.locale)}</strong><span
-              >{sourceFilterMembersLabel(filter, page.data.locale)}</span
-            >
+            <strong>{sourceFilterLabel(filter.id, page.data.locale)}</strong><span>
+              {sourceFilterMembersLabel(filter, page.data.locale)}
+            </span>
           </div>
         </li>
       {/each}
     </ul>
   </div>
   <div class="inventory-tag__footer">
-    <Dialog.Close class="inventory-tag__close">Got it</Dialog.Close>
+    <DialogClose class="inventory-tag__close">Got it</DialogClose>
   </div>
 </TagDialog>
 

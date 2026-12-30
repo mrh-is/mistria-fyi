@@ -61,10 +61,11 @@ shared build artifact.
 The `accessibility` job in `.github/workflows/ci.yml` runs in parallel shards against the `build`
 job's output, inside the official Playwright image for the locked Playwright version. It runs for
 pull requests that touch `src/`, `static/`, `tests/`, or their configs, main pushes, 03:17 UTC
-nightly, and manual dispatch. Playwright splits individual tests across two shards with
-`--shard=1/2` and `--shard=2/2` in fully parallel mode. The workflow test checks that the two shards
-cover every accessibility test exactly once. Keep any single test well under a shard’s runtime.
-Split long loops into one test per locale or route.
+nightly unless the night is [quiet](development-workflow.md#nightly-report), and manual dispatch.
+Playwright splits individual tests across two shards with `--shard=1/2` and `--shard=2/2` in fully
+parallel mode. The workflow test checks that the two shards cover every accessibility test exactly
+once. Keep any single test well under a shard’s runtime. Split long loops into one test per locale
+or route.
 
 Pull-request jobs have read-only repository access. Each shard publishes its JSON results as
 `accessibility-results-<index>`. Failed shards upload `accessibility-report-<index>`, containing the

@@ -8,7 +8,7 @@
   import QuickSettingsLanguagePicker from "#lib/components/quick-settings-language-picker.svelte";
   import QuickSettingsThemePicker from "#lib/components/quick-settings-theme-picker.svelte";
   import TagDialog from "#lib/components/tag-dialog.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import { DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
 
@@ -16,26 +16,30 @@
   let spoilerToggleChecked = $state(userState.state.showSpoilers);
 
   $effect(() => {
-    if (!confirmSpoilers) spoilerToggleChecked = userState.state.showSpoilers;
+    if (!confirmSpoilers) {
+      spoilerToggleChecked = userState.state.showSpoilers;
+    }
   });
 
-  function setSpoilers(checked: boolean): void {
-    if (checked === userState.state.showSpoilers) return;
+  const setSpoilers = (checked: boolean): void => {
+    if (checked === userState.state.showSpoilers) {
+      return;
+    }
     if (checked) {
       confirmSpoilers = true;
     } else {
       userState.toggleShowSpoilers();
     }
-  }
+  };
 </script>
 
 <TagDialog bind:open={confirmSpoilers} size="narrow">
   <div class="spoiler-tag__body">
     <div class="spoiler-tag__heading">
-      <Dialog.Title>Show spoilers?</Dialog.Title>
-      <Dialog.Description class="spoiler-tag__desc"
-        >This will reveal hidden content throughout the guide.</Dialog.Description
-      >
+      <DialogTitle>Show spoilers?</DialogTitle>
+      <DialogDescription class="spoiler-tag__desc">
+        This will reveal hidden content throughout the guide.
+      </DialogDescription>
     </div>
   </div>
   <div class="spoiler-tag__footer">
@@ -45,16 +49,20 @@
       onclick={() => {
         confirmSpoilers = false;
         spoilerToggleChecked = false;
-      }}><!-- @wc-context: settings spoilers cancel -->Never mind</button
+      }}
     >
+      <!-- @wc-context: settings spoilers cancel -->Never mind
+    </button>
     <button
       class="spoiler-tag__btn spoiler-tag__btn--confirm"
       type="button"
       onclick={() => {
         userState.toggleShowSpoilers();
         confirmSpoilers = false;
-      }}>Yes, show spoilers</button
+      }}
     >
+      Yes, show spoilers
+    </button>
   </div>
 </TagDialog>
 

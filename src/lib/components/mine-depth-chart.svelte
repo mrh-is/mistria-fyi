@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { SvelteSet } from "svelte/reactivity";
 
   import { meterInput } from "#lib/attachments/meter-input.js";
@@ -6,31 +7,30 @@
   import Stepper from "#lib/components/stepper.svelte";
   import { registerPageSearch } from "#lib/controllers/page-search.svelte.js";
   import { buildSourceChecklist } from "#lib/controllers/source-checklist.js";
+  import type { SourceChecklistRow } from "#lib/controllers/source-checklist/checklist-row.js";
   import { registerSourceFilters } from "#lib/controllers/source-filter-registration.svelte.js";
   import { trackerData } from "#lib/data/index.js";
   import { getName } from "#lib/data/names.js";
   import { filteredCounts, shelfFacts } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { isBiomeSource } from "#lib/presentation/mine-biome-sources.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber, requireEntry } from "#lib/utils/format.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { page } from "$app/state";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { AlmanacCategory, MinesBiomeId } from "#lib/types/tracker-data.js";
+  import { formatNumber, requireEntry } from "#lib/utils/format.js";
+  import { matchesName } from "#lib/utils/name-match.js";
 
-  function almanacItemIds(category: string): ReadonlySet<string> {
+  const almanacItemIds = (category: string): ReadonlySet<string> => {
     const { items } = requireEntry<string, AlmanacCategory>(
       trackerData.almanac,
       category,
       "almanac category",
     );
     return new Set(items.map(({ itemIds }) => itemIds[0]));
-  }
+  };
 
   let {
     floor,
@@ -45,12 +45,16 @@
   } = $props();
 
   const feedback = getFeedbackContext();
-  const biomes = trackerData.mines.biomes;
+  const { biomes } = trackerData.mines;
   const expandedBiomes = new SvelteSet<MinesBiomeId>();
   const furniture = almanacItemIds("furniture");
   const dishes = almanacItemIds("cooked_dishes");
+  const FLOORS_PER_RUNG = 20;
   let rungs = $derived(
-    Array.from({ length: Math.floor(max / 20) }, (_, index) => (index + 1) * 20),
+    Array.from(
+      { length: Math.floor(max / FLOORS_PER_RUNG) },
+      (_value, index) => (index + 1) * FLOORS_PER_RUNG,
+    ),
   );
   let preview = $state<number>();
   let shown = $derived(preview ?? floor);
@@ -80,19 +84,24 @@
     }),
   );
   let rows = $derived(
-    buildSourceChecklist(
-      userState.progressContext,
-      locale,
-      userState.state.showSpoilers,
-      undefined,
-      ({ id, obtainable, reportCategory, sources }) =>
+    buildSourceChecklist(userState.progressContext, locale, {
+      includes: ({ id, obtainable, reportCategory, sources }) =>
         obtainable &&
         (reportCategory === "recipe" ||
           reportCategory === "pet-skin" ||
           (reportCategory === "almanac-item" && (furniture.has(id) || dishes.has(id)))) &&
         sources.some((source) => biomes.some((biome) => isBiomeSource(source, biome))),
-    ),
+      showSpoilers: userState.state.showSpoilers,
+    }),
   );
+
+  const withBiomeSources = (
+    row: SourceChecklistRow,
+    biome: (typeof biomes)[number],
+  ): SourceChecklistRow => ({
+    ...row,
+    sources: row.sources.filter((source) => isBiomeSource(source, biome)),
+  });
 
   let sections = $derived(
     biomes.map((biome) => {
@@ -110,10 +119,7 @@
             isConditionVisible(row.visibility, userState.progressionState)) &&
             matchesName(row.name, search, locale)),
       );
-      const localRows = named.map((row) => ({
-        ...row,
-        sources: row.sources.filter((source) => isBiomeSource(source, biome)),
-      }));
+      const localRows = named.map((row) => withBiomeSources(row, biome));
       const matching = localRows.filter(({ sources }) =>
         sources.some((source) => toolbarState.showsSource(source)),
       );
@@ -143,7 +149,10 @@
     filtered: filteredCounts(
       sections.flatMap(({ localRows }) =>
         localRows.map((row) =>
-          shelfFacts(row, row.completed, userState.progressContext, toolbarState.showsSource),
+          shelfFacts(row, userState.progressContext, {
+            completed: row.completed,
+            showsSource: toolbarState.showsSource,
+          }),
         ),
       ),
     ),
@@ -171,8 +180,7 @@
       </Stepper>
     </div>
     <div
-      class="shaft"
-      class:scrubbing={preview !== undefined}
+      class={["shaft", { scrubbing: preview !== undefined }]}
       role="slider"
       tabindex="0"
       aria-label="Deepest floor"
@@ -188,7 +196,10 @@
       </svg>
       <span class="walls" aria-hidden="true"></span>
       {#each rungs as rung (rung)}
-        <span class="rung" style:inset-block-start={`${(100 * rung) / max}%`} aria-hidden="true"
+        <span
+          class="rung"
+          style:inset-block-start={`${(100 * rung) / max}%`}
+          aria-hidden="true"
         ></span>
       {/each}
       <span class="fill" style:block-size={`${(100 * shown) / max}%`} aria-hidden="true">
@@ -196,10 +207,22 @@
       </span>
     </div>
   {/if}
-  <ol class="biomes" class:searching={!!search}>
-    {#each sections as { biome, dishes: dishCount, furniture: furnitureCount, matching, name, nameMatch, petSkins, recipes, remaining } (biome.id)}
-      {@const start = formatNumber(biome.floors.start, locale)}
-      {@const end = formatNumber(biome.floors.end, locale)}
+  <ol class={["biomes", { searching: !!search }]}>
+    {#each
+      sections as {
+        biome,
+        dishes: dishCount,
+        furniture: furnitureCount,
+        matching,
+        name,
+        nameMatch,
+        petSkins,
+        recipes,
+        remaining,
+      } (biome.id)
+    }
+      {const start = $derived(formatNumber(biome.floors.start, locale))}
+      {const end = $derived(formatNumber(biome.floors.end, locale))}
       {#if !search || nameMatch || matching.length}
         <li>
           {#snippet heading()}
@@ -224,22 +247,26 @@
                 {@render heading()}
                 <span class="counts">
                   {#if recipes}
-                    {@const count = formatNumber(recipes, locale)}
+                    {const count = $derived(formatNumber(recipes, locale))}
                     <span>{plural(recipes, [`${count} recipe`, `${count} recipes`])}</span>
                   {/if}
                   {#if dishCount}
-                    {@const count = formatNumber(dishCount, locale)}
+                    {const count = $derived(formatNumber(dishCount, locale))}
                     <span>{plural(dishCount, [`${count} dish`, `${count} dishes`])}</span>
                   {/if}
                   {#if furnitureCount}
                     <span>{`${formatNumber(furnitureCount, locale)} furniture`}</span>
                   {/if}
                   {#if petSkins}
-                    {@const count = formatNumber(petSkins, locale)}
+                    {const count = $derived(formatNumber(petSkins, locale))}
                     <span>{plural(petSkins, [`${count} pet skin`, `${count} pet skins`])}</span>
                   {/if}
-                  <span class:finished={!remaining}>
-                    {#if remaining}{`${formatNumber(remaining, locale)} to do`}{:else}Nothing left{/if}
+                  <span class={{ finished: !remaining }}>
+                    {#if remaining}
+                      {`${formatNumber(remaining, locale)} to do`}
+                    {:else}
+                      Nothing left
+                    {/if}
                   </span>
                 </span>
               </summary>

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import FeedbackPicker from "#lib/components/feedback-picker.svelte";
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
-
 import type { ReportTarget } from "#lib/feedback/types.js";
 
 const metadata: ReportTarget = {
@@ -13,7 +12,7 @@ const metadata: ReportTarget = {
   page: "/recipes",
 };
 
-function registerVisibleElement(context: FeedbackContext): HTMLElement {
+const registerVisibleElement = (context: FeedbackContext): HTMLElement => {
   const element = document.createElement("div");
   element.getBoundingClientRect = () =>
     ({
@@ -29,9 +28,42 @@ function registerVisibleElement(context: FeedbackContext): HTMLElement {
   document.body.append(element);
   context.reportableAttachment(metadata)(element);
   return element;
-}
+};
 
-describe("FeedbackPicker", () => {
+const findPickerHighlight = async () => {
+  const context = new FeedbackContext();
+  const element = registerVisibleElement(context);
+  context.startPicking(vi.fn<() => void>());
+  const view = render(FeedbackPicker, { active: true, feedbackContext: context });
+
+  const target = await screen.findByRole("button", {
+    name: "Report feedback about Tomato Soup",
+  });
+  return { element, target, view };
+};
+
+const renderPickerWithClickListeners = () => {
+  const context = new FeedbackContext();
+  const element = registerVisibleElement(context);
+  const underlyingClick = vi.fn<() => void>();
+  const onSelect = vi.fn<() => void>();
+  element.addEventListener("click", underlyingClick);
+  context.startPicking(onSelect);
+  render(FeedbackPicker, { active: true, feedbackContext: context });
+  return { context, element, onSelect, underlyingClick };
+};
+
+const openPickerForKeyboardNavigation = async () => {
+  const context = new FeedbackContext();
+  const element = registerVisibleElement(context);
+  context.startPicking(vi.fn<() => void>());
+  render(FeedbackPicker, { active: true, feedbackContext: context });
+
+  const cancel = await screen.findByRole("button", { name: "Cancel item picker" });
+  return { cancel, element };
+};
+
+describe("<FeedbackPicker>", () => {
   beforeEach(() => {
     vi.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(1);
     vi.spyOn(globalThis, "cancelAnimationFrame").mockReturnValue(undefined);
@@ -47,18 +79,13 @@ describe("FeedbackPicker", () => {
     await fireEvent.resize(globalThis.window);
 
     expect(measure).not.toHaveBeenCalled();
+
     element.remove();
   });
 
   it("renders a highlight for each visible reportable element", async () => {
-    const context = new FeedbackContext();
-    const element = registerVisibleElement(context);
-    context.startPicking(vi.fn());
-    const view = render(FeedbackPicker, { active: true, feedbackContext: context });
+    const { element, target, view } = await findPickerHighlight();
 
-    const target = await screen.findByRole("button", {
-      name: "Report feedback about Tomato Soup",
-    });
     expect(target.style.left).toBe("12px");
     expect(target.style.top).toBe("100px");
     expect(target.style.width).toBe("300px");
@@ -69,13 +96,7 @@ describe("FeedbackPicker", () => {
   });
 
   it("selects the highlighted element without activating the underlying control", async () => {
-    const context = new FeedbackContext();
-    const element = registerVisibleElement(context);
-    const underlyingClick = vi.fn();
-    const onSelect = vi.fn();
-    element.addEventListener("click", underlyingClick);
-    context.startPicking(onSelect);
-    render(FeedbackPicker, { active: true, feedbackContext: context });
+    const { context, element, onSelect, underlyingClick } = renderPickerWithClickListeners();
 
     await fireEvent.click(
       await screen.findByRole("button", { name: "Report feedback about Tomato Soup" }),
@@ -84,12 +105,13 @@ describe("FeedbackPicker", () => {
     expect(onSelect).toHaveBeenCalledWith(metadata);
     expect(underlyingClick).not.toHaveBeenCalled();
     expect(context.isPicking).toBe(false);
+
     element.remove();
   });
 
   it("cancels with Escape", async () => {
     const context = new FeedbackContext();
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<() => void>();
     context.startPicking(onSelect);
     render(FeedbackPicker, { active: true, feedbackContext: context });
 
@@ -100,19 +122,18 @@ describe("FeedbackPicker", () => {
   });
 
   it("cycles focus between cancel and reportable elements", async () => {
-    const context = new FeedbackContext();
-    const element = registerVisibleElement(context);
-    context.startPicking(vi.fn());
-    render(FeedbackPicker, { active: true, feedbackContext: context });
-
-    const cancel = await screen.findByRole("button", { name: "Cancel item picker" });
+    const { cancel, element } = await openPickerForKeyboardNavigation();
     await waitFor(() => {
       expect(cancel).toHaveFocus();
     });
     await fireEvent.keyDown(document, { key: "Tab" });
+
     expect(screen.getByRole("button", { name: "Report feedback about Tomato Soup" })).toHaveFocus();
+
     await fireEvent.keyDown(document, { key: "Tab" });
+
     expect(cancel).toHaveFocus();
+
     element.remove();
   });
 
@@ -123,10 +144,11 @@ describe("FeedbackPicker", () => {
       ({ bottom: -1, height: 0, left: 0, right: 0, top: -1, width: 0, x: 0, y: -1 }) as DOMRect;
     document.body.append(element);
     context.reportableAttachment(metadata)(element);
-    context.startPicking(vi.fn());
+    context.startPicking(vi.fn<() => void>());
     render(FeedbackPicker, { active: true, feedbackContext: context });
 
     expect(screen.queryByRole("button", { name: "Report feedback about Tomato Soup" })).toBeNull();
+
     element.remove();
   });
 });

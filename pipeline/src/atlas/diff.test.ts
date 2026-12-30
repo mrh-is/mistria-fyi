@@ -1,25 +1,29 @@
 import { describe, expect, it } from "vitest";
 
 import { diffAtlases } from "./diff.js";
+import type { AssetAtlas, FiddleFileInventory } from "./inventory.js";
 import { renderDiff, shapeDelta } from "./render.js";
 
-import type { AssetAtlas, FiddleFileInventory } from "./inventory.js";
+const fiddleFile = (rootPath: string, keys: Record<string, string>): FiddleFileInventory => ({
+  claims: [],
+  keys,
+  rootPath,
+  sourceFile: `${rootPath}.toml`,
+});
 
-function fiddleFile(rootPath: string, keys: Record<string, string>): FiddleFileInventory {
-  return { claims: [], keys, rootPath, sourceFile: `${rootPath}.toml` };
-}
-
-function atlas(version: string, files: string[], fiddle: FiddleFileInventory[]): AssetAtlas {
-  return { fiddle, folders: [{ extensions: {}, files, name: "fiddle" }], version };
-}
+const atlas = (version: string, files: string[], fiddle: FiddleFileInventory[]): AssetAtlas => ({
+  fiddle,
+  folders: [{ extensions: {}, files, name: "fiddle" }],
+  version,
+});
 
 const before = atlas(
   "1.0.0",
   ["fiddle/kept.toml", "fiddle/gone.toml"],
   [
     fiddleFile("kept", { dropped: "string", same: "number", widened: "{name: string}" }),
-    fiddleFile("gone", { a: "string" }),
-    fiddleFile("steady", { a: "string" }),
+    fiddleFile("gone", { name: "string" }),
+    fiddleFile("steady", { name: "string" }),
   ],
 );
 const after = atlas(
@@ -31,14 +35,14 @@ const after = atlas(
       same: "number",
       widened: "{gold: boolean, name: string}",
     }),
-    fiddleFile("new", { a: "string" }),
-    fiddleFile("steady", { a: "string" }),
+    fiddleFile("new", { name: "string" }),
+    fiddleFile("steady", { name: "string" }),
   ],
 );
 
-describe("diffAtlases", () => {
+describe(diffAtlases, () => {
   it("reports added & removed files, roots, & keys, and reshaped keys", () => {
-    expect(diffAtlases(before, after)).toEqual({
+    expect(diffAtlases(before, after)).toStrictEqual({
       after: "1.1.0",
       before: "1.0.0",
       fiddle: {
@@ -62,12 +66,12 @@ describe("diffAtlases", () => {
   it("reports nothing between identical atlases", () => {
     const diff = diffAtlases(after, after);
 
-    expect(diff.files).toEqual({ added: [], removed: [] });
-    expect(diff.fiddle).toEqual({ added: [], changed: [], removed: [] });
+    expect(diff.files).toStrictEqual({ added: [], removed: [] });
+    expect(diff.fiddle).toStrictEqual({ added: [], changed: [], removed: [] });
   });
 });
 
-describe("renderDiff", () => {
+describe(renderDiff, () => {
   it("summarizes each kind of change", () => {
     const markdown = renderDiff(diffAtlases(before, after));
 
@@ -78,7 +82,7 @@ describe("renderDiff", () => {
   });
 });
 
-describe("shapeDelta", () => {
+describe(shapeDelta, () => {
   it("trims a wide shape to the span that changed", () => {
     const shared = "x".repeat(100);
     const [beforeDelta, afterDelta] = shapeDelta(

@@ -2,40 +2,41 @@
   import IconCheck from "@tabler/icons-svelte-runes/icons/check";
   import IconCopy from "@tabler/icons-svelte-runes/icons/copy";
 
-  import { copiedFromPath, SAVE_FOLDERS } from "#lib/sync/save-folders.js";
-
-  import type { SaveFolderPlatform } from "#lib/sync/save-folders.js";
+  import { SAVE_FOLDERS, copiedFromPath } from "#lib/sync/save-folders.js";
+  import type { SaveFolderInstall } from "#lib/sync/save-folders.js";
 
   let {
     copied = $bindable(false),
-    platform,
+    install,
   }: {
     /** Set by the button, or by copying the path by hand. */
     copied?: boolean;
-    platform: SaveFolderPlatform;
+    install: SaveFolderInstall;
   } = $props();
 
   let pathEl = $state<HTMLElement>();
 
-  const folder = $derived(SAVE_FOLDERS[platform]);
+  const folder = $derived(SAVE_FOLDERS[install]);
 
-  async function copyPath(): Promise<void> {
+  const copyPath = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(folder);
     } catch {
       // The path stays selectable to copy by hand if the clipboard is blocked.
     }
     copied = true;
-  }
+  };
 
-  function handleCopyEvent(): void {
-    if (pathEl && copiedFromPath(document.getSelection(), pathEl)) copied = true;
-  }
+  const handleCopyEvent = (): void => {
+    if (pathEl && copiedFromPath(document.getSelection(), pathEl)) {
+      copied = true;
+    }
+  };
 </script>
 
 <svelte:document oncopy={handleCopyEvent} />
 
-<div class="save-folder" class:save-folder--copied={copied}>
+<div class={["save-folder", { "save-folder--copied": copied }]}>
   <code bind:this={pathEl}>{folder}</code>
   <button type="button" class="save-folder__copy" onclick={copyPath}>
     {#if copied}

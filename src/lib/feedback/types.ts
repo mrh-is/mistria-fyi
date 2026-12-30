@@ -3,7 +3,7 @@
  * bodies, so they never come from a localized name (and never vary between "pet skin" & "pet
  * skins" for the same concept).
  */
-export const REPORT_CATEGORIES = [
+const REPORT_CATEGORIES = [
   "almanac",
   "almanac-item",
   "animal",
@@ -34,16 +34,18 @@ export const REPORT_CATEGORIES = [
   "villager",
 ] as const;
 
-export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
+type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
-export interface ReportTarget {
-  category: ReportCategory;
-  displayName: string;
-  entityId?: string;
-  extra?: Record<string, number | string>;
-  page: string;
+interface ReportTarget {
+  readonly category: ReportCategory;
+  readonly displayName: string;
+  readonly entityId?: string;
+  readonly extra?: Readonly<Record<string, number | string>>;
+  readonly page: string;
 }
 
-export function isReportCategory(value: string): value is ReportCategory {
-  return (REPORT_CATEGORIES as readonly string[]).includes(value);
-}
+const isReportCategory = (value: string): value is ReportCategory =>
+  (REPORT_CATEGORIES as readonly string[]).includes(value);
+
+export { isReportCategory, REPORT_CATEGORIES };
+export type { ReportCategory, ReportTarget };

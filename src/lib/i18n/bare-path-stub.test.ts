@@ -1,14 +1,15 @@
 import { runInNewContext } from "node:vm";
+
 import { render } from "svelte/server";
 import { describe, expect, it, vi } from "vitest";
 
 import SeoHead from "../components/seo-head.svelte";
-import { pageMetadata, SITE_ORIGIN } from "../data/page-metadata.js";
+import { SITE_ORIGIN, pageMetadata } from "../data/page-metadata.js";
 import { inlineScriptHashes } from "../security/inline-scripts.js";
 import { LOCALE_CODES } from "../types/locale.js";
 import {
-  BARE_PATH_STUB_SCRIPT,
   BARE_PATHS,
+  BARE_PATH_STUB_SCRIPT,
   barePathStubFile,
   renderBarePathStub,
 } from "./bare-path-stub.js";
@@ -21,22 +22,24 @@ interface Visit {
 }
 
 /** Runs the stub's inline script against `visit` and returns the URL it replaced itself with. */
-function landingUrl({ cookie = "", languages = [], url }: Visit): string {
+const landingUrl = ({ cookie = "", languages = [], url }: Visit): string => {
   const { hash, pathname, search } = new URL(url, "https://mistria.fyi");
-  const replace = vi.fn();
+  const replace = vi.fn<(url: string) => void>();
   // The exact script text the stub ships, run with only the browser globals it reads.
   runInNewContext(BARE_PATH_STUB_SCRIPT, {
     document: { cookie },
     location: { hash, pathname, replace, search },
     navigator: { languages },
   });
+
   expect(replace).toHaveBeenCalledTimes(1);
-  return String(replace.mock.calls[0]?.[0]);
-}
+
+  return replace.mock.calls[0]?.[0];
+};
 
 describe("bare paths", () => {
   it("covers the root and every prerendered route's bare slug", () => {
-    expect(BARE_PATHS).toEqual(["/", ...PRERENDERED_ROUTES.filter((route) => route !== "")]);
+    expect(BARE_PATHS).toStrictEqual(["/", ...PRERENDERED_ROUTES.filter((route) => route !== "")]);
   });
 
   it.each([
@@ -105,13 +108,16 @@ describe("bare-path stub script", () => {
 });
 
 /** Every `<link rel="alternate">` in `html`, as sorted `hreflang href` pairs. */
-function alternates(html: string): string[] {
-  return [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/?>/g)]
+const alternates = (html: string): string[] =>
+  [
+    ...html.matchAll(
+      /<link rel="alternate" hreflang="(?<hreflang>[^"]+)" href="(?<href>[^"]+)"\/?>/gu,
+    ),
+  ]
     .map(([, hreflang, href]) => `${hreflang} ${href}`)
     .toSorted();
-}
 
-describe("renderBarePathStub", () => {
+describe(renderBarePathStub, () => {
   it.each([
     ["/almanac", "/ja/almanac"],
     ["/", "/zh-Hant"],
@@ -122,9 +128,10 @@ describe("renderBarePathStub", () => {
       const { head } = render(SeoHead, { props: { metadata, pathname: localizedPath } });
 
       const stubAlternates = alternates(renderBarePathStub(barePath));
+
       expect(stubAlternates).toHaveLength(LOCALE_CODES.length + 1);
       expect(stubAlternates).toContain(`x-default ${new URL(barePath, SITE_ORIGIN).href}`);
-      expect(stubAlternates).toEqual(alternates(head));
+      expect(stubAlternates).toStrictEqual(alternates(head));
     },
   );
 
@@ -132,8 +139,9 @@ describe("renderBarePathStub", () => {
     const hashes = new Set(
       BARE_PATHS.flatMap((barePath) => inlineScriptHashes(renderBarePathStub(barePath))),
     );
+
     expect(hashes.size).toBe(1);
-    expect(inlineScriptHashes(renderBarePathStub("/"))).toEqual(
+    expect(inlineScriptHashes(renderBarePathStub("/"))).toStrictEqual(
       inlineScriptHashes(`<script>${BARE_PATH_STUB_SCRIPT}</script>`),
     );
   });
@@ -143,6 +151,7 @@ describe("renderBarePathStub", () => {
     for (const locale of LOCALE_CODES) {
       expect(html).toContain(`href="/${locale}/almanac" hreflang="${locale}" lang="${locale}"`);
     }
+
     expect(renderBarePathStub("/")).toContain('href="/zh-Hans" hreflang="zh-Hans"');
   });
 });

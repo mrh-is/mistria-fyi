@@ -2,6 +2,8 @@ version: 2
 updates:
   # Routine upgrades are batched manually. A zero limit disables version-update PRs while
   # retaining security-update PRs (repository security updates must remain enabled).
+  # Explicit labels replace Dependabot's defaults, which would recreate the retired
+  # `javascript` & `github_actions` ecosystem labels (#756).
   - package-ecosystem: npm
     directories:
       - /
@@ -9,11 +11,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+    labels:
+      - dependencies
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+    labels:
+      - dependencies
     groups:
       github-actions:
         patterns:

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { trackedTestFiles } from "./tracked-test-files.js";
@@ -19,9 +20,9 @@ const root = join(import.meta.dirname, "..");
 const isolatedRoots = ["eslint-rules/", "scripts/", "src/", "tests/"];
 
 /** Test files in a shared-registry project, including ones directly under each root. */
-function sharedRegistryFiles(): string[] {
+const sharedRegistryFiles = (): string[] =>
   // A `dir/**/*.test.ts` pathspec skips files directly in `dir/`, so list every test & filter.
-  return trackedTestFiles(root)
+  trackedTestFiles(root)
     .filter((file) =>
       ["eslint-rules/", "pipeline/", "scripts/", "src/", "tests/"].some((dir) =>
         file.startsWith(dir),
@@ -35,7 +36,6 @@ function sharedRegistryFiles(): string[] {
           isolatedRoots.some((dir) => file.startsWith(dir))
         ),
     );
-}
 
 const registryCall = /\bvi\.(?:mock|doMock|unmock|doUnmock|resetModules)\(/u;
 
@@ -44,14 +44,15 @@ describe("shared module registries", () => {
     const offenders = sharedRegistryFiles().filter((file) =>
       registryCall.test(readFileSync(join(root, file), "utf8")),
     );
+
     expect(
       offenders,
       "Rename these to *.isolated.test.ts or *.isolated.client.test.ts (in pipeline/, add an isolated project)",
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it("finds the files it guards", () => {
-    expect(sharedRegistryFiles()).toEqual(
+    expect(sharedRegistryFiles()).toStrictEqual(
       expect.arrayContaining([
         "src/lib/engine/progress.test.ts",
         "src/routes/data/backup-card.client.test.ts",

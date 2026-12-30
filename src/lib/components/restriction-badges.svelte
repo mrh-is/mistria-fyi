@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { restrictionWeatherIcon } from "#lib/components/icon/icon-maps.js";
-  import { Icon } from "#lib/components/icon/index.js";
-  import { weathersForSeason } from "#lib/engine/world-state.js";
-  import { seasonLabel, timeRangeLabel, weatherLabel } from "#lib/utils/format.js";
   import { page } from "$app/state";
 
+  import { restrictionWeatherIcon } from "#lib/components/icon/icon-maps.js";
   import type { AppIcon } from "#lib/components/icon/icon-maps.js";
+  import { Icon } from "#lib/components/icon/index.js";
   import type { DisplayBadges } from "#lib/engine/availability-condition.js";
+  import { weathersForSeason } from "#lib/engine/world-state.js";
   import type { Season, Weather } from "#lib/types/tracker-data.js";
+  import { seasonLabel, timeRangeLabel, weatherLabel } from "#lib/utils/format.js";
 
   let {
     badges,
@@ -20,19 +20,18 @@
 
   type Chip =
     | { icons: AppIcon[]; kind: "weathers"; label: string }
-    | { kind: "seasons"; label: string; seasons: Season[] }
+    | { kind: "seasons"; label: string; seasons: readonly Season[] }
     | { kind: "time"; label: string };
 
-  function isAllSeasons(seasons: Season[]): boolean {
-    return ALL_SEASONS.every((s) => seasons.includes(s));
-  }
+  const isAllSeasons = (seasons: readonly Season[]): boolean =>
+    ALL_SEASONS.every((season) => seasons.includes(season));
 
-  function isAllWeathers(weathers: Weather[], seasons?: Season[]): boolean {
+  const isAllWeathers = (weathers: readonly Weather[], seasons?: readonly Season[]): boolean => {
     const availableWeathers = seasons?.length
       ? [...new Set(seasons.flatMap((season) => weathersForSeason(season)))]
       : ALL_WEATHERS;
     return availableWeathers.every((weather) => weathers.includes(weather));
-  }
+  };
 
   let chips: Chip[] = $derived.by(() => {
     const result: Chip[] = [];
@@ -47,12 +46,14 @@
 
     if (badges.weathers && !isAllWeathers(badges.weathers, badges.seasons)) {
       const seasons = badges.seasons ?? [];
-      const weathers = ALL_WEATHERS.filter((w) => badges.weathers?.includes(w));
+      const weathers = ALL_WEATHERS.filter((weather) => badges.weathers?.includes(weather));
       result.push({
-        icons: weathers.map((w) => restrictionWeatherIcon(w, seasons)),
+        icons: weathers.map((weather) => restrictionWeatherIcon(weather, seasons)),
         kind: "weathers",
         label: weathers
-          .map((w) => weatherLabel(w, badges.seasons?.length === 1 ? badges.seasons[0] : undefined))
+          .map((weather) =>
+            weatherLabel(weather, badges.seasons?.length === 1 ? badges.seasons[0] : undefined),
+          )
           .join(", "),
       });
     }

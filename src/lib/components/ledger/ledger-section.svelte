@@ -1,35 +1,37 @@
 <script lang="ts" generics="T extends LedgerPlacement & { key: string; obtainable: boolean }">
   import { tick, untrack } from "svelte";
+  import type { Snippet } from "svelte";
 
   import { Icon, SOURCE_FILTER_ICON } from "#lib/components/icon/index.js";
   import {
+    gridTracks,
+    picksOut,
+    rowColumns,
+    sprigFor,
+    timetable,
+  } from "#lib/components/ledger/ledger-columns.js";
+  import type { ColumnOptions } from "#lib/components/ledger/ledger-columns.js";
+  import {
     getLedgerIndexContext,
-    LEDGER_ARRIVAL_EVENT,
-    LEDGER_MOUNT_EVENT,
+    onLedgerRequests,
     setLedgerSectionContext,
   } from "#lib/components/ledger/ledger-context.js";
-  import {
-    REVEAL_ROWS,
-    viewportWindow,
-    windowAround,
-  } from "#lib/components/ledger/ledger-row-window.js";
+  import { isStuck, observeHeight, shelfUnderHead } from "#lib/components/ledger/ledger-head.js";
+  import { LedgerRowWindows } from "#lib/components/ledger/ledger-row-windows.svelte.js";
+  import { ShelfFolds } from "#lib/components/ledger/shelf-folds.svelte.js";
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
   import { sourceFilterLabel } from "#lib/data/source-filters.js";
+  import type { SourceFilterId } from "#lib/data/source-filters.js";
+  import { SHELVES } from "#lib/engine/shelves.js";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import plural from "#lib/i18n/catalogs/plural.js";
-  import { ledgerColumn, ledgerColumnFamily, ledgerShelf } from "#lib/presentation/ledger.js";
+  import { groupByShelf, ledgerColumnFamily } from "#lib/presentation/ledger.js";
+  import type { LedgerColumn, LedgerPlacement } from "#lib/presentation/ledger.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-
-  import type { Snippet } from "svelte";
-  import type { Attachment } from "svelte/attachments";
-
-  import type { RowWindow } from "#lib/components/ledger/ledger-row-window.js";
-  import type { SourceFilterId } from "#lib/data/source-filters.js";
-  import type { Shelf } from "#lib/engine/shelves.js";
-  import type { LedgerColumn, LedgerPlacement } from "#lib/presentation/ledger.js";
   import type { LocaleCode } from "#lib/types/locale.js";
+  import { formatNumber } from "#lib/utils/format.js";
 
   let {
     categoryDetails = false,
@@ -96,7 +98,6 @@
     visible: (entry: T) => boolean;
   } = $props();
 
-  const shelves: readonly Shelf[] = ["todo", "notNow", "completed"];
   const instance = $props.id();
   const index = getLedgerIndexContext();
   setLedgerSectionContext({
@@ -107,31 +108,21 @@
       return contextualFamily;
     },
   });
-  const SPRIG_COUNT = 6;
-  // Every shelf a Find match revealed stays open, so a later match elsewhere doesn't close it.
-  const revealedShelves = $state<Partial<Record<Shelf, boolean>>>({});
+  const folds = new ShelfFolds(() => openedShelf);
   const highlights = $state<Partial<Record<Shelf, LedgerColumn>>>({});
-  let groups = $derived.by(() => {
-    const grouped: Record<Shelf, T[]> = { completed: [], notNow: [], todo: [] };
-    for (const entry of rows) {
-      if (
-        (entry.obtainable || toolbarState.showUnobtainable) &&
-        toolbarState.matchesSourceFilters(entry.sources)
-      ) {
-        grouped[ledgerShelf(entry, toolbarState.showsSource)].push(entry);
-      }
-    }
-    // Spoilered rows gather at their shelf's foot, so an alphabetical slot can't hint at a name.
-    if (!userState.state.showSpoilers) {
-      for (const shelf of shelves) {
-        grouped[shelf] = [
-          ...grouped[shelf].filter((entry) => !entry.spoilered),
-          ...grouped[shelf].filter((entry) => entry.spoilered),
-        ];
-      }
-    }
-    return grouped;
-  });
+  let groups = $derived(
+    groupByShelf(
+      rows.filter(
+        ({ obtainable, sources }) =>
+          (obtainable || toolbarState.showUnobtainable) &&
+          toolbarState.matchesSourceFilters(sources),
+      ),
+      {
+        coverLast: !userState.state.showSpoilers,
+        showsSource: toolbarState.showsSource,
+      },
+    ),
+  );
   let isSearching = $derived(Boolean(toolbarState.searchQuery));
   let matches = $derived(
     isSearching
@@ -142,7 +133,7 @@
         }
       : groups,
   );
-  let hasRows = $derived(shelves.some((shelf) => matches[shelf].length > 0));
+  let hasRows = $derived(SHELVES.some((shelf) => matches[shelf].length > 0));
   let todoCount = $derived(groups.todo.filter(countsRow).length);
   let expanded = $derived(open || (isSearching && (!place || hasRows)));
   let showTable = $derived(open || (isSearching && hasRows));
@@ -151,32 +142,21 @@
    * that opens it, so a phone doesn't spend a screen on heads, folds, & dividers.
    */
   let soleClosedShelf = $derived.by((): Shelf | undefined => {
-    if (!isSearching || collapsible || contents || subsection) return undefined;
-    const found = shelves.filter((shelf) => matches[shelf].length > 0);
+    if (!isSearching || collapsible || contents || subsection) {
+      return undefined;
+    }
+    const found = SHELVES.filter((shelf) => matches[shelf].length > 0);
     const [shelf] = found;
-    if (found.length !== 1 || shelf === undefined || shelf === "todo") return undefined;
-    if (shelfOpen(shelf)) return undefined;
-    return shelf;
+    return found.length !== 1 || shelf === "todo" || folds.isOpen(shelf) ? undefined : shelf;
   });
   let line = $derived(
     covered || soleClosedShelf !== undefined || ((folded || subsection) && !expanded),
   );
   let headHeight = $state(0);
 
-  /*
-   * The head's height from the observer's own measurement. `bind:offsetHeight` reads layout in each
-   * callback, which forces a layout per section on a page with hundreds of them.
-   */
-  function measureHead(element: HTMLElement): () => void {
-    const observer = new ResizeObserver(([entry]) => {
-      const height = entry?.borderBoxSize[0]?.blockSize;
-      if (height !== undefined && height > 0) headHeight = height;
-    });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
-  }
+  const measureHead = observeHeight((height) => {
+    headHeight = height;
+  });
 
   /*
    * A finished section has nothing on To do, so once it's opened, the shelf holding its rows opens
@@ -184,86 +164,83 @@
    */
   let openedShelf = $derived(
     folded && open && matches.todo.length === 0
-      ? shelves.find((shelf) => matches[shelf].length > 0)
+      ? SHELVES.find((shelf) => matches[shelf].length > 0)
       : undefined,
   );
 
-  async function openFromLine(): Promise<void> {
-    if (soleClosedShelf) revealShelf(soleClosedShelf);
+  const openFromLine = async (): Promise<void> => {
+    if (soleClosedShelf) {
+      folds.reveal(soleClosedShelf);
+    }
     open = true;
     await tick();
     head?.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
-  }
+  };
 
-  async function fold(): Promise<void> {
+  const fold = async (): Promise<void> => {
     open = false;
     await tick();
     const heading = head?.querySelector<HTMLElement>("h3");
     // Folding from deep in a long section leaves its line above the screen, so bring it back.
-    if (head && head.getBoundingClientRect().top < 0) head.scrollIntoView({ block: "center" });
+    if (head && head.getBoundingClientRect().top < 0) {
+      head.scrollIntoView({ block: "center" });
+    }
     heading?.focus({ preventScroll: true });
-  }
+  };
 
-  // Keep a bounded set of reading rows mounted while a search temporarily hides them.
-  const readingWindows = $state<Partial<Record<Shelf, RowWindow>>>({});
-  const searchWindows = $state<Partial<Record<Shelf, RowWindow>>>({});
+  const windows = new LedgerRowWindows<T>({
+    get groups() {
+      return groups;
+    },
+    get isSearching() {
+      return isSearching;
+    },
+    get matches() {
+      return matches;
+    },
+  });
   $effect.pre(() => {
     void toolbarState.searchQuery;
-    for (const shelf of shelves) searchWindows[shelf] = undefined;
+    windows.clearSearch();
   });
 
-  /*
-   * Whether the reader last opened or closed each shelf with its summary. It overrides the shelf's
-   * default until something reveals the shelf, and it outlives the fold, so a search that prints
-   * the shelf as one line hands it back as the reader left it.
-   */
-  const toggledOpen = $state<Record<Shelf, boolean | undefined>>({
-    completed: undefined,
-    notNow: undefined,
-    todo: undefined,
-  });
-
-  function revealShelf(shelf: Shelf): void {
-    revealedShelves[shelf] = true;
-    toggledOpen[shelf] = undefined;
-  }
-
-  function openLinkedSection(): void {
-    if (!open) open = true;
-    if (toggledOpen.completed === undefined) revealedShelves.completed = true;
-  }
+  const openLinkedSection = (): void => {
+    if (!open) {
+      open = true;
+    }
+    folds.revealUntouched("completed");
+  };
 
   $effect(() => {
-    if (openOnArrival) untrack(openLinkedSection);
+    if (openOnArrival) {
+      untrack(openLinkedSection);
+    }
   });
 
-  /** Whether a fold is open: the reader's last toggle, or else what revealed or forced it. */
-  function shelfOpen(shelf: Shelf): boolean {
-    return toggledOpen[shelf] ?? (revealedShelves[shelf] === true || openedShelf === shelf);
-  }
-
-  async function toggleShelf(event: Event, shelf: Shelf): Promise<void> {
-    const details = event.currentTarget;
-    if (!(details instanceof HTMLDetailsElement)) return;
-    const opened = details.open;
-    if (opened === shelfOpen(shelf)) return;
-    const focused = details.contains(document.activeElement);
-    toggledOpen[shelf] = opened;
-    if (!opened) revealedShelves[shelf] = false;
-    scheduleShelfRead();
-    if (!opened && focused && line) {
-      await tick();
-      const active = document.activeElement;
-      if (line && (active === document.body || details.contains(active))) {
-        head?.querySelector<HTMLElement>(".line-button")?.focus({ preventScroll: true });
-      }
+  /** Folding a shelf can leave its section as one line, which then takes the focus the fold had. */
+  const refocusLine = async (details: HTMLDetailsElement): Promise<void> => {
+    await tick();
+    const active = document.activeElement;
+    if (line && (active === document.body || details.contains(active))) {
+      head?.querySelector<HTMLElement>(".line-button")?.focus({ preventScroll: true });
     }
-  }
+  };
 
-  function shelfShown(shelf: Shelf): boolean {
-    if (!expanded || line) return false;
-    return shelf === "todo" || shelfOpen(shelf);
-  }
+  const toggleShelf = (event: Event, shelf: Shelf): void => {
+    const details = event.currentTarget;
+    if (!(details instanceof HTMLDetailsElement) || details.open === folds.isOpen(shelf)) {
+      return;
+    }
+    const focused = details.contains(document.activeElement);
+    folds.toggle(shelf, details.open);
+    scheduleShelfRead();
+    if (!details.open && focused && line) {
+      void refocusLine(details);
+    }
+  };
+
+  const shelfShown = (shelf: Shelf): boolean =>
+    expanded && !line && (shelf === "todo" || folds.isOpen(shelf));
 
   // Search can expand hundreds of places. Only explicit opens seed a window before layout.
   const wasShown = untrack((): Record<Shelf, boolean> => ({
@@ -272,196 +249,37 @@
     todo: !collapsible && !folded,
   }));
   $effect.pre(() => {
-    const duringSearch = isSearching;
     const opened = open;
-    for (const shelf of shelves) {
+    for (const shelf of SHELVES) {
       const shown = shelfShown(shelf);
       if (shown && !wasShown[shelf] && (opened || shelf !== "todo")) {
         untrack(() => {
-          if (duringSearch) {
-            searchWindows[shelf] ??= { start: 0, end: REVEAL_ROWS };
-          } else {
-            readingWindows[shelf] ??= { start: 0, end: REVEAL_ROWS };
-          }
+          windows.seed(shelf);
         });
       }
       wasShown[shelf] = shown;
     }
   });
 
-  function rowWindow(shelf: Shelf): RowWindow {
-    const window = (isSearching ? searchWindows : readingWindows)[shelf];
-    const count = matches[shelf].length;
-    return { start: Math.min(window?.start ?? 0, count), end: Math.min(window?.end ?? 0, count) };
-  }
-
-  // A focused row the window has scrolled past stays mounted, so focus never falls to the body.
-  const focusedRows = $state<Partial<Record<Shelf, string>>>({});
-  let focusedPage = $state<{ button: HTMLElement; key: string; next: boolean; shelf: Shelf }>();
-
-  function mountedEntries(shelf: Shelf, onScreen: readonly T[]): T[] {
-    const kept = isSearching ? readingWindows[shelf] : undefined;
-    const focused = focusedRows[shelf];
-    const keys = new Set(onScreen.map(({ key }) => key));
-    if (!kept && (focused === undefined || keys.has(focused))) return [...onScreen];
-    return groups[shelf].filter(
-      (entry, rowIndex) =>
-        (kept !== undefined && rowIndex >= kept.start && rowIndex < kept.end) ||
-        keys.has(entry.key) ||
-        entry.key === focused,
-    );
-  }
-
-  function focusedRowKey(element: HTMLElement): string | undefined {
-    const active = document.activeElement;
-    if (!active || !element.contains(active)) return undefined;
-    return active.closest<HTMLElement>("[data-ledger-key]")?.dataset.ledgerKey;
-  }
-
-  /** Watch the entire shelf, so a jump can mount rows in the middle of either spacer. */
-  function watchRows(shelf: Shelf, count: number, query: string): Attachment<HTMLElement> {
-    return (element) => {
-      const windows = query ? searchWindows : readingWindows;
-      const before = element.querySelector<HTMLElement>("[data-rows-before]");
-      const after = element.querySelector<HTMLElement>("[data-rows-after]");
-      if (!before || !after) return;
-      const listeners = new AbortController();
-      let nearby = false;
-      let frame: number | undefined;
-
-      function measure(): void {
-        frame = undefined;
-        if (!before || !after || !nearby) return;
-        const leading = before.getBoundingClientRect();
-        const trailing = after.getBoundingClientRect();
-        const estimate = Number(getComputedStyle(element).getPropertyValue("--ledger-row-pixels"));
-        if (!(estimate > 0)) return;
-        const current = untrack(() => rowWindow(shelf));
-        const next = viewportWindow(
-          count,
-          current,
-          leading.top,
-          leading.bottom,
-          trailing.top,
-          estimate,
-          globalThis.innerHeight,
-        );
-        if (!next && element.contains(document.activeElement)) return;
-        const focused = focusedRowKey(element);
-        if (focusedRows[shelf] !== focused) focusedRows[shelf] = focused;
-        if (windows[shelf]?.start === next?.start && windows[shelf]?.end === next?.end) return;
-        windows[shelf] = next;
-      }
-
-      function schedule(): void {
-        frame ??= requestAnimationFrame(measure);
-      }
-
-      const resize = new ResizeObserver(schedule);
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry) return;
-          nearby = entry.isIntersecting;
-          if (nearby) {
-            globalThis.addEventListener("scroll", schedule, {
-              passive: true,
-              signal: listeners.signal,
-            });
-            globalThis.addEventListener("resize", schedule, { signal: listeners.signal });
-            resize.observe(element);
-            schedule();
-          } else {
-            globalThis.removeEventListener("scroll", schedule);
-            globalThis.removeEventListener("resize", schedule);
-            resize.unobserve(element);
-            if (!element.contains(document.activeElement)) windows[shelf] = undefined;
-          }
-        },
-        { rootMargin: "100% 0px" },
-      );
-      observer.observe(element);
-      return () => {
-        observer.disconnect();
-        resize.disconnect();
-        listeners.abort();
-        if (frame !== undefined) cancelAnimationFrame(frame);
-      };
-    };
-  }
-
   /** Mount the window containing the restored row before the scroll controller measures it. */
-  function mountThrough(key: string): void {
-    for (const shelf of shelves) {
-      const rowIndex = groups[shelf].findIndex((entry) => entry.key === key);
-      if (rowIndex === -1) continue;
-      // Writing an unchanged open value runs the page's history setter during its restore.
-      if (!open) open = true;
-      if (shelf !== "todo") revealShelf(shelf);
-      const window = readingWindows[shelf];
-      if (!window || rowIndex < window.start || rowIndex >= window.end) {
-        readingWindows[shelf] = windowAround(rowIndex, groups[shelf].length);
-      }
+  const mountThrough = (key: string): void => {
+    const shelf = windows.reveal(key);
+    if (!shelf) {
       return;
     }
-  }
-
-  function rememberPage(shelf: Shelf, next: boolean): Attachment<HTMLButtonElement> {
-    return (button) => {
-      function remember(): void {
-        // Focus can scroll the button into view and move the window before activation.
-        const window = rowWindow(shelf);
-        const entry = matches[shelf][next ? window.end : window.start - 1];
-        if (entry) focusedPage = { button, key: entry.key, next, shelf };
-      }
-
-      function forget(): void {
-        if (focusedPage?.button === button) focusedPage = undefined;
-      }
-
-      button.addEventListener("focus", remember);
-      button.addEventListener("blur", forget);
-      return () => {
-        button.removeEventListener("focus", remember);
-        button.removeEventListener("blur", forget);
-        forget();
-      };
-    };
-  }
-
-  async function focusPage(event: MouseEvent, shelf: Shelf, boundaryIndex: number): Promise<void> {
-    const trigger = event.currentTarget;
-    const entries = matches[shelf];
-    let rowIndex = boundaryIndex;
-    if (focusedPage && focusedPage.button === trigger) {
-      const key = focusedPage.key;
-      const rememberedIndex = entries.findIndex((entry) => entry.key === key);
-      if (rememberedIndex !== -1) rowIndex = rememberedIndex;
+    // Writing an unchanged open value runs the page's history setter during its restore.
+    if (!open) {
+      open = true;
     }
-    const entry = entries[rowIndex];
-    if (!(trigger instanceof HTMLElement) || !entry) return;
-    const list = trigger.closest(".row-window");
-    const windows = isSearching ? searchWindows : readingWindows;
-    windows[shelf] = windowAround(rowIndex, entries.length);
-    await tick();
-    const target = list?.querySelector(`[data-ledger-key="${CSS.escape(entry.key)}"]`);
-    target?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-    target?.scrollIntoView({ behavior: "instant", block: "center" });
-  }
-
-  function onMountRequest(event: Event): void {
-    if (event instanceof CustomEvent && typeof event.detail === "string") {
-      mountThrough(event.detail);
+    if (shelf !== "todo") {
+      folds.reveal(shelf);
     }
-  }
+  };
 
-  function listenForLedgerRequests(element: HTMLElement): () => void {
-    element.addEventListener(LEDGER_MOUNT_EVENT, onMountRequest);
-    element.addEventListener(LEDGER_ARRIVAL_EVENT, openLinkedSection);
-    return () => {
-      element.removeEventListener(LEDGER_MOUNT_EVENT, onMountRequest);
-      element.removeEventListener(LEDGER_ARRIVAL_EVENT, openLinkedSection);
-    };
-  }
+  const listenForLedgerRequests = onLedgerRequests({
+    arrive: openLinkedSection,
+    mount: mountThrough,
+  });
 
   /*
    * The stuck head names the shelf passing under it, as in “Furniture · Completed 159”, but only
@@ -475,120 +293,57 @@
   let headShelf = $derived(matches[shelfInView].length > 0 ? shelfInView : "todo");
   let frame: number | undefined;
 
-  function readShelfInView(): void {
+  const readShelfInView = (): void => {
     frame = undefined;
-    if (!head || !shelvesElement) return;
-    if (categoryDetails && index?.jumpList && sectionElement) {
-      const top = head.getBoundingClientRect().top;
-      const stickyTop = Number(getComputedStyle(head).top.replace("px", ""));
-      stuck =
-        Math.abs(top - stickyTop) <= 1 && sectionElement.getBoundingClientRect().top < top - 1;
+    if (!head || !shelvesElement) {
+      return;
     }
-    if (contents) return;
-    const stuckLine = head.getBoundingClientRect().bottom + 1;
-    let next: Shelf = "todo";
-    for (const element of shelvesElement.querySelectorAll<HTMLElement>("[data-shelf]")) {
-      if (element instanceof HTMLDetailsElement && !element.open) continue;
-      if (element.getBoundingClientRect().top <= stuckLine) next = element.dataset.shelf as Shelf;
+    if (categoryDetails && index?.jumpList !== undefined && sectionElement) {
+      stuck = isStuck(head, sectionElement);
     }
-    shelfInView = next;
-  }
+    if (!contents) {
+      shelfInView = shelfUnderHead(head, shelvesElement, SHELVES);
+    }
+  };
 
-  function scheduleShelfRead(): void {
-    if (collapsible || subsection || line) return;
+  const scheduleShelfRead = (): void => {
+    if (collapsible || subsection || line) {
+      return;
+    }
     frame ??= requestAnimationFrame(readShelfInView);
-  }
+  };
 
   $effect(() => () => {
-    if (frame !== undefined) cancelAnimationFrame(frame);
+    if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+    }
   });
-  // A stable sprig per section, so filtering never reshuffles them.
-  let sprig = $derived(
-    [...(id ?? name)].reduce((hash, char) => (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0, 7) %
-      SPRIG_COUNT,
-  );
+  let sprig = $derived(sprigFor(id ?? name));
 
-  async function revealFindMatch(event: Event, shelf: Shelf): Promise<void> {
+  const revealFindMatch = async (event: Event, shelf: Shelf): Promise<void> => {
     const target = event.currentTarget;
     open = true;
-    revealShelf(shelf);
+    folds.reveal(shelf);
     await tick();
-    if (target instanceof HTMLElement) target.scrollIntoView({ block: "center" });
-  }
-
-  function timetable(entries: readonly T[]): LedgerColumn[] {
-    // Search hides rows, but the shelf's headings still describe the whole filtered shelf.
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Scratch counts for this snapshot.
-    const counts = new Map<LedgerColumn, number>();
-    for (const entry of entries) {
-      const families = new Set(
-        entry.visibleSources.flatMap((source) =>
-          toolbarState.showsSource(source) ? [ledgerColumn(source, categoryDetails)] : [],
-        ),
-      );
-      for (const family of families) {
-        if (family && ledgerColumnFamily(family) !== contextualFamily) {
-          counts.set(family, (counts.get(family) ?? 0) + 1);
-        }
-      }
+    if (target instanceof HTMLElement) {
+      target.scrollIntoView({ block: "center" });
     }
-    const ranked = [...counts]
-      .toSorted(([a, aCount], [b, bCount]) => bCount - aCount || a.localeCompare(b))
-      .slice(0, 3);
-    // In a place, alternate sources earn a column when they cover a quarter of the shelf.
-    // Keep the most common alternative if none reach that share.
-    return ranked
-      .filter(([, count], rank) => !collapsible || rank === 0 || count * 4 >= entries.length)
-      .map(([family]) => family);
-  }
+  };
 
-  /**
-   * Whether a family's column head can highlight anything: only when it picks out some of the
-   * shelf's rows, not none or all of them.
-   */
-  function columnLabel(column: LedgerColumn): string {
-    switch (column) {
-      case "wing":
-        return "Wing";
-      case "bundle":
-        return "Bundle";
-      case "price":
-        return "Price";
-      default:
-        return sourceFilterLabel(column, locale);
-    }
-  }
+  let columnOptions = $derived<ColumnOptions>({
+    categoryDetails,
+    contextualFamily,
+    isPlace: collapsible,
+    showsSource: toolbarState.showsSource,
+  });
 
-  function picksOut(entries: readonly T[], family: LedgerColumn): boolean {
-    let count = 0;
-    for (const entry of entries) {
-      if (
-        entry.visibleSources.some(
-          (source) =>
-            toolbarState.showsSource(source) && ledgerColumn(source, categoryDetails) === family,
-        )
-      ) {
-        count += 1;
-      }
-    }
-    return count > 0 && count < entries.length;
-  }
-
-  /**
-   * The wide table's tracks: checkbox, sprite, name, each source, discovery, & the slack. Source
-   * columns grow toward 20rem before the slack takes any width, so cells wrap only when the page
-   * runs out of room.
-   */
-  function gridTracks(columns: number, discovery: boolean): string {
-    return [
-      "var(--ledger-check-size, 44px) 30px minmax(12rem, 20rem)",
-      ...Array.from({ length: columns }, () => "minmax(7rem, 20rem)"),
-      discovery ? "6rem" : "",
-      "minmax(0, 1fr)",
-    ]
-      .filter(Boolean)
-      .join(" ");
-  }
+  const detailLabels: Partial<Record<LedgerColumn, () => string>> = {
+    bundle: () => "Bundle",
+    price: () => "Price",
+    wing: () => "Wing",
+  };
+  const columnLabel = (column: LedgerColumn): string =>
+    detailLabels[column]?.() ?? sourceFilterLabel(ledgerColumnFamily(column), locale);
 </script>
 
 <svelte:window onscroll={scheduleShelfRead} onresize={scheduleShelfRead} />
@@ -600,10 +355,7 @@
   data-divider={(divider && !line) || undefined}
   data-ledger-searching={isSearching || undefined}
   data-sprig={sprig}
-  class:collapsible
-  class:line
-  class:subsection
-  class:place
+  class={{ collapsible, line, subsection, place }}
   hidden={covered ? isSearching : !hasRows}
   aria-labelledby={`${instance}-name`}
   style:--ledger-head-measured={headHeight ? `${headHeight}px` : undefined}
@@ -632,22 +384,21 @@
           <span class="line-name" id={`${instance}-name`}>{name}</span>
           {#if soleClosedShelf}
             <span class="line-shelf">
-              {#if soleClosedShelf === "completed"}<Icon.Category
-                  category="complete"
-                  class="size-3.5"
-                />{/if}
+              {#if soleClosedShelf === "completed"}
+                <Icon.Category category="complete" class="size-3.5" />
+              {/if}
               {shelfLabel(soleClosedShelf)}
             </span>
           {/if}
           <span class="leader" aria-hidden="true"></span>
           <span class="line-count" id={`${instance}-line-count`}>
             {#if soleClosedShelf}
-              {@const found = matches[soleClosedShelf].length}
-              {@const count = formatNumber(found, locale)}
+              {const found = $derived(matches[soleClosedShelf].length)}
+              {const count = $derived(formatNumber(found, locale))}
               {plural(found, [`${count} match`, `${count} matches`])}
             {:else if progress}
-              {@const completed = formatNumber(progress.completed, locale)}
-              {@const total = formatNumber(progress.total, locale)}
+              {const completed = $derived(formatNumber(progress.completed, locale))}
+              {const total = $derived(formatNumber(progress.total, locale))}
               <span class="sr-only">{`${completed} of ${total} completed`}</span>
               <span aria-hidden="true"><span class="hand">{completed}</span> / {total}</span>
             {/if}
@@ -666,10 +417,13 @@
           <Icon.UI type="disclosure" class="size-4 {expanded ? 'rotate-90' : ''}" />
           <span id={`${instance}-name`}>{name}</span>
           {#if progress}
-            {@const count = formatNumber(todoCount, locale)}
-            <span class="remaining" class:sr-only={place && expanded} id={`${instance}-remaining`}
-              >{plural(todoCount, [`${count} to do`, `${count} to do`])}</span
+            {const count = $derived(formatNumber(todoCount, locale))}
+            <span
+              class={["remaining", { "sr-only": place && expanded }]}
+              id={`${instance}-remaining`}
             >
+              {plural(todoCount, [`${count} to do`, `${count} to do`])}
+            </span>
           {/if}
         </button>
       {:else if (folded || subsection) && open && !isSearching}
@@ -707,14 +461,16 @@
     <!-- Describes the head's button without becoming part of the section's name. -->
     <span id={`${instance}-jump`} hidden>Jump to a section</span>
     {#if progress && !line}
-      {@const completed = formatNumber(progress.completed, locale)}
-      {@const total = formatNumber(progress.total, locale)}
+      {const completed = $derived(formatNumber(progress.completed, locale))}
+      {const total = $derived(formatNumber(progress.total, locale))}
       <p class="section-progress" id={`${instance}-progress`}>
         <span class="sr-only">{`${completed} of ${total} completed`}</span>
         <span aria-hidden="true"><span class="hand">{completed}</span> / {total}</span>
       </p>
     {/if}
-    {#if (!collapsible || (place && expanded)) && !line && !contents && matches[headShelf].length > 0}
+    {#if
+      (!collapsible || (place && expanded)) && !line && !contents && matches[headShelf].length > 0
+    }
       {#key headShelf}
         <ShelfHeading
           class="head-shelf"
@@ -734,25 +490,27 @@
       bind:this={shelvesElement}
       hidden={expanded && !line ? undefined : "until-found"}
       onbeforematch={() => {
-        if (soleClosedShelf) revealShelf(soleClosedShelf);
+        if (soleClosedShelf) folds.reveal(soleClosedShelf);
         open = true;
       }}
     >
       {#if contents}
         {#if expanded}{@render contents()}{/if}
       {:else}
-        {#each shelves as shelf (shelf)}
-          {@const entries = matches[shelf]}
-          {@const count = entries.filter(countsRow).length}
+        {#each SHELVES as shelf (shelf)}
+          {const entries = $derived(matches[shelf])}
+          {const count = $derived(entries.filter(countsRow).length)}
           {#if groups[shelf].length > 0}
             {#if shelf === "todo"}
               <div class="shelf" data-shelf={shelf} hidden={entries.length === 0}>
-                {#if expanded && collapsible && !place}<ShelfHeading
+                {#if expanded && collapsible && !place}
+                  <ShelfHeading
                     {shelf}
                     {explains}
                     count={progress && !isSearching ? undefined : count}
                     level={4}
-                  />{/if}
+                  />
+                {/if}
                 {@render shelfRows(shelf)}
               </div>
             {:else}
@@ -760,20 +518,21 @@
                 class="shelf"
                 data-shelf={shelf}
                 hidden={entries.length === 0}
-                open={shelfOpen(shelf)}
-                ontoggle={(event) => void toggleShelf(event, shelf)}
+                open={folds.isOpen(shelf)}
+                ontoggle={(event) => {
+                  toggleShelf(event, shelf);
+                }}
               >
-                <summary class:completed={shelf === "completed"} data-shelf-heading={shelf}>
+                <summary class={{ completed: shelf === "completed" }} data-shelf-heading={shelf}>
                   {#if expanded}
                     <Icon.UI type="disclosure" class="shelf-chevron size-3.5 shrink-0" />
-                    {#if shelf === "completed"}<Icon.Category
-                        category="complete"
-                        class="size-3.5"
-                      />{/if}
+                    {#if shelf === "completed"}
+                      <Icon.Category category="complete" class="size-3.5" />
+                    {/if}
                     <span>{shelfLabel(shelf)}</span>
                     <span class="shelf-count">
                       {#if isSearching}
-                        {@const label = formatNumber(count, locale)}
+                        {const label = $derived(formatNumber(count, locale))}
                         {plural(count, [`${label} match`, `${label} matches`])}
                       {:else}
                         {formatNumber(count, locale)}
@@ -792,13 +551,13 @@
 </section>
 
 {#snippet shelfRows(shelf: Shelf)}
-  {@const columns = showTable ? timetable(groups[shelf]) : []}
-  {@const discovery = showTable && groups[shelf].some((entry) => entry.hiddenCount > 0)}
-  {@const highlight = highlights[shelf]}
-  {@const entries = matches[shelf]}
-  {@const window = rowWindow(shelf)}
-  {@const onScreen = entries.slice(window.start, window.end)}
-  {@const visibleKeys = new Set(onScreen.map(({ key }) => key))}
+  {const columns = $derived(showTable ? timetable(groups[shelf], columnOptions) : [])}
+  {const discovery = $derived(showTable && groups[shelf].some((entry) => entry.hiddenCount > 0))}
+  {const highlight = $derived(highlights[shelf])}
+  {const entries = $derived(matches[shelf])}
+  {const window = $derived(windows.window(shelf))}
+  {const onScreen = $derived(entries.slice(window.start, window.end))}
+  {const visibleKeys = $derived(new Set(onScreen.map(({ key }) => key)))}
   <div
     class="ledger-table"
     data-tracker-list
@@ -809,13 +568,12 @@
       <div class="timetable">
         <span class="name-head">Name</span>
         {#each columns as family, column (family)}
-          {@const FamilyIcon = SOURCE_FILTER_ICON[ledgerColumnFamily(family)]}
-          {@const label = columnLabel(family)}
-          {#if picksOut(groups[shelf], family)}
+          {const FamilyIcon = $derived(SOURCE_FILTER_ICON[ledgerColumnFamily(family)])}
+          {const label = $derived(columnLabel(family))}
+          {#if picksOut(groups[shelf], family, columnOptions)}
             <button
               type="button"
-              class="column-head"
-              class:first={column === 0}
+              class={["column-head", { first: column === 0 }]}
               aria-label={`Highlight rows from ${label}`}
               aria-pressed={highlight === family}
               onclick={() => (highlights[shelf] = highlight === family ? undefined : family)}
@@ -825,7 +583,7 @@
             </button>
           {:else}
             <!-- Every row (or none) shares this family, so there's nothing to pick out. -->
-            <span class="column-head" class:first={column === 0}>
+            <span class={["column-head", { first: column === 0 }]}>
               <FamilyIcon class="size-3.5 shrink-0" />
               <span>{label}</span>
             </span>
@@ -837,32 +595,36 @@
       <div
         class="row-window"
         data-has-more={window.end < entries.length || undefined}
-        {@attach entries.length > 0
-          ? watchRows(shelf, entries.length, toolbarState.searchQuery)
-          : undefined}
+        {@attach 
+          entries.length > 0
+            ? windows.watch(shelf, entries.length, toolbarState.searchQuery)
+            : undefined
+        }
       >
         <div class="row-spacer" data-rows-before style:--unmounted={window.start}>
-          {#if window.start > 0 || (focusedPage?.shelf === shelf && !focusedPage.next)}
+          {#if
+            window.start > 0 || (windows.focusedPage?.shelf === shelf && !windows.focusedPage.next)
+          }
             <button
               class="row-page previous"
               type="button"
-              {@attach rememberPage(shelf, false)}
-              onclick={(event) => void focusPage(event, shelf, window.start - 1)}
-              >Previous rows</button
+              {@attach windows.rememberPage(shelf, false)}
+              onclick={({ currentTarget }) =>
+                void windows.focusPage(currentTarget, shelf, window.start - 1)
+              }
             >
+              Previous rows
+            </button>
           {/if}
         </div>
-        {#each mountedEntries(shelf, onScreen) as entry (entry.key)}
-          {@const highlighted =
+        {#each windows.mounted(shelf, onScreen) as entry (entry.key)}
+          {const highlighted = $derived(
             highlight !== undefined &&
-            columns.includes(highlight) &&
-            // A head that turned into a label can't be pressed off, so its highlight lapses.
-            picksOut(groups[shelf], highlight) &&
-            entry.visibleSources.some(
-              (source) =>
-                toolbarState.showsSource(source) &&
-                ledgerColumn(source, categoryDetails) === highlight,
-            )}
+              columns.includes(highlight) &&
+              // A head that turned into a label can't be pressed off, so its highlight lapses.
+              picksOut(groups[shelf], highlight, columnOptions) &&
+              rowColumns(entry, columnOptions).has(highlight),
+          )}
           {@render row(
             entry,
             shelf,
@@ -875,13 +637,20 @@
           )}
         {/each}
         <div class="row-spacer" data-rows-after style:--unmounted={entries.length - window.end}>
-          {#if (window.end > 0 && window.end < entries.length) || (focusedPage?.shelf === shelf && focusedPage.next)}
+          {#if
+            (window.end > 0 && window.end < entries.length) ||
+            (windows.focusedPage?.shelf === shelf && windows.focusedPage.next)
+          }
             <button
               class="row-page next"
               type="button"
-              {@attach rememberPage(shelf, true)}
-              onclick={(event) => void focusPage(event, shelf, window.end)}>Next rows</button
+              {@attach windows.rememberPage(shelf, true)}
+              onclick={({ currentTarget }) =>
+                void windows.focusPage(currentTarget, shelf, window.end)
+              }
             >
+              Next rows
+            </button>
           {/if}
         </div>
       </div>

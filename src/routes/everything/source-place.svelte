@@ -4,10 +4,10 @@
 </script>
 
 <script lang="ts">
+  import type { Snippet } from "svelte";
+
   import { LEDGER_MOUNT_EVENT } from "#lib/components/ledger/ledger-context.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-
-  import type { Snippet } from "svelte";
 
   let {
     children,
@@ -39,17 +39,17 @@
   });
 
   $effect(() => {
-    if (linked) retain();
+    if (linked) {
+      retain();
+    }
   });
 
   // Keep the reader's place disclosure, shelf choices, and spoiler reveals for this visit.
-  function retain(): void {
+  const retain = (): void => {
     retained = true;
-  }
+  };
 
-  function watch(element: HTMLElement): () => void {
-    const listeners = new AbortController();
-    const options = { signal: listeners.signal };
+  const listen = (element: HTMLElement, options: { signal: AbortSignal }): void => {
     element.addEventListener("click", retain, { ...options, capture: true });
     element.addEventListener(LEDGER_MOUNT_EVENT, retain, options);
     element.addEventListener("focusin", () => (focused = true), options);
@@ -59,35 +59,45 @@
         (focused = event.relatedTarget instanceof Node && element.contains(event.relatedTarget)),
       options,
     );
+  };
+
+  const measure = ({ boundingClientRect, isIntersecting }: IntersectionObserverEntry): void => {
+    const { height } = boundingClientRect;
+    if (nearby && !isIntersecting && !retained && !focused && !linked && height > 0) {
+      const query = toolbarState.searchQuery;
+      const measurement = { height, width: Math.round(boundingClientRect.width) };
+      if (query) {
+        searchHeight = { ...measurement, query };
+      } else {
+        closedHeight = measurement;
+      }
+    }
+    nearby = isIntersecting && height > 0;
+  };
+
+  const watch = (element: HTMLElement): (() => void) => {
+    const listeners = new AbortController();
+    listen(element, { signal: listeners.signal });
     if (typeof IntersectionObserver === "undefined") {
       nearby = true;
       return () => listeners.abort();
     }
     observer ??= new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) watchers.get(entry.target)?.(entry);
+        for (const entry of entries) {
+          watchers.get(entry.target)?.(entry);
+        }
       },
       { rootMargin: "600px 0px" },
     );
-    watchers.set(
-      element,
-      ({ boundingClientRect: { height, width: measuredWidth }, isIntersecting }) => {
-        if (nearby && !isIntersecting && !retained && !focused && !linked && height > 0) {
-          const query = toolbarState.searchQuery;
-          const measurement = { height, width: Math.round(measuredWidth) };
-          if (query) searchHeight = { ...measurement, query };
-          else closedHeight = measurement;
-        }
-        nearby = isIntersecting && height > 0;
-      },
-    );
+    watchers.set(element, measure);
     observer.observe(element);
     return () => {
       observer?.unobserve(element);
       watchers.delete(element);
       listeners.abort();
     };
-  }
+  };
 </script>
 
 <!-- The box keeps the fragment target & reading position even while its head is absent. -->
@@ -97,11 +107,13 @@
   data-source-section
   data-source-status={status}
   hidden={!visible}
-  style:min-block-size={mounted
-    ? undefined
-    : placeholderHeight === undefined
-      ? "calc(3rem + 1px)"
-      : `${placeholderHeight}px`}
+  style:min-block-size={
+    mounted
+      ? undefined
+      : placeholderHeight === undefined
+        ? "calc(3rem + 1px)"
+        : `${placeholderHeight}px`
+  }
   {@attach watch}
 >
   {#if mounted}{@render children()}{/if}

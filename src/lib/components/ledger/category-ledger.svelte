@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { building } from "$app/env";
+  import { replaceState } from "$app/navigation";
+  import { page } from "$app/state";
   import { tick, untrack } from "svelte";
   import { MediaQuery, SvelteMap, SvelteSet } from "svelte/reactivity";
 
@@ -10,30 +13,26 @@
   import LedgerSection from "#lib/components/ledger/ledger-section.svelte";
   import SpoilerGuardDialog from "#lib/components/spoiler-guard-dialog.svelte";
   import { createRowCheckOff } from "#lib/controllers/check-off.svelte.js";
-  import { createLedgerPage, useLedgerArrival } from "#lib/controllers/ledger-page.svelte.js";
+  import { useLedgerArrival } from "#lib/controllers/ledger-arrival.svelte.js";
+  import { createLedgerPage } from "#lib/controllers/ledger-page.svelte.js";
   import { buildSourceChecklist } from "#lib/controllers/source-checklist.js";
+  import type { SourceChecklistRow } from "#lib/controllers/source-checklist/checklist-row.js";
   import { registerSourceFilters } from "#lib/controllers/source-filter-registration.svelte.js";
   import { trackerIndex } from "#lib/data/index.js";
   import { captureUndoFocus, showQuestToast, showUndoToast } from "#lib/effects/undo-toast.js";
   import { isCategoryComplete } from "#lib/engine/categories.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import type { Shelf } from "#lib/engine/shelves.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
+  import type { LedgerColumn } from "#lib/presentation/ledger.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName, matchesTerms } from "#lib/utils/name-match.js";
-  import { building } from "$app/env";
-  import { replaceState } from "$app/navigation";
-  import { page } from "$app/state";
-
-  import { categorySections } from "./category-sections-messages.js";
-
-  import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
-  import type { Shelf } from "#lib/engine/shelves.js";
-  import type { LedgerColumn } from "#lib/presentation/ledger.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { QuestId } from "#lib/types/tracker-data.js";
+  import { matchesName, matchesTerms } from "#lib/utils/name-match.js";
 
+  import { categorySections } from "./category-sections-messages.js";
   import type { CategorySection, LedgerCategory } from "./category-sections-messages.js";
 
   let { category, locale }: { category: LedgerCategory; locale: LocaleCode } = $props();
@@ -48,7 +47,10 @@
   registerSourceFilters(categoryKey, () => trackerIndex.categorySourceTypes[categoryKey]);
 
   let entries = $derived(
-    buildSourceChecklist(userState.progressContext, locale, userState.state.showSpoilers, category),
+    buildSourceChecklist(userState.progressContext, locale, {
+      category,
+      showSpoilers: userState.state.showSpoilers,
+    }),
   );
   let live = $derived(new Map(entries.map((entry) => [entry.key, entry])));
   let lookups = $derived(
@@ -58,19 +60,18 @@
     restoringScroll,
     snapshot: ledger,
     visible,
-  } = createLedgerPage(
-    () => locale,
-    () => categorySections(category, entries, userState.progressContext, locale),
-    (row) => {
+  } = createLedgerPage(() => locale, {
+    build: () => categorySections(category, entries, { ctx: userState.progressContext, locale }),
+    matches: (row) => {
       const names = [row.name, ...(row.searchNames ?? [])];
       const query = toolbarState.searchQuery;
       return (
         names.some((name) => matchesName(name, query, locale)) ||
-        matchesTerms(names, row.searchTerms ?? [], query, locale)
+        matchesTerms(names, row.searchTerms ?? [], { locale, query })
       );
     },
-    { scrollKey: categoryKey },
-  );
+    scrollKey: categoryKey,
+  });
 
   let hash = $derived(building ? "" : page.url.hash.slice(1));
   let restoredHash = $state(untrack(() => (page.state.categoryLedgerFolds ? hash : "")));
@@ -78,7 +79,9 @@
   useLedgerArrival(() => (ledger.ready ? hash : ""), restoringScroll);
 
   $effect(() => {
-    if (hash !== untrack(() => restoredHash)) restoredHash = "";
+    if (hash !== untrack(() => restoredHash)) {
+      restoredHash = "";
+    }
   });
   $effect(() => {
     const saved = Object.fromEntries(folds);
@@ -109,7 +112,7 @@
   // A concealed name cannot leave a clue in its alphabetical position.
   let ordered = $derived([
     ...ledger.value.filter((section) => !isCovered(section)),
-    ...ledger.value.filter(isCovered).toSorted((a, b) => a.id.localeCompare(b.id)),
+    ...ledger.value.filter(isCovered).toSorted((left, right) => left.id.localeCompare(right.id)),
   ]);
   let indexSections = $derived(
     ledger.value
@@ -122,19 +125,23 @@
       })),
   );
 
-  async function revealSection(): Promise<void> {
-    if (!pending) return;
+  const revealSection = async (): Promise<void> => {
+    if (!pending) {
+      return;
+    }
     const id = pending;
     revealed.add(id);
     folds.set(id, true);
     pending = undefined;
     await tick();
-    document.getElementById(id)?.querySelector("h3")?.focus({ preventScroll: true });
-  }
+    document.querySelector(`#${id}`)?.querySelector("h3")?.focus({ preventScroll: true });
+  };
 
-  function toggle(row: SourceChecklistRow, covered: boolean): void {
+  const toggle = (row: SourceChecklistRow, covered: boolean): void => {
     const current = live.get(row.key);
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     const focus = captureUndoFocus();
     checkOff.run({
       category,
@@ -148,14 +155,10 @@
           showQuestToast(
             row.name,
             userState.state.progress.questStates[row.id as QuestId] ?? "none",
-            added,
-            locale,
-            undo,
-            covered,
-            focus,
+            { covered, focus, locale, newlyAdded: added, onUndo: undo },
           );
         } else {
-          showUndoToast(row.name, completed, undo, covered, focus);
+          showUndoToast(row.name, completed, { covered, focus, onUndo: undo });
         }
         return completed;
       },
@@ -181,7 +184,7 @@
       },
       visibility: row.visibility,
     });
-  }
+  };
 </script>
 
 <SpoilerGuardDialog guard={checkOff.guard} />
@@ -201,8 +204,8 @@
 <AllCompleted isAllCompleted={isCategoryComplete(category, userState.progressContext)} />
 
 {#snippet renderSection(section: CategorySection, subsection: boolean, divider: boolean)}
-  {@const { id, name, progress, rows, subsections } = section}
-  {@const folded = isFinished(section) || (!subsection && phone.current)}
+  {const { id, name, progress, rows, subsections } = $derived(section)}
+  {const folded = $derived(isFinished(section) || (!subsection && phone.current))}
   {#snippet contents()}
     {#each subsections ?? [] as child (child.id)}
       {@render renderSection(child, true, false)}
@@ -225,8 +228,9 @@
       pending = id;
       revealDialogOpen = true;
     }}
-    openOnArrival={!isCovered(section) &&
-      (arrival === id || subsections?.some((child) => child.id === arrival))}
+    openOnArrival={
+      !isCovered(section) && (arrival === id || subsections?.some((child) => child.id === arrival))
+    }
     bind:open={() => folds.get(id) ?? !folded, (value) => folds.set(id, value)}
     {row}
   />
@@ -242,7 +246,7 @@
   onFind: (event: Event) => void,
   searchMiss: boolean,
 )}
-  {@const current = live.get(placement.key) ?? placement}
+  {const current = $derived(live.get(placement.key) ?? placement)}
   <LedgerRow
     {active}
     {category}

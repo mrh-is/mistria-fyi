@@ -1,6 +1,6 @@
-export interface PipelineDiagnostic {
-  fieldPath: string;
-  kind:
+interface PipelineDiagnostic {
+  readonly fieldPath: string;
+  readonly kind:
     | "biome-less-forageable"
     | "empty-almanac"
     | "letter-without-trigger"
@@ -10,31 +10,37 @@ export interface PipelineDiagnostic {
     | "recipe-id-collision"
     | "unparseable-reached-date"
     | "unresolved-scroll-target";
-  message: string;
-  targetId: string;
+  readonly message: string;
+  readonly targetId: string;
 }
 
-export interface ReviewedPipelineDiagnostic extends PipelineDiagnostic {
-  evidence: string;
-  reason: string;
+interface ReviewedPipelineDiagnostic extends PipelineDiagnostic {
+  readonly evidence: string;
+  readonly reason: string;
 }
+
+const assertReviewableDiagnostic = (entry: ReviewedPipelineDiagnostic): void => {
+  if (entry.kind === "missing-target" || entry.kind === "obsolete-override") {
+    throw new Error(`Diagnostic ${entry.kind} cannot be allowlisted`);
+  }
+  if (!entry.reason.trim() || !entry.evidence.trim()) {
+    throw new Error("Reviewed diagnostics require both a reason and evidence");
+  }
+};
 
 /** One run’s data-quality findings, checked before any staged output is published. */
-export class PipelineDiagnostics {
+class PipelineDiagnostics {
   readonly #entries: PipelineDiagnostic[] = [];
   readonly #reviewed: ReadonlyMap<string, ReviewedPipelineDiagnostic>;
 
   constructor(reviewed: readonly ReviewedPipelineDiagnostic[] = []) {
     const entries = new Map<string, ReviewedPipelineDiagnostic>();
     for (const entry of reviewed) {
-      if (entry.kind === "missing-target" || entry.kind === "obsolete-override") {
-        throw new Error(`Diagnostic ${entry.kind} cannot be allowlisted`);
-      }
-      if (!entry.reason.trim() || !entry.evidence.trim()) {
-        throw new Error("Reviewed diagnostics require both a reason and evidence");
-      }
+      assertReviewableDiagnostic(entry);
       const key = diagnosticKey(entry);
-      if (entries.has(key)) throw new Error(`Duplicate reviewed diagnostic: ${key}`);
+      if (entries.has(key)) {
+        throw new Error(`Duplicate reviewed diagnostic: ${key}`);
+      }
       entries.set(key, entry);
     }
     this.#reviewed = entries;
@@ -63,6 +69,8 @@ export class PipelineDiagnostics {
   }
 }
 
-function diagnosticKey(entry: PipelineDiagnostic): string {
-  return JSON.stringify([entry.kind, entry.fieldPath, entry.targetId, entry.message]);
-}
+const diagnosticKey = (entry: PipelineDiagnostic): string =>
+  JSON.stringify([entry.kind, entry.fieldPath, entry.targetId, entry.message]);
+
+export { PipelineDiagnostics };
+export type { PipelineDiagnostic, ReviewedPipelineDiagnostic };

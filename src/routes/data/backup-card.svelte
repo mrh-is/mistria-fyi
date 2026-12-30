@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconFileAlert from "@tabler/icons-svelte-runes/icons/file-alert";
   import IconFileUpload from "@tabler/icons-svelte-runes/icons/file-upload";
   import IconHistory from "@tabler/icons-svelte-runes/icons/history";
@@ -8,13 +9,11 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { downloadProgressBackup } from "#lib/controllers/tracking-reminders.svelte.js";
   import { progressBackup } from "#lib/progress/index.js";
+  import type { BackupRestoreErrorKind } from "#lib/progress/index.js";
   import { holdUpdatesWhile } from "#lib/pwa/update-holds.js";
   import { downloadJson } from "#lib/utils/download.js";
-  import { page } from "$app/state";
 
   import DataCard from "./data-card.svelte";
-
-  import type { BackupRestoreErrorKind } from "#lib/progress/index.js";
 
   const ERROR_MESSAGES: Record<BackupRestoreErrorKind, string> = {
     "invalid-fields":
@@ -36,7 +35,9 @@
   let farmBackupOpen = $state(false);
   const farmBackupLabel = $derived.by(() => {
     const kept = progressBackup.farmSwitchBackup;
-    if (!kept) return undefined;
+    if (!kept) {
+      return;
+    }
     const date = new Intl.DateTimeFormat(page.data.locale, { dateStyle: "medium" }).format(
       kept.savedAt,
     );
@@ -45,7 +46,7 @@
       : `Backup of your last farm, from ${date}`;
   });
 
-  function restoreFarmBackup(): void {
+  const restoreFarmBackup = (): void => {
     farmBackupOpen = false;
     restoreError = "";
     const result = progressBackup.restoreFarmSwitchBackup();
@@ -55,18 +56,39 @@
       restoreStatus = "";
       restoreError = ERROR_MESSAGES[result.error];
     }
-  }
+  };
 
-  function handleExport() {
+  const handleExport = () => {
     downloadProgressBackup();
-  }
+  };
 
-  function handleDownloadUnreadable() {
+  const handleDownloadUnreadable = () => {
     const data = progressBackup.unreadableData;
-    if (data !== null) downloadJson(data, "mistria-field-guide-unreadable");
-  }
+    if (data !== null) {
+      downloadJson(data, "mistria-field-guide-unreadable");
+    }
+  };
 
-  function handleImportBackup() {
+  /** Restores a file's progress. Returns what to tell the player if that failed, or an empty string. */
+  const tryRestore = async (file: File): Promise<string> => {
+    try {
+      const result = progressBackup.restoreBackup(await file.text());
+      return result.ok ? "" : ERROR_MESSAGES[result.error];
+    } catch {
+      return "We couldn’t open that file, so we left your progress as it was. Make sure you picked a backup you downloaded from here.";
+    }
+  };
+
+  const restoreFile = async (file: File): Promise<void> => {
+    restoring = true;
+    restoreError = "";
+    restoreStatus = "Restoring backup…";
+    restoreError = await tryRestore(file);
+    restoreStatus = restoreError === "" ? "All set, your backup is restored!" : "";
+    restoring = false;
+  };
+
+  const handleImportBackup = () => {
     const input = document.createElement("input");
     input.type = "file";
     input.name = "backup-file";
@@ -75,25 +97,8 @@
     input.addEventListener("change", async () => {
       const file = input.files?.[0];
       input.remove();
-      if (!file) return;
-      restoring = true;
-      restoreError = "";
-      restoreStatus = "Restoring backup…";
-      try {
-        const text = await file.text();
-        const result = progressBackup.restoreBackup(text);
-        if (result.ok) {
-          restoreStatus = "All set, your backup is restored!";
-        } else {
-          restoreStatus = "";
-          restoreError = ERROR_MESSAGES[result.error];
-        }
-      } catch {
-        restoreStatus = "";
-        restoreError =
-          "We couldn’t open that file, so we left your progress as it was. Make sure you picked a backup you downloaded from here.";
-      } finally {
-        restoring = false;
+      if (file) {
+        await restoreFile(file);
       }
     });
     input.className = "sr-only";
@@ -102,7 +107,7 @@
     });
     document.body.append(input);
     input.click();
-  }
+  };
 </script>
 
 <DataCard bind:open title="Backup & restore" summary="Export or restore all your field guide data.">

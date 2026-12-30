@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { version } from "$app/env";
   import IconCopy from "@tabler/icons-svelte-runes/icons/copy";
   import IconInfoCircle from "@tabler/icons-svelte-runes/icons/info-circle";
   import IconPointer from "@tabler/icons-svelte-runes/icons/pointer";
@@ -11,23 +12,24 @@
   import ExtraRow from "#lib/components/feedback/extra-row.svelte";
   import ExtrasCard from "#lib/components/feedback/extras-card.svelte";
   import PreviewSheet from "#lib/components/feedback/preview-sheet.svelte";
+  import type { Preview } from "#lib/components/feedback/preview-sheet.svelte";
   import FoldoutPanel from "#lib/components/foldout-panel.svelte";
   import PanelOverlay from "#lib/components/panel-overlay.svelte";
   import { trackerData } from "#lib/data/index.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { progressAttachment } from "#lib/feedback/progress-attachment.js";
+  import { ReportRequest } from "#lib/feedback/report-request.js";
+  import type { Receipt, ReportFailure, ReportResult } from "#lib/feedback/report-request.js";
+  import { TurnstileWidget } from "#lib/feedback/turnstile-widget.svelte.js";
+  import type { ReportTarget } from "#lib/feedback/types.js";
+  import type { SerializedState } from "#lib/stores/progress-storage/schemas.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncDiagnostics } from "#lib/sync/diagnostics.svelte.js";
-  import { ensureTurnstileScript } from "#lib/turnstile.js";
-  import { version } from "$app/env";
 
-  import type { Preview } from "#lib/components/feedback/preview-sheet.svelte";
-  import type { ReportTarget } from "#lib/feedback/types.js";
-  import type { SerializedState } from "#lib/stores/progress-storage.js";
+  /** How long the submit button shakes after a rejected form. */
+  const SHAKE_MS = 500;
 
-  const TURNSTILE_SITE_KEY = "0x4AAAAAAEjKeNTnEDdgRcXX";
-
-  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u;
 
   const feedbackContext = getFeedbackContext();
 
@@ -50,8 +52,6 @@
     restoreFocus?: boolean;
   } = $props();
 
-  const CLIENT_TIMEOUT_MS = 15_000;
-
   let message = $state(untrack(() => initialMessage));
   let email = $state("");
   let wantsReply = $state(false);
@@ -70,23 +70,17 @@
   let syncLog = $derived(includeSyncLog ? syncLogSnapshot : undefined);
   let submitting = $state(false);
   let submitError = $state("");
-  let messageInput = $state<HTMLTextAreaElement | null>(null);
-  let pickerButton = $state<HTMLButtonElement | null>(null);
+  let messageInput = $state<HTMLTextAreaElement>();
+  let pickerButton = $state<HTMLButtonElement>();
   let selectedElement = $state<ReportTarget | undefined>();
-  let opener: HTMLElement | null = null;
+  let opener: HTMLElement | undefined;
   let pickerActive = $state(false);
   let submitGeneration = 0;
-  let activeController: AbortController | null = null;
-  let submitTimeout: ReturnType<typeof setTimeout> | undefined;
+  const request = new ReportRequest();
   let visible = $derived(open && !pickerActive);
   let pickerAvailable = $derived(pickerEnabled && feedbackContext.registrations.size > 0);
-  let turnstileToken = $state("");
-  let turnstileContainer = $state<HTMLDivElement | null>(null);
-  let turnstileWidgetId = $state<string | undefined>();
-  let turnstileReady = $state(false);
-  let turnstileError = $state(false);
-  let turnstileGeneration = 0;
-  let turnstileInteractive = $state(false);
+  let turnstileContainer = $state<HTMLDivElement>();
+  const turnstile = new TurnstileWidget();
 
   let messageTouched = $state(false);
   let messageInvalid = $derived(messageTouched && !message.trim());
@@ -98,12 +92,12 @@
   let canSubmit = $derived(
     message.trim() &&
       !submitting &&
-      turnstileReady &&
+      turnstile.ready &&
       (!wantsReply || (email.trim() !== "" && EMAIL_PATTERN.test(email.trim()))),
   );
   let submitShake = $state(false);
 
-  function currentProgressAttachment(): Record<string, unknown> | undefined {
+  const currentProgressAttachment = (): Record<string, unknown> | undefined => {
     try {
       const exported = JSON.parse(userState.exportBackup()) as SerializedState;
       return progressAttachment(exported.progress);
@@ -111,109 +105,40 @@
       // Serialization failed; there's nothing to show or send.
       return undefined;
     }
-  }
+  };
 
   let progressPreview = $derived(
     previewOpen && preview === "progress" ? currentProgressAttachment() : undefined,
   );
 
-  function openPreview(next: Preview): void {
+  const openPreview = (next: Preview): void => {
     preview = next;
     previewOpen = true;
-  }
+  };
 
-  function setAttached(extra: Preview, attached: boolean): void {
+  const setAttached = (extra: Preview, attached: boolean): void => {
     if (extra === "progress") {
       includeSaveData = attached;
     } else {
       includeSyncLog = attached;
     }
-  }
+  };
 
-  function removeTurnstileWidget(): void {
-    if (turnstileWidgetId !== undefined && globalThis.turnstile) {
-      globalThis.turnstile.remove(turnstileWidgetId);
-    }
-    turnstileWidgetId = undefined;
-    turnstileToken = "";
-    turnstileReady = false;
-    turnstileError = false;
-    turnstileInteractive = false;
-  }
-
-  function renderTurnstile(container: HTMLDivElement): void {
-    if (!globalThis.turnstile || !container.isConnected) return;
-    if (turnstileWidgetId !== undefined) {
-      globalThis.turnstile.remove(turnstileWidgetId);
-    }
-    turnstileToken = "";
-    turnstileReady = false;
-    turnstileError = false;
-    turnstileInteractive = false;
-    turnstileWidgetId = globalThis.turnstile.render(container, {
-      "before-interactive-callback": () => {
-        turnstileInteractive = true;
-      },
-      callback: (token: string) => {
-        turnstileToken = token;
-        turnstileReady = true;
-        turnstileInteractive = false;
-      },
-      "error-callback": () => {
-        turnstileToken = "";
-        turnstileReady = false;
-        turnstileError = true;
-        turnstileInteractive = false;
-      },
-      "expired-callback": () => {
-        turnstileToken = "";
-        turnstileReady = false;
-      },
-      sitekey: TURNSTILE_SITE_KEY,
-      theme: "auto",
-    });
-  }
-
-  function resetTurnstileWidget(): void {
-    if (turnstileWidgetId !== undefined && globalThis.turnstile) {
-      globalThis.turnstile.reset(turnstileWidgetId);
-      turnstileToken = "";
-      turnstileReady = false;
-      turnstileInteractive = false;
-    }
-  }
-
-  async function loadTurnstileWidget(container: HTMLDivElement, gen: number): Promise<void> {
-    try {
-      await ensureTurnstileScript();
-    } catch {
-      if (gen === turnstileGeneration) {
-        turnstileError = true;
-      }
-      return;
-    }
-    if (gen === turnstileGeneration && container.isConnected) {
-      renderTurnstile(container);
-    }
-  }
-
-  async function afterTick(run: () => void): Promise<void> {
+  const afterTick = async (run: () => void): Promise<void> => {
     await tick();
     run();
-  }
+  };
 
   $effect(() => {
     if (visible && turnstileContainer) {
-      const container = turnstileContainer;
-      const gen = ++turnstileGeneration;
-      void loadTurnstileWidget(container, gen);
+      void turnstile.load(turnstileContainer);
     }
     if (!open) {
-      removeTurnstileWidget();
+      turnstile.remove();
     }
 
     return () => {
-      removeTurnstileWidget();
+      turnstile.remove();
     };
   });
 
@@ -222,42 +147,47 @@
 
   let returningFromPicker = false;
 
-  function manageFocus(element: HTMLElement): () => void {
+  const manageFocus = (element: HTMLElement): (() => void) => {
     const generation = ++focusGeneration;
-    opener ??= document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    opener ??= document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     const returning = returningFromPicker;
     returningFromPicker = false;
     if (!returning) {
       void afterTick(() => {
-        if (generation === focusGeneration && visible) element.focus();
+        if (generation === focusGeneration && visible) {
+          element.focus();
+        }
       });
     }
     return () => {
       const closingGeneration = ++focusGeneration;
       // Read live props after the outgoing block's snapshot has been released.
       void afterTick(() => {
-        if (closingGeneration !== focusGeneration || open) return;
+        if (closingGeneration !== focusGeneration || open) {
+          return;
+        }
         messageTouched = false;
         emailTouched = false;
         submitShake = false;
         clearTimeout(shakeTimer);
         const focusTarget = opener;
-        opener = null;
-        if (restoreFocus && focusTarget?.isConnected) focusTarget.focus();
+        opener = undefined;
+        if (restoreFocus && focusTarget?.isConnected) {
+          focusTarget.focus();
+        }
       });
     };
-  }
+  };
 
   onDestroy(() => {
     ++focusGeneration;
     ++submitGeneration;
-    activeController?.abort();
-    clearTimeout(submitTimeout);
+    request.abort();
     clearTimeout(shakeTimer);
     feedbackContext.reset();
   });
 
-  async function copyMessage() {
+  const copyMessage = async () => {
     try {
       await navigator.clipboard.writeText(message);
       toast("Message copied to clipboard");
@@ -266,113 +196,93 @@
         "We couldn’t copy that for you. You’ll have to select the text and copy it yourself, sorry!",
       );
     }
-  }
+  };
 
-  async function handleSubmit() {
-    if (!message.trim() || submitting) return;
+  const reportBody = (): string =>
+    JSON.stringify({
+      appVersion: version,
+      email: wantsReply ? email.trim() || undefined : undefined,
+      gameDataVersion: trackerData.version,
+      message: message.trim(),
+      saveData: includeSaveData ? currentProgressAttachment() : undefined,
+      selectedElement,
+      syncLog,
+      turnstileToken: turnstile.token,
+    });
 
+  /** What to tell the player when a report fails. */
+  const failureMessage = (failure: ReportFailure): string => {
+    if (failure.reason === /* @wc-ignore */ "offline") {
+      return "We couldn’t send your feedback. Check that you’re online, then please try again.";
+    }
+    return (
+      (failure.reason === /* @wc-ignore */ "refused" ? failure.message : undefined) ??
+      "There was a technical error on our end while recording your feedback. Please try again."
+    );
+  };
+
+  const clearDraft = (): void => {
+    message = "";
+    email = "";
+    wantsReply = false;
+    messageTouched = false;
+    emailTouched = false;
+    includeSaveData = false;
+    includeSyncLog = false;
+    previewOpen = false;
+    extrasCardOpen = false;
+    selectedElement = undefined;
+  };
+
+  const showReceipt = (receipt: Receipt): void => {
+    if (receipt.dryRun) {
+      toast("Preview build: Your feedback passed every check, but nothing was filed.", {
+        duration: 8000,
+      });
+      return;
+    }
+    const action = {
+      label: "View issue",
+      onClick: () => window.open(receipt.issueUrl, "_blank", "noopener"),
+    };
+    if (receipt.emailSaved === false) {
+      toast.warning(
+        "Your feedback went through, but we couldn’t save your email, so I won’t be able to reply. If you still want a private reply, submit feedback again, and I’ll get it sorted out.",
+        { action, duration: 12_000 },
+      );
+    } else {
+      toast("Thanks for your feedback!", { action, duration: 8000 });
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!message.trim() || submitting) {
+      return;
+    }
     submitting = true;
     submitError = "";
     const generation = ++submitGeneration;
-
-    activeController?.abort();
-    clearTimeout(submitTimeout);
-    const controller = new AbortController();
-    activeController = controller;
-    const timeout = setTimeout(() => {
-      controller.abort();
-    }, CLIENT_TIMEOUT_MS);
-    submitTimeout = timeout;
-
-    try {
-      const saveData = includeSaveData ? currentProgressAttachment() : undefined;
-
-      const response = await fetch("/api/feedback", {
-        body: JSON.stringify({
-          appVersion: version,
-          email: wantsReply ? email.trim() || undefined : undefined,
-          gameDataVersion: trackerData.version,
-          message: message.trim(),
-          saveData,
-          selectedElement,
-          syncLog,
-          turnstileToken,
-        }),
-        headers: { "Content-Type": "application/json" },
-        method: "POST",
-        signal: controller.signal,
-      });
-
-      if (generation !== submitGeneration) return;
-
-      if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as null | { message?: string };
-        if (generation !== submitGeneration) return;
-        submitError =
-          data?.message ??
-          "There was a technical error on our end while recording your feedback. Please try again.";
-        resetTurnstileWidget();
-        return;
-      }
-
-      const data = (await response.json()) as
-        | { dryRun: true }
-        | { dryRun?: undefined; emailSaved?: boolean; issueUrl: string };
-      if (generation !== submitGeneration) return;
-
-      message = "";
-      email = "";
-      wantsReply = false;
-      messageTouched = false;
-      emailTouched = false;
-      includeSaveData = false;
-      includeSyncLog = false;
-      previewOpen = false;
-      extrasCardOpen = false;
-      selectedElement = undefined;
-      onClose();
-
-      if (data.dryRun) {
-        toast("Preview build: Your feedback passed every check, but nothing was filed.", {
-          duration: 8000,
-        });
-      } else if (data.emailSaved === false) {
-        toast.warning(
-          "Your feedback went through, but we couldn’t save your email, so I won’t be able to reply. If you still want a private reply, submit feedback again, and I’ll get it sorted out.",
-          {
-            action: {
-              label: "View issue",
-              onClick: () => window.open(data.issueUrl, "_blank", "noopener"),
-            },
-            duration: 12_000,
-          },
-        );
-      } else {
-        toast("Thanks for your feedback!", {
-          action: {
-            label: "View issue",
-            onClick: () => window.open(data.issueUrl, "_blank", "noopener"),
-          },
-          duration: 8000,
-        });
-      }
-    } catch (error) {
-      if (generation !== submitGeneration) return;
-      submitError =
-        error instanceof Error && error.name === /* @wc-ignore */ "AbortError"
-          ? "There was a technical error on our end while recording your feedback. Please try again."
-          : "We couldn’t send your feedback. Check that you’re online, then please try again.";
-      resetTurnstileWidget();
-    } finally {
-      clearTimeout(timeout);
-      if (generation === submitGeneration) {
-        submitting = false;
-        activeController = null;
-      }
+    const result = await request.send(reportBody());
+    // A newer submission, or the panel unmounting, replaced this one.
+    if (generation === submitGeneration) {
+      request.finish();
+      submitting = false;
+      finishSubmit(result);
     }
-  }
+  };
 
-  function handleSubmitClick() {
+  const finishSubmit = (result: ReportResult): void => {
+    if ("failure" in result) {
+      submitError = failureMessage(result.failure);
+      turnstile.reset();
+      return;
+    }
+    clearDraft();
+    onClose();
+    showReceipt(result.receipt);
+  };
+
+  const handleSubmitClick = () => {
     if (canSubmit) {
       void handleSubmit();
       return;
@@ -385,17 +295,17 @@
       if (messageInvalid) {
         messageInput?.focus();
       } else if (emailInvalid) {
-        document.getElementById("feedback-email")?.focus();
+        document.querySelector<HTMLElement>("#feedback-email")?.focus();
       }
     });
     submitShake = true;
     clearTimeout(shakeTimer);
     shakeTimer = setTimeout(() => {
       submitShake = false;
-    }, 500);
-  }
+    }, SHAKE_MS);
+  };
 
-  function startPicking(): void {
+  const startPicking = (): void => {
     returningFromPicker = true;
     pickerActive = true;
     feedbackContext.startPicking(
@@ -407,7 +317,7 @@
         void afterTick(() => pickerButton?.focus());
       },
     );
-  }
+  };
   const emailPlaceholder = /* @wc-include */ "you@example.com";
 </script>
 
@@ -420,9 +330,9 @@
     label="Send feedback"
     {onClose}
     scrim
-    style={accentColor === undefined
-      ? undefined
-      : `--primary: ${accentColor}; --ring: ${accentColor};`}
+    style={
+      accentColor === undefined ? undefined : `--primary: ${accentColor}; --ring: ${accentColor};`
+    }
   >
     <FoldoutPanel id="feedback-panel" title="Send feedback" isModal={false} {onClose}>
       <div class="feedback-form">
@@ -439,7 +349,8 @@
               : 'border-input'} {submitShake && messageInvalid ? 'motion-safe:animate-shake' : ''}"
             placeholder="What’s up? Bugs, ideas, questions, kind words…"
             bind:value={message}
-            maxlength={5000}></textarea>
+            maxlength={5000}
+          ></textarea>
           {#if messageInvalid}
             <p id="feedback-message-error" class="mt-1 text-2xs text-destructive" role="alert">
               What did you wanna say?
@@ -460,8 +371,9 @@
               aria-haspopup="dialog"
               aria-label="What the extras send"
               onclick={() => (extrasCardOpen = true)}
-              ><IconInfoCircle class="size-3.5" aria-hidden="true" /></button
             >
+              <IconInfoCircle class="size-3.5" aria-hidden="true" />
+            </button>
           </div>
           <div class="feedback-form__rows">
             <ExtraRow
@@ -564,12 +476,12 @@
 
         <div
           bind:this={turnstileContainer}
-          class="flex justify-center {turnstileInteractive || turnstileError
+          class="flex justify-center {turnstile.interactive || turnstile.error
             ? ''
             : 'h-0 overflow-hidden'}"
         ></div>
 
-        {#if turnstileError}
+        {#if turnstile.error}
           <p class="text-2xs text-muted-foreground">
             Our bot check isn’t loading right now. You can still
             <a
@@ -578,8 +490,8 @@
               rel="noopener noreferrer"
               target="_blank"
             >
-              submit feedback on GitHub</a
-            >
+              submit feedback on GitHub
+            </a>
             directly.
           </p>
         {/if}
@@ -596,8 +508,10 @@
                 class="feedback-form__clear"
                 type="button"
                 aria-label="Clear selected item"
-                onclick={() => (selectedElement = undefined)}><IconX class="size-3" /></button
+                onclick={() => (selectedElement = undefined)}
               >
+                <IconX class="size-3" />
+              </button>
             </div>
           {:else if pickerAvailable}
             <button

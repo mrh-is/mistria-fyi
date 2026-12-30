@@ -1,15 +1,13 @@
 import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
+import type { SourceFilterId } from "#lib/data/source-filters.js";
 import { hasSelectiveSeasonCondition } from "#lib/engine/availability-condition.js";
 import { getSourceDisclosure, isSourceDoable } from "#lib/engine/availability.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
-import { isWeatherInSeason } from "#lib/engine/world-state.js";
-
-import type { SourceFilterId } from "#lib/data/source-filters.js";
 import type { DayContext } from "#lib/engine/availability.js";
 import type { Shelf } from "#lib/engine/shelves.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
+import { isWeatherInSeason } from "#lib/engine/world-state.js";
 import type { SourceGroupRow, SourceSection } from "#lib/presentation/source-groups.js";
-import type { SourceSegment } from "#lib/sources/source-segments.js";
+import type { SourceSegment } from "#lib/sources/source-segments/segments.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { Season } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
@@ -18,146 +16,202 @@ const sourceFamilies = new Map(
   SOURCE_FILTERS.flatMap(({ id, types }) => types.map((type) => [type, id] as const)),
 );
 
-export function ledgerSourceFamily(source: Source): SourceFilterId | undefined {
-  return sourceFamilies.get(source.type);
-}
+const ledgerSourceFamily = (source: Source): SourceFilterId | undefined =>
+  sourceFamilies.get(source.type);
 
-export type LedgerColumn = "bundle" | "price" | "wing" | SourceFilterId;
+type LedgerColumn = "bundle" | "price" | "wing" | SourceFilterId;
 
-export function ledgerColumnFamily(column: LedgerColumn): SourceFilterId {
-  if (column === "wing") return "museum";
-  if (column === "bundle") return "stores";
-  if (column === "price") return "offerings";
+const ledgerColumnFamily = (column: LedgerColumn): SourceFilterId => {
+  if (column === "wing") {
+    return "museum";
+  }
+  if (column === "bundle") {
+    return "stores";
+  }
+  if (column === "price") {
+    return "offerings";
+  }
   return column;
-}
+};
 
-export function ledgerColumn(source: Source, details: boolean): LedgerColumn | undefined {
+const ledgerColumn = (source: Source, details: boolean): LedgerColumn | undefined => {
   if (details) {
-    if (source.type === "museum_donation") return "wing";
-    if (source.type === "scroll_bundle") return "bundle";
-    if ("cost" in source) return "price";
+    if (source.type === "museum_donation") {
+      return "wing";
+    }
+    if (source.type === "scroll_bundle") {
+      return "bundle";
+    }
+    if ("cost" in source) {
+      return "price";
+    }
   }
   return ledgerSourceFamily(source);
-}
+};
 
 /** Prefer the first named source available today, with an ordered fallback for waiting rows. */
-export function ledgerFirstPlace(
+const ledgerFirstPlace = (
   sources: readonly Source[],
   available: (source: Source) => boolean,
   place: (source: Source) => string | undefined,
-): undefined | { name: string; source: Source } {
-  let first: undefined | { name: string; source: Source };
+): { name: string; source: Source } | undefined => {
+  let first: { name: string; source: Source } | undefined;
   for (const source of sources) {
     const name = place(source);
-    if (!name) continue;
-    if (available(source)) return { name, source };
-    first ??= { name, source };
+    if (name !== undefined && name !== "") {
+      if (available(source)) {
+        return { name, source };
+      }
+      first ??= { name, source };
+    }
   }
   return first;
+};
+
+interface SeasonalSource {
+  readonly seasons: readonly Season[];
+  readonly source: Source;
 }
 
-export interface LedgerPlacement {
-  allSources: readonly Source[];
-  completed: boolean;
-  doable: boolean;
-  hiddenCount: number;
-  readySources: readonly Source[];
-  seasonalSources: { seasons: Season[]; source: Source }[];
-  sources: readonly Source[];
-  spoilered: boolean;
-  visibleSources: Source[];
+interface LedgerPlacement {
+  readonly allSources: readonly Source[];
+  readonly completed: boolean;
+  readonly doable: boolean;
+  readonly hiddenCount: number;
+  readonly readySources: readonly Source[];
+  readonly seasonalSources: readonly SeasonalSource[];
+  readonly sources: readonly Source[];
+  readonly spoilered: boolean;
+  readonly visibleSources: readonly Source[];
+}
+
+interface PlacementState {
+  /** Every source the row's details list, when they reach past the ones that place it here. */
+  readonly allSources?: readonly Source[];
+  readonly completed: boolean;
+  readonly doable: boolean;
+  readonly spoilered: boolean;
 }
 
 const seasonsOfYear: readonly Season[] = ["spring", "summer", "fall", "winter"];
 
-export function ledgerPlacement(
+/** The other seasons a source opens in, for one that depends on the season. */
+const otherSeasons = (source: Source, day: DayContext): Season[] => {
+  const condition = "availability" in source ? source.availability : undefined;
+  if (!condition || !hasSelectiveSeasonCondition(condition)) {
+    return [];
+  }
+  return seasonsOfYear.filter((season) => {
+    if (season === day.worldState.season) {
+      return false;
+    }
+    const weather = isWeatherInSeason(day.worldState.weather, season)
+      ? day.worldState.weather
+      : "calm";
+    return isSourceDoable(source, { ...day, worldState: { season, weather } });
+  });
+};
+
+const ledgerPlacement = (
   sources: readonly Source[],
   day: DayContext,
-  visibility: UserProgressionState,
-  { completed, doable, spoilered }: { completed: boolean; doable: boolean; spoilered: boolean },
-  allSources = sources,
-): LedgerPlacement {
+  { allSources = sources, completed, doable, spoilered }: PlacementState,
+): LedgerPlacement => {
   const { hiddenCount, visibleSources } = spoilered
     ? { hiddenCount: 0, visibleSources: [] }
-    : getSourceDisclosure(allSources, visibility);
+    : getSourceDisclosure(allSources, day.progressionState);
   const readySources = doable ? sources.filter((source) => isSourceDoable(source, day)) : [];
-  const seasonalSources =
-    completed || spoilered
-      ? []
-      : sources.flatMap((source) => {
-          const condition = "availability" in source ? source.availability : undefined;
-          if (
-            !condition ||
-            !hasSelectiveSeasonCondition(condition) ||
-            readySources.includes(source)
-          ) {
-            return [];
-          }
-          const seasons = seasonsOfYear.filter((season) => {
-            if (season === day.worldState.season) return false;
-            const weather = isWeatherInSeason(day.worldState.weather, season)
-              ? day.worldState.weather
-              : "calm";
-            return isSourceDoable(source, { ...day, worldState: { season, weather } });
-          });
-          return seasons.length > 0 ? [{ seasons, source }] : [];
-        });
+  const waiting =
+    completed || spoilered ? [] : sources.filter((source) => !readySources.includes(source));
   return {
     allSources,
     completed,
     doable,
     hiddenCount,
     readySources,
-    seasonalSources,
+    seasonalSources: waiting
+      .map((source) => ({ seasons: otherSeasons(source, day), source }))
+      .filter(({ seasons }) => seasons.length > 0),
     sources,
     spoilered,
     visibleSources,
   };
-}
+};
 
 /**
  * A source's sentence as plain text for a timetable cell, or `undefined` when any part of it is
  * still behind a spoiler. The cell can't offer a reveal, so the row's details keep that job.
  */
-export function ledgerCellText(
+const ledgerCellText = (
   segments: readonly SourceSegment[],
   isVisible: (condition: VisibilityCondition) => boolean,
-): string | undefined {
+): string | undefined => {
   let text = "";
   for (const segment of segments) {
     if (typeof segment === "string") {
       text += segment;
     } else if ("condition" in segment && isVisible(segment.condition)) {
       const inner = ledgerCellText(segment.unspoilered, isVisible);
-      if (inner === undefined) return undefined;
+      if (inner === undefined) {
+        return undefined;
+      }
       text += inner;
     } else {
       return undefined;
     }
   }
   return text;
-}
+};
 
-export function ledgerShelf(row: LedgerPlacement, showsSource: (source: Source) => boolean): Shelf {
-  if (row.completed) return "completed";
-  if (row.doable && (row.sources.length === 0 || row.readySources.some(showsSource))) return "todo";
+const ledgerShelf = (row: LedgerPlacement, showsSource: (source: Source) => boolean): Shelf => {
+  if (row.completed) {
+    return "completed";
+  }
+  if (row.doable && (row.sources.length === 0 || row.readySources.some(showsSource))) {
+    return "todo";
+  }
   return "notNow";
+};
+
+interface ShelfOptions {
+  /** Gather spoilered rows at their shelf's foot, so an alphabetical slot can't hint at a name. */
+  readonly coverLast: boolean;
+  readonly showsSource: (source: Source) => boolean;
 }
 
-export function sourceLedgerPlacement<Row extends SourceGroupRow>(
-  { doable, entry, sources }: SourceSection<Row>["rows"][number],
+const groupByShelf = <Row extends LedgerPlacement>(
+  rows: readonly Row[],
+  { coverLast, showsSource }: ShelfOptions,
+): Record<Shelf, readonly Row[]> => {
+  const ordered = coverLast
+    ? [...rows.filter((row) => !row.spoilered), ...rows.filter((row) => row.spoilered)]
+    : rows;
+  const shelves = new Map(ordered.map((row) => [row, ledgerShelf(row, showsSource)]));
+  const onShelf = (shelf: Shelf): Row[] => ordered.filter((row) => shelves.get(row) === shelf);
+  return { completed: onShelf("completed"), notNow: onShelf("notNow"), todo: onShelf("todo") };
+};
+
+const sourceLedgerPlacement = <Row extends SourceGroupRow>(
+  { doable, entry, sources }: Readonly<SourceSection<Row>["rows"][number]>,
   day: DayContext,
-): LedgerPlacement {
-  const visibility = day.progressionState;
-  return ledgerPlacement(
-    sources,
-    day,
-    visibility,
-    {
-      completed: entry.completed,
-      doable: doable && entry.obtainable,
-      spoilered: entry.spoilered === true || !isConditionVisible(entry.visibility, visibility),
-    },
-    entry.sources,
-  );
-}
+): LedgerPlacement =>
+  ledgerPlacement(sources, day, {
+    allSources: entry.sources,
+    completed: entry.completed,
+    doable: doable && entry.obtainable,
+    spoilered:
+      entry.spoilered === true || !isConditionVisible(entry.visibility, day.progressionState),
+  });
+
+export {
+  groupByShelf,
+  ledgerCellText,
+  ledgerColumn,
+  ledgerColumnFamily,
+  ledgerFirstPlace,
+  ledgerPlacement,
+  ledgerShelf,
+  ledgerSourceFamily,
+  sourceLedgerPlacement,
+};
+export type { LedgerColumn, LedgerPlacement };

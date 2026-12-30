@@ -6,24 +6,31 @@ import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment
 
 import DataPage from "./+page.svelte";
 
-function disclosureState(container: HTMLElement, title: string): null | string | undefined {
+const disclosureState = (container: HTMLElement, title: string): null | string | undefined => {
   const triggers = container.querySelectorAll("[data-slot='collapsible-trigger']");
   return [...triggers]
     .find((trigger) => trigger.textContent.includes(title))
     ?.getAttribute("aria-expanded");
-}
+};
 
-beforeEach(() => {
-  pageStub.reset();
-  pageStub.navigate("/en/data");
-});
+const renderDataTools = () => {
+  const { container, text } = renderToFragmentWithFeedback(DataPage, { props: {} });
+  return { container, text };
+};
 
 describe("data management page", () => {
-  it("collects transfer, backup, and reset tools in the Field kit", () => {
-    const { container, text } = renderToFragmentWithFeedback(DataPage, { props: {} });
+  beforeEach(() => {
+    pageStub.reset();
+    pageStub.navigate("/en/data");
+  });
+
+  it("collects transfer, backup, & reset tools in the field kit", () => {
+    const { container, text } = renderDataTools();
 
     expect(text).toContain("Data management");
+
     expect(text).toContain("Field kit");
+
     for (const title of [
       "Import from save file",
       "Transfer to another device",
@@ -32,10 +39,19 @@ describe("data management page", () => {
     ]) {
       expect(disclosureState(container, title)).toBeDefined();
     }
+
     expect(text).toContain(`Fields of Mistria v${trackerData.version}`);
+  });
+
+  it("leaves site-wide links & actions outside the Data page", () => {
+    const { container, text } = renderDataTools();
+
     expect(container.querySelector("a[href='/about']")).toBeNull();
+
     expect(container.querySelector("a[href='/privacy']")).toBeNull();
+
     expect(text).not.toContain("Send feedback");
+
     expect(text).not.toContain("AI disclosure");
   });
 

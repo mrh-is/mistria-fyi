@@ -1,6 +1,5 @@
 <script lang="ts">
   import { PROGRESS_MARK_ICON } from "#lib/components/icon/icon-maps.js";
-
   import type { IconProps, ProgressMarkType } from "#lib/components/icon/icon-maps.js";
 
   interface Props extends IconProps {

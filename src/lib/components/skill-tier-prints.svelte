@@ -6,10 +6,9 @@
   import { getName } from "#lib/data/names.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { PerkId, SkillId } from "#lib/types/tracker-data.js";
+  import { formatNumber } from "#lib/utils/format.js";
 
   let {
     id,
@@ -28,7 +27,7 @@
 
 {#snippet perks(ids: readonly PerkId[], reached: boolean)}
   {#each ids as perkId (perkId)}
-    {@const name = getName("perks", perkId, locale)}
+    {const name = $derived(getName("perks", perkId, locale))}
     <li class="perk">
       <TrackerCheckbox
         fact={factKey("unlockedPerks", perkId)}
@@ -48,8 +47,8 @@
 
 <ol class="tiers">
   {#each tiers as tier (tier.number)}
-    {@const tierName = getName("ui", `tier_${tier.number.toString()}`, locale)}
-    {@const threshold = formatNumber(tier.level, locale)}
+    {const tierName = $derived(getName("ui", `tier_${tier.number.toString()}`, locale))}
+    {const threshold = $derived(formatNumber(tier.level, locale))}
     <li class="tier">
       <p>{`${tierName} · Lv ${threshold}`}</p>
       {#if level >= tier.level}

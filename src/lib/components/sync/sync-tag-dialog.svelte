@@ -1,15 +1,17 @@
-<script lang="ts">
-  import TagDialog from "#lib/components/tag-dialog.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
-
-  import type { Snippet } from "svelte";
-
+<script lang="ts" module>
   export interface SyncDialogAction {
     label: string;
     onclick: () => void;
     /** The button the dialog argues for, drawn in the tag's accent. */
     primary?: boolean;
   }
+</script>
+
+<script lang="ts">
+  import type { Snippet } from "svelte";
+
+  import TagDialog from "#lib/components/tag-dialog.svelte";
+  import { DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
 
   let {
     actions,
@@ -35,16 +37,15 @@
 <!-- The sync dialogs share one shape: a title, a paragraph or two, & a row of tag buttons. -->
 <TagDialog bind:open size="narrow">
   <div class="sync-tag__body">
-    <Dialog.Title class="sync-tag__title">{title}</Dialog.Title>
-    <Dialog.Description class="sync-tag__description">{body}</Dialog.Description>
+    <DialogTitle class="sync-tag__title">{title}</DialogTitle>
+    <DialogDescription class="sync-tag__description">{body}</DialogDescription>
     {@render children?.()}
   </div>
   <div class="sync-tag__actions" style="--sync-tag-columns: {actions.length}">
     {#each actions as action (action.label)}
       <button
         type="button"
-        class="sync-tag__action"
-        class:sync-tag__action--primary={action.primary}
+        class={["sync-tag__action", { "sync-tag__action--primary": action.primary }]}
         onclick={action.onclick}
       >
         {action.label}

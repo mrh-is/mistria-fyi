@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import IconDeviceDesktop from "@tabler/icons-svelte-runes/icons/device-desktop";
   import IconDeviceMobile from "@tabler/icons-svelte-runes/icons/device-mobile";
   import IconPencil from "@tabler/icons-svelte-runes/icons/pencil";
@@ -13,28 +15,26 @@
   } from "#lib/controllers/tracking-reminders.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { currentDevice } from "#lib/sync/device.js";
-  import { parseFollowLink } from "#lib/sync/follow.js";
+  import { parseFollowLink } from "#lib/sync/follow/codes.js";
+  import type { FollowKey } from "#lib/sync/follow/codes.js";
   import { syncNotice } from "#lib/sync/notice.svelte.js";
   import { browserGivesHandles } from "#lib/sync/save-source.js";
-  import { followCode, retryPendingRetires, stopSyncing, switchCode } from "#lib/sync/sharing.js";
+  import { followCode, stopSyncing, switchCode } from "#lib/sync/sharing.js";
+  import type { FollowOutcome } from "#lib/sync/sharing.js";
+  import { retryPendingRetires } from "#lib/sync/sharing/retires.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { goto, replaceState } from "$app/navigation";
-  import { page } from "$app/state";
 
   import ComputerSetup from "./computer-setup.svelte";
   import FollowSetup from "./follow-setup.svelte";
   import OnlySaveNote from "./only-save-note.svelte";
   import WhereChoice from "./where-choice.svelte";
 
-  import type { FollowKey } from "#lib/sync/follow.js";
-  import type { FollowOutcome } from "#lib/sync/sharing.js";
-
   /** How often a code with no save waiting checks again, in milliseconds. */
   const WAITING_POLL_MS = 30_000;
 
   let device = $state(currentDevice());
-  let override = $state<"computer" | "phone" | null>(null);
-  const computer = $derived(override === null ? device.computer : override === "computer");
+  let override = $state<"computer" | "phone">();
+  const computer = $derived(override === undefined ? device.computer : override === "computer");
 
   type View = "computer" | "follow" | "start";
   let ready = $state(false);
@@ -63,25 +63,25 @@
 
   const lane = $derived(userState.syncLane);
 
-  function announce(message: string): void {
+  const announce = (message: string): void => {
     announcement = message;
-  }
+  };
 
-  function startComputer(): void {
+  const startComputer = (): void => {
     view = "computer";
     chromeTipOpen = !browserGivesHandles();
-  }
+  };
 
-  async function copyPageLink(): Promise<void> {
+  const copyPageLink = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(page.url.href);
     } catch {
       // Leave the tip open so the player can retry or copy the address by hand.
     }
-  }
+  };
 
   /** Runs `next` once the iOS question & the fresh-start warning, where they apply, are settled. */
-  function throughGates(next: () => void, ios: boolean): void {
+  const throughGates = (next: () => void, ios: boolean): void => {
     afterGates = next;
     if (ios && device.iosBrowser && !iosAnswered) {
       iosOpen = true;
@@ -93,36 +93,54 @@
     }
     afterGates = undefined;
     next();
-  }
+  };
 
-  function continueGates(): void {
+  const continueGates = (): void => {
     const next = afterGates;
-    if (next) throughGates(next, view === "follow");
-  }
+    if (next) {
+      throughGates(next, view === "follow");
+    }
+  };
 
-  async function follow(): Promise<void> {
+  /** Sends a request & settles its answer, unless the player has moved on by then. */
+  const request = async (
+    send: () => Promise<FollowOutcome>,
+    current: () => boolean,
+    retry: () => void,
+  ): Promise<void> => {
+    pending = true;
+    const result = await send();
+    if (current()) {
+      pending = false;
+      settle(result, retry);
+    }
+  };
+
+  const follow = async (): Promise<void> => {
     const following = key;
-    if (!following) return;
+    if (!following) {
+      return;
+    }
     const generation = followGeneration;
     // Only the code still on this page, in the follow flow, may erase & start the lane.
     const current = () => !destroyed && generation === followGeneration && key === following;
-    pending = true;
-    const result = await followCode(following, current);
-    if (!current()) return;
-    pending = false;
-    settle(result, () => void follow());
-  }
+    await request(
+      () => followCode(following, current),
+      current,
+      () => void follow(),
+    );
+  };
 
   /** Leaves the follow flow: forgets the key, stops checking, & orphans any request in flight. */
-  function cancelFollow(): void {
+  const cancelFollow = (): void => {
     followGeneration++;
     key = undefined;
     outcome = undefined;
     pending = false;
     stopPolling();
-  }
+  };
 
-  function settle(result: FollowOutcome, retry: () => void): void {
+  const settle = (result: FollowOutcome, retry: () => void): void => {
     outcome = result;
     if (result.kind === "applied") {
       stopPolling();
@@ -136,89 +154,122 @@
     } else {
       stopPolling();
     }
-  }
+  };
 
-  function startPolling(): void {
-    if (poll !== undefined) return;
+  const startPolling = (): void => {
+    if (poll !== undefined) {
+      return;
+    }
     poll = setInterval(() => {
-      if (!pending) retryPoll?.();
+      if (!pending) {
+        retryPoll?.();
+      }
     }, WAITING_POLL_MS);
-  }
+  };
 
-  function stopPolling(): void {
-    if (poll !== undefined) clearInterval(poll);
+  const stopPolling = (): void => {
+    if (poll !== undefined) {
+      clearInterval(poll);
+    }
     poll = undefined;
     retryPoll = undefined;
-  }
+  };
 
-  function handleKey(next: FollowKey): void {
+  /** A device that already follows a code goes home for the same one & asks before a new one. */
+  const replaceKey = (followed: string, next: FollowKey): void => {
+    if (followed === next) {
+      void goto(localizedHref(""));
+      return;
+    }
+    switchKey = next;
+    switchOpen = true;
+  };
+
+  const handleKey = (next: FollowKey): void => {
     const current = userState.syncLane;
     if (current?.kind === "computer") {
       alreadyHere = true;
-      return;
+    } else if (current?.kind === "following") {
+      replaceKey(current.key, next);
+    } else {
+      key = next;
+      outcome = undefined;
+      view = "follow";
+      throughGates(() => void follow(), true);
     }
-    if (current?.kind === "following") {
-      if (current.key === next) {
-        void goto(localizedHref(""));
-        return;
-      }
-      switchKey = next;
-      switchOpen = true;
-      return;
-    }
-    key = next;
-    outcome = undefined;
-    view = "follow";
-    throughGates(() => void follow(), true);
-  }
+  };
 
-  async function switchFollow(following: FollowKey, generation: number): Promise<void> {
+  const switchFollow = async (following: FollowKey, generation: number): Promise<void> => {
     const current = () => !destroyed && generation === followGeneration;
-    pending = true;
-    const result = await switchCode(following, current);
-    if (!current()) return;
-    pending = false;
-    settle(result, () => void switchFollow(following, generation));
-  }
+    await request(
+      () => switchCode(following, current),
+      current,
+      () => void switchFollow(following, generation),
+    );
+  };
 
-  async function confirmSwitch(): Promise<void> {
+  const confirmSwitch = async (): Promise<void> => {
     switchOpen = false;
-    if (!switchKey) return;
+    if (!switchKey) {
+      return;
+    }
     // Each confirmed switch orphans the previous one's retries, so only the newest code can apply.
     stopPolling();
     const generation = ++followGeneration;
     await switchFollow(switchKey, generation);
-  }
+  };
 
-  async function stop(): Promise<void> {
+  const stop = async (): Promise<void> => {
     await stopSyncing();
     void goto(localizedHref("data"));
-  }
+  };
 
-  function backup(): void {
+  const backup = (): void => {
     downloadProgressBackup();
-  }
+  };
 
-  async function trackByHand(): Promise<void> {
+  const trackByHand = async (): Promise<void> => {
     cancelFollow();
-    if (await trackingReminders.chooseHandTracking()) void goto(localizedHref(""));
-  }
+    if (await trackingReminders.chooseHandTracking()) {
+      void goto(localizedHref(""));
+    }
+  };
 
-  function init(): void {
-    device = currentDevice();
-    // Opening a code strips its fragment, so the key never lingers in the address bar or history.
+  /** Reads a code from the link & strips it, so the key never lingers in the address bar or history. */
+  const takeFollowLink = (): FollowKey | undefined => {
     const fromLink = parseFollowLink(page.url.href);
     if (page.url.hash !== "") {
-      replaceState(page.url.pathname + page.url.search, page.state);
+      void goto(page.url.pathname + page.url.search, {
+        replace: true,
+        shallow: true,
+        state: page.state,
+      });
     }
-    void retryPendingRetires();
+    return fromLink;
+  };
+
+  /** Opens the view for how this device already syncs, or else for the kind of device it is. */
+  const showLane = (): void => {
     const current = userState.syncLane;
-    if (current?.kind === "computer") view = "computer";
-    else if (current?.kind === "following" || !computer) view = "follow";
+    if (current?.kind === "computer") {
+      view = "computer";
+    } else if (current?.kind === "following" || !computer) {
+      view = "follow";
+    }
+  };
+
+  const init = (): void => {
+    device = currentDevice();
+    const fromLink = takeFollowLink();
+    void retryPendingRetires();
+    showLane();
     ready = true;
-    if (fromLink) handleKey(fromLink);
-    else if (view === "follow" && current === undefined) throughGates(() => undefined, true);
-  }
+    if (fromLink) {
+      handleKey(fromLink);
+    } else if (view === "follow" && userState.syncLane === undefined) {
+      throughGates(() => {}, true);
+    }
+  };
 
   onMount(() => {
     // The root layout loads stored progress in its own `onMount`, which runs after this one.
@@ -231,7 +282,9 @@
   onDestroy(() => {
     destroyed = true;
     stopPolling();
-    if (ready) userState.cancelLaneChoice();
+    if (ready) {
+      userState.cancelLaneChoice();
+    }
   });
 </script>
 

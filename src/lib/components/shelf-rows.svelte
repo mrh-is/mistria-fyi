@@ -1,10 +1,12 @@
 <script lang="ts" generics="T">
-  import ShelfGroups from "#lib/components/shelf-groups.svelte";
-  import TrackerRowList from "#lib/components/tracker-row-list.svelte";
-
   import type { Snippet } from "svelte";
 
+  import ShelfGroups from "#lib/components/shelf-groups.svelte";
+  import type { HeadingLevel } from "#lib/components/shelf-heading.svelte";
+  import TrackerRowList from "#lib/components/tracker-row-list.svelte";
   import type { Shelf } from "#lib/engine/shelves.js";
+
+  const DEFAULT_LEVEL = 3;
 
   /** A section's tracker rows, sorted onto shelves. */
   let {
@@ -13,7 +15,7 @@
     getShelf,
     isLeaving,
     items,
-    level = 3,
+    level = DEFAULT_LEVEL,
     row,
     showEmpty = true,
   }: {
@@ -22,7 +24,7 @@
     getShelf: (item: T) => Shelf | undefined;
     isLeaving?: (item: T) => boolean;
     items: readonly T[];
-    level?: 3 | 4;
+    level?: Exclude<HeadingLevel, 2>;
     row: Snippet<[T]>;
     showEmpty?: boolean;
   } = $props();

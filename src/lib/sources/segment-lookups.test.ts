@@ -1,33 +1,34 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
-import { getName, loadNames, NAME_CHUNKS } from "#lib/data/names.js";
+import { NAME_CHUNKS, getName, loadNames } from "#lib/data/names.js";
+import type { Source } from "#lib/types/acquisition.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
+import type { StoreId } from "#lib/types/tracker-data.js";
 
 import { buildBaseSegmentLookups } from "./segment-lookups.js";
 import { buildSourceSegments } from "./source-segments.js";
 
-import type { Source } from "#lib/types/acquisition.js";
-import type { StoreId } from "#lib/types/tracker-data.js";
-
-beforeAll(async () => {
-  await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));
-});
+await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));
 
 /** Every `sources` entry anywhere in the generated tracker data. */
-function collectSources(value: unknown, found: Source[] = []): Source[] {
+const collectSources = (value: unknown, found: Source[] = []): Source[] => {
   if (Array.isArray(value)) {
-    for (const entry of value) collectSources(entry, found);
+    for (const entry of value) {
+      collectSources(entry, found);
+    }
   } else if (typeof value === "object" && value !== null) {
     for (const [key, child] of Object.entries(value)) {
-      if (key === "sources" && Array.isArray(child)) found.push(...(child as Source[]));
+      if (key === "sources" && Array.isArray(child)) {
+        found.push(...(child as Source[]));
+      }
       collectSources(child, found);
     }
   }
   return found;
-}
+};
 
-describe("buildBaseSegmentLookups", () => {
+describe(buildBaseSegmentLookups, () => {
   it("flattens every generated perk under its perk ID", () => {
     const lookups = buildBaseSegmentLookups(new Set(), "en");
     const expected = Object.entries(trackerData.skills).flatMap(([skillId, skill]) =>
@@ -42,7 +43,7 @@ describe("buildBaseSegmentLookups", () => {
       ),
     );
 
-    expect(lookups.perks).toEqual(Object.fromEntries(expected));
+    expect(lookups.perks).toStrictEqual(Object.fromEntries(expected));
   });
 
   it("reuses the static lookup tables across calls while keeping spoilered stores contextual", () => {
@@ -64,11 +65,19 @@ describe("buildBaseSegmentLookups", () => {
   // must fail here, not at render time.
   it.each(LOCALE_CODES)("names every ID the generated sources reference in %s", (locale) => {
     const sources = collectSources(trackerData);
+
     expect(sources.length).toBeGreaterThan(0);
 
     const lookups = buildBaseSegmentLookups(new Set(), locale);
-    for (const source of sources) {
-      expect(() => buildSourceSegments(source, lookups), JSON.stringify(source)).not.toThrow();
-    }
+    const failures = sources.flatMap((source) => {
+      try {
+        buildSourceSegments(source, lookups);
+        return [];
+      } catch (error) {
+        return [{ error, source }];
+      }
+    });
+
+    expect(failures).toStrictEqual([]);
   });
 });

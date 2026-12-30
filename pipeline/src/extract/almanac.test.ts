@@ -1,15 +1,16 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { parseFiddle } from "../parse/parse-fiddle.js";
-import { makeFiddle } from "../test-helpers.js";
-import { extractAlmanac, readAlmanacCategories } from "./almanac.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AlmanacCategoryId } from "#lib/types/tracker-data.js";
 
 import type { Localizer } from "../localize/localize.js";
+import { parseFiddle } from "../parse/parse-fiddle.js";
+import { makeFiddle } from "../test-helpers.js";
+import { readAlmanacCategories } from "./almanac-categories.js";
+import { extractAlmanac } from "./almanac.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -32,14 +33,16 @@ const localizer: Localizer = {
   },
 };
 
-afterEach(() => {
+const tearDown = () => {
   vi.restoreAllMocks();
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-});
+};
 
-describe("extractAlmanac", () => {
+describe("extractAlmanac: item filtering & colorways", () => {
+  afterEach(tearDown);
+
   it("traverses valid items while preserving item-level exclusions", () => {
     const log = vi.spyOn(console, "log").mockReturnValue(undefined);
     const assetsDir = createAssetsFixture({
@@ -83,7 +86,7 @@ tags = ["crop"]
     });
     const fiddle = parseFiddle(assetsDir).data;
 
-    expect(extractAlmanac(fiddle, localizer)).toEqual({
+    expect(extractAlmanac(fiddle, localizer)).toStrictEqual({
       almanac: {
         crops: {
           items: [{ itemIds: ["turnip"] }],
@@ -144,12 +147,20 @@ tags = ["furniture"]
 
     const result = extractAlmanac(fiddle, localizer);
     const cat = result.almanac["furniture" as AlmanacCategoryId];
-    const entry = cat.items[0];
+    const [entry] = cat.items;
 
-    expect(entry.itemIds).toEqual(["basic_chest_black", "basic_chest_dark", "basic_chest_white"]);
+    expect(entry.itemIds).toStrictEqual([
+      "basic_chest_black",
+      "basic_chest_dark",
+      "basic_chest_white",
+    ]);
     expect(entry.recipeId).toBe("basic_chest");
     expect(cat.items).toHaveLength(1);
   });
+});
+
+describe("extractAlmanac: reviewed names & recipe groups", () => {
+  afterEach(tearDown);
 
   it("names same-name rows from the reviewed table, & throws on a set it doesn’t cover", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -182,29 +193,31 @@ tags = ["furniture"]
     });
     const fiddle = parseFiddle(assetsDir).data;
 
-    const result = extractAlmanac(fiddle, localizer, undefined, [
-      {
-        name: "Cobweb Left",
-        named: {
-          cobweb_left: {
-            description: "A decorative white cobweb, left version.",
-            variant: "white",
-          },
-          cobweb_left_dark: {
-            description: "A decorative purple cobweb, left version.",
-            variant: "purple",
+    const result = extractAlmanac(fiddle, localizer, {
+      reviewedVariants: [
+        {
+          name: "Cobweb Left",
+          named: {
+            cobweb_left: {
+              description: "A decorative white cobweb, left version.",
+              variant: "white",
+            },
+            cobweb_left_dark: {
+              description: "A decorative purple cobweb, left version.",
+              variant: "purple",
+            },
           },
         },
-      },
-    ]);
+      ],
+    });
 
-    expect(result.almanac["furniture" as AlmanacCategoryId].items).toEqual([
+    expect(result.almanac["furniture" as AlmanacCategoryId].items).toStrictEqual([
       { itemIds: ["cobweb_left"], variant: "white" },
       { itemIds: ["cobweb_left_dark"], variant: "purple" },
       { itemIds: ["lamp"] },
     ]);
     expect(() => extractAlmanac(fiddle, localizer)).toThrow(
-      /“Cobweb Left” \(cobweb_left, cobweb_left_dark\) aren’t in the reviewed table/,
+      /“Cobweb Left” \(cobweb_left, cobweb_left_dark\) aren’t in the reviewed table/u,
     );
   });
 
@@ -236,8 +249,15 @@ tags = ["furniture"]
 
     const result = extractAlmanac(fiddle, localizer);
     const cat = result.almanac["furniture" as AlmanacCategoryId];
-    expect(cat.items).toEqual([{ itemIds: ["bed_double_v1", "bed_single_v1"], recipeId: "bed" }]);
+
+    expect(cat.items).toStrictEqual([
+      { itemIds: ["bed_double_v1", "bed_single_v1"], recipeId: "bed" },
+    ]);
   });
+});
+
+describe("extractAlmanac: recipe identity & category tags", () => {
+  afterEach(tearDown);
 
   it("groups an item without recipe_key with items whose recipe_key is its ID", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -271,7 +291,8 @@ tags = ["furniture"]
 
     const result = extractAlmanac(fiddle, localizer);
     const cat = result.almanac["furniture" as AlmanacCategoryId];
-    expect(cat.items).toEqual([
+
+    expect(cat.items).toStrictEqual([
       { itemIds: ["lamp", "lamp_blue"], recipeId: "lamp" },
       { itemIds: ["stool"] },
     ]);
@@ -309,26 +330,30 @@ tags = ["material"]
 
     const result = extractAlmanac(fiddle, localizer);
 
-    expect(result.almanac["fish" as AlmanacCategoryId].items).toEqual([
+    expect(result.almanac["fish" as AlmanacCategoryId].items).toStrictEqual([
       { itemIds: ["shell"] },
       { itemIds: ["wood"] },
     ]);
-    expect(result.almanac["forageables" as AlmanacCategoryId].items).toEqual([
+    expect(result.almanac["forageables" as AlmanacCategoryId].items).toStrictEqual([
       { itemIds: ["shell"] },
     ]);
-    expect(result.almanac["materials" as AlmanacCategoryId].items).toEqual([
+    expect(result.almanac["materials" as AlmanacCategoryId].items).toStrictEqual([
       { itemIds: ["shell"] },
       { itemIds: ["wood"] },
     ]);
-    expect(result.items).toEqual({
+    expect(result.items).toStrictEqual({
       shell: { category: "forageables" },
       wood: { category: "materials" },
     });
-    expect(result.iconSpritesByItemId).toEqual({
+    expect(result.iconSpritesByItemId).toStrictEqual({
       shell: "spr_ui_item_shell",
       wood: "spr_ui_item_wood",
     });
   });
+});
+
+describe("extractAlmanac: singleton entries & icons", () => {
+  afterEach(tearDown);
 
   it("singleton entries have a single-element itemIds array", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -350,8 +375,9 @@ tags = ["crop"]
     const fiddle = parseFiddle(assetsDir).data;
 
     const result = extractAlmanac(fiddle, localizer);
-    const entry = result.almanac["crops" as AlmanacCategoryId].items[0];
-    expect(entry.itemIds).toEqual(["turnip"]);
+    const [entry] = result.almanac["crops" as AlmanacCategoryId].items;
+
+    expect(entry.itemIds).toStrictEqual(["turnip"]);
     expect(entry.recipeId).toBeUndefined();
   });
 
@@ -379,7 +405,9 @@ tags = ["crop"]
   });
 });
 
-describe("readAlmanacCategories", () => {
+describe(readAlmanacCategories, () => {
+  afterEach(tearDown);
+
   it("defaults the label key to the category key and honors local_key", () => {
     const assetsDir = createAssetsFixture({
       "ui/menus/sub_menus/almanac.toml": `
@@ -395,7 +423,7 @@ local_key = "misc_local/fishing_and_diving"
     });
     const fiddle = parseFiddle(assetsDir).data;
 
-    expect(readAlmanacCategories(fiddle)).toEqual([
+    expect(readAlmanacCategories(fiddle)).toStrictEqual([
       { key: "crops", localKey: "crops", tags: ["crop"] },
       { key: "fish", localKey: "fishing_and_diving", tags: ["fishable", "dive"] },
     ]);
@@ -412,11 +440,11 @@ local_key = "ui/fishing"
     });
     const fiddle = parseFiddle(assetsDir).data;
 
-    expect(() => readAlmanacCategories(fiddle)).toThrow(/expected "misc_local\/<key>"/);
+    expect(() => readAlmanacCategories(fiddle)).toThrow(/expected "misc_local\/<key>"/u);
   });
 });
 
-function createAssetsFixture(files: Record<string, string>): string {
+const createAssetsFixture = (files: Record<string, string>): string => {
   const assetsDir = mkdtempSync(join(tmpdir(), "mistria-fyi-almanac-"));
   temporaryDirectories.push(assetsDir);
 
@@ -428,8 +456,12 @@ function createAssetsFixture(files: Record<string, string>): string {
   }
 
   return assetsDir;
-}
+};
 
-it("rejects an empty almanac instead of emitting empty registries", () => {
-  expect(() => extractAlmanac(makeFiddle({ items: {} }), localizer)).toThrow(/empty-almanac/);
+describe("an empty almanac", () => {
+  afterEach(tearDown);
+
+  it("rejects an empty almanac instead of emitting empty registries", () => {
+    expect(() => extractAlmanac(makeFiddle({ items: {} }), localizer)).toThrow(/empty-almanac/u);
+  });
 });

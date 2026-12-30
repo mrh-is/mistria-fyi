@@ -1,4 +1,4 @@
-import { loadNames, NAME_CHUNKS } from "#lib/data/names.js";
+import { NAME_CHUNKS, loadNames } from "#lib/data/names.js";
 
 // Most app and client tests use English names. A few exercise Japanese rendering, so keep both
 // locales ready before a test imports its component. Full-locale assertions load the remaining

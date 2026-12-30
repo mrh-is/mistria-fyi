@@ -7,10 +7,15 @@
   "workspaces": {
     ".": {
       "entry": [
-        // SvelteKit's universal hooks module (`reroute`), loaded by the framework.
-        "src/hooks.ts",
-        // Standalone Worker, loaded by relay/wrangler.toml rather than the Pages build.
+        // Standalone Worker, loaded by relay/wrangler.toml rather than the site's build.
         "relay/worker.ts",
+        // vite.config.ts resolves `cloudflare:workers` to this file, only under Vitest.
+        "src/vitest-cloudflare-workers.ts",
+        // The on-demand localization audit passes its config directly to Playwright.
+        "playwright.localization.config.ts",
+        // Historical Wuchale comparison probes are run directly.
+        "spikes/wuchale/compare-cold-app.js",
+        "spikes/wuchale/compare-warm-app.ts",
         // Wuchale injects loader imports and generates the JS peers of these declarations.
         "wuchale.config.ts",
         "src/lib/i18n/catalogs/*.loader.ts",
@@ -19,27 +24,15 @@
       "ignore": [
         // `scripts/locale-fonts/` is its own pnpm package with its own scripts & dependencies.
         "scripts/locale-fonts/**",
-        // Fixtures the lint-ownership test feeds to ESLint & oxlint as text; nothing imports them.
-        "tests/lint-probes/**",
         // Throwaway mockup generators kept beside a design package; run by hand, never imported.
         "docs/design/*/generator/**",
       ],
-      "ignoreDependencies": [
-        // `cloudflare:workers` is a Workers runtime module, but Knip reads the `cloudflare` prefix as
-        // the npm SDK of the same name & reports it unlisted. We do not use that package.
-        "cloudflare",
-      ],
-    },
-    "pipeline": {
-      // Knip does not follow package scripts that start with `cd pipeline`.
-      "entry": ["src/main.ts", "src/atlas/main.ts", "src/game-term.ts"],
     },
   },
   "ignoreIssues": {
-    // The ui/ barrels follow shadcn-svelte's namespace pattern: `Root`, `DialogContent`, & other
-    // aliases, plus the prop & variant types (`ButtonProps`, `ToggleVariant`), so some exported names
-    // are intentionally unused. Only the barrels are covered; the components themselves are not.
-    "src/lib/components/ui/*/index.ts": ["exports", "types"],
+    // SvelteKit generates the `$app/tsconfig` extensions during sync.
+    "tsconfig.json": ["unlisted"],
+    "src/service-worker/tsconfig.json": ["unlisted"],
     // The script passes its own path to Vitest as a reporter, which loads this default export.
     "scripts/vitest-timings.ts": ["exports"],
     // Ad-hoc Firefox verification scripts import `launchFirefox` from outside the repository (#287).
@@ -47,12 +40,15 @@
     // `page` is `$app/state`'s export name, so the stub exports one object under two names.
     "src/lib/test-utils/page-stub.svelte.ts": ["duplicates"],
   },
+  "ignoreDependencies": [
+    // Only the R2 uploads & the relay run it, through `pnpm exec`, which Knip can't see.
+    "wrangler",
+  ],
   "ignoreBinaries": [
     // System tools the scripts probe for; contributors install them (docs/machine-setup.md).
+    "op-agent",
     "shellcheck",
   ],
-  // Exports only used inside their own file stay allowed. That is a style question, not dead code,
-  // & enforcing it would have meant unexporting dozens of symbols in this PR; narrowing it is a
-  // follow-up (#113).
+  // Without this, Knip reports 94 exports that only their own file uses. They aren't dead code.
   "ignoreExportsUsedInFile": true,
 }

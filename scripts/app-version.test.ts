@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { formatAppVersion, getAppVersion } from "./app-version.js";
 
-describe("formatAppVersion", () => {
+describe(formatAppVersion, () => {
   it("combines the commit date with a fixed-length commit identifier", () => {
     expect(formatAppVersion("2026-10-04", "abcdef1234567890abcdef1234567890abcdef12")).toBe(
       "2026.10.04 (abcdef12)",
@@ -13,13 +13,13 @@ describe("formatAppVersion", () => {
     ["October 4, 2026", "abcdef1234567890abcdef1234567890abcdef12"],
     ["2026-10-04", "not-a-commit"],
   ])("rejects invalid Git metadata", (commitDate, commit) => {
-    expect(() => formatAppVersion(commitDate, commit)).toThrow(/invalid git/i);
+    expect(() => formatAppVersion(commitDate, commit)).toThrow(/invalid git/iu);
   });
 });
 
-describe("getAppVersion", () => {
+describe(getAppVersion, () => {
   it("uses a stable local development identifier without invoking Git", () => {
-    const readGit = vi.fn();
+    const readGit = vi.fn<() => string>();
 
     expect(getAppVersion("development", readGit)).toBe("dev");
     expect(readGit).not.toHaveBeenCalled();
@@ -27,7 +27,7 @@ describe("getAppVersion", () => {
 
   it("reads deterministic metadata from the production commit", () => {
     const readGit = vi
-      .fn<(args: string[]) => string>()
+      .fn<(args: readonly string[]) => string>()
       .mockReturnValueOnce("2026-10-04\n")
       .mockReturnValueOnce("abcdef1234567890abcdef1234567890abcdef12\n");
 

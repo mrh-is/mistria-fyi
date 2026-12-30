@@ -3,29 +3,30 @@ import type { Season, Weather } from "#lib/types/tracker-data.js";
 import type { GameDate } from "./game-calendar.js";
 
 /** The in-game day: what the clock sets, & what availability reads. */
-export interface WorldDay {
-  day?: number;
+interface WorldDay {
+  readonly day?: number;
   /** The date read from the last applied save, independent of edits to the clock. */
-  saveDate?: GameDate;
-  season: Season;
-  weather: Weather;
-  year?: number;
+  readonly saveDate?: GameDate;
+  readonly season: Season;
+  readonly weather: Weather;
+  readonly year?: number;
 }
 
 /** What a save says about the day. A value it couldn't read is `undefined`, never a guess. */
-export interface SaveDay {
-  day?: number;
-  season: Season | undefined;
-  weather: undefined | Weather;
-  year?: number;
+interface SaveDay {
+  readonly day?: number;
+  readonly season: Season | undefined;
+  readonly weather: undefined | Weather;
+  readonly year?: number;
 }
 
-export function withoutRecordedDay({ season, weather }: WorldDay): WorldDay {
-  return { season, weather };
-}
+const withoutRecordedDay = ({ season, weather }: WorldDay): WorldDay => ({
+  season,
+  weather,
+});
 
 /** Only fields the tab changed take precedence over the clock read under the lock. */
-export function rebaseWorldDay(stored: WorldDay, before: WorldDay, after: WorldDay): WorldDay {
+const rebaseWorldDay = (stored: WorldDay, before: WorldDay, after: WorldDay): WorldDay => {
   const date =
     before.season === after.season && before.day === after.day && before.year === after.year
       ? stored
@@ -37,13 +38,13 @@ export function rebaseWorldDay(stored: WorldDay, before: WorldDay, after: WorldD
     weather: before.weather === after.weather ? stored.weather : after.weather,
     ...(date.year === undefined ? {} : { year: date.year }),
   };
-}
+};
 
 /**
  * `world` with the save's day applied. Each value the save left unreadable stays as it was, and
  * weather the new season can't have clears to calm, as the clock's season control does.
  */
-export function applySaveDay(world: WorldDay, day: SaveDay): WorldDay {
+const applySaveDay = (world: WorldDay, day: SaveDay): WorldDay => {
   const season = day.season ?? world.season;
   const weather = day.weather ?? world.weather;
   const dayNumber = day.day ?? (season === world.season ? world.day : undefined);
@@ -57,16 +58,18 @@ export function applySaveDay(world: WorldDay, day: SaveDay): WorldDay {
     weather: isWeatherInSeason(weather, season) ? weather : "calm",
     ...(year === undefined ? {} : { year }),
   };
-}
+};
 
-export function isWeatherInSeason(weather: Weather, season: Season): boolean {
-  return weathersForSeason(season).includes(weather);
-}
+const isWeatherInSeason = (weather: Weather, season: Season): boolean =>
+  weathersForSeason(season).includes(weather);
 
 /** Weathers available for a given season (special only in spring/fall) */
-export function weathersForSeason(season: Season): Weather[] {
+const weathersForSeason = (season: Season): Weather[] => {
   if (season === "summer" || season === "winter") {
     return ["calm", "inclement", "heavy_inclement"];
   }
   return ["calm", "inclement", "heavy_inclement", "special"];
-}
+};
+
+export { applySaveDay, isWeatherInSeason, rebaseWorldDay, weathersForSeason, withoutRecordedDay };
+export type { SaveDay, WorldDay };

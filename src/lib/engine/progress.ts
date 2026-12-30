@@ -1,53 +1,52 @@
 import { trackerData, trackerIndex } from "#lib/data/index.js";
-import { getPartnerId } from "#lib/engine/relationships.js";
-import { recordValues } from "#lib/utils/record.js";
-
 import type { DayContext } from "#lib/engine/availability.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
+import { getPartnerId } from "#lib/engine/relationships.js";
+import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import type { WorldDay } from "#lib/engine/world-state.js";
 import type { MuseumWingId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { recordValues } from "#lib/utils/record.js";
 
-export const MAX_HEART_LEVEL = 10;
-export const MAX_SKILL_LEVEL = 60;
+const MAX_HEART_LEVEL = 10;
+const MAX_SKILL_LEVEL = 60;
 
 // ─── Types ──────────────────────────────────────────────────────────
 
-export interface CategoryProgress {
+interface CategoryProgress {
   /** Finished steps, whatever the filters show. */
-  completed: number;
+  readonly completed: number;
   /** Finished steps the filters show. */
-  completedShown: number;
+  readonly completedShown: number;
   /** Unfinished steps doable today through a source the filters show. */
-  todo: number;
+  readonly todo: number;
   /** Every step, whatever the filters show. */
-  total: number;
+  readonly total: number;
   /** Unfinished steps the filters show that aren't doable today. */
-  waiting: number;
+  readonly waiting: number;
 }
 
 /** Why `normalizeLevel` changed or rejected its input; absent when the value was already valid. */
-export type LevelIssue = "above-max" | "negative" | "not-a-number";
+type LevelIssue = "above-max" | "negative" | "not-a-number";
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
-export interface NormalizedLevel {
-  issue?: LevelIssue;
-  value: number;
+interface NormalizedLevel {
+  readonly issue?: LevelIssue;
+  readonly value: number;
 }
 
 /** What category projections read: progress, & what decides whether a row is doable today. */
-export interface ProgressContext extends DayContext {
-  progress: DeepReadonly<ProgressState>;
+interface ProgressContext extends DayContext {
+  readonly progress: ProgressState;
 }
 
-export function createProgressContext(
-  progress: DeepReadonly<ProgressState>,
+const createProgressContext = (
+  progress: ProgressState,
   progressionState: UserProgressionState,
   worldState: WorldDay,
-): ProgressContext {
+): ProgressContext => {
   const museum: Partial<TrackerData["museum"]> = trackerData.museum;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own ID; the Partial type makes a missing wing undefined
   const archaeology = museum["archaeology" as MuseumWingId];
   return {
     acquiredItems: {
@@ -66,44 +65,39 @@ export function createProgressContext(
     ),
     worldState,
   };
-}
+};
 
 /**
  * Clamp a level into `[0, max]` after flooring. Nonfinite input collapses to 0. Every state
  * ingress that installs a level (setters, additive merge, native save extraction) routes through
  * this so the canonical state never holds a value the normal controls could not produce.
  */
-export function clampLevel(level: number, max: number): number {
-  return normalizeLevel(level, max).value;
-}
+const clampLevel = (level: number, max: number): number => normalizeLevel(level, max).value;
 
-export function clampMineFloor(floor: number): number {
-  return clampLevel(floor, getMaxMineFloor());
-}
+const clampMineFloor = (floor: number): number => clampLevel(floor, getMaxMineFloor());
 
-export function clampRenownLevel(level: number): number {
-  return clampLevel(level, getMaxRenownLevel());
-}
+const clampRenownLevel = (level: number): number => clampLevel(level, getMaxRenownLevel());
 
-export function getMaxMineFloor(): number {
+const getMaxMineFloor = (): number => {
   const lastBiome = trackerData.mines.biomes.at(-1);
-  if (!lastBiome) throw new Error("Tracker data has no mine biomes");
+  if (!lastBiome) {
+    throw new Error("Tracker data has no mine biomes");
+  }
   return lastBiome.floors.end;
-}
+};
 
-export function getMaxRenownLevel(): number {
+const getMaxRenownLevel = (): number => {
   const lastRank = trackerData.renown.townRanks.at(-1);
-  if (!lastRank) throw new Error("Tracker data has no town ranks");
+  if (!lastRank) {
+    throw new Error("Tracker data has no town ranks");
+  }
   return lastRank.levels.end;
-}
+};
 
-export function isVillagerComplete(
-  villagerId: VillagerId,
-  completed: DeepReadonly<ProgressState>,
-): boolean {
+const isVillagerComplete = (villagerId: VillagerId, completed: ProgressState): boolean => {
   const level = completed.heartLevels[villagerId] ?? 0;
   return level >= MAX_HEART_LEVEL && isRelationshipSettled(villagerId, completed);
-}
+};
 
 /**
  * Normalize an untrusted level into its finite domain `[0, max]`:
@@ -116,29 +110,50 @@ export function isVillagerComplete(
  * Callers decide whether an issue is a warning (native save import, which accepts usable facts)
  * or a rejection (backup restore, which requires the whole document to be valid).
  */
-export function normalizeLevel(level: unknown, max: number): NormalizedLevel {
+const normalizeLevel = (level: unknown, max: number): NormalizedLevel => {
   if (typeof level !== "number" || !Number.isFinite(level)) {
     return { issue: "not-a-number", value: 0 };
   }
   const floored = Math.floor(level);
-  if (floored < 0) return { issue: "negative", value: 0 };
-  if (floored > max) return { issue: "above-max", value: max };
+  if (floored < 0) {
+    return { issue: "negative", value: 0 };
+  }
+  if (floored > max) {
+    return { issue: "above-max", value: max };
+  }
   return { value: floored };
-}
+};
 
 /**
  * A non-dateable Villager has nothing to settle. A dateable one settles as platonic, as dating
  * when someone else is the partner, or as married once the household declares its child choice.
  */
-export function isRelationshipSettled(
-  villagerId: VillagerId,
-  completed: DeepReadonly<ProgressState>,
-): boolean {
-  if (!trackerData.villagers[villagerId].dateable) return true;
+const isRelationshipSettled = (villagerId: VillagerId, completed: ProgressState): boolean => {
+  if (!trackerData.villagers[villagerId].dateable) {
+    return true;
+  }
   const relationship = completed.villagerRelationships[villagerId] ?? "undecided";
-  if (relationship === "platonic") return true;
+  if (relationship === "platonic") {
+    return true;
+  }
   const partner = getPartnerId(completed.villagerRelationships);
-  if (relationship === "romantic" && partner !== null && partner !== villagerId) return true;
-  if (relationship === "married") return completed.childChoice !== "undeclared";
-  return false;
-}
+  return (
+    (relationship === "romantic" && partner !== undefined && partner !== villagerId) ||
+    (relationship === "married" && completed.childChoice !== "undeclared")
+  );
+};
+
+export {
+  clampLevel,
+  clampMineFloor,
+  clampRenownLevel,
+  createProgressContext,
+  getMaxMineFloor,
+  getMaxRenownLevel,
+  isRelationshipSettled,
+  isVillagerComplete,
+  MAX_HEART_LEVEL,
+  MAX_SKILL_LEVEL,
+  normalizeLevel,
+};
+export type { CategoryProgress, LevelIssue, NormalizedLevel, ProgressContext };

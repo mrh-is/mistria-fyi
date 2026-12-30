@@ -1,12 +1,11 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { progressAttachment } from "#lib/feedback/progress-attachment.js";
 import { installationTokens } from "#lib/server/github-app-auth.js";
 import { generateTestRsaKey } from "#lib/test-utils/rsa-test-key.js";
 
 import { OPTIONS as handleOptions, POST as handlePost } from "./+server.js";
-
-import type { env } from "cloudflare:workers";
 
 type WorkerEnv = typeof env;
 
@@ -23,13 +22,13 @@ const cloudflarePlatform = vi.hoisted(() => {
 /** The build-time deployment flag; tests run as production unless they opt into a preview build. */
 const deployment = vi.hoisted(() => ({ isProductionDeployment: true }));
 
-vi.mock("#lib/server/deployment.js", () => deployment);
+vi.mock(import("#lib/server/deployment.js"), () => deployment);
 
-function makeRequest(
+const makeRequest = (
   body: unknown,
   { origin = "https://mistria.fyi" }: { origin?: string } = {},
-): Request {
-  return new Request("https://mistria.fyi/api/feedback", {
+): Request =>
+  new Request("https://mistria.fyi/api/feedback", {
     body: JSON.stringify(body),
     headers: {
       "Content-Type": "application/json",
@@ -37,11 +36,8 @@ function makeRequest(
     },
     method: "POST",
   });
-}
 
-function makeUrl(): URL {
-  return new URL("https://mistria.fyi/api/feedback");
-}
+const makeUrl = (): URL => new URL("https://mistria.fyi/api/feedback");
 
 const validPayload = {
   appVersion: "0.15.1 (abc1234)",
@@ -50,13 +46,13 @@ const validPayload = {
   turnstileToken: "test-turnstile-token",
 };
 
-async function callPost(
+const callPost = async (
   request: Request,
   {
     fetchMock,
     platform,
   }: { fetchMock?: ReturnType<typeof vi.fn>; platform?: { env: WorkerEnv } } = {},
-): Promise<Response> {
+): Promise<Response> => {
   const originalFetch = globalThis.fetch;
   if (fetchMock) {
     globalThis.fetch = fetchMock as typeof globalThis.fetch;
@@ -73,7 +69,7 @@ async function callPost(
   } finally {
     globalThis.fetch = originalFetch;
   }
-}
+};
 
 const turnstileSuccessResponse = () => Response.json({ success: true }, { status: 200 });
 
@@ -87,21 +83,17 @@ const installationTokenResponse = () =>
     { status: 201 },
   );
 
-let testPrivateKeyPem: string;
+const { privateKeyPem: testPrivateKeyPem } = await generateTestRsaKey();
 
-beforeAll(async () => {
-  ({ privateKeyPem: testPrivateKeyPem } = await generateTestRsaKey());
-});
-
-beforeEach(() => {
+const setUp = () => {
   // The installation token cache is isolate-wide, so one test's token must not leak into the next.
   installationTokens.clear();
   deployment.isProductionDeployment = true;
-});
+};
 
 /** Every argument passed to the spied console methods, flattened for secret scanning. */
-function consoleOutput(...spies: { mock: { calls: unknown[][] } }[]): string {
-  return spies
+const consoleOutput = (...spies: { mock: { calls: unknown[][] } }[]): string =>
+  spies
     .flatMap((spy) => spy.mock.calls)
     .map((args) =>
       args
@@ -113,25 +105,28 @@ function consoleOutput(...spies: { mock: { calls: unknown[][] } }[]): string {
         .join(" "),
     )
     .join("\n");
-}
 
-function expectNoSecrets(output: string): void {
-  const keyBody = testPrivateKeyPem.split("\n")[1];
-  expect(output).not.toContain(keyBody);
-  expect(output).not.toContain("-----BEGIN");
-  expect(output).not.toContain(INSTALLATION_TOKEN);
-  expect(output).not.toContain("ghp_test_token");
-  expect(output).not.toContain("test-turnstile-secret");
+const expectNoSecrets = (output: string): void => {
+  const [, keyBody] = testPrivateKeyPem.split("\n");
+
+  for (const secret of [
+    keyBody,
+    "-----BEGIN",
+    INSTALLATION_TOKEN,
+    "ghp_test_token",
+    "test-turnstile-secret",
+  ]) {
+    expect(output).not.toContain(secret);
+  }
+
   // A JWT is three base64url segments, & an App JWT's header always starts with `eyJ`.
-  expect(output).not.toMatch(/eyJ[\w-]+\.[\w-]+\.[\w-]+/);
-}
+  expect(output).not.toMatch(/eyJ[\w-]+\.[\w-]+\.[\w-]+/u);
+};
 
-function countCalls(
+const countCalls = (
   fetchMock: ReturnType<typeof vi.fn>,
   matches: (url: string) => boolean,
-): number {
-  return fetchMock.mock.calls.filter((args: unknown[]) => matches(String(args[0]))).length;
-}
+): number => fetchMock.mock.calls.filter((args: unknown[]) => matches(String(args[0]))).length;
 
 const isExchange = (url: string) => url.endsWith("/access_tokens");
 const isIssue = (url: string) => url.endsWith("/issues");
@@ -145,7 +140,9 @@ const githubSuccessResponse = () =>
     { status: 201 },
   );
 
-function getGitHubCall(fetchMock: ReturnType<typeof vi.fn>): [url: string, options: RequestInit] {
+const getGitHubCall = (
+  fetchMock: ReturnType<typeof vi.fn>,
+): [url: string, options: RequestInit] => {
   const call = fetchMock.mock.calls.find(
     (args: unknown[]) => typeof args[0] === "string" && args[0].endsWith("/issues"),
   );
@@ -153,45 +150,41 @@ function getGitHubCall(fetchMock: ReturnType<typeof vi.fn>): [url: string, optio
     throw new Error("No GitHub API call found");
   }
   return call as [string, RequestInit];
-}
+};
 
-function mockGitHubFailure(status: number) {
-  return routingFetchMock({
+const mockGitHubFailure = (status: number) =>
+  routingFetchMock({
     github: Response.json({ message: "error" }, { status }),
   });
-}
 
-function mockGitHubSuccess() {
-  return routingFetchMock();
-}
+const mockGitHubSuccess = () => routingFetchMock();
 
-function mockPlatform(overrides?: {
+const mockPlatform = (overrides?: {
   env?: Partial<WorkerEnv>;
   kvPutFail?: boolean;
   turnstileSecretMissing?: boolean;
 }): {
   env: WorkerEnv;
-} {
-  return {
-    env: {
-      FEEDBACK_EMAIL_STORE: {
-        put: overrides?.kvPutFail
-          ? vi.fn().mockRejectedValue(new Error("KV write failed"))
-          : vi.fn().mockResolvedValue(undefined),
-      } as unknown as { env: WorkerEnv }["env"]["FEEDBACK_EMAIL_STORE"],
-      GITHUB_APP_ID: "123456",
-      GITHUB_APP_INSTALLATION_ID: "7890",
-      GITHUB_APP_PRIVATE_KEY: testPrivateKeyPem,
-      TURNSTILE_SECRET_KEY: overrides?.turnstileSecretMissing ? "" : "test-turnstile-secret",
-      ...overrides?.env,
-    },
-  };
-}
+} => ({
+  env: {
+    FEEDBACK_EMAIL_STORE: {
+      put:
+        overrides?.kvPutFail === true
+          ? vi.fn<() => Promise<never>>().mockRejectedValue(new Error("KV write failed"))
+          : vi.fn<() => Promise<undefined>>().mockResolvedValue(undefined),
+    } as unknown as { env: WorkerEnv }["env"]["FEEDBACK_EMAIL_STORE"],
+    GITHUB_APP_ID: "123456",
+    GITHUB_APP_INSTALLATION_ID: "7890",
+    GITHUB_APP_PRIVATE_KEY: testPrivateKeyPem,
+    TURNSTILE_SECRET_KEY: overrides?.turnstileSecretMissing === true ? "" : "test-turnstile-secret",
+    ...overrides?.env,
+  },
+});
 
-function routingFetchMock(
+const routingFetchMock = (
   overrides: { github?: Response; installationToken?: Response; turnstile?: Response } = {},
-): ReturnType<typeof vi.fn> {
-  return vi.fn((url: string) => {
+): ReturnType<typeof vi.fn> =>
+  vi.fn<(url: string) => Promise<Response>>((url) => {
     if (typeof url === "string" && url.includes("turnstile")) {
       return Promise.resolve(overrides.turnstile ?? turnstileSuccessResponse());
     }
@@ -200,7 +193,57 @@ function routingFetchMock(
     }
     return Promise.resolve(overrides.github ?? githubSuccessResponse());
   });
-}
+
+const isTurnstile = (url: unknown) => typeof url === "string" && url.includes("turnstile");
+const isTurnstileCall = ([url]: unknown[]) => isTurnstile(url);
+const isGitHubCall = ([url]: unknown[]) => typeof url === "string" && url.includes("github");
+
+const failFetch = () => Promise.reject(new TypeError("fetch failed"));
+
+const failIssueRequest = async (url: string): Promise<Response> => {
+  if (isTurnstile(url)) {
+    return turnstileSuccessResponse();
+  }
+  if (isExchange(url)) {
+    return installationTokenResponse();
+  }
+  return failFetch();
+};
+
+const failTurnstileRequest = async (url: string): Promise<Response> => {
+  if (isTurnstile(url)) {
+    return failFetch();
+  }
+  return githubSuccessResponse();
+};
+
+const failExchangeRequest = async (url: string): Promise<Response> => {
+  if (isTurnstile(url)) {
+    return turnstileSuccessResponse();
+  }
+  return failFetch();
+};
+
+const rejectIssuesUntilEnabled = () => {
+  let allowsIssues = false;
+  const enableIssues = () => {
+    allowsIssues = true;
+  };
+  const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
+    if (isTurnstile(url)) {
+      return Promise.resolve(turnstileSuccessResponse());
+    }
+    if (isExchange(url)) {
+      return Promise.resolve(installationTokenResponse());
+    }
+    return Promise.resolve(
+      allowsIssues
+        ? githubSuccessResponse()
+        : Response.json({ message: "Bad credentials" }, { status: 401 }),
+    );
+  });
+  return { enableIssues, fetchMock };
+};
 
 const MAX_BODY_BYTES = 65_536;
 const syncEvent = (id: string) => ({
@@ -214,7 +257,7 @@ const syncEvent = (id: string) => ({
 });
 const longSyncLog = (events: number) => ({
   appBuild: "build",
-  events: Array.from({ length: events }, (_, i) => syncEvent(`event_${String(i)}`)),
+  events: Array.from({ length: events }, (_value, index) => syncEvent(`event_${String(index)}`)),
   lane: "manual",
   protocolVersion: 1,
 });
@@ -222,13 +265,15 @@ const longSyncLog = (events: number) => ({
 const filledSaveData = (bytes: number) => ({
   almanac: Array.from({ length: Math.floor(bytes / 14) }, () => "item_000000"),
 });
-async function fileIssue(payload: Record<string, unknown>): Promise<string> {
+const fileIssue = async (payload: Record<string, unknown>): Promise<string> => {
   const fetchMock = mockGitHubSuccess();
   const response = await callPost(makeRequest({ ...validPayload, ...payload }), { fetchMock });
+
   expect(response.status).toBe(200);
+
   const [, options] = getGitHubCall(fetchMock);
   return (JSON.parse(options.body as string) as { body: string }).body;
-}
+};
 const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 const fenced = (body: string, heading: string): unknown => {
   const section = body.slice(body.indexOf(heading));
@@ -236,7 +281,9 @@ const fenced = (body: string, heading: string): unknown => {
   return JSON.parse(section.slice(start, section.indexOf("\n```", start)));
 };
 
-describe("POST /api/feedback", () => {
+describe("/api/feedback progress field redaction", () => {
+  beforeEach(setUp);
+
   it("excludes unclassified progress and provenance fields from older clients", async () => {
     const body = await fileIssue({
       saveData: {
@@ -245,145 +292,241 @@ describe("POST /api/feedback", () => {
         renown: 7,
       },
     });
-    expect(fenced(body, "<summary>Save data")).toEqual({
+
+    expect(fenced(body, "<summary>Save data")).toStrictEqual({
       provenance: { renown: { source: "save" } },
       renown: 7,
     });
   });
-  describe("fitting GitHub's issue body limit", () => {
-    it("rejects unbounded selected-element extras before contacting GitHub", async () => {
-      const fetchMock = mockGitHubSuccess();
-      await expect(
-        callPost(
-          makeRequest({
-            ...validPayload,
-            selectedElement: {
-              category: "almanac-item",
-              displayName: "Turnip",
-              extra: { detail: "x".repeat(70_000) },
-              page: "/almanac",
-            },
-          }),
-          { fetchMock },
-        ),
-      ).rejects.toMatchObject({ status: 400 });
-      expect(fetchMock).not.toHaveBeenCalled();
-    });
+});
 
-    it("rejects a final oversized body even when an attachment has an unexpected scalar shape", async () => {
-      const fetchMock = mockGitHubSuccess();
-      await expect(
-        callPost(
-          makeRequest({
-            ...validPayload,
-            message: "漢".repeat(5000),
-            saveData: { almanac: "x".repeat(50 * 1024 - 32) },
-          }),
-          { fetchMock },
-        ),
-      ).rejects.toMatchObject({ status: 400 });
-      expect(countCalls(fetchMock, isIssue)).toBe(0);
-    });
+describe("/api/feedback fitting GitHub's issue body limit: size & progress redaction", () => {
+  beforeEach(setUp);
 
-    it("summarizes an older client’s provenance when redaction would exceed the byte limit", async () => {
-      const saveData = {
-        provenance: Object.fromEntries(
-          Array.from({ length: 1110 }, (_, i) => [
-            `almanac/${String(i)}`,
-            { playtime: 0, source: "save" },
-          ]),
-        ),
-      };
-      expect(bytes(JSON.stringify(saveData))).toBeLessThan(50 * 1024);
-      const body = await fileIssue({ message: "m".repeat(5000), saveData });
-      expect(fenced(body, "<summary>Save data")).toEqual({
-        provenance: {
-          byField: { almanac: { save: 1110 } },
-          count: 1110,
-          summarized: true,
-        },
-      });
-    });
-
-    it("fits summarized progress, a maximum message, & a full sync log together", async () => {
-      const data = progressAttachment({
-        almanac: Array.from({ length: 5000 }, (_, i) => `long_game_item_identifier_${String(i)}`),
-        museum: Array.from({ length: 800 }, (_, i) => `museum_item_identifier_${String(i)}`),
-        provenance: Object.fromEntries(
-          Array.from({ length: 4000 }, (_, i) => [`almanac/${String(i)}`, { source: "save" }]),
-        ),
-      });
-      const log = longSyncLog(20);
-      for (const event of log.events) {
-        event.unknownFields[0].ids = event.unknownFields[0].ids.map((id) => id.padEnd(50, "x"));
-      }
-      expect(bytes(JSON.stringify(log))).toBeGreaterThan(23 * 1024);
-      expect(bytes(JSON.stringify(log))).toBeLessThanOrEqual(24 * 1024);
-      const body = await fileIssue({ message: "m".repeat(5000), saveData: data, syncLog: log });
-      expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
-      expect(fenced(body, "<summary>Save data")).toEqual(data);
-      expect(fenced(body, "<summary>Sync log")).toEqual(log);
-    });
-
-    it("redacts playtimes a tab on an older build still sends, & tolerates odd shapes", async () => {
-      const body = await fileIssue({
-        saveData: {
-          lastSavePlaytime: 4321,
-          provenance: { odd: "shape", renown: { playtime: 4321, source: "save" } },
-          renown: 7,
-        },
-      });
-      expect(body).not.toContain("4321");
-      expect(fenced(body, "<summary>Save data")).toEqual({
-        lastSavePlaytime: "[redacted]",
-        provenance: { odd: {}, renown: { playtime: "[redacted]", source: "save" } },
+  it("redacts playtimes a tab on an older build still sends, & tolerates odd shapes", async () => {
+    const body = await fileIssue({
+      saveData: {
+        lastSavePlaytime: 4321,
+        provenance: { odd: "shape", renown: { playtime: 4321, source: "save" } },
         renown: 7,
-      });
+      },
     });
 
-    it("keeps attachments pretty-printed when they fit", async () => {
-      const body = await fileIssue({ saveData: { renown: 7 }, syncLog: longSyncLog(2) });
-      expect(body).toContain('\n  "renown": 7\n');
-      expect(body).toContain('\n  "appBuild": "build",\n');
-      expect(body).not.toContain("left out");
-    });
-
-    it("compacts before giving up any events", async () => {
-      const log = longSyncLog(20);
-      expect(bytes(JSON.stringify(log, null, 2))).toBeLessThan(MAX_BODY_BYTES);
-      const data = filledSaveData(30_000);
-      const pretty = JSON.stringify(data, null, 2).length + JSON.stringify(log, null, 2).length;
-      expect(pretty).toBeGreaterThan(MAX_BODY_BYTES);
-      const body = await fileIssue({ saveData: data, syncLog: log });
-      expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
-      expect(body).not.toContain("left out");
-      expect(fenced(body, "<summary>Sync log")).toEqual(log);
-      expect(fenced(body, "<summary>Save data")).toEqual(progressAttachment(data));
-    });
-
-    it("gives up the oldest events when compacting isn't enough", async () => {
-      const log = longSyncLog(20);
-      for (const event of log.events) {
-        event.unknownFields[0].ids = event.unknownFields[0].ids.map((id) => id.padEnd(50, "x"));
-      }
-      const data = filledSaveData(32_000);
-      expect(
-        bytes(JSON.stringify(data)) + bytes(JSON.stringify(log)) + bytes("漢".repeat(5000)),
-      ).toBeGreaterThan(MAX_BODY_BYTES);
-      const body = await fileIssue({
-        message: "漢".repeat(5000),
-        saveData: data,
-        syncLog: log,
-      });
-      expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
-      const kept = fenced(body, "<summary>Sync log") as typeof log;
-      const omitted = log.events.length - kept.events.length;
-      expect(omitted).toBeGreaterThan(0);
-      expect(kept.events).toEqual(log.events.slice(omitted));
-      expect(body).toContain(`Older events left out to fit the issue: ${String(omitted)}`);
-      expect(fenced(body, "<summary>Save data")).toEqual(progressAttachment(data));
+    expect(body).not.toContain("4321");
+    expect(fenced(body, "<summary>Save data")).toStrictEqual({
+      lastSavePlaytime: "[redacted]",
+      provenance: { odd: {}, renown: { playtime: "[redacted]", source: "save" } },
+      renown: 7,
     });
   });
+
+  it("rejects unbounded selected-element extras before contacting GitHub", async () => {
+    const fetchMock = mockGitHubSuccess();
+    const detail = "x".repeat(70_000);
+
+    await expect(
+      callPost(
+        makeRequest({
+          ...validPayload,
+          selectedElement: {
+            category: "almanac-item",
+            displayName: "Turnip",
+            extra: { detail },
+            page: "/almanac",
+          },
+        }),
+        { fetchMock },
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a final oversized body even when an attachment has an unexpected scalar shape", async () => {
+    const fetchMock = mockGitHubSuccess();
+
+    const request = makeRequest({
+      ...validPayload,
+      message: "漢".repeat(5000),
+      saveData: { almanac: "x".repeat(50 * 1024 - 32) },
+    });
+
+    await expect(callPost(request, { fetchMock })).rejects.toMatchObject({ status: 400 });
+    expect(countCalls(fetchMock, isIssue)).toBe(0);
+  });
+
+  it("summarizes an older client’s provenance when redaction would exceed the byte limit", async () => {
+    const saveData = {
+      provenance: Object.fromEntries(
+        Array.from({ length: 1110 }, (_value, index) => [
+          `almanac/${String(index)}`,
+          { playtime: 0, source: "save" },
+        ]),
+      ),
+    };
+
+    expect(bytes(JSON.stringify(saveData))).toBeLessThan(50 * 1024);
+
+    const body = await fileIssue({ message: "m".repeat(5000), saveData });
+
+    expect(fenced(body, "<summary>Save data")).toStrictEqual({
+      provenance: {
+        byField: { almanac: { save: 1110 } },
+        count: 1110,
+        summarized: true,
+      },
+    });
+  });
+
+  it("fits summarized progress, a maximum message, & a full sync log together", async () => {
+    const data = progressAttachment({
+      almanac: Array.from(
+        { length: 5000 },
+        (_value, index) => `long_game_item_identifier_${String(index)}`,
+      ),
+      museum: Array.from(
+        { length: 800 },
+        (_value, index) => `museum_item_identifier_${String(index)}`,
+      ),
+      provenance: Object.fromEntries(
+        Array.from({ length: 4000 }, (_value, index) => [
+          `almanac/${String(index)}`,
+          { source: "save" },
+        ]),
+      ),
+    });
+    const log = longSyncLog(20);
+    for (const event of log.events) {
+      event.unknownFields[0].ids = event.unknownFields[0].ids.map((id) => id.padEnd(50, "x"));
+    }
+
+    expect(bytes(JSON.stringify(log))).toBeGreaterThan(23 * 1024);
+    expect(bytes(JSON.stringify(log))).toBeLessThanOrEqual(24 * 1024);
+
+    const body = await fileIssue({ message: "m".repeat(5000), saveData: data, syncLog: log });
+
+    expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
+    expect(fenced(body, "<summary>Save data")).toStrictEqual(data);
+    expect(fenced(body, "<summary>Sync log")).toStrictEqual(log);
+  });
+});
+
+const fileIssueWithCompactAttachments = async () => {
+  const log = longSyncLog(20);
+
+  expect(bytes(JSON.stringify(log, undefined, 2))).toBeLessThan(MAX_BODY_BYTES);
+
+  const data = filledSaveData(30_000);
+  const pretty =
+    JSON.stringify(data, undefined, 2).length + JSON.stringify(log, undefined, 2).length;
+
+  expect(pretty).toBeGreaterThan(MAX_BODY_BYTES);
+
+  const body = await fileIssue({ saveData: data, syncLog: log });
+  return { body, data, log };
+};
+
+const fileIssueWithOversizedSyncLog = async () => {
+  const log = longSyncLog(20);
+  for (const event of log.events) {
+    event.unknownFields[0].ids = event.unknownFields[0].ids.map((id) => id.padEnd(50, "x"));
+  }
+  const data = filledSaveData(32_000);
+
+  expect(
+    bytes(JSON.stringify(data)) + bytes(JSON.stringify(log)) + bytes("漢".repeat(5000)),
+  ).toBeGreaterThan(MAX_BODY_BYTES);
+
+  const body = await fileIssue({
+    message: "漢".repeat(5000),
+    saveData: data,
+    syncLog: log,
+  });
+  return { body, data, log };
+};
+
+describe("/api/feedback fitting GitHub's issue body limit: sync log compaction", () => {
+  beforeEach(setUp);
+
+  it("keeps attachments pretty-printed when they fit", async () => {
+    const body = await fileIssue({ saveData: { renown: 7 }, syncLog: longSyncLog(2) });
+
+    expect(body).toContain('\n  "renown": 7\n');
+    expect(body).toContain('\n  "appBuild": "build",\n');
+    expect(body).not.toContain("left out");
+  });
+
+  it("compacts before giving up any events", async () => {
+    const { body, data, log } = await fileIssueWithCompactAttachments();
+
+    expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
+    expect(body).not.toContain("left out");
+    expect(fenced(body, "<summary>Sync log")).toStrictEqual(log);
+    expect(fenced(body, "<summary>Save data")).toStrictEqual(progressAttachment(data));
+  });
+
+  it("gives up the oldest events when compacting isn't enough", async () => {
+    const { body, data, log } = await fileIssueWithOversizedSyncLog();
+
+    expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
+
+    const kept = fenced(body, "<summary>Sync log") as typeof log;
+    const omitted = log.events.length - kept.events.length;
+
+    expect(omitted).toBeGreaterThan(0);
+    expect(kept.events).toStrictEqual(log.events.slice(omitted));
+    expect(body).toContain(`Older events left out to fit the issue: ${String(omitted)}`);
+    expect(fenced(body, "<summary>Save data")).toStrictEqual(progressAttachment(data));
+  });
+});
+
+const submitFeedbackAndCheckIssueUrl = async () => {
+  const fetchMock = mockGitHubSuccess();
+  const request = makeRequest(validPayload);
+  const response = await callPost(request, { fetchMock, platform: mockPlatform() });
+
+  expect(response.status).toBe(200);
+
+  const data = (await response.json()) as { issueUrl: string };
+
+  expect(data).toStrictEqual({ issueUrl: "PR 99 (private beta)" });
+
+  return fetchMock;
+};
+
+const submitFeedbackWithEmail = async () => {
+  const fetchMock = mockGitHubSuccess();
+  const request = makeRequest({ ...validPayload, email: "user@example.com" });
+  const kvPut = vi.fn<() => Promise<undefined>>().mockResolvedValue(undefined);
+  const platform = mockPlatform();
+  (platform.env.FEEDBACK_EMAIL_STORE as unknown as { put: typeof kvPut }).put = kvPut;
+  await callPost(request, { fetchMock, platform });
+  return { fetchMock, kvPut };
+};
+
+const fileFeedbackAboutTomatoSoup = async () => {
+  const fetchMock = mockGitHubSuccess();
+
+  const request = makeRequest({
+    ...validPayload,
+    selectedElement: {
+      category: "recipe",
+      displayName: "Tomato Soup",
+      entityId: "tomato_soup",
+      extra: { cookbook: "Mistrian Kitchen", level: 2 },
+      page: "/recipes",
+    },
+  });
+
+  await callPost(request, { fetchMock, platform: mockPlatform() });
+
+  const [, options] = getGitHubCall(fetchMock);
+
+  const issue = JSON.parse(options.body as string) as { body: string; title: string };
+  return issue;
+};
+
+describe("/api/feedback issue contents", () => {
+  beforeEach(setUp);
 
   it("validates and formats an opted-in sync log, with production gated off", async () => {
     const syncLog = {
@@ -411,6 +554,7 @@ describe("POST /api/feedback", () => {
     await callPost(makeRequest({ ...validPayload, syncLog }), { fetchMock });
     const [, options] = getGitHubCall(fetchMock);
     const issue = JSON.parse(options.body as string) as { body: string };
+
     expect(issue.body).toContain("<summary>Sync log");
     expect(issue.body).toContain('"outcome": "unreadable"');
     expect(issue.body).toContain('"outcome": "upload-unreachable"');
@@ -420,36 +564,29 @@ describe("POST /api/feedback", () => {
   });
 
   it("creates an issue and returns the URL on valid submission", async () => {
-    const fetchMock = mockGitHubSuccess();
-    const request = makeRequest(validPayload);
-    const response = await callPost(request, { fetchMock, platform: mockPlatform() });
-
-    expect(response.status).toBe(200);
-    const data = (await response.json()) as { issueUrl: string };
-    expect(data).toEqual({ issueUrl: "PR 99 (private beta)" });
+    const fetchMock = await submitFeedbackAndCheckIssueUrl();
 
     const [url, options] = getGitHubCall(fetchMock);
+
     expect(url).toContain("/repos/mrh-is/mistria-fyi/issues");
+
     const body = JSON.parse(options.body as string) as {
       body: string;
       labels: string[];
       title: string;
     };
+
     expect(body.title).toBe("[Feedback] The tomato soup recipe seems wrong");
-    expect(body.labels).toEqual(["user feedback"]);
+    expect(body.labels).toStrictEqual(["user feedback"]);
     expect(new Headers(options.headers).get("User-Agent")).toBe("Mistria-Field-Guide-Feedback");
   });
 
   it("includes email note in issue body when email provided", async () => {
-    const fetchMock = mockGitHubSuccess();
-    const request = makeRequest({ ...validPayload, email: "user@example.com" });
-    const kvPut = vi.fn().mockResolvedValue(undefined);
-    const platform = mockPlatform();
-    (platform.env.FEEDBACK_EMAIL_STORE as unknown as { put: typeof kvPut }).put = kvPut;
-    await callPost(request, { fetchMock, platform });
+    const { fetchMock, kvPut } = await submitFeedbackWithEmail();
 
     const [, options] = getGitHubCall(fetchMock);
     const body = JSON.parse(options.body as string) as { body: string };
+
     expect(body.body).toContain("\u{1F4E7} Contact email provided");
     expect(body.body).not.toContain("user@example.com");
     expect(kvPut).toHaveBeenCalledWith("99", expect.stringContaining("user@example.com"), {
@@ -472,34 +609,35 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const issue = JSON.parse(options.body as string) as { body: string };
+
     expect(issue.body).toContain(String.raw`cc \@octocat and \@mrh-is/maintainers`);
     expect(issue.body).toContain(String.raw`- **Name:** \@octocat`);
-    expect(issue.body).not.toMatch(/(?<!\\)@/);
+    expect(issue.body).not.toMatch(/(?<!\\)@/u);
   });
 
-  it("formats selected element metadata in the issue title and body", async () => {
-    const fetchMock = mockGitHubSuccess();
-    const request = makeRequest({
-      ...validPayload,
-      selectedElement: {
-        category: "recipe",
-        displayName: "Tomato Soup",
-        entityId: "tomato_soup",
-        extra: { cookbook: "Mistrian Kitchen", level: 2 },
-        page: "/recipes",
-      },
-    });
-    await callPost(request, { fetchMock, platform: mockPlatform() });
+  it("puts the selected recipe in the issue title", async () => {
+    const issue = await fileFeedbackAboutTomatoSoup();
 
-    const [, options] = getGitHubCall(fetchMock);
-    const issue = JSON.parse(options.body as string) as { body: string; title: string };
     expect(issue.title).toBe("[Feedback] recipe: Tomato Soup");
+  });
+
+  it("includes selected element identity & extras in the issue body", async () => {
+    const issue = await fileFeedbackAboutTomatoSoup();
+
     expect(issue.body).toContain("**Selected element**");
+
     expect(issue.body).toContain(String.raw`- **ID:** tomato\_soup`);
+
     expect(issue.body).toContain("- **Page:** /recipes");
+
     expect(issue.body).toContain("- **level:** 2");
+
     expect(issue.body).toContain("- **cookbook:** Mistrian Kitchen");
   });
+});
+
+describe("/api/feedback optional data & element validation", () => {
+  beforeEach(setUp);
 
   it.each([
     ["missing category", { displayName: "Tomato Soup", page: "/recipes" }],
@@ -520,7 +658,9 @@ describe("POST /api/feedback", () => {
       {
         category: "recipe",
         displayName: "Tomato Soup",
-        extra: Object.fromEntries(Array.from({ length: 11 }, (_, index) => [`key${index}`, index])),
+        extra: Object.fromEntries(
+          Array.from({ length: 11 }, (_value, index) => [`key${index}`, index]),
+        ),
         page: "/recipes",
       },
     ],
@@ -544,6 +684,7 @@ describe("POST /api/feedback", () => {
     ],
   ])("returns 400 for selected element with %s", async (_name, selectedElement) => {
     const request = makeRequest({ ...validPayload, selectedElement });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
@@ -555,6 +696,7 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const issue = JSON.parse(options.body as string) as { body: string };
+
     expect(issue.body).toContain("<details>");
     expect(issue.body).toContain("Save data (user-provided progress snapshot)");
     expect(issue.body).toContain('"almanac"');
@@ -568,54 +710,72 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const issue = JSON.parse(options.body as string) as { body: string };
+
     expect(issue.body).not.toContain("<details>");
   });
+});
+
+describe("/api/feedback request validation", () => {
+  beforeEach(setUp);
 
   it("returns 400 for non-object saveData", async () => {
     const request = makeRequest({ ...validPayload, saveData: "not an object" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for array saveData", async () => {
     const request = makeRequest({ ...validPayload, saveData: [1, 2, 3] });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for saveData exceeding 50 KB", async () => {
     const saveData = { big: "x".repeat(51 * 1024) };
     const request = makeRequest({ ...validPayload, saveData });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for missing message", async () => {
     const request = makeRequest({ appVersion: "1.0", gameDataVersion: "1.0" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for empty message", async () => {
     const request = makeRequest({ ...validPayload, message: "   " });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for message exceeding max length", async () => {
     const request = makeRequest({ ...validPayload, message: "x".repeat(5001) });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for missing appVersion", async () => {
     const request = makeRequest({ gameDataVersion: "1.0", message: "hi" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for missing gameDataVersion", async () => {
     const request = makeRequest({ appVersion: "1.0", message: "hi" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for invalid email format", async () => {
     const request = makeRequest({ ...validPayload, email: "not-an-email" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
+});
+
+describe("/api/feedback payload size", () => {
+  beforeEach(setUp);
 
   it("rejects a payload larger than 100 KB before calling GitHub", async () => {
     const fetchMock = mockGitHubSuccess();
@@ -624,9 +784,14 @@ describe("POST /api/feedback", () => {
     await expect(callPost(request, { fetchMock })).rejects.toMatchObject({ status: 400 });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+});
+
+describe("/api/feedback GitHub failures", () => {
+  beforeEach(setUp);
 
   it("returns 503 when GitHub API returns 401", async () => {
     const request = makeRequest(validPayload);
+
     await expect(
       callPost(request, { fetchMock: mockGitHubFailure(401), platform: mockPlatform() }),
     ).rejects.toMatchObject({ status: 503 });
@@ -634,6 +799,7 @@ describe("POST /api/feedback", () => {
 
   it("returns 503 when GitHub API returns 403", async () => {
     const request = makeRequest(validPayload);
+
     await expect(
       callPost(request, { fetchMock: mockGitHubFailure(403), platform: mockPlatform() }),
     ).rejects.toMatchObject({ status: 503 });
@@ -670,18 +836,16 @@ describe("POST /api/feedback", () => {
 
   it("returns 503 when the GitHub request fails", async () => {
     const request = makeRequest(validPayload);
-    const fetchMock = vi.fn((url: string) => {
-      if (typeof url === "string" && url.includes("turnstile")) {
-        return Promise.resolve(turnstileSuccessResponse());
-      }
-      if (isExchange(url)) return Promise.resolve(installationTokenResponse());
-      return Promise.reject(new TypeError("fetch failed"));
-    });
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(failIssueRequest);
 
     await expect(callPost(request, { fetchMock, platform: mockPlatform() })).rejects.toMatchObject({
       status: 503,
     });
   });
+});
+
+describe("/api/feedback email storage", () => {
+  beforeEach(setUp);
 
   it("reports emailSaved: true when KV write succeeds", async () => {
     const fetchMock = mockGitHubSuccess();
@@ -689,7 +853,9 @@ describe("POST /api/feedback", () => {
     const response = await callPost(request, { fetchMock, platform: mockPlatform() });
 
     expect(response.status).toBe(200);
+
     const data = (await response.json()) as { emailSaved?: boolean; issueUrl: string };
+
     expect(data.emailSaved).toBe(true);
     expect(data.issueUrl).toBe("PR 99 (private beta)");
   });
@@ -702,7 +868,9 @@ describe("POST /api/feedback", () => {
     const response = await callPost(request, { fetchMock, platform });
 
     expect(response.status).toBe(200);
+
     const data = (await response.json()) as { emailSaved?: boolean; issueUrl: string };
+
     expect(data.emailSaved).toBe(false);
   });
 
@@ -715,7 +883,9 @@ describe("POST /api/feedback", () => {
     const response = await callPost(request, { fetchMock, platform });
 
     expect(response.status).toBe(200);
+
     const data = (await response.json()) as { emailSaved?: boolean; issueUrl: string };
+
     expect(data.emailSaved).toBe(false);
   });
 
@@ -725,9 +895,15 @@ describe("POST /api/feedback", () => {
     const response = await callPost(request, { fetchMock, platform: mockPlatform() });
 
     expect(response.status).toBe(200);
+
     const data = (await response.json()) as { emailSaved?: boolean; issueUrl: string };
+
     expect(data.emailSaved).toBeUndefined();
   });
+});
+
+describe("/api/feedback title length & Turnstile", () => {
+  beforeEach(setUp);
 
   it("truncates long messages in the issue title", async () => {
     const longMessage =
@@ -738,33 +914,44 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const body = JSON.parse(options.body as string) as { title: string };
+
     expect(body.title.length).toBeLessThanOrEqual(100);
-    expect(body.title).toMatch(/…$/);
-    expect(body.title).toMatch(/^\[Feedback\] /);
+    expect(body.title).toMatch(/…$/u);
+    expect(body.title).toMatch(/^\[Feedback\] /u);
   });
 
   it("returns 400 when turnstileToken is missing", async () => {
-    const { turnstileToken: _, ...payloadWithoutToken } = validPayload;
+    const { turnstileToken: _turnstileToken, ...payloadWithoutToken } = validPayload;
     const request = makeRequest(payloadWithoutToken);
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 403 when Turnstile verification fails", async () => {
     const fetchMock = routingFetchMock({ turnstile: turnstileFailureResponse() });
     const request = makeRequest(validPayload);
+
     await expect(callPost(request, { fetchMock, platform: mockPlatform() })).rejects.toMatchObject({
       status: 403,
     });
   });
 
+  it.each([[null], [{}], [{ success: "true" }]])(
+    "returns 503 when Turnstile answers with %j",
+    async (answer) => {
+      const fetchMock = routingFetchMock({ turnstile: Response.json(answer) });
+      const request = makeRequest(validPayload);
+
+      await expect(
+        callPost(request, { fetchMock, platform: mockPlatform() }),
+      ).rejects.toMatchObject({ status: 503 });
+    },
+  );
+
   it("returns 503 when Turnstile verification request fails", async () => {
-    const fetchMock = vi.fn((url: string) => {
-      if (typeof url === "string" && url.includes("turnstile")) {
-        return Promise.reject(new TypeError("fetch failed"));
-      }
-      return Promise.resolve(githubSuccessResponse());
-    });
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(failTurnstileRequest);
     const request = makeRequest(validPayload);
+
     await expect(callPost(request, { fetchMock, platform: mockPlatform() })).rejects.toMatchObject({
       status: 503,
     });
@@ -775,26 +962,33 @@ describe("POST /api/feedback", () => {
     const request = makeRequest(validPayload);
     await callPost(request, { fetchMock, platform: mockPlatform() });
 
-    const turnstileCall = fetchMock.mock.calls.find(
-      (args: unknown[]) => typeof args[0] === "string" && args[0].includes("turnstile"),
-    );
+    const turnstileCall = fetchMock.mock.calls.find(isTurnstileCall);
+
     expect(turnstileCall).toBeDefined();
+
     const [, turnstileOptions] = turnstileCall as [string, RequestInit];
     const body = JSON.parse(turnstileOptions.body as string) as {
       response: string;
       secret: string;
     };
+
     expect(body.response).toBe("test-turnstile-token");
     expect(body.secret).toBe("test-turnstile-secret");
   });
+});
+
+describe("/api/feedback Turnstile token validation", () => {
+  beforeEach(setUp);
 
   it("returns 400 when turnstileToken is empty", async () => {
     const request = makeRequest({ ...validPayload, turnstileToken: "" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 when turnstileToken is not a string", async () => {
     const request = makeRequest({ ...validPayload, turnstileToken: 12_345 });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
@@ -803,6 +997,7 @@ describe("POST /api/feedback", () => {
       turnstile: new Response("Internal Server Error", { status: 500 }),
     });
     const request = makeRequest(validPayload);
+
     await expect(callPost(request, { fetchMock, platform: mockPlatform() })).rejects.toMatchObject({
       status: 503,
     });
@@ -811,17 +1006,23 @@ describe("POST /api/feedback", () => {
   it("does not call GitHub when Turnstile verification fails", async () => {
     const fetchMock = routingFetchMock({ turnstile: turnstileFailureResponse() });
     const request = makeRequest(validPayload);
+
     await expect(callPost(request, { fetchMock, platform: mockPlatform() })).rejects.toMatchObject({
       status: 403,
     });
-    const githubCall = fetchMock.mock.calls.find(
-      (args: unknown[]) => typeof args[0] === "string" && args[0].includes("github"),
-    );
+
+    const githubCall = fetchMock.mock.calls.find(isGitHubCall);
+
     expect(githubCall).toBeUndefined();
   });
+});
+
+describe("/api/feedback request origin & content type", () => {
+  beforeEach(setUp);
 
   it("rejects cross-origin requests", async () => {
     const request = makeRequest(validPayload, { origin: "https://evil.com" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 403 });
   });
 
@@ -831,11 +1032,14 @@ describe("POST /api/feedback", () => {
       headers: { "Content-Type": "text/plain", Origin: "https://mistria.fyi" },
       method: "POST",
     });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 });
 
-describe("POST /api/feedback GitHub credentials", () => {
+describe("/api/feedback GitHub installation tokens", () => {
+  beforeEach(setUp);
+
   it("files the issue with an App installation token when the App is configured", async () => {
     const fetchMock = routingFetchMock();
     const response = await callPost(makeRequest(validPayload), {
@@ -844,11 +1048,15 @@ describe("POST /api/feedback GitHub credentials", () => {
     });
 
     expect(response.status).toBe(200);
+
     const exchangeCall = fetchMock.mock.calls.find((args: unknown[]) =>
       isExchange(String(args[0])),
     ) as [string, RequestInit] | undefined;
+
     expect(exchangeCall?.[0]).toBe("https://api.github.com/app/installations/7890/access_tokens");
+
     const [, options] = getGitHubCall(fetchMock);
+
     expect(new Headers(options.headers).get("Authorization")).toBe(`Bearer ${INSTALLATION_TOKEN}`);
   });
 
@@ -859,15 +1067,12 @@ describe("POST /api/feedback GitHub credentials", () => {
     await callPost(makeRequest(validPayload), { fetchMock, platform });
 
     const [, options] = getGitHubCall(fetchMock);
+
     expect(new Headers(options.headers).get("Authorization")).toBe(`Bearer ${INSTALLATION_TOKEN}`);
   });
 
   it("reuses the cached installation token across requests", async () => {
-    const fetchMock = vi.fn((url: string) => {
-      if (url.includes("turnstile")) return Promise.resolve(turnstileSuccessResponse());
-      if (isExchange(url)) return Promise.resolve(installationTokenResponse());
-      return Promise.resolve(githubSuccessResponse());
-    });
+    const fetchMock = mockGitHubSuccess();
 
     await callPost(makeRequest(validPayload), { fetchMock, platform: mockPlatform() });
     await callPost(makeRequest(validPayload), { fetchMock, platform: mockPlatform() });
@@ -878,21 +1083,13 @@ describe("POST /api/feedback GitHub credentials", () => {
 
   it("drops the cached installation token when GitHub rejects it", async () => {
     vi.spyOn(console, "error").mockReturnValue(undefined);
-    let issueStatus = 401;
-    const fetchMock = vi.fn((url: string) => {
-      if (url.includes("turnstile")) return Promise.resolve(turnstileSuccessResponse());
-      if (isExchange(url)) return Promise.resolve(installationTokenResponse());
-      return Promise.resolve(
-        issueStatus === 401
-          ? Response.json({ message: "Bad credentials" }, { status: 401 })
-          : githubSuccessResponse(),
-      );
-    });
+    const { enableIssues, fetchMock } = rejectIssuesUntilEnabled();
 
     await expect(
       callPost(makeRequest(validPayload), { fetchMock, platform: mockPlatform() }),
     ).rejects.toMatchObject({ status: 503 });
-    issueStatus = 201;
+
+    enableIssues();
     const response = await callPost(makeRequest(validPayload), {
       fetchMock,
       platform: mockPlatform(),
@@ -901,6 +1098,10 @@ describe("POST /api/feedback GitHub credentials", () => {
     expect(response.status).toBe(200);
     expect(countCalls(fetchMock, isExchange)).toBe(2);
   });
+});
+
+describe("/api/feedback GitHub credential options", () => {
+  beforeEach(setUp);
 
   describe.each(["GITHUB_APP_ID", "GITHUB_APP_INSTALLATION_ID", "GITHUB_APP_PRIVATE_KEY"] as const)(
     "%s configuration",
@@ -921,6 +1122,7 @@ describe("POST /api/feedback GitHub credentials", () => {
             `GitHub credentials are not configured: missing ${name}`,
           );
           expect(countCalls(fetchMock, (url) => new URL(url).host === "api.github.com")).toBe(0);
+
           expectNoSecrets(consoleOutput(consoleError));
         },
       );
@@ -949,6 +1151,10 @@ describe("POST /api/feedback GitHub credentials", () => {
     );
     expect(countCalls(fetchMock, (url) => new URL(url).host === "api.github.com")).toBe(0);
   });
+});
+
+describe("/api/feedback GitHub token exchange failures", () => {
+  beforeEach(setUp);
 
   it("returns 503 & logs only status & request ID when the token exchange fails", async () => {
     const consoleError = vi.spyOn(console, "error").mockReturnValue(undefined);
@@ -969,6 +1175,7 @@ describe("POST /api/feedback GitHub credentials", () => {
       status: 401,
     });
     expect(countCalls(fetchMock, isIssue)).toBe(0);
+
     expectNoSecrets(consoleOutput(consoleError, consoleWarn));
   });
 
@@ -997,47 +1204,61 @@ describe("POST /api/feedback GitHub credentials", () => {
     ).rejects.toMatchObject({ status: 503 });
 
     expect(consoleError).toHaveBeenCalledWith(
-      expect.stringMatching(/^GitHub App authentication failed: .*PKCS#8/),
+      expect.stringMatching(/^GitHub App authentication failed: .*PKCS#8/u),
     );
     expect(countCalls(fetchMock, (url) => new URL(url).host === "api.github.com")).toBe(0);
+
     expectNoSecrets(consoleOutput(consoleError));
   });
 
   it("returns 503 without logging the error when the token exchange request throws", async () => {
     const consoleError = vi.spyOn(console, "error").mockReturnValue(undefined);
-    const fetchMock = vi.fn((url: string) => {
-      if (url.includes("turnstile")) return Promise.resolve(turnstileSuccessResponse());
-      return Promise.reject(new TypeError("fetch failed"));
-    });
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(failExchangeRequest);
 
     await expect(
       callPost(makeRequest(validPayload), { fetchMock, platform: mockPlatform() }),
     ).rejects.toMatchObject({ status: 503 });
     expect(consoleError).toHaveBeenCalledWith("GitHub App token exchange request failed");
+
     expectNoSecrets(consoleOutput(consoleError));
   });
 });
 
-describe("POST /api/feedback on a preview build", () => {
+const previewFeedbackWithEmail = async () => {
+  const consoleInfo = vi.spyOn(console, "info").mockReturnValue(undefined);
+  const fetchMock = routingFetchMock();
+  const platform = mockPlatform();
+  const response = await callPost(makeRequest({ ...validPayload, email: "user@example.com" }), {
+    fetchMock,
+    platform,
+  });
+  return { consoleInfo, fetchMock, platform, response };
+};
+
+const expectPreviewOnlyVerifiesTurnstile = (
+  fetchMock: ReturnType<typeof routingFetchMock>,
+  platform: { env: WorkerEnv },
+) => {
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(String(fetchMock.mock.calls[0]?.[0])).toContain("turnstile");
+  expect(platform.env.FEEDBACK_EMAIL_STORE?.put).not.toHaveBeenCalled();
+};
+
+describe("/api/feedback on a preview build", () => {
   beforeEach(() => {
+    setUp();
     deployment.isProductionDeployment = false;
   });
 
   it("verifies Turnstile, then returns a dry run without filing an issue or storing the email", async () => {
-    const consoleInfo = vi.spyOn(console, "info").mockReturnValue(undefined);
-    const fetchMock = routingFetchMock();
-    const platform = mockPlatform();
-    const response = await callPost(makeRequest({ ...validPayload, email: "user@example.com" }), {
-      fetchMock,
-      platform,
-    });
+    const { consoleInfo, fetchMock, platform, response } = await previewFeedbackWithEmail();
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ dryRun: true });
+    await expect(response.json()).resolves.toStrictEqual({ dryRun: true });
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://mistria.fyi");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("turnstile");
-    expect(platform.env.FEEDBACK_EMAIL_STORE?.put).not.toHaveBeenCalled();
+
+    expectPreviewOnlyVerifiesTurnstile(fetchMock, platform);
+
     expect(consoleInfo).toHaveBeenCalledWith("Feedback dry run: no issue filed");
     expect(consoleOutput(consoleInfo)).not.toContain("user@example.com");
   });
@@ -1058,7 +1279,7 @@ describe("POST /api/feedback on a preview build", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ dryRun: true });
+    await expect(response.json()).resolves.toStrictEqual({ dryRun: true });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -1092,40 +1313,49 @@ describe("POST /api/feedback on a preview build", () => {
   });
 });
 
-describe("POST /api/feedback on a production build", () => {
-  it("files the issue even when the request asks for a dry run or comes from a preview host", async () => {
-    const fetchMock = routingFetchMock();
-    const request = new Request("https://preview.mistria-fyi.pages.dev/api/feedback", {
-      body: JSON.stringify({ ...validPayload, dryRun: true }),
-      headers: {
-        "CF-Pages-Branch": "preview",
-        "Content-Type": "application/json",
-        Origin: "https://preview.mistria-fyi.pages.dev",
-        "X-Dry-Run": "1",
-      },
-      method: "POST",
-    });
-    cloudflarePlatform.env = mockPlatform().env;
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = fetchMock as typeof globalThis.fetch;
+const postOnProductionFromPreviewHost = async () => {
+  const fetchMock = routingFetchMock();
+  const request = new Request("https://preview-mistria-fyi.example.workers.dev/api/feedback", {
+    body: JSON.stringify({ ...validPayload, dryRun: true }),
+    headers: {
+      "CF-Pages-Branch": "preview",
+      "Content-Type": "application/json",
+      Origin: "https://preview-mistria-fyi.example.workers.dev",
+      "X-Dry-Run": "1",
+    },
+    method: "POST",
+  });
+  cloudflarePlatform.env = mockPlatform().env;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = fetchMock as typeof globalThis.fetch;
 
-    let response: Response;
-    try {
-      response = await handlePost({
-        request,
-        url: new URL(request.url),
-      } as Parameters<typeof handlePost>[0]);
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+  let response: Response;
+  try {
+    response = await handlePost({
+      request,
+      url: new URL(request.url),
+    } as Parameters<typeof handlePost>[0]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  return { fetchMock, response };
+};
+
+describe("/api/feedback on a production build", () => {
+  beforeEach(setUp);
+
+  it("files the issue even when the request asks for a dry run or comes from a preview host", async () => {
+    const { fetchMock, response } = await postOnProductionFromPreviewHost();
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ issueUrl: "PR 99 (private beta)" });
+    await expect(response.json()).resolves.toStrictEqual({ issueUrl: "PR 99 (private beta)" });
     expect(countCalls(fetchMock, isIssue)).toBe(1);
   });
 });
 
-describe("OPTIONS /api/feedback", () => {
+describe("/api/feedback preflight requests", () => {
+  beforeEach(setUp);
+
   it("returns CORS headers", async () => {
     const request = new Request("https://mistria.fyi/api/feedback", {
       headers: { Origin: "https://mistria.fyi" },
@@ -1134,6 +1364,7 @@ describe("OPTIONS /api/feedback", () => {
     const response = await handleOptions({ request, url: makeUrl() } as Parameters<
       typeof handleOptions
     >[0]);
+
     expect(response.status).toBe(204);
     expect(response.headers.get("Access-Control-Allow-Methods")).toContain("POST");
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://mistria.fyi");

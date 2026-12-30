@@ -4,12 +4,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import TrackerEmptyState from "#lib/components/tracker-empty-state.svelte";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 
-afterEach(() => {
-  toolbarState.filterPanelAvailable = false;
-  toolbarState.reset();
-});
+describe("<TrackerEmptyState>", () => {
+  afterEach(() => {
+    toolbarState.filterPanelAvailable = false;
+    toolbarState.reset();
+  });
 
-describe("TrackerEmptyState", () => {
   it("links the filters to the filter panel when the toolbar offers one", async () => {
     toolbarState.filterPanelAvailable = true;
     render(TrackerEmptyState);

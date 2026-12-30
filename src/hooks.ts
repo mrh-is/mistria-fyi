@@ -1,6 +1,6 @@
-import { stripLocale } from "#lib/i18n/locale-path.js";
-
 import type { Reroute } from "@sveltejs/kit/hooks";
+
+import { stripLocale } from "#lib/i18n/locale-path.js";
 
 /**
  * SvelteKit matches routes against the de-localized pathname (e.g. `/ja/almanac` → `/almanac`),

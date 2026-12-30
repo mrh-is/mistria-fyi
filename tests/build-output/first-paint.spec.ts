@@ -1,8 +1,8 @@
-import { Window } from "happy-dom";
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { preview } from "vite";
 
+import { Window } from "happy-dom";
+import { preview } from "vite";
 import type { PreviewServer } from "vite";
 
 /**
@@ -14,45 +14,64 @@ import type { PreviewServer } from "vite";
  */
 
 /** What keeps `link` from blocking the first paint, or `undefined` when it blocks. */
-function nonBlockingReason(link: {
+const nonBlockingReason = (link: {
   getAttribute: (name: string) => null | string;
   hasAttribute: (name: string) => boolean;
-}): string | undefined {
+}): string | undefined => {
   const media = link.getAttribute("media");
   if (media !== null && !["", "all", "screen"].includes(media.trim())) {
     return "has a media attribute";
   }
-  if (link.hasAttribute("disabled")) return "is disabled";
+  if (link.hasAttribute("disabled")) {
+    return "is disabled";
+  }
   if (link.hasAttribute("blocking") && link.getAttribute("blocking") !== "render") {
     return "is not render-blocking";
   }
   return undefined;
-}
+};
+
+const appendStylesheetProblems = (
+  sheet: ReturnType<Window["document"]["querySelectorAll"]>[number],
+  document: Window["document"],
+  result: { hrefs: string[]; problems: string[] },
+): void => {
+  const href = sheet.getAttribute("href") ?? "(no href)";
+  result.hrefs.push(href);
+  if (!document.head.contains(sheet)) {
+    result.problems.push(`${href} is outside <head>`);
+  }
+  const reason = nonBlockingReason(sheet);
+  if (reason !== undefined) {
+    result.problems.push(`${href} ${reason}`);
+  }
+};
+
+const inspectStylesheetLinks = (document: Window["document"]) => {
+  const problems: string[] = [];
+  const hrefs: string[] = [];
+  const sheets = [...document.querySelectorAll('link[rel~="stylesheet"]')];
+  if (sheets.length === 0) {
+    problems.push("no stylesheet link");
+  }
+  for (const sheet of sheets) {
+    appendStylesheetProblems(sheet, document, { hrefs, problems });
+  }
+  return { hrefs, problems };
+};
 
 /** Why the page’s first paint can precede its CSS, one message per problem. */
-function firstPaintProblems(html: string): { hrefs: string[]; problems: string[] } {
+const firstPaintProblems = (html: string): { hrefs: string[]; problems: string[] } => {
   const window = new Window({
     settings: { disableJavaScriptFileLoading: true, enableJavaScriptEvaluation: false },
   });
   try {
     window.document.write(html);
-    const { document } = window;
-    const problems: string[] = [];
-    const hrefs: string[] = [];
-    const sheets = [...document.querySelectorAll('link[rel~="stylesheet"]')];
-    if (sheets.length === 0) problems.push("no stylesheet link");
-    for (const sheet of sheets) {
-      const href = sheet.getAttribute("href") ?? "(no href)";
-      hrefs.push(href);
-      if (!document.head.contains(sheet)) problems.push(`${href} is outside <head>`);
-      const reason = nonBlockingReason(sheet);
-      if (reason !== undefined) problems.push(`${href} ${reason}`);
-    }
-    return { hrefs, problems };
+    return inspectStylesheetLinks(window.document);
   } finally {
     void window.happyDOM.close();
   }
-}
+};
 
 const htmlPage = (head: string, body = "<p>hi</p>"): string =>
   `<!doctype html><html><head>${head}</head><body>${body}</body></html>`;
@@ -92,6 +111,41 @@ void describe("first-paint detector", () => {
   });
 });
 
+const checkStylesheetRequests = async (
+  hrefs: string[],
+  response: Response,
+  { failures, path }: { failures: string[]; path: string },
+): Promise<void> => {
+  // Each href is relative to the page, so a trailing-slash or nesting mistake breaks it here.
+  for (const href of hrefs) {
+    const sheet = await fetch(new URL(href, response.url), {
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!sheet.ok || !(sheet.headers.get("content-type") ?? "").includes("text/css")) {
+      failures.push(`${path}: ${href} did not load as CSS`);
+    }
+  }
+};
+
+const checkPageStylesheets = async (
+  origin: string,
+  path: string,
+  failures: string[],
+): Promise<void> => {
+  const response = await fetch(`${origin}${path}`, {
+    headers: { accept: "text/html", "accept-language": "en-US" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert.ok(response.ok, `${path}: HTTP ${String(response.status)}`);
+  const html = await response.text();
+  const { hrefs, problems } = firstPaintProblems(html);
+  for (const problem of problems) {
+    failures.push(`${path}: ${problem}`);
+  }
+  assert.ok(hrefs.length > 0, `${path}: no stylesheet to fetch`);
+  await checkStylesheetRequests(hrefs, response, { failures, path });
+};
+
 void describe("built first paint", { timeout: 120_000 }, () => {
   let server: PreviewServer | undefined;
   let origin: string;
@@ -108,7 +162,7 @@ void describe("built first paint", { timeout: 120_000 }, () => {
       });
       assert.ok(response.ok);
       const sitemap = await response.text();
-      paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(
+      paths = [...sitemap.matchAll(/<loc>(?<url>.*?)<\/loc>/gu)].map(
         ([, location]) => new URL(location).pathname,
       );
     },
@@ -126,24 +180,7 @@ void describe("built first paint", { timeout: 120_000 }, () => {
     assert.ok(paths.length > 0);
     const failures: string[] = [];
     for (const path of paths) {
-      const response = await fetch(`${origin}${path}`, {
-        headers: { accept: "text/html", "accept-language": "en-US" },
-        signal: AbortSignal.timeout(10_000),
-      });
-      assert.ok(response.ok, `${path}: HTTP ${String(response.status)}`);
-      const html = await response.text();
-      const { hrefs, problems } = firstPaintProblems(html);
-      for (const problem of problems) failures.push(`${path}: ${problem}`);
-      assert.ok(hrefs.length > 0, `${path}: no stylesheet to fetch`);
-      // Each href is relative to the page, so a trailing-slash or nesting mistake breaks it here.
-      for (const href of hrefs) {
-        const sheet = await fetch(new URL(href, response.url), {
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!sheet.ok || !(sheet.headers.get("content-type") ?? "").includes("text/css")) {
-          failures.push(`${path}: ${href} did not load as CSS`);
-        }
-      }
+      await checkPageStylesheets(origin, path, failures);
     }
     assert.deepEqual(failures, []);
   });

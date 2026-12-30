@@ -2,16 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { animalNameId, getName } from "#lib/data/names.js";
-import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
-
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
+import { lookup, recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────
 
-function allSources(entity: { sources: [Source, ...Source[]] }): Source[] {
-  return entity.sources;
-}
+const allSources = (entity: { sources: readonly Source[] }): readonly Source[] => entity.sources;
 
 // ─── Structural presence ───────────────────────────────────────────
 
@@ -76,14 +74,17 @@ describe("non-empty collections", () => {
   it("has items", () => {
     expect(recordKeys(trackerData.items).length).toBeGreaterThan(0);
   });
+});
 
+describe("non-empty collections: mines", () => {
   it("has mine biomes", () => {
     expect(trackerData.mines.biomes.length).toBeGreaterThan(0);
   });
 
   it("orders mine seals by floor, each inside the mines & broken by a tracked quest", () => {
     const { seals } = trackerData.mines;
-    expect(seals.map(({ floor, id }) => [id, floor])).toEqual([
+
+    expect(seals.map(({ floor, id }) => [id, floor])).toStrictEqual([
       ["water", 20],
       ["earth", 40],
       ["fire", 60],
@@ -91,14 +92,19 @@ describe("non-empty collections", () => {
       ["priestess", 90],
       ["final", 100],
     ]);
+
     const quests = new Set(Object.values(trackerData.quests).flatMap((kind) => Object.keys(kind)));
-    for (const { questId } of seals) expect(quests).toContain(questId);
+    for (const { questId } of seals) {
+      expect(quests).toContain(questId);
+    }
   });
 
   it("has mine spells", () => {
     expect(recordKeys(trackerData.mines.spells).length).toBeGreaterThan(0);
   });
+});
 
+describe("non-empty collections: progression", () => {
   it("has museum wings", () => {
     expect(recordKeys(trackerData.museum).length).toBeGreaterThan(0);
   });
@@ -128,18 +134,26 @@ describe("non-empty collections", () => {
     for (const questType of recordValues(trackerData.quests)) {
       totalQuests += recordKeys(questType).length;
     }
+
     expect(totalQuests).toBeGreaterThan(0);
   });
 });
 
 describe("localized structural contracts", () => {
   it("keeps item-derived display names out of tracker data", () => {
-    for (const item of recordValues(trackerData.items)) expect(item).not.toHaveProperty("name");
+    for (const item of recordValues(trackerData.items)) {
+      expect(item).not.toHaveProperty("name");
+    }
     for (const recipe of recordValues(trackerData.recipes)) {
       expect(recipe).not.toHaveProperty("name");
     }
+  });
+
+  it("keeps derived names out of Almanac, pet skin, & chest tier data", () => {
     for (const category of recordValues(trackerData.almanac)) {
-      for (const entry of category.items) expect(entry).not.toHaveProperty("name");
+      for (const entry of category.items) {
+        expect(entry).not.toHaveProperty("name");
+      }
     }
     for (const skin of recordValues(trackerData.pets.skins)) {
       expect(skin).not.toHaveProperty("name");
@@ -152,70 +166,73 @@ describe("localized structural contracts", () => {
 });
 
 // ─── Source integrity ──────────────────────────────────────────────
-/* eslint-disable @typescript-eslint/no-unnecessary-condition -- These tests validate runtime JSON,
+/* oxlint-disable typescript/no-unnecessary-condition -- These tests validate runtime JSON,
    which is cast via `as unknown as TrackerData`. The type system says sources is always present,
    but these guards catch pipeline regressions. */
 
+const hasSources = (entity: { sources: readonly unknown[] }): boolean =>
+  Object.hasOwn(entity, "sources") && entity.sources.length > 0;
+
 describe("source integrity", () => {
   it("uses the reviewed Void Herb source in generated data", () => {
-    expect(trackerData.items["void_herb" as keyof typeof trackerData.items]?.sources).toEqual([
-      {
-        type: "forage",
-        availability: {
-          type: "quest",
-          questId: "find_the_magic_key",
-          state: "completed",
+    expect(trackerData.items["void_herb" as keyof typeof trackerData.items]?.sources).toStrictEqual(
+      [
+        {
+          availability: {
+            questId: "find_the_magic_key",
+            state: "completed",
+            type: "quest",
+          },
+          locationIds: ["mines"],
+          type: "forage",
+          visibility: { questId: "find_the_magic_key", type: "questAvailable" },
         },
-        locationIds: ["mines"],
-        visibility: { type: "questAvailable", questId: "find_the_magic_key" },
-      },
-    ]);
+      ],
+    );
   });
 
   it("every item has at least one source", () => {
-    const missing: string[] = [];
-    for (const [id, item] of recordEntries(trackerData.items)) {
-      if (!item.sources || item.sources.length === 0) {
-        missing.push(id);
-      }
-    }
-    expect(missing, `Items without sources: ${missing.join(", ")}`).toEqual([]);
+    const missing = recordEntries(trackerData.items)
+      .filter(([, item]) => !hasSources(item))
+      .map(([id]) => id);
+
+    expect(missing, `Items without sources: ${missing.join(", ")}`).toStrictEqual([]);
   });
 
   it("every recipe has at least one source", () => {
-    const missing: string[] = [];
-    for (const [id, recipe] of recordEntries(trackerData.recipes)) {
-      if (!recipe.sources || recipe.sources.length === 0) {
-        missing.push(id);
-      }
-    }
-    expect(missing, `Recipes without sources: ${missing.join(", ")}`).toEqual([]);
+    const missing = recordEntries(trackerData.recipes)
+      .filter(([, recipe]) => !hasSources(recipe))
+      .map(([id]) => id);
+
+    expect(missing, `Recipes without sources: ${missing.join(", ")}`).toStrictEqual([]);
   });
 
   it("every cosmetic has at least one source", () => {
-    const missing: string[] = [];
-    for (const [id, cosmetic] of recordEntries(trackerData.cosmetics)) {
-      if (!cosmetic.sources || cosmetic.sources.length === 0) {
-        missing.push(id);
-      }
-    }
-    expect(missing, `Cosmetics without sources: ${missing.join(", ")}`).toEqual([]);
+    const missing = recordEntries(trackerData.cosmetics)
+      .filter(([, cosmetic]) => !hasSources(cosmetic))
+      .map(([id]) => id);
+
+    expect(missing, `Cosmetics without sources: ${missing.join(", ")}`).toStrictEqual([]);
   });
 
   it("most mine spells have at least one source", () => {
-    const withSources: string[] = [];
-    for (const [id, spell] of recordEntries(trackerData.mines.spells)) {
-      if (spell.sources && spell.sources.length > 0) {
-        withSources.push(id);
-      }
-    }
+    const withSources = recordEntries(trackerData.mines.spells).filter(([, spell]) =>
+      hasSources(spell),
+    );
+
     expect(withSources.length).toBeGreaterThan(0);
   });
 });
 
-/* eslint-enable @typescript-eslint/no-unnecessary-condition */
+/* oxlint-enable typescript/no-unnecessary-condition */
 
 // ─── Reference integrity ──────────────────────────────────────────
+
+const referencesMissingVillager = (
+  source: ReturnType<typeof allSources>[number],
+  ids: ReadonlySet<string>,
+): source is { villagerId: string } & typeof source =>
+  "villagerId" in source && typeof source.villagerId === "string" && !ids.has(source.villagerId);
 
 describe("reference integrity", () => {
   const itemIds = new Set(recordKeys(trackerData.items));
@@ -226,95 +243,85 @@ describe("reference integrity", () => {
     const invalid: string[] = [];
     for (const [catId, cat] of recordEntries(trackerData.almanac)) {
       for (const entry of cat.items) {
-        for (const memberId of entry.itemIds) {
-          if (!itemIds.has(memberId)) {
-            invalid.push(`${catId}/${memberId}`);
-          }
-        }
+        const missing = entry.itemIds.filter((id) => !itemIds.has(id));
+        invalid.push(...missing.map((memberId) => `${catId}/${memberId}`));
       }
     }
-    expect(invalid, `Invalid almanac item refs: ${invalid.join(", ")}`).toEqual([]);
+
+    expect(invalid, `Invalid almanac item refs: ${invalid.join(", ")}`).toStrictEqual([]);
   });
 
   it("museum wing sets reference valid item IDs", () => {
     const invalid: string[] = [];
     for (const [wingId, wing] of recordEntries(trackerData.museum)) {
       for (const [setId, set] of recordEntries(wing.sets)) {
-        for (const itemId of set.items) {
-          if (!itemIds.has(itemId)) {
-            invalid.push(`${wingId}/${setId}/${itemId}`);
-          }
-        }
+        const missing = set.items.filter((id) => !itemIds.has(id));
+        invalid.push(...missing.map((itemId) => `${wingId}/${setId}/${itemId}`));
       }
     }
-    expect(invalid, `Invalid museum item refs: ${invalid.join(", ")}`).toEqual([]);
+
+    expect(invalid, `Invalid museum item refs: ${invalid.join(", ")}`).toStrictEqual([]);
   });
 
   it("store sources reference valid store IDs", () => {
     const invalid: string[] = [];
     for (const [itemId, item] of recordEntries(trackerData.items)) {
-      for (const source of allSources(item)) {
-        if (source.type === "store" && !storeIds.has(source.storeId)) {
-          invalid.push(`${itemId} → store ${source.storeId}`);
-        }
-      }
+      const unknownStores = allSources(item)
+        .filter((source) => source.type === "store")
+        .filter(({ storeId }) => !storeIds.has(storeId));
+      invalid.push(...unknownStores.map(({ storeId }) => `${itemId} → store ${storeId}`));
     }
-    expect(invalid, `Invalid store refs: ${invalid.join(", ")}`).toEqual([]);
+
+    expect(invalid, `Invalid store refs: ${invalid.join(", ")}`).toStrictEqual([]);
   });
 
-  it("Villager-referencing sources reference valid Villager IDs", () => {
+  it("references valid Villager IDs from every source that names a Villager", () => {
     const invalid: string[] = [];
     for (const [itemId, item] of recordEntries(trackerData.items)) {
-      for (const source of allSources(item)) {
-        if (
-          "villagerId" in source &&
-          typeof source.villagerId === "string" &&
-          !villagerIds.has(source.villagerId)
-        ) {
-          invalid.push(`${itemId} → villager ${source.villagerId}`);
-        }
-      }
+      const unknownVillagers = allSources(item).filter((source) =>
+        referencesMissingVillager(source, villagerIds),
+      );
+      invalid.push(
+        ...unknownVillagers.map(({ villagerId }) => `${itemId} → villager ${villagerId}`),
+      );
     }
-    expect(invalid, `Invalid Villager refs in item sources: ${invalid.join(", ")}`).toEqual([]);
+
+    expect(invalid, `Invalid Villager refs in item sources: ${invalid.join(", ")}`).toStrictEqual(
+      [],
+    );
   });
 
-  /* eslint-disable @typescript-eslint/no-unnecessary-condition -- Runtime JSON is cast via
-     `as unknown as TrackerData`; the type system says these lookups always succeed, but these
-     guards catch pipeline regressions where a foreign key is stale. */
   it("every fetch quest references a valid item", () => {
-    const invalid: string[] = [];
-    for (const [id, quest] of recordEntries(trackerData.quests.fetch)) {
-      if (!trackerData.items[quest.itemId]) {
-        invalid.push(`${id} → ${quest.itemId}`);
-      }
-    }
-    expect(invalid, `Fetch quests referencing missing items: ${invalid.join(", ")}`).toEqual([]);
+    const invalid = recordEntries(trackerData.quests.fetch)
+      .filter(([, quest]) => lookup(trackerData.items, quest.itemId) === undefined)
+      .map(([id, quest]) => `${id} → ${quest.itemId}`);
+
+    expect(invalid, `Fetch quests referencing missing items: ${invalid.join(", ")}`).toStrictEqual(
+      [],
+    );
   });
 
   it("every heart quest references a valid Villager", () => {
-    const invalid: string[] = [];
-    for (const [id, quest] of recordEntries(trackerData.quests.heart)) {
-      if (!trackerData.villagers[quest.villager]) {
-        invalid.push(`${id} → ${quest.villager}`);
-      }
-    }
-    expect(invalid, `Heart quests referencing missing Villagers: ${invalid.join(", ")}`).toEqual(
-      [],
-    );
+    const invalid = recordEntries(trackerData.quests.heart)
+      .filter(([, quest]) => lookup(trackerData.villagers, quest.villager) === undefined)
+      .map(([id, quest]) => `${id} → ${quest.villager}`);
+
+    expect(
+      invalid,
+      `Heart quests referencing missing Villagers: ${invalid.join(", ")}`,
+    ).toStrictEqual([]);
   });
 
   it("every cooking quest references a valid recipe", () => {
-    const invalid: string[] = [];
-    for (const [id, quest] of recordEntries(trackerData.quests.cooking)) {
-      if (!trackerData.recipes[quest.recipeId]) {
-        invalid.push(`${id} → ${quest.recipeId}`);
-      }
-    }
-    expect(invalid, `Cooking quests referencing missing recipes: ${invalid.join(", ")}`).toEqual(
-      [],
-    );
+    const invalid = recordEntries(trackerData.quests.cooking)
+      .filter(([, quest]) => lookup(trackerData.recipes, quest.recipeId) === undefined)
+      .map(([id, quest]) => `${id} → ${quest.recipeId}`);
+
+    expect(
+      invalid,
+      `Cooking quests referencing missing recipes: ${invalid.join(", ")}`,
+    ).toStrictEqual([]);
   });
-  /* eslint-enable @typescript-eslint/no-unnecessary-condition */
 });
 
 // ─── No duplicate IDs ──────────────────────────────────────────────
@@ -322,21 +329,25 @@ describe("reference integrity", () => {
 describe("no duplicate IDs", () => {
   it("no duplicate item IDs", () => {
     const ids = recordKeys(trackerData.items);
+
     expect(ids).toHaveLength(new Set(ids).size);
   });
 
   it("no duplicate Villager IDs", () => {
     const ids = recordKeys(trackerData.villagers);
+
     expect(ids).toHaveLength(new Set(ids).size);
   });
 
   it("no duplicate recipe IDs", () => {
     const ids = recordKeys(trackerData.recipes);
+
     expect(ids).toHaveLength(new Set(ids).size);
   });
 
   it("no duplicate cosmetic IDs", () => {
     const ids = recordKeys(trackerData.cosmetics);
+
     expect(ids).toHaveLength(new Set(ids).size);
   });
 
@@ -345,25 +356,32 @@ describe("no duplicate IDs", () => {
     for (const questType of recordValues(trackerData.quests)) {
       allIds.push(...recordKeys(questType));
     }
-    const dupes = allIds.filter((id, i) => allIds.indexOf(id) !== i);
-    expect(dupes, `Duplicate quest IDs: ${dupes.join(", ")}`).toEqual([]);
+    const dupes = allIds.filter((id, index) => allIds.indexOf(id) !== index);
+
+    expect(dupes, `Duplicate quest IDs: ${dupes.join(", ")}`).toStrictEqual([]);
   });
 
   it("no duplicate almanac canonical IDs within a category", () => {
     for (const [catId, cat] of recordEntries(trackerData.almanac)) {
       const canonicalIds = cat.items.map((entry) => entry.itemIds[0]);
-      const dupes = canonicalIds.filter((id, i) => canonicalIds.indexOf(id) !== i);
-      expect(dupes, `Duplicate canonical IDs in almanac/${catId}: ${dupes.join(", ")}`).toEqual([]);
+      const dupes = canonicalIds.filter((id, index) => canonicalIds.indexOf(id) !== index);
+
+      expect(
+        dupes,
+        `Duplicate canonical IDs in almanac/${catId}: ${dupes.join(", ")}`,
+      ).toStrictEqual([]);
     }
   });
 
   it("no duplicate museum item IDs within a wing set", () => {
     for (const [wingId, wing] of recordEntries(trackerData.museum)) {
       for (const [setId, set] of recordEntries(wing.sets)) {
-        const dupes = set.items.filter((id, i) => set.items.indexOf(id) !== i);
-        expect(dupes, `Duplicate items in museum/${wingId}/${setId}: ${dupes.join(", ")}`).toEqual(
-          [],
-        );
+        const dupes = set.items.filter((id, index) => set.items.indexOf(id) !== index);
+
+        expect(
+          dupes,
+          `Duplicate items in museum/${wingId}/${setId}: ${dupes.join(", ")}`,
+        ).toStrictEqual([]);
       }
     }
   });
@@ -374,13 +392,16 @@ describe("no duplicate IDs", () => {
 describe("town ranks", () => {
   it("has a reward for every level through the final rank", () => {
     const { rewards, townRanks } = trackerData.renown;
-    expect(rewards).toHaveLength(townRanks.at(-1)?.levels.end ?? 0);
+
+    expect(rewards).toHaveLength(
+      requireFixture(townRanks.at(-1), "Missing final town rank").levels.end,
+    );
   });
 
   it("ranks are in ascending order", () => {
-    for (let i = 1; i < trackerData.renown.townRanks.length; i++) {
-      expect(trackerData.renown.townRanks[i].levels.start).toBeGreaterThanOrEqual(
-        trackerData.renown.townRanks[i - 1].levels.end,
+    for (let index = 1; index < trackerData.renown.townRanks.length; index++) {
+      expect(trackerData.renown.townRanks[index].levels.start).toBeGreaterThanOrEqual(
+        trackerData.renown.townRanks[index - 1].levels.end,
       );
     }
   });
@@ -429,8 +450,10 @@ describe("skills structural integrity", () => {
   });
 
   it("perkTierLevels are in ascending order", () => {
-    for (let i = 1; i < trackerData.perkTierLevels.length; i++) {
-      expect(trackerData.perkTierLevels[i]).toBeGreaterThan(trackerData.perkTierLevels[i - 1]);
+    for (let index = 1; index < trackerData.perkTierLevels.length; index++) {
+      expect(trackerData.perkTierLevels[index]).toBeGreaterThan(
+        trackerData.perkTierLevels[index - 1],
+      );
     }
   });
 });
@@ -439,9 +462,9 @@ describe("skills structural integrity", () => {
 
 describe("mine biomes structural integrity", () => {
   it("biome floors are in ascending order", () => {
-    for (let i = 1; i < trackerData.mines.biomes.length; i++) {
-      expect(trackerData.mines.biomes[i].floors.start).toBeGreaterThanOrEqual(
-        trackerData.mines.biomes[i - 1].floors.end,
+    for (let index = 1; index < trackerData.mines.biomes.length; index++) {
+      expect(trackerData.mines.biomes[index].floors.start).toBeGreaterThanOrEqual(
+        trackerData.mines.biomes[index - 1].floors.end,
       );
     }
   });
@@ -487,7 +510,7 @@ describe("festivals structural integrity", () => {
 
 // ─── Villagers ──────────────────────────────────────────────────────────
 
-describe("Villager structural integrity", () => {
+describe("villager structural integrity", () => {
   const validSeasons = ["spring", "summer", "fall", "winter"];
 
   it("every Villager has a birthday with valid season and day", () => {

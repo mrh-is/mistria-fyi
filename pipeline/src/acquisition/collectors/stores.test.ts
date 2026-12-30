@@ -1,46 +1,43 @@
 import { describe, expect, it } from "vitest";
 
+import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
+
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { createRequirementContext } from "../../parse/requirements.js";
 import { makeFiddle as makeFiddleBase } from "../../test-helpers.js";
-import {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  RecipeSourceAccumulator,
-} from "../source-accumulator.js";
+import { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
+import { SourceAccumulator } from "../source-accumulator.js";
 import { collectStoreSources as collectStoreSourcesImpl } from "./stores.js";
 
-import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
+interface StoreSources {
+  cosmetics?: SourceAccumulator<"cosmetics">;
+  items: SourceAccumulator<"items">;
+}
 
-function collectStoreSources(
+const collectStoreSources = (
   fiddle: Parameters<typeof collectStoreSourcesImpl>[0],
   context: Parameters<typeof collectStoreSourcesImpl>[1],
-  items: ItemSourceAccumulator,
-  cosmetics = new CosmeticSourceAccumulator(),
-): void {
-  collectStoreSourcesImpl(
-    fiddle,
-    context,
-    items,
-    cosmetics,
-    new AnimalCosmeticSourceAccumulator(),
-    {
+  { items, cosmetics = new SourceAccumulator("cosmetics") }: StoreSources,
+): void => {
+  collectStoreSourcesImpl(fiddle, context, {
+    accumulator: items,
+    animalCosmeticAccumulator: new AnimalCosmeticSourceAccumulator(),
+    cosmeticAccumulator: cosmetics,
+    recipes: {
       diagnostics: new PipelineDiagnostics(),
       knownRecipeIds: new Set(),
       recipeIdByItemId: new Map(),
-      sources: new RecipeSourceAccumulator(),
+      sources: new SourceAccumulator("recipes"),
     },
-  );
-}
+  });
+};
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ requirements: {}, stores: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ requirements: {}, stores: {}, ...overrides });
 
 const defaultContext = createRequirementContext({});
 
-describe("collectStoreSources", () => {
+describe("collectStoreSources: stock availability", () => {
   it("adds a store source for constant stock string entries", () => {
     const fiddle = makeFiddle({
       stores: {
@@ -50,10 +47,10 @@ describe("collectStoreSources", () => {
       },
     });
 
-    const acc = new ItemSourceAccumulator();
-    collectStoreSources(fiddle, defaultContext, acc);
+    const acc = new SourceAccumulator("items");
+    collectStoreSources(fiddle, defaultContext, { items: acc });
 
-    expect(acc.get("wood" as ItemId)).toEqual([{ type: "store", storeId: "general" }]);
+    expect(acc.get("wood" as ItemId)).toStrictEqual([{ storeId: "general", type: "store" }]);
   });
 
   it("adds seasonal availability for seasonal stock", () => {
@@ -71,14 +68,14 @@ describe("collectStoreSources", () => {
       },
     });
 
-    const acc = new ItemSourceAccumulator();
-    collectStoreSources(fiddle, defaultContext, acc);
+    const acc = new SourceAccumulator("items");
+    collectStoreSources(fiddle, defaultContext, { items: acc });
 
-    expect(acc.get("seed_turnip" as ItemId)).toEqual([
+    expect(acc.get("seed_turnip" as ItemId)).toStrictEqual([
       {
-        type: "store",
-        availability: { type: "season", seasons: ["spring"] },
+        availability: { seasons: ["spring"], type: "season" },
         storeId: "general",
+        type: "store",
       },
     ]);
   });
@@ -98,18 +95,19 @@ describe("collectStoreSources", () => {
       },
     });
 
-    const acc = new ItemSourceAccumulator();
-    collectStoreSources(fiddle, defaultContext, acc);
+    const acc = new SourceAccumulator("items");
+    collectStoreSources(fiddle, defaultContext, { items: acc });
 
     const sources = acc.get("seed_carrot" as ItemId);
-    expect(sources).toEqual([
+
+    expect(sources).toStrictEqual([
       {
-        type: "store",
         availability: {
+          conditions: expect.arrayContaining([{ seasons: ["spring"], type: "season" }]) as unknown,
           type: "all",
-          conditions: expect.arrayContaining([{ type: "season", seasons: ["spring"] }]) as unknown,
         },
         storeId: "general",
+        type: "store",
       },
     ]);
   });
@@ -127,18 +125,21 @@ describe("collectStoreSources", () => {
       },
     });
 
-    const acc = new ItemSourceAccumulator();
-    collectStoreSources(fiddle, defaultContext, acc);
+    const acc = new SourceAccumulator("items");
+    collectStoreSources(fiddle, defaultContext, { items: acc });
 
     const sources = acc.get("perk_item" as ItemId);
+
     expect(sources).toHaveLength(1);
     expect(sources[0]).toMatchObject({
-      type: "store",
       storeId: "general",
+      type: "store",
     });
     expect(sources[0]).not.toHaveProperty("perkId");
   });
+});
 
+describe("collectStoreSources: stock entries", () => {
   it("skips recipe and crafting scrolls", () => {
     const fiddle = makeFiddle({
       stores: {
@@ -156,11 +157,36 @@ describe("collectStoreSources", () => {
       },
     });
 
-    const acc = new ItemSourceAccumulator();
-    collectStoreSources(fiddle, defaultContext, acc);
+    const acc = new SourceAccumulator("items");
+    collectStoreSources(fiddle, defaultContext, { items: acc });
 
     expect(acc.get("real_item" as ItemId)).toHaveLength(1);
   });
+
+  it("rejects an empty item ID beside a scroll", () => {
+    const fiddle = makeFiddle({
+      stores: {
+        general: { categories: [{ constant_stock: [{ item: "", recipe_scroll: "some_recipe" }] }] },
+      },
+    });
+
+    expect(() => {
+      collectStoreSources(fiddle, defaultContext, { items: new SourceAccumulator("items") });
+    }).toThrow("Expected item ID");
+  });
+
+  it.each([{ recipe_scroll: "" }, { recipe_scroll: 5 }, { crafting_scroll: "" }])(
+    "rejects a malformed scroll: %j",
+    (entry) => {
+      const fiddle = makeFiddle({
+        stores: { general: { categories: [{ constant_stock: [entry] }] } },
+      });
+
+      expect(() => {
+        collectStoreSources(fiddle, defaultContext, { items: new SourceAccumulator("items") });
+      }).toThrow("Expected nonempty string for");
+    },
+  );
 
   it("handles cosmetic stock entries", () => {
     const fiddle = makeFiddle({
@@ -171,12 +197,12 @@ describe("collectStoreSources", () => {
       },
     });
 
-    const acc = new ItemSourceAccumulator();
-    const cosmetics = new CosmeticSourceAccumulator();
-    collectStoreSources(fiddle, defaultContext, acc, cosmetics);
+    const acc = new SourceAccumulator("items");
+    const cosmetics = new SourceAccumulator("cosmetics");
+    collectStoreSources(fiddle, defaultContext, { cosmetics, items: acc });
 
-    expect(cosmetics.get("fancy_hat" as CosmeticId)).toEqual([
-      { type: "store", storeId: "clothing" },
+    expect(cosmetics.get("fancy_hat" as CosmeticId)).toStrictEqual([
+      { storeId: "clothing", type: "store" },
     ]);
   });
 
@@ -192,10 +218,10 @@ describe("collectStoreSources", () => {
       },
     });
 
-    const acc = new ItemSourceAccumulator();
-    collectStoreSources(fiddle, defaultContext, acc);
+    const acc = new SourceAccumulator("items");
+    collectStoreSources(fiddle, defaultContext, { items: acc });
 
-    expect(acc.get("skip_me" as ItemId)).toEqual([]);
+    expect(acc.get("skip_me" as ItemId)).toStrictEqual([]);
     expect(acc.get("keep_me" as ItemId)).toHaveLength(1);
   });
 });

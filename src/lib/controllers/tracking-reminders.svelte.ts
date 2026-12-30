@@ -1,12 +1,11 @@
 import { toast } from "svelte-sonner";
 
 import { shouldNudgeInstall, shouldSuggestBackup } from "#lib/engine/tracking-reminders.js";
+import type { InstallNudgeMoment } from "#lib/engine/tracking-reminders.js";
 import { progressBackup } from "#lib/progress/index.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { currentDevice } from "#lib/sync/device.js";
 import { BACKUP_FILE_PREFIX, downloadJson } from "#lib/utils/download.js";
-
-import type { InstallNudgeMoment } from "#lib/engine/tracking-reminders.js";
 
 let installOpen = $state(false);
 let reminderQueue = Promise.resolve();
@@ -15,7 +14,7 @@ let backupToast: number | string | undefined;
 let clockHint = $state(false);
 
 /** A progress write can wait for another tab; later reminders must still get their turn. */
-function queueReminder(check: () => Promise<void>): Promise<void> {
+const queueReminder = (check: () => Promise<void>): Promise<void> => {
   const previous = reminderQueue;
   const next = (async () => {
     try {
@@ -27,27 +26,42 @@ function queueReminder(check: () => Promise<void>): Promise<void> {
   })();
   reminderQueue = next;
   return next;
-}
+};
 
 /** Storage persistence is best effort; backup guidance never depends on its answer. */
-async function requestPersistence(): Promise<void> {
+const requestPersistence = async (): Promise<void> => {
   try {
     const nav = navigator as { storage?: Partial<StorageManager> };
     await nav.storage?.persist?.();
   } catch {
     // Browsers can refuse or omit this API. Progress still uses the normal storage path.
   }
-}
+};
 
-export function downloadProgressBackup(): void {
+const downloadProgressBackup = (): void => {
   downloadJson(progressBackup.exportBackup(), BACKUP_FILE_PREFIX);
   void userState.updateReminders((current) => ({ ...current, backupFacts: userState.factCount }));
-}
+};
 
-export const trackingReminders = {
+const isInstallNudgeDue = (moment: InstallNudgeMoment, now: number): boolean =>
+  !installOpen &&
+  !userState.syncBlocked &&
+  !userState.trackingLaneNeeded &&
+  shouldNudgeInstall(moment, {
+    fingerprint: userState.progressFingerprint,
+    hasAnyProgress: userState.hasAnyProgress,
+    iosBrowser: currentDevice().iosBrowser,
+    lane: userState.trackingLane,
+    now,
+    reminders: userState.reminders,
+  });
+
+const trackingReminders = {
   checkBackup(): Promise<void> {
     return queueReminder(async () => {
-      if (installOpen || userState.syncBlocked || userState.trackingLaneNeeded) return;
+      if (installOpen || userState.syncBlocked || userState.trackingLaneNeeded) {
+        return;
+      }
       if (
         !shouldSuggestBackup({
           factCount: userState.factCount,
@@ -73,18 +87,8 @@ export const trackingReminders = {
   },
   checkInstall(moment: InstallNudgeMoment): Promise<void> {
     return queueReminder(async () => {
-      if (installOpen || userState.syncBlocked || userState.trackingLaneNeeded) return;
       const now = Date.now();
-      if (
-        !shouldNudgeInstall(moment, {
-          fingerprint: userState.progressFingerprint,
-          hasAnyProgress: userState.hasAnyProgress,
-          iosBrowser: currentDevice().iosBrowser,
-          lane: userState.trackingLane,
-          now,
-          reminders: userState.reminders,
-        })
-      ) {
+      if (!isInstallNudgeDue(moment, now)) {
         return;
       }
       const fingerprint = userState.progressFingerprint;
@@ -93,14 +97,18 @@ export const trackingReminders = {
         install: { ...current?.install, fingerprint, shownAt: now },
       }));
       if (written) {
-        if (backupToast !== undefined) toast.dismiss(backupToast);
+        if (backupToast !== undefined) {
+          toast.dismiss(backupToast);
+        }
         installOpen = true;
       }
     });
   },
   async chooseHandTracking(): Promise<boolean> {
     const empty = !userState.hasAnyProgress;
-    if (!(await userState.startTrackingByHand())) return false;
+    if (!(await userState.startTrackingByHand())) {
+      return false;
+    }
     if (empty) {
       userState.markDefaultUnlocksComplete();
       // Only an empty farm hasn't told the app the day; the defaults (spring, calm) are a guess.
@@ -131,9 +139,13 @@ export const trackingReminders = {
     return installOpen;
   },
   async opened(): Promise<void> {
-    if (userState.trackingLane === undefined || userState.syncBlocked) return;
+    if (userState.trackingLane === undefined || userState.syncBlocked) {
+      return;
+    }
     void requestPersistence();
     await trackingReminders.checkInstall("open");
     await trackingReminders.checkBackup();
   },
 };
+
+export { downloadProgressBackup, trackingReminders };

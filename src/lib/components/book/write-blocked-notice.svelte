@@ -6,9 +6,8 @@
 -->
 <script lang="ts">
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { localizedHref } from "#lib/utils/localized-href.js";
-
   import type { PersistenceFailureKind } from "#lib/stores/user-state.svelte.js";
+  import { localizedHref } from "#lib/utils/localized-href.js";
 
   type BlockedKind = Exclude<PersistenceFailureKind, "unavailable">;
 
@@ -61,8 +60,10 @@
         type="button"
         onclick={() => {
           globalThis.location.reload();
-        }}>{notice.action.label}</button
+        }}
       >
+        {notice.action.label}
+      </button>
     {/if}
   </div>
 {/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import type { Component } from "svelte";
 
   import AlmanacContent from "#lib/components/almanac-content.svelte";
   import AnimalsContent from "#lib/components/animals-content.svelte";
@@ -13,15 +14,12 @@
   import VillagersContent from "#lib/components/villagers-content.svelte";
   import { createCompletionScope } from "#lib/controllers/completion-scope.svelte.js";
   import { createSearchGroup } from "#lib/controllers/page-search.svelte.js";
-  import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-
-  import SectionHeader from "./section-header.svelte";
-
-  import type { Component } from "svelte";
-
   import type { CategoryKey } from "#lib/engine/categories.js";
   import type { CategoryProgress } from "#lib/engine/progress.js";
+  import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
+
+  import SectionHeader from "./section-header.svelte";
 
   /**
    * How a category renders on `/everything`. `compact` asks a record-style view for its condensed form.

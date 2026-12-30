@@ -3,11 +3,9 @@ import { describe, expect, it } from "vitest";
 import { trackerData } from "#lib/data/index.js";
 import { getName, nameCollator } from "#lib/data/names.js";
 import { PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
-import { buildQuestSections, QUEST_TYPE_ORDER } from "#lib/presentation/quest-sections.js";
-import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-import { recordKeys } from "#lib/utils/record.js";
-
+import { QUEST_TYPE_ORDER, buildQuestSections } from "#lib/presentation/quest-sections.js";
 import type { QuestRow, QuestSection } from "#lib/presentation/quest-sections.js";
+import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
   QuestId,
@@ -16,75 +14,93 @@ import type {
   VillagerRelationship,
 } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import { recordKeys } from "#lib/utils/record.js";
 
-function married(villager: string): Partial<Record<VillagerId, VillagerRelationship>> {
-  return { [villager as VillagerId]: "married" };
-}
+const married = (villager: string): Partial<Record<VillagerId, VillagerRelationship>> => ({
+  [villager as VillagerId]: "married",
+});
 
-function section(sections: QuestSection[], questType: QuestType): QuestSection {
-  const found = sections.find((s) => s.questType === questType);
-  if (!found) throw new Error(`No ${questType} section`);
+const section = (sections: QuestSection[], questType: QuestType): QuestSection => {
+  const found = sections.find((questSection) => questSection.questType === questType);
+  if (!found) {
+    throw new Error(`No ${questType} section`);
+  }
   return found;
-}
+};
 
-function fetchSubtitles(locale: LocaleCode): string[] {
-  return section(buildQuestSections(makeCompletedState(), locale), "fetch")
+const fetchSubtitles = (locale: LocaleCode): string[] =>
+  section(buildQuestSections(makeCompletedState(), locale), "fetch")
     .rows.map((row) => row.subtitle)
     .filter((subtitle) => subtitle !== undefined);
-}
 
-function cravingRow(completed: ProgressState): QuestRow | undefined {
-  return section(buildQuestSections(completed, "en"), "heart").rows.find(
-    (row) => row.kind === "craving",
-  );
-}
+const cravingRow = (completed: ProgressState): QuestRow | undefined =>
+  section(buildQuestSections(completed, "en"), "heart").rows.find((row) => row.kind === "craving");
 
-describe("buildQuestSections", () => {
+const questChain = ({ questType, rows }: QuestSection) => {
+  const chain = trackerData.questOrder[questType];
+  return chain ? [{ chain, ids: rows.map((row) => row.id) }] : [];
+};
+
+const compareHeartQuest = (left: { level: number; villager: string }, right: typeof left): number =>
+  nameCollator("en").compare(left.villager, right.villager) || left.level - right.level;
+
+describe(buildQuestSections, () => {
   const sections = buildQuestSections(makeCompletedState(), "en");
 
   it("returns one non-empty section per quest type, in display order", () => {
-    expect(sections.map((s) => s.questType)).toEqual(
+    expect(sections.map((questSection) => questSection.questType)).toStrictEqual(
       QUEST_TYPE_ORDER.filter((type) =>
         recordKeys(trackerData.quests[type]).some((id) => !PREGNANCY_QUEST_IDS.has(id)),
       ),
     );
-    for (const s of sections) expect(s.rows.length).toBeGreaterThan(0);
+
+    for (const questSection of sections) {
+      expect(questSection.rows.length).toBeGreaterThan(0);
+    }
   });
 
   it("never lists a pregnancy quest as its own row", () => {
-    const questIds = sections.flatMap((s) =>
-      s.rows.filter((row) => row.kind === "quest").map((row) => row.id),
+    const questIds = sections.flatMap((questSection) =>
+      questSection.rows.filter((row) => row.kind === "quest").map((row) => row.id),
     );
-    for (const id of questIds) expect(PREGNANCY_QUEST_IDS.has(id)).toBe(false);
+    for (const id of questIds) {
+      expect(PREGNANCY_QUEST_IDS.has(id)).toBe(false);
+    }
   });
 
   it("lists every other quest exactly once", () => {
     const expected = QUEST_TYPE_ORDER.flatMap((type) =>
       recordKeys(trackerData.quests[type]).filter((id) => !PREGNANCY_QUEST_IDS.has(id)),
     );
-    const listed = sections.flatMap((s) =>
-      s.rows.filter((row) => row.kind === "quest").map((row) => row.id),
+    const listed = sections.flatMap((questSection) =>
+      questSection.rows.filter((row) => row.kind === "quest").map((row) => row.id),
     );
-    expect(listed.toSorted()).toEqual(expected.toSorted());
+
+    expect(listed.toSorted()).toStrictEqual(expected.toSorted());
   });
 
   it("follows the game's chain order where one exists", () => {
-    for (const s of sections) {
-      const chain = trackerData.questOrder[s.questType];
-      if (!chain) continue;
-      const chained = s.rows.map((row) => row.id).filter((id) => chain.includes(id));
-      expect(chained).toEqual(chain.filter((id) => chained.includes(id)));
-      expect(s.rows.slice(0, chained.length).map((row) => row.id)).toEqual(chained);
+    const orderedSections = sections.flatMap((value) => questChain(value));
+    for (const { chain, ids } of orderedSections) {
+      const chained = ids.filter((id) => chain.includes(id));
+
+      expect(chained).toStrictEqual(chain.filter((id) => chained.includes(id)));
+      expect(ids.slice(0, chained.length)).toStrictEqual(chained);
     }
   });
 
   it("sorts fetch quests by item name and labels each with its Villager", () => {
     const fetch = section(sections, "fetch").rows;
     const names = fetch.map((row) => row.displayName);
-    expect(names).toEqual(names.toSorted((a, b) => nameCollator("en").compare(a, b)));
-    for (const row of fetch) {
-      if (row.kind !== "quest") continue;
+
+    expect(names).toStrictEqual(
+      names.toSorted((left, right) => nameCollator("en").compare(left, right)),
+    );
+
+    const questRows = fetch.filter((row) => row.kind === "quest");
+    for (const row of questRows) {
       const quest = trackerData.quests.fetch[row.id];
+
       expect(row.displayName).toBe(getName("items", quest.itemId, "en"));
       expect(row.subtitle).toContain(getName("villagers", quest.villager, "en"));
     }
@@ -92,24 +108,27 @@ describe("buildQuestSections", () => {
 
   it("joins a duplicate fetch quest's Villager & reward recipe with the locale's separator", () => {
     expect(fetchSubtitles("en").some((subtitle) => subtitle.includes(" · "))).toBe(true);
+
     const ja = fetchSubtitles("ja");
+
     expect(ja.some((subtitle) => subtitle.includes("・"))).toBe(true);
     expect(ja.some((subtitle) => subtitle.includes(" · "))).toBe(false);
   });
 
   it("groups heart quests by Villager in ascending heart level, with the craving row last", () => {
     const heart = section(sections, "heart").rows;
+
     expect(heart.at(-1)?.kind).toBe("craving");
+
     const keys = heart
       .filter((row) => row.kind === "quest")
       .map((row) => {
         const quest = trackerData.quests.heart[row.id];
         return { level: quest.heartLevel, villager: getName("villagers", quest.villager, "en") };
       });
-    const sorted = keys.toSorted(
-      (a, b) => nameCollator("en").compare(a.villager, b.villager) || a.level - b.level,
-    );
-    expect(keys).toEqual(sorted);
+    const sorted = keys.toSorted((left, right) => compareHeartQuest(left, right));
+
+    expect(keys).toStrictEqual(sorted);
   });
 });
 
@@ -132,6 +151,7 @@ describe("craving row", () => {
       childChoice: "yes",
       villagerRelationships: married("balor"),
     });
+
     expect(cravingRow(completed)).toBeUndefined();
   });
 
@@ -141,6 +161,7 @@ describe("craving row", () => {
       questStates: { [adelinePregnancy]: "completed" },
       villagerRelationships: married("adeline"),
     });
+
     expect(cravingRow(completed)).toMatchObject({
       completed: true,
       id: adelinePregnancy,

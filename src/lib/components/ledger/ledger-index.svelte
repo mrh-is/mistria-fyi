@@ -4,16 +4,15 @@
   reading position across search and Back.
 -->
 <script lang="ts">
+  import { page } from "$app/state";
   import { tick } from "svelte";
+  import type { Snippet } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
 
   import { setLedgerIndexContext } from "#lib/components/ledger/ledger-context.js";
   import PageSearchStatus from "#lib/components/page-search-status.svelte";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { Snippet } from "svelte";
 
   interface IndexSection {
     id: string;
@@ -50,11 +49,13 @@
    * The section a link or focus just landed on. It stays current until the reader scrolls on their
    * own, since rows sizing themselves as they render can nudge the scroll position after arrival.
    */
-  let arrival: undefined | { id: string };
+  let arrival: { id: string } | undefined;
   let frame: number | undefined;
 
   let grouped = $derived.by(() => {
-    if (!sections.some(({ progress }) => progress)) return [{ label: "", sections }];
+    if (!sections.some(({ progress }) => progress)) {
+      return [{ label: "", sections }];
+    }
     const todo = sections.filter(
       ({ progress }) => !progress || progress.completed < progress.total,
     );
@@ -67,58 +68,61 @@
     ].filter((group) => group.sections.length > 0);
   });
 
-  function scheduleRead(): void {
+  const scheduleRead = (): void => {
     frame ??= requestAnimationFrame(() => {
       frame = undefined;
       readPosition();
     });
-  }
+  };
 
-  function readPosition(): void {
-    const scrollingElement = document.scrollingElement;
-    const scrollTop = scrollingElement?.scrollTop ?? 0;
-    let next = "";
-    let last = "";
-    const atBottom = Boolean(
-      scrollingElement &&
-      scrollTop > 0 &&
-      scrollTop + scrollingElement.clientHeight >= scrollingElement.scrollHeight - 1,
+  const pixels = (length: string): number => Number(length.replace("px", "")) || 0;
+
+  const isAtBottom = ({ clientHeight, scrollHeight, scrollTop }: Element): boolean =>
+    scrollTop > 0 && scrollTop + clientHeight >= scrollHeight - 1;
+
+  /**
+   * One line decides the current section for the rail, the jump list, & the sticky head: a section
+   * is current once its head sticks. A link lands a section at its scroll margin, which can sit just
+   * below that line while the head above it has already scrolled away.
+   */
+  const isReached = (heading: Element): boolean => {
+    const target = heading.matches("[data-ledger-index-heading]") ? heading.parentElement : heading;
+    const sectionHead = heading.querySelector<HTMLElement>("[data-ledger-head]");
+    const stuckAt = (sectionHead && pixels(getComputedStyle(sectionHead).top)) || stickyTop;
+    const anchorOffset = pixels(getComputedStyle(heading).scrollMarginBlockStart);
+    return (
+      target !== null && target.getBoundingClientRect().top <= Math.max(stuckAt, anchorOffset) + 1
     );
-    for (const { id } of sections) {
-      const heading = document.getElementById(id);
-      if (!heading?.checkVisibility()) continue;
-      last = id;
-      if (arrival?.id === id) {
-        current = id;
-        return;
-      }
-      const target = heading.matches("[data-ledger-index-heading]")
-        ? heading.parentElement
-        : heading;
-      /*
-       * One line decides the current section for the rail, the jump list, & the sticky head: a
-       * section is current once its head sticks. A link lands a section at its scroll margin,
-       * which can sit just below that line while the head above it has already scrolled away.
-       */
-      const sectionHead = heading.querySelector<HTMLElement>("[data-ledger-head]");
-      const stuckAt = sectionHead
-        ? Number(getComputedStyle(sectionHead).top.replace("px", "")) || stickyTop
-        : stickyTop;
-      const anchorOffset =
-        Number(getComputedStyle(heading).scrollMarginBlockStart.replace("px", "")) || 0;
-      const reached = Math.max(stuckAt, anchorOffset) + 1;
-      if (!next || (target && target.getBoundingClientRect().top <= reached)) {
-        next = id;
-      }
-    }
-    current = atBottom ? last : next;
-  }
+  };
 
-  function markArrival(event: FocusEvent): void {
-    const target = event.target;
-    if (!(target instanceof HTMLElement) || !target.matches(":is(h2, h3)[tabindex='-1']")) return;
+  const sectionInView = (): string => {
+    const shown = sections.flatMap(({ id }) => {
+      const heading = document.querySelector(`#${id}`);
+      return heading?.checkVisibility() ? [{ heading, id }] : [];
+    });
+    const landed = shown.find(({ id }) => id === arrival?.id);
+    if (landed) {
+      return landed.id;
+    }
+    const { scrollingElement } = document;
+    const found =
+      scrollingElement && isAtBottom(scrollingElement)
+        ? shown.at(-1)
+        : (shown.findLast(({ heading }) => isReached(heading)) ?? shown[0]);
+    return found?.id ?? "";
+  };
+
+  const readPosition = (): void => {
+    current = sectionInView();
+  };
+
+  const markArrival = (event: FocusEvent): void => {
+    const { target } = event;
+    if (!(target instanceof HTMLElement) || !target.matches(":is(h2, h3)[tabindex='-1']")) {
+      return;
+    }
     const section = sections.find(({ id }) => {
-      const heading = document.getElementById(id);
+      const heading = document.querySelector<HTMLElement>(`#${id}`);
       return (
         heading?.contains(target) ||
         (heading?.dataset.ledgerIndexHeading !== undefined &&
@@ -129,39 +133,45 @@
       arrival = { id: section.id };
       readPosition();
     }
-  }
+  };
 
-  function leaveArrival(): void {
-    if (!arrival) return;
+  const leaveArrival = (): void => {
+    if (!arrival) {
+      return;
+    }
     arrival = undefined;
     scheduleRead();
-  }
+  };
 
-  async function readAfterRender(): Promise<void> {
+  const readAfterRender = async (): Promise<void> => {
     await tick();
     readPosition();
-  }
+  };
 
   $effect(() => {
     void sections;
     void readAfterRender();
   });
 
-  // The marker slides to the current entry, and the rail scrolls to keep it in view.
-  $effect(() => {
-    const id = current;
-    const rail = nav;
-    if (!rail || !wide.current) return;
-    const link = rail.querySelector<HTMLElement>(`a[href="#${CSS.escape(id)}"]`);
-    if (!link) {
-      marker = undefined;
-      return;
-    }
-    marker = { height: link.offsetHeight, top: link.offsetTop };
+  const keepInView = (link: HTMLElement, rail: HTMLElement): void => {
     if (link.offsetTop < rail.scrollTop) {
       rail.scrollTop = link.offsetTop;
     } else if (link.offsetTop + link.offsetHeight > rail.scrollTop + rail.clientHeight) {
       rail.scrollTop = link.offsetTop + link.offsetHeight - rail.clientHeight;
+    }
+  };
+
+  // The marker slides to the current entry, and the rail scrolls to keep it in view.
+  $effect(() => {
+    const id = current;
+    const rail = nav;
+    if (!rail || !wide.current) {
+      return;
+    }
+    const link = rail.querySelector<HTMLElement>(`a[href="#${CSS.escape(id)}"]`);
+    marker = link ? { height: link.offsetHeight, top: link.offsetTop } : undefined;
+    if (link) {
+      keepInView(link, rail);
     }
   });
 
@@ -171,7 +181,9 @@
    */
   $effect(() => {
     const header = document.querySelector<HTMLElement>("[data-page-header]");
-    if (!header) return;
+    if (!header) {
+      return;
+    }
     const notice = document.querySelector<HTMLElement>("[data-ledger-notice]");
     const observer = new ResizeObserver(() => {
       const noticeBottom =
@@ -181,27 +193,31 @@
       stickyTop = Math.max(header.offsetHeight, noticeBottom);
     });
     observer.observe(header);
-    if (notice) observer.observe(notice);
+    if (notice) {
+      observer.observe(notice);
+    }
     return () => {
       observer.disconnect();
     };
   });
 
   $effect(() => () => {
-    if (frame !== undefined) cancelAnimationFrame(frame);
+    if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+    }
   });
 
   /** Opens the jump list just under the page header, wherever the header sits right now. */
-  function placeJumpList(event: Event): void {
+  const placeJumpList = (event: Event): void => {
     const list = event.currentTarget;
     const header = document.querySelector<HTMLElement>("[data-page-header]");
-    if (!(list instanceof HTMLElement) || !header) return;
+    if (!(list instanceof HTMLElement) || !header) {
+      return;
+    }
     list.style.setProperty("--jump-list-top", `${header.getBoundingClientRect().bottom}px`);
-  }
+  };
 
-  function count(value: number): string {
-    return formatNumber(value, page.data.locale);
-  }
+  const count = (value: number): string => formatNumber(value, page.data.locale);
 </script>
 
 <svelte:window
@@ -219,9 +235,9 @@
       {#if progress && !muted}
         <span class="leader" aria-hidden="true"></span>
         <!-- The section's own head reads its count; the index stays a list of names. -->
-        <span class="entry-count" aria-hidden="true"
-          ><span class="hand">{count(progress.completed)}</span> / {count(progress.total)}</span
-        >
+        <span class="entry-count" aria-hidden="true">
+          <span class="hand">{count(progress.completed)}</span> / {count(progress.total)}
+        </span>
       {:else if meterLevel !== undefined && !muted}
         <span class="leader" aria-hidden="true"></span>
         <span class="entry-count hand" aria-hidden="true">{count(meterLevel)}</span>

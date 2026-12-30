@@ -11,17 +11,29 @@ const mainRuns = [
   { conclusion: "failure", databaseId: 99 },
 ];
 
-function runner(pr = jobs("Test"), main = jobs("Test"), runs = mainRuns) {
-  return vi
-    .fn()
+const runner = (pr = jobs("Test"), main = jobs("Test"), runs = mainRuns) =>
+  vi
+    .fn<() => Promise<string>>()
     .mockResolvedValueOnce(JSON.stringify(pr))
     .mockResolvedValueOnce(JSON.stringify(runs))
     .mockResolvedValueOnce(JSON.stringify(main));
-}
 
 const options = { repository: "mrh-is/mistria-fyi", runId: "200" };
+const mockFailureContext = (
+  index: number,
+  failureIndex: number,
+  outputs: (
+    | { conclusion: string; databaseId: number }[]
+    | { jobs: { conclusion: string; name: string }[] }
+  )[],
+) => {
+  if (index === failureIndex) {
+    return Promise.reject(new Error("gh unavailable"));
+  }
+  return Promise.resolve(JSON.stringify(outputs[index]));
+};
 
-describe("CI failure context", () => {
+describe("failure context from CI", () => {
   it("names shared failures, including exact matrix names, & links the latest non-cancelled main push", async () => {
     const run = runner(jobs("Test", "Accessibility (1/4)", "CI passed", "Lint"), {
       jobs: [
@@ -30,13 +42,21 @@ describe("CI failure context", () => {
       ],
     });
     const summary = await summarizeFailureContext({ ...options, run });
-    expect(summary).toContain("also failing on `main`");
-    expect(summary).toContain("- Test\n");
-    expect(summary).toContain("- Accessibility (1/4)\n");
+
+    for (const sharedFailure of ["also failing on `main`", "- Test\n", "- Accessibility (1/4)\n"]) {
+      expect(summary).toContain(sharedFailure);
+    }
+
     expect(summary).not.toMatch(/CI passed|Lint|Accessibility \(2\/4\)/u);
-    expect(summary).toContain("https://github.com/mrh-is/mistria-fyi/actions/runs/100");
-    expect(summary).toContain("doesn’t establish a shared cause");
-    expect(run.mock.calls).toEqual([
+
+    for (const context of [
+      "https://github.com/mrh-is/mistria-fyi/actions/runs/100",
+      "doesn’t establish a shared cause",
+    ]) {
+      expect(summary).toContain(context);
+    }
+
+    expect(run.mock.calls).toStrictEqual([
       ["gh", ["run", "view", "200", "--repo", options.repository, "--json", "jobs"]],
       [
         "gh",
@@ -65,7 +85,8 @@ describe("CI failure context", () => {
 
   it("writes nothing for a passing PR, even if main fails", async () => {
     const run = runner({ jobs: [{ conclusion: "success", name: "Test" }] });
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
     expect(run).toHaveBeenCalledTimes(1);
   });
 
@@ -75,7 +96,8 @@ describe("CI failure context", () => {
     { runs: [] },
   ])("writes nothing when main has no eligible failed run: %j", async ({ runs }) => {
     const run = runner(jobs("Test"), jobs("Test"), runs);
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
     expect(run).toHaveBeenCalledTimes(2);
   });
 
@@ -84,24 +106,25 @@ describe("CI failure context", () => {
       { conclusion: "success", databaseId: 102 },
       ...mainRuns,
     ]);
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
   });
 
   it("requires the same failed job, not merely a failed workflow", async () => {
     const run = runner(jobs("Accessibility (1/4)"), jobs("Accessibility (2/4)", "CI passed"));
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
   });
 
   it.each([0, 1, 2])("keeps API failure %i informational", async (failureIndex) => {
     const outputs = [jobs("Test"), mainRuns, jobs("Test")];
     let index = 0;
-    const run = vi.fn(() => {
-      if (index++ === failureIndex) return Promise.reject(new Error("gh unavailable"));
-      return Promise.resolve(JSON.stringify(outputs[index - 1]));
-    });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const run = vi.fn<() => Promise<string>>(() =>
+      mockFailureContext(index++, failureIndex, outputs),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      expect(await summarizeFailureContext({ ...options, run })).toBe("");
+      await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
       expect(warn).toHaveBeenCalledTimes(1);
     } finally {
       warn.mockRestore();
@@ -110,7 +133,8 @@ describe("CI failure context", () => {
 
   it("ignores the aggregate job alone", async () => {
     const run = runner(jobs("CI passed"));
-    expect(await summarizeFailureContext({ ...options, run })).toBe("");
+
+    await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");
     expect(run).toHaveBeenCalledTimes(1);
   });
 });

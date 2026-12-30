@@ -1,13 +1,14 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
   import { slide } from "svelte/transition";
 
   import { LEDGER_ARRIVAL_EVENT } from "#lib/components/ledger/ledger-context.js";
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
-
-  import type { Snippet } from "svelte";
-
+  import type { HeadingLevel } from "#lib/components/shelf-heading.svelte";
   import type { Shelf } from "#lib/engine/shelves.js";
+
+  const DEFAULT_LEVEL = 4;
 
   /** A shelf that starts closed. Navigating away resets it. */
   let {
@@ -16,7 +17,7 @@
     explains = false,
     findable = false,
     forceOpen = false,
-    level = 4,
+    level = DEFAULT_LEVEL,
     matchCount,
     openOnArrival = false,
     shelf,
@@ -28,7 +29,7 @@
     findable?: boolean;
     /** Opens the fold for as long as it holds, as a search does. */
     forceOpen?: boolean;
-    level?: 2 | 3 | 4;
+    level?: HeadingLevel;
     matchCount?: number;
     /**
      * Opens the fold when a link targets something inside it. The reader can fold it again while
@@ -42,19 +43,21 @@
   let isOpen = $derived(open || forceOpen);
 
   $effect(() => {
-    if (openOnArrival) open = true;
+    if (openOnArrival) {
+      open = true;
+    }
   });
 
-  function reopen(): void {
+  const reopen = (): void => {
     open = true;
-  }
+  };
 
-  function listenForArrival(element: HTMLElement): () => void {
+  const listenForArrival = (element: HTMLElement): (() => void) => {
     element.addEventListener(LEDGER_ARRIVAL_EVENT, reopen);
     return () => {
       element.removeEventListener(LEDGER_ARRIVAL_EVENT, reopen);
     };
-  }
+  };
 </script>
 
 <ShelfHeading

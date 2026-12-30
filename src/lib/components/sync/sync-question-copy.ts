@@ -1,16 +1,15 @@
 import { categoryNameForKey } from "#lib/data/categories.js";
+import type { CategoryKey } from "#lib/engine/categories.js";
+import type { AskReason, FactsQuestion, SyncField } from "#lib/engine/sync-apply/contract.js";
 /**
  * The words for a question a save asks: what to call the field it's about, & what each answer says.
  * A question names a category of the tracker rather than each fact, so it stays one sentence.
  */
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-
-import type { CategoryKey } from "#lib/engine/categories.js";
-import type { AskReason, FactsQuestion, SyncField } from "#lib/engine/sync-apply.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-/** The category each field shows in. `null` is about the farm itself, which has no category. */
-export const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryKey | null>> = {
+/** The category each field shows in. `undefined` is about the farm itself, which has no category. */
+const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryKey | undefined>> = {
   almanac: "almanac",
   almanacRecipes: "recipes",
   animalCosmetics: "animals",
@@ -18,7 +17,7 @@ export const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryK
   breakUpsDisabled: "villagers",
   childChoice: "villagers",
   cosmetics: "cosmetics",
-  hasUpperFloor: null,
+  hasUpperFloor: undefined,
   heartLevels: "villagers",
   household: "villagers",
   mineFloor: "mines",
@@ -27,13 +26,13 @@ export const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryK
   petCosmetics: "animals",
   petSkins: "animals",
   questStates: "quests",
-  reachedSeason: null,
+  reachedSeason: undefined,
   renown: "renown",
   skillLevels: "skills",
   spells: "mines",
   unlockedPerks: "skills",
   villagerRelationships: "villagers",
-} satisfies Record<"household" | SyncField, CategoryKey | null>;
+} satisfies Record<"household" | SyncField, CategoryKey | undefined>;
 
 const REASON_BODIES: Readonly<Record<AskReason, (field: string) => string>> = {
   "level-decrease": (field) => `${field}: Your save file has lower levels than this device.`,
@@ -44,12 +43,13 @@ const REASON_BODIES: Readonly<Record<AskReason, (field: string) => string>> = {
 };
 
 /** One sentence naming what a facts question is about & why it asks. */
-export function factsQuestionBody(question: FactsQuestion, locale: LocaleCode): string {
-  return inLocale(locale, () => formatQuestionBody(question, locale));
-}
+const factsQuestionBody = (question: FactsQuestion, locale: LocaleCode): string =>
+  inLocale(locale, () => formatQuestionBody(question, locale));
 
-function formatQuestionBody(question: FactsQuestion, locale: LocaleCode): string {
+const formatQuestionBody = (question: FactsQuestion, locale: LocaleCode): string => {
   const category = FIELD_CATEGORIES[question.field];
   const field = category ? categoryNameForKey(category, locale) : "Your farm";
   return REASON_BODIES[question.reason](field);
-}
+};
+
+export { factsQuestionBody, FIELD_CATEGORIES };

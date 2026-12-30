@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { afterNavigate } from "$app/navigation";
+  import { page } from "$app/state";
   import IconClock from "@tabler/icons-svelte-runes/icons/clock";
   import IconFilter from "@tabler/icons-svelte-runes/icons/filter";
   import IconListDetails from "@tabler/icons-svelte-runes/icons/list-details";
@@ -22,6 +24,7 @@
   import QuickSettingsPanel from "#lib/components/quick-settings-panel.svelte";
   import SyncStatusPanel from "#lib/components/sync/sync-status-panel.svelte";
   import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
+  import type { PageMetadata } from "#lib/data/page-metadata.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { stripLocale } from "#lib/i18n/locale-path.js";
@@ -30,10 +33,6 @@
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";
   import { formatNumber, seasonLabel, weatherLabel } from "#lib/utils/format.js";
-  import { afterNavigate } from "$app/navigation";
-  import { page } from "$app/state";
-
-  import type { PageMetadata } from "#lib/data/page-metadata.js";
 
   // The root layout resolves `metadata` (including the error-page fallback) and passes it down, so
   // this never reads `page.data.metadata`, which is absent when no `+page.ts` load ran.
@@ -43,37 +42,22 @@
   const panels = getBookPanels();
   // Route matching below is keyed by the unprefixed route, not the locale-prefixed browser URL.
   let pathname = $derived(stripLocale(page.url.pathname));
-  let searchPlaceholder = $derived.by(() => {
-    switch (pathname) {
-      case "/":
-        return "Search the field guide";
-      case "/almanac":
-        return "Search the almanac";
-      case "/animals":
-        return "Search animals";
-      case "/cosmetics":
-        return "Search cosmetics";
-      case "/everything":
-        return "Search everything";
-      case "/mines":
-        return "Search the mines";
-      case "/museum":
-        return "Search the museum";
-      case "/quests":
-        return "Search quests";
-      case "/recipes":
-        return "Search recipes";
-      case "/renown":
-        return "Search renown";
-      case "/skills":
-        return "Search skills";
-      case "/villagers":
-        return "Search villagers";
-      default:
-        return "Search items";
-    }
-  });
-  let toolbar = $derived(metadata.toolbar === "hidden" ? null : metadata.toolbar);
+  const searchPlaceholders: Partial<Record<string, () => string>> = {
+    "/": () => "Search the field guide",
+    "/almanac": () => "Search the almanac",
+    "/animals": () => "Search animals",
+    "/cosmetics": () => "Search cosmetics",
+    "/everything": () => "Search everything",
+    "/mines": () => "Search the mines",
+    "/museum": () => "Search the museum",
+    "/quests": () => "Search quests",
+    "/recipes": () => "Search recipes",
+    "/renown": () => "Search renown",
+    "/skills": () => "Search skills",
+    "/villagers": () => "Search villagers",
+  };
+  let searchPlaceholder = $derived(searchPlaceholders[pathname]?.() ?? "Search items");
+  let toolbar = $derived(metadata.toolbar === "hidden" ? undefined : metadata.toolbar);
   let toolbarAccent = $derived(metadata.accent);
 
   let syncing = $derived(userState.syncLane !== undefined);
@@ -94,31 +78,36 @@
     ) {
       return /* @wc-include */ "needs a look";
     }
-    if (syncReceiver.gapDays !== undefined) return /* @wc-include */ "no new saves in a while";
+    if (syncReceiver.gapDays !== undefined) {
+      return /* @wc-include */ "no new saves in a while";
+    }
     if (syncReceiver.status.kind === "paused" || upload === "paused") {
       return /* @wc-include */ "paused";
     }
-    if (syncReceiver.status.kind === "unreachable" || upload === "unreachable") {
-      return /* @wc-include */ "can’t connect";
-    }
-    return /* @wc-include */ "up to date";
+    return syncReceiver.status.kind === "unreachable" || upload === "unreachable"
+      ? /* @wc-include */ "can’t connect"
+      : /* @wc-include */ "up to date";
   });
 
-  let panelElement = $state<HTMLElement | null>(null);
+  let panelElement = $state<HTMLElement>();
 
   // At book widths a panel opens from the control that opened it, not from the screen's foot.
   const bookWidth = new MediaQuery("(min-width: 48rem) and (min-height: 34rem)", false);
+  /** Space between an anchored panel and its control or the screen’s edge, in pixels. */
+  const PANEL_GAP = 8;
   let viewportTick = $state(0);
   let panelAnchor = $derived.by(() => {
     void viewportTick;
-    const opener = panels.active === null ? null : panels.opener;
-    if (!bookWidth.current || !opener?.isConnected) return "";
+    const opener = panels.active === undefined ? undefined : panels.opener;
+    if (!bookWidth.current || !opener?.isConnected) {
+      return "";
+    }
     const rect = opener.getBoundingClientRect();
-    const right = Math.max(8, globalThis.innerWidth - rect.right);
+    const right = Math.max(PANEL_GAP, globalThis.innerWidth - rect.right);
     const below = rect.top < globalThis.innerHeight / 2;
     const vertical = below
-      ? /* @wc-ignore */ `top: ${rect.bottom + 8}px; bottom: auto;`
-      : /* @wc-ignore */ `top: auto; bottom: ${globalThis.innerHeight - rect.top + 8}px;`;
+      ? /* @wc-ignore */ `top: ${rect.bottom + PANEL_GAP}px; bottom: auto;`
+      : /* @wc-ignore */ `top: auto; bottom: ${globalThis.innerHeight - rect.top + PANEL_GAP}px;`;
     return /* @wc-ignore */ `${vertical} left: auto; right: ${right}px; inline-size: min(24rem, calc(100vw - 1rem)); max-inline-size: none; margin: 0; padding: 0;`;
   });
 
@@ -126,13 +115,11 @@
   const TOAST_STACK_ROOM = 160;
 
   /** Whether an open panel hangs from the header row, clear of the toasts at the screen's foot. */
-  function panelFromHeader(panel: HTMLElement): boolean {
-    return bookWidth.current && panel.offsetTop < globalThis.innerHeight / 2;
-  }
+  const panelFromHeader = (panel: HTMLElement): boolean =>
+    bookWidth.current && panel.offsetTop < globalThis.innerHeight / 2;
 
-  function focusedElement(): HTMLElement | null {
-    return document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  }
+  const focusedElement = (): HTMLElement | undefined =>
+    document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
 
   // An error boundary asked to report what broke; the control it was on is the trigger.
   $effect(() => {
@@ -152,7 +139,9 @@
 
   // Another component, like the empty-state link, asked for the filter panel.
   $effect(() => {
-    if (toolbarState.filterPanelRequest === 0) return;
+    if (toolbarState.filterPanelRequest === 0) {
+      return;
+    }
     untrack(() => {
       if (toolbar?.filter && panels.active !== "visibility") {
         panels.open("visibility", focusedElement());
@@ -167,7 +156,9 @@
   // toasts, as Contents does on a landscape phone: there they'd climb off the screen (F32).
   $effect(() => {
     const panel = panelElement;
-    if (!panel) return;
+    if (!panel) {
+      return;
+    }
     const measure = (): void => {
       const clearance = Math.max(0, globalThis.innerHeight - panel.offsetTop);
       toolbarState.panelClearance =
@@ -187,67 +178,85 @@
 
   // Stopping, here or in another tab, leaves the sync panel nothing to say.
   $effect(() => {
-    if (!syncing && panels.active === "sync") panels.close(false);
+    if (!syncing && panels.active === "sync") {
+      panels.close(false);
+    }
   });
 
   afterNavigate(({ shallow }) => {
-    if (shallow) return;
+    if (shallow) {
+      return;
+    }
     panels.close(false);
     feedbackContext.errorReportRequest = undefined;
     clearTimeout(debounceTimer);
     feedbackContext.reset();
   });
 
-  function closePanel(): void {
+  const closePanel = (): void => {
     panels.close();
-  }
+  };
 
   // An opened panel, from here or the rail, focuses its first control; the feedback form focuses
   // itself. Opening the clock clears its hint.
   $effect(() => {
     const panel = panels.active;
     const element = panelElement;
-    if (panel === null || panel === "feedback" || !element) return;
+    if (panel === undefined || panel === "feedback" || !element) {
+      return;
+    }
     untrack(() => {
-      if (panel === "clock") trackingReminders.clearClockHint();
+      if (panel === "clock") {
+        trackingReminders.clearClockHint();
+      }
       element.querySelector<HTMLElement>("button, a")?.focus();
     });
   });
 
-  let searchInput = $state<HTMLInputElement | null>(null);
+  let searchInput = $state<HTMLInputElement>();
+  /** Waits for a pause in typing before the page filters. */
+  const SEARCH_DEBOUNCE_MS = 200;
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(debounceTimer));
 
-  function handleSearchInput(event: Event): void {
+  const handleSearchInput = (event: Event): void => {
     const target = event.target as HTMLInputElement;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       toolbarState.setSearchQuery(target.value);
-    }, 200);
-  }
+    }, SEARCH_DEBOUNCE_MS);
+  };
 
   // The field is always there; focusing it is what opens a search (Home lifts its layout for it).
-  function focusSearch(): void {
+  const focusSearch = (): void => {
     panels.close(false);
     toolbarState.openSearch();
-  }
+  };
 
-  function blurSearch(): void {
-    if (!toolbarState.searchQuery) toolbarState.searchOpen = false;
-  }
+  const blurSearch = (): void => {
+    if (!toolbarState.searchQuery) {
+      toolbarState.searchOpen = false;
+    }
+  };
 
-  function clearSearch(): void {
+  const clearSearch = (): void => {
     clearTimeout(debounceTimer);
     toolbarState.setSearchQuery("");
-    if (searchInput) searchInput.value = "";
-  }
+    if (searchInput) {
+      searchInput.value = "";
+    }
+  };
 
-  function handleSearchKey(event: KeyboardEvent): void {
-    if (event.key !== /* @wc-ignore */ "Escape") return;
+  const handleSearchKey = (event: KeyboardEvent): void => {
+    if (event.key !== /* @wc-ignore */ "Escape") {
+      return;
+    }
     const hadQuery = Boolean(searchInput?.value);
     clearSearch();
-    if (!hadQuery || (pathname !== "/almanac" && pathname !== "/everything")) searchInput?.blur();
-  }
+    if (!hadQuery || (pathname !== "/almanac" && pathname !== "/everything")) {
+      searchInput?.blur();
+    }
+  };
 
   let filtersActive = $derived(
     toolbarState.isSourceFilterNarrowing ||
@@ -258,21 +267,23 @@
     toolbarState.sourceFilters.length - toolbarState.enabledSourceFilterIds.size,
   );
 
-  function filterLabel(): string {
-    if (sourcesOff === 0) return "Visibility filters";
+  const filterLabel = (): string => {
+    if (sourcesOff === 0) {
+      return "Visibility filters";
+    }
     const count = formatNumber(sourcesOff, page.data.locale);
     return plural(sourcesOff, [`Filter, ${count} source off`, `Filter, ${count} sources off`]);
-  }
+  };
 
-  function resetFilters(): void {
+  const resetFilters = (): void => {
     toolbarState.resetSourceFilters();
     toolbarState.showUnobtainable = false;
     announceFilters();
-  }
+  };
   let filterStatus = $state("");
-  function announceFilters(): void {
+  const announceFilters = (): void => {
     filterStatus = filtersActive ? "Filters applied" : "All filters cleared";
-  }
+  };
 </script>
 
 {#if toolbar}
@@ -292,8 +303,10 @@
 
   <nav
     aria-label="Field guide tools"
-    class="toolbar fixed right-0 bottom-0 left-0 z-[var(--z-toolbar)]"
-    class:toolbar--everything={pathname === "/everything"}
+    class={[
+      "toolbar fixed right-0 bottom-0 left-0 z-[var(--z-toolbar)]",
+      { "toolbar--everything": pathname === "/everything" },
+    ]}
     style="--primary: {toolbarAccent}; --ring: {toolbarAccent}"
     hidden={feedbackContext.isPicking}
   >
@@ -360,8 +373,10 @@
               class="search-field__clear"
               type="button"
               aria-label="Clear search"
-              onclick={clearSearch}>×</button
+              onclick={clearSearch}
             >
+              ×
+            </button>
           {/if}
         </div>
       {:else}
@@ -397,15 +412,17 @@
               ? 'floating-tool--active'
               : ''}"
             type="button"
-            aria-label={trackingReminders.clockHint
-              ? `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
-                  userState.state.worldState.weather,
-                  userState.state.worldState.season,
-                )}. This sorts your lists; set today’s day.`
-              : `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
-                  userState.state.worldState.weather,
-                  userState.state.worldState.season,
-                )}`}
+            aria-label={
+              trackingReminders.clockHint
+                ? `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
+                    userState.state.worldState.weather,
+                    userState.state.worldState.season,
+                  )}. This sorts your lists; set today’s day.`
+                : `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
+                    userState.state.worldState.weather,
+                    userState.state.worldState.season,
+                  )}`
+            }
             aria-expanded={panels.active === "clock"}
             aria-controls="clock-panel"
             onclick={(event) => {
@@ -431,7 +448,7 @@
     </div>
   </nav>
 
-  {#if panels.active !== null && panels.active !== "feedback"}
+  {#if panels.active !== undefined && panels.active !== "feedback"}
     <PanelOverlay
       bind:element={panelElement}
       animateOut

@@ -29,6 +29,9 @@ game-files root, at the canonical game version (`--version=current`, which reads
 other pipeline flags after `--`; it avoids a shell environment assignment and is the preferred
 command for routine regeneration in a configured worktree.
 
+`pnpm run pipeline -- --help` & `pnpm run game-assets:share -- --help` print each command’s flags &
+this machine’s default paths. Neither needs the game installed.
+
 To look up game vocabulary without regenerating tracker data, run `pnpm run game-term -- cosmetic`.
 See [the localization guide](../docs/localization.md#adding-a-new-ui-string-agents--humans).
 
@@ -37,32 +40,40 @@ folders and no `fiddle/` of its own, the pipeline reads `vX.Y.Z/assets` for the 
 and fails naming the expected path when that folder is missing. A directory that already holds
 `fiddle/` or `assets.zip` is used as is.
 
-On the gaming PC, `pnpm run game-assets:share` extracts the installed release’s structured assets
-and copies the current autosaves to the shared Google Drive `Mistria/vX.Y.Z/` folders. Other
-machines symlink `pipeline/input` to that synced Drive folder (see
-[Share the extracted assets](../docs/game-version-update-protocol.md#share-the-extracted-assets)).
+On a machine with the game installed (the Windows gaming PC or a Mac), `pnpm run game-assets:share`
+extracts the installed release’s structured assets and copies the current autosaves into `vX.Y.Z/`
+folders. Windows writes to Google Drive, and a Mac writes to `pipeline/input`, which links to a
+local folder outside the repository. Copy files shared from Windows into that folder yourself;
+nothing syncs them (see
+[Local game files](../docs/game-version-update-protocol.md#local-game-files)).
 
 A relative assets path (argument or `MISTRIA_ASSETS`) resolves against the directory you ran `pnpm`
 from, even though the script itself runs inside `pipeline/`.
 
-The game version comes from `--version`, the fiddle's `misc.version`, or (on Windows) the installed
-executable. The extracted assets in `pipeline/input` carry none of these, so pass `--version`; use
-the `version` of the committed `src/lib/data/tracker-data.json` unless you're importing a new game
-release. The pipeline names the committed version when it can't find one.
+The game version comes from `--version`, the fiddle's `misc.version`, or the installed game: the
+Windows executable or the Mac app bundle's `Info.plist`. The extracted assets in `pipeline/input`
+carry none of these, so pass `--version`; use the `version` of the committed
+`src/lib/data/tracker-data.json` unless you're importing a new game release. The pipeline names the
+committed version when it can't find one.
 
 With no path argument and no `MISTRIA_ASSETS`, the pipeline falls back to Fields of Mistria's
-default Steam install location (Steam is the only platform the game ships on):
+default Steam install location, the folder that holds `assets.zip`:
 
 ```text
 C:\Program Files (x86)\Steam\steamapps\common\Fields of Mistria
+~/Library/Application Support/Steam/steamapps/common/Fields of Mistria/Fields of Mistria.app/Contents/Resources
 ```
 
-so the integration suite and `pnpm run pipeline -- --villager-sprites-only` work with no
-configuration on a stock Windows dev machine that owns the game. Full tracker-data regeneration
-still requires an extracted structured-assets root.
+so `pnpm run pipeline -- --villager-sprites-only` works with no configuration on a Windows PC or Mac
+that owns the game. Full tracker-data regeneration still requires an extracted structured-assets
+root.
 
-The pipeline reads `FieldsOfMistria.exe`'s Product Version beside the archive automatically. On
-macOS and Linux, pass `--version=X.Y.Z` when the assets omit a native version value.
+The pipeline reads the installed game's version beside the archive automatically. Elsewhere, pass
+`--version=X.Y.Z` when the assets omit a native version value.
+
+From 1.0.9, the archive's entries sit at its root (`fiddle/items/crops.toml`, not
+`assets/fiddle/items/crops.toml`), and it no longer ships `localization/source_caches/`. Without
+those English baselines, translations are used as the game ships them.
 
 That directory contains `assets.zip` rather than an extracted `fiddle/`. The real-asset integration
 suite temporarily materializes only `fiddle/` and `localization/`; it never expands the archive's
@@ -149,9 +160,10 @@ includes the metadata, while sorting preserves the previous gate ordering for ca
 
 ## Data flow
 
-`main.ts` is the CLI and owns every file read & write; `assemble.ts` (`assembleTrackerData`) owns
-the transformation from an evaluated fiddle to validated tracker data & locale chunks, and reads no
-files. A full run proceeds in these stages:
+`main.ts` is the CLI, and `runs/` holds what each mode does. A full run (`runs/full-run.ts`) orders
+the file reads & writes; `assemble.ts` (`assembleTrackerData`) owns the transformation from an
+evaluated fiddle to validated tracker data & locale chunks, and reads no files. A full run proceeds
+in these stages:
 
 ```text
 assets root
@@ -170,7 +182,7 @@ assets root
   → publish every staged file & sprite
 ```
 
-Nothing is written until the final step. `main.ts` stages every output it will write as in-memory
+Nothing is written until the final step. `pipeline-output.ts` stages the tracker files as in-memory
 content; with `--sprites`, sprite extraction (`emit/sprites.ts`) converts the needed item and
 villager sprites to webp in memory as well. Villager sprites resolve their source PNG from each
 NPC’s own `icon_sprite` field, the same way items do, under `animations/UI NEW/Generic/Icons/NPC/`.
@@ -238,13 +250,18 @@ first, then its `store` value, and preserves a numeric zero.
 
 ## Processor map
 
-Paths are relative to `pipeline/src/`. Colocated `*.test.ts` files cover most modules.
+Paths are relative to `pipeline/src/`. Colocated `*.test.ts` files cover most modules. Where one job
+spans several files, the row names the entry point, & its imports lead to the rest. For example,
+`collectors/rewards.ts` calls `letter-rewards.ts` & the other `*-rewards.ts` files beside it.
 
 ### Input & orchestration
 
 | Module                     | Responsibility                                                                                                                                                          |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main.ts`                  | CLI, asset-root resolution, stage order, staging, and publishing. `--parse-only` stops after parsing; `--villager-sprites-only` runs villager sprites alone.            |
+| `main.ts`                  | CLI: resolves the input, then starts one run.                                                                                                                           |
+| `runs/`                    | One file per mode. `full-run.ts` orders the stages & publishes; `--parse-only` stops after parsing; `--villager-sprites-only` runs villager sprites alone.              |
+| `pipeline-input.ts`        | Finds the assets root & reads its game data.                                                                                                                            |
+| `pipeline-output.ts`       | Stages the tracker data, locale chunks, & diagnostics.                                                                                                                  |
 | `cli-options.ts`           | Validates CLI arguments and rejects unknown or conflicting flags before asset reads.                                                                                    |
 | `parse/parse-smoke.ts`     | Checks generic parsed structure, with an explicit strict canonical fixture profile.                                                                                     |
 | `assemble.ts`              | `assembleTrackerData`: extraction, source attachment, visibility, & validation with an injected `Localizer`. Reviewed overrides & diagnostics are injectable for tests. |
@@ -253,7 +270,7 @@ Paths are relative to `pipeline/src/`. Colocated `*.test.ts` files cover most mo
 | `parse/requirements.ts`    | Normalizes native requirement objects into requirement expressions and expands named requirements.                                                                      |
 | `parse/assets-zip.ts`      | Locates `assets.zip`, the default Steam install, and the installed executable’s version for `main.ts`.                                                                  |
 | `parse/asset-input.ts`     | Materializes only `fiddle/` and `localization/` from `assets.zip` for the real-asset test suite (`assets-test-setup.ts`).                                               |
-| `data-shapes.ts`           | Array guards that throw with field and source-file context.                                                                                                             |
+| `data-shapes.ts`           | Readers for game-data fields that throw with the entity, field, & source file.                                                                                          |
 | `extractor-helpers.ts`     | Shared traversals & parsers: `forEachItem`, `forEachQuest`, `forEachStockEntry`, `firstRequiredItemId`, `minesBiomeId`, `scrollTargetOf`, and the tracked quest groups. |
 | `localize/localize.ts`     | The `Localizer` extractors receive: resolves a classified text field to every locale through translation tables; falls back to English.                                 |
 | `localize/locale-codes.ts` | Maps game language codes to BCP 47 tags and throws when the game adds or drops a language.                                                                              |
@@ -289,7 +306,8 @@ else, so a new game version surfaces immediately.
 | `treasure-chest-tiers.ts` | `fishing.chest_tables`                | Treasure chest tiers.                                                                                                                                       |
 | `localize/ui-strings.ts`  | `misc_local`                          | The `ui` locale chunk: category names, seasons, quest types, almanac labels, and `tier_<n>`. Collapses gendered markup to `<they>`; throws on other markup. |
 | `villagers.ts`            | `npcs`                                | Villager registry and icon-sprite index. Throws when a villager lacks `icon_sprite`.                                                                        |
-| `sprites.ts`              | `assets.zip` or extracted PNGs        | Stages webp conversions for items and villagers; `publishSprites` writes them.                                                                              |
+| `sprites.ts`              | `assets.zip` or extracted PNGs        | Stages webp conversions for items and villagers; `publishSprites` in `sprite-staging.ts` writes them.                                                       |
+| `entity-art.ts`           | Sprite candidates from the extractors | Stages webp conversions for other entities, & lists the ones with no art.                                                                                   |
 
 ### Acquisition
 
@@ -297,22 +315,23 @@ The `acquisition/` modules build the `sources` arrays attached to items, recipes
 cosmetics, pet cosmetic sets, and pet skins. One reward, store, or exploration walker emits all
 relevant target kinds from each native table.
 
-| Module                                      | Responsibility                                                                                                                                     |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source-accumulator.ts`                     | Per-target accumulators that deduplicate by canonical JSON, sort output deterministically, and record provenance.                                  |
-| `recipe-target.ts`                          | Resolves a scroll product item to its recipe key, accepts known recipe IDs, and diagnoses unknown targets.                                         |
-| `recipe-products.ts`                        | Adds a `recipe` source to every item a recipe produces.                                                                                            |
-| `collectors/natural.ts`                     | Fish, bait, bugs, dives, crops, trees, forageables, monster drops, animal products, perks, and fish traps.                                         |
-| `collectors/rewards.ts`                     | Quest, letter, museum, chicken statue, festival, renown, date, and relationship rewards.                                                           |
-| `collectors/stores.ts`                      | Store stock, with requirements projected through `requirement-projector.ts`.                                                                       |
-| `collectors/exploration.ts`                 | Mines, artifact digs, treasure chests, the wishing well, the artifact replicator, and equipment.                                                   |
-| `collectors/recipe-only.ts`                 | Perks, dragon-forged defaults, and reviewed recipe-only exceptions that have no parallel item-acquisition table.                                   |
-| `requirement-projector.ts`                  | One native expression traversal projects acquisition availability & spoiler visibility with independent leaf policies.                             |
-| `reviewed-overrides.ts`                     | Hand-reviewed item and cosmetic sources plus default (starting) sources. An override that duplicates a native source throws as obsolete.           |
-| `exclusions.ts`                             | Cosmetics deliberately dropped from the registry (internal assets and unreleased content), each with evidence.                                     |
-| `native-references.ts`                      | Reads reference registries from parsed game tables only (see “Reference registries”).                                                              |
-| `reviewed-references.ts`                    | The explicit, reviewed IDs no parsed table defines.                                                                                                |
-| `reference-index.ts`, `validate-sources.ts` | Index the registries, then throw `AcquisitionSourceValidationError` on unknown references, bad fields, or recipe cycles in the final tracker data. |
+| Module                                                     | Responsibility                                                                                                                                                                                                                          |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animal-cosmetic-source-accumulator.ts`                    | A source accumulator whose targets are an animal & a cosmetic together.                                                                                                                                                                 |
+| `source-accumulator.ts`                                    | Per-target accumulators that deduplicate by canonical JSON, sort output deterministically, and record provenance.                                                                                                                       |
+| `recipe-target.ts`                                         | Resolves a scroll product item to its recipe key, accepts known recipe IDs, and diagnoses unknown targets.                                                                                                                              |
+| `recipe-products.ts`                                       | Adds a `recipe` source to every item a recipe produces.                                                                                                                                                                                 |
+| `collectors/natural.ts`                                    | Fish, bait, bugs, dives, crops, trees, forageables, monster drops, animal products, perks, and fish traps.                                                                                                                              |
+| `collectors/rewards.ts`                                    | Quest, letter, museum, chicken statue, festival, renown, date, and relationship rewards.                                                                                                                                                |
+| `collectors/stores.ts`                                     | Store stock, with requirements projected through `requirement-projector.ts`.                                                                                                                                                            |
+| `collectors/exploration.ts`                                | Mines, artifact digs, treasure chests, the wishing well, the artifact replicator, and equipment.                                                                                                                                        |
+| `collectors/recipe-only.ts`                                | Perks, dragon-forged defaults, and reviewed recipe-only exceptions that have no parallel item-acquisition table.                                                                                                                        |
+| `requirement-projector.ts`                                 | One native expression traversal projects acquisition availability & spoiler visibility with independent leaf policies.                                                                                                                  |
+| `reviewed-overrides.ts`                                    | Hand-reviewed item and cosmetic sources plus default (starting) sources. An override that duplicates a native source throws as obsolete.                                                                                                |
+| `exclusions.ts`                                            | Cosmetics deliberately dropped from the registry (internal assets and unreleased content), each with evidence.                                                                                                                          |
+| `native-references.ts`                                     | Reads reference registries from parsed game tables only (see “Reference registries”).                                                                                                                                                   |
+| `reviewed-references.ts`                                   | The explicit, reviewed IDs no parsed table defines.                                                                                                                                                                                     |
+| `reference-index.ts`, `validate-sources.ts`, `validation/` | Index the registries, then throw `AcquisitionSourceValidationError` on unknown references, bad fields, or recipe cycles in the final tracker data. `validation/` holds the checks, split by what they validate, & their shared helpers. |
 
 ### Crop acquisition
 
@@ -356,7 +375,8 @@ and a product can become visible through any of its sources.
 | `extract/quest-chains.ts`              | Story prerequisites, heart-level chains, crown, Stillwell, & Tali order, and raw fetch-quest requirements; includes reviewed story overrides. |
 | `acquisition/requirement-projector.ts` | Projects native requirements into both acquisition & spoiler conditions; see the acquisition section.                                         |
 | `enrich/availability-projection.ts`    | Converts availability conditions into visibility conditions.                                                                                  |
-| `enrich/entity-visibility.ts`          | Hardcoded store, villager, and category gates; heart-level changes; and visibility for items, recipes, cosmetics, animals, spells, & quests.  |
+| `enrich/entity-visibility.ts`          | Hardcoded store, villager, and category gates; and visibility for items, recipes, cosmetics, animals, spells, & quests.                       |
+| `enrich/heart-level-changes.ts`        | Heart-level changes from cutscenes, keyed by the quest each cutscene maps to.                                                                 |
 
 ### Quest requirements
 

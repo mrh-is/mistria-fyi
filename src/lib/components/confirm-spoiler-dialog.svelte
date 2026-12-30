@@ -1,9 +1,17 @@
 <script lang="ts">
-  import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
+  import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+  } from "#lib/components/ui/alert-dialog/index.js";
   import { buttonVariants } from "#lib/components/ui/button/button.svelte";
-  import { canPlanConditionMutations } from "#lib/engine/visibility.js";
-
   import type { GuardSubject } from "#lib/controllers/spoiler-guard.svelte.js";
+  import { canPlanConditionMutations } from "#lib/engine/visibility/condition-mutations.js";
   import type { VisibilityCondition } from "#lib/types/visibility.js";
 
   let {
@@ -68,32 +76,32 @@
   });
 </script>
 
-<AlertDialog.Root bind:open>
-  <AlertDialog.Content>
-    <AlertDialog.Header>
-      <AlertDialog.Title>{copy.title}</AlertDialog.Title>
-      <AlertDialog.Description>
+<AlertDialog bind:open>
+  <AlertDialogContent>
+    <AlertDialogHeader>
+      <AlertDialogTitle>{copy.title}</AlertDialogTitle>
+      <AlertDialogDescription>
         {copy.description}
-      </AlertDialog.Description>
-    </AlertDialog.Header>
+      </AlertDialogDescription>
+    </AlertDialogHeader>
     <!-- The longer confirmations wrap inside a phone-width dialog instead of overflowing it. -->
-    <AlertDialog.Footer
+    <AlertDialogFooter
       class="flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:py-2 [&>button]:text-balance [&>button]:whitespace-normal"
     >
-      <AlertDialog.Cancel onclick={onCancel}
-        ><!-- @wc-context: spoiler dialog cancel -->Never mind</AlertDialog.Cancel
-      >
-      <AlertDialog.Action
+      <AlertDialogCancel onclick={onCancel}>
+        <!-- @wc-context: spoiler dialog cancel -->Never mind
+      </AlertDialogCancel>
+      <AlertDialogAction
         class={`${buttonVariants({ variant: invertible ? "outline" : "default" })} ${invertible ? "text-foreground" : ""}`}
         onclick={onComplete}
       >
         {copy.complete}
-      </AlertDialog.Action>
+      </AlertDialogAction>
       {#if invertible}
-        <AlertDialog.Action onclick={onCompleteAndUpdate}>
+        <AlertDialogAction onclick={onCompleteAndUpdate}>
           {copy.completeAndUpdate}
-        </AlertDialog.Action>
+        </AlertDialogAction>
       {/if}
-    </AlertDialog.Footer>
-  </AlertDialog.Content>
-</AlertDialog.Root>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>

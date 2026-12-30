@@ -2,29 +2,29 @@ import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import type { QuestId, VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 import { recordValues } from "#lib/utils/record.js";
 
-import { getCravingQuest, PREGNANCY_QUEST_IDS } from "./craving-quest.js";
-
-import type { QuestId, VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
+import { PREGNANCY_QUEST_IDS, getCravingQuest } from "./craving-quest.js";
 
 const adelinePregnancy = "adeline_pregnancy_request" as QuestId;
 
-function married(villager: string): Partial<Record<VillagerId, VillagerRelationship>> {
-  return { [villager as VillagerId]: "married" };
-}
+const married = (villager: string): Partial<Record<VillagerId, VillagerRelationship>> => ({
+  [villager as VillagerId]: "married",
+});
 
-describe("PREGNANCY_QUEST_IDS", () => {
+describe("pregnancy quest IDs", () => {
   it("holds every mapped pregnancy quest", () => {
     const mapped = recordValues(trackerData.pregnancyQuestByVillager);
+
     expect(PREGNANCY_QUEST_IDS.size).toBe(mapped.length);
     expect(PREGNANCY_QUEST_IDS.has(adelinePregnancy)).toBe(true);
   });
 });
 
-describe("getCravingQuest", () => {
+describe(getCravingQuest, () => {
   it("is an applicable placeholder before marriage", () => {
-    expect(getCravingQuest(makeCompletedState())).toEqual({
+    expect(getCravingQuest(makeCompletedState())).toStrictEqual({
       applicable: true,
       completed: false,
       questId: undefined,
@@ -36,6 +36,7 @@ describe("getCravingQuest", () => {
     const craving = getCravingQuest(
       makeCompletedState({ childChoice: "yes", villagerRelationships: married("balor") }),
     );
+
     expect(craving.applicable).toBe(false);
     expect(craving.questId).toBeUndefined();
     expect(craving.villagerId).toBe("balor" as VillagerId);
@@ -45,6 +46,7 @@ describe("getCravingQuest", () => {
     const craving = getCravingQuest(
       makeCompletedState({ childChoice: "no", villagerRelationships: married("adeline") }),
     );
+
     expect(craving.applicable).toBe(false);
   });
 
@@ -52,7 +54,8 @@ describe("getCravingQuest", () => {
     const pending = getCravingQuest(
       makeCompletedState({ childChoice: "yes", villagerRelationships: married("adeline") }),
     );
-    expect(pending).toEqual({
+
+    expect(pending).toStrictEqual({
       applicable: true,
       completed: false,
       questId: adelinePregnancy,
@@ -66,6 +69,7 @@ describe("getCravingQuest", () => {
         villagerRelationships: married("adeline"),
       }),
     );
+
     expect(done.completed).toBe(true);
   });
 });

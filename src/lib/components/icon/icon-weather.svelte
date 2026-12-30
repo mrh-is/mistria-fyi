@@ -1,6 +1,5 @@
 <script lang="ts">
   import { weatherIcon } from "#lib/components/icon/icon-maps.js";
-
   import type { IconProps } from "#lib/components/icon/icon-maps.js";
   import type { Season, Weather } from "#lib/types/tracker-data.js";
 

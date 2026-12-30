@@ -1,18 +1,16 @@
 import { getAlmanacEntryVariant } from "#lib/data/item-variants.js";
-import { animalNameId, getAlmanacEntryNames, getName } from "#lib/data/names.js";
+import { getAlmanacEntryNames, getName } from "#lib/data/names.js";
+import type { LocalizedCategoryId } from "#lib/data/names.js";
 import { projectAlmanac } from "#lib/engine/projections/almanac.js";
-import { projectAnimals } from "#lib/engine/projections/animals.js";
 import { projectCosmetics } from "#lib/engine/projections/cosmetics.js";
 import { projectMuseum } from "#lib/engine/projections/museum.js";
 import { projectQuests } from "#lib/engine/projections/quests.js";
 import { projectRecipes, recipePlacements } from "#lib/engine/projections/recipes.js";
 import { projectVillagers } from "#lib/engine/projections/villagers.js";
-import { composeDescriptorName } from "#lib/utils/format.js";
-
-import type { LocalizedCategoryId } from "#lib/data/names.js";
 import type { SearchCandidate, SearchContext } from "#lib/engine/search.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 
 /*
  * Each searchable category turns its own projection into candidates. Search's context projects
@@ -20,16 +18,17 @@ import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
  * `spoilered` mean the same thing in every provider; providers only decide which rows to offer,
  * how to name them, & which item their category page pictures (`sprite`).
  */
-/* oxlint-disable jsdoc/require-yields -- every provider shares the contract documented on CategoryDefinition.search */
 
 /** One result per collapsed row, by canonical ID; a row in several sections appears once. */
-export function* searchAlmanac({
+const searchAlmanac = function* searchAlmanac({
   locale,
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectAlmanac(projectionContext, { progressionState }).rows) {
-    if (!row.obtainable || row.spoilered) continue;
+  const searchableRows = projectAlmanac(projectionContext, { progressionState }).rows.filter(
+    (row) => row.obtainable && !row.spoilered,
+  );
+  for (const row of searchableRows) {
     const [name, ...otherLocalizedNames] = getAlmanacEntryNames(row.entry, locale);
     const [englishName, ...otherEnglishNames] = getAlmanacEntryNames(row.entry, "en");
     const variant = getAlmanacEntryVariant(row.entry, locale);
@@ -46,112 +45,41 @@ export function* searchAlmanac({
         id: row.canonicalId,
         name,
         sprite: row.canonicalId,
-        ...(variant ? { subtitle: variant } : {}),
+        ...(hasText(variant) ? { subtitle: variant } : {}),
       }),
-      ...(variant && englishVariant
+      ...(hasText(variant) && hasText(englishVariant)
         ? { terms: { english: [englishVariant], localized: [variant] } }
         : {}),
     };
   }
-}
+};
 
-/** Animal variants, animal cosmetics (matched on the composed name), mounts, & pet collectibles. */
-export function* searchAnimals({
+const searchCosmetics = function* searchCosmetics({
   locale,
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectAnimals(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
-    switch (row.kind) {
-      case "cosmetic": {
-        const nameId = animalNameId(row.animalId, "cosmetics", row.cosmeticId);
-        const coreId = animalNameId(row.animalId, "core");
-        const name = getName("animals", nameId, locale);
-        const fullName = composeDescriptorName(getName("animals", coreId, locale), name, locale);
-        yield {
-          englishName: composeDescriptorName(
-            getName("animals", coreId, "en"),
-            getName("animals", nameId, "en"),
-            "en",
-          ),
-          localizedName: fullName,
-          result: () => ({
-            available: true,
-            category: "animals",
-            completed: row.completed,
-            fullName,
-            id: `${row.animalId}:${row.cosmeticId}`,
-            name,
-          }),
-        };
-        break;
-      }
-      case "mountAppearance":
-        yield collectible(row.completed, "mount", row.id, `mount-appearance:${row.id}`, locale);
-        break;
-
-      case "mountPerk":
-        yield collectible(row.completed, "perks", row.id, `mount-perk:${row.id}`, locale);
-        break;
-
-      case "petCosmetic":
-        yield collectible(
-          row.completed,
-          "pets/cosmetic_sets",
-          row.id,
-          `pet-cosmetic:${row.id}`,
-          locale,
-        );
-        break;
-
-      case "petSkin":
-        yield collectible(row.completed, "pets/skins", row.id, `pet-skin:${row.id}`, locale);
-        break;
-
-      case "variant": {
-        const nameId = animalNameId(row.animalId, "variants", row.variantId);
-        const name = getName("animals", nameId, locale);
-        yield {
-          englishName: getName("animals", nameId, "en"),
-          localizedName: name,
-          result: () => ({
-            available: true,
-            category: "animals",
-            completed: row.completed,
-            detail: getName("animals", animalNameId(row.animalId, "core"), locale),
-            id: `${row.animalId}:${row.variantId}`,
-            name,
-          }),
-        };
-        break;
-      }
-    }
+  const searchableRows = projectCosmetics(projectionContext, { progressionState }).rows.filter(
+    (row) => !row.spoilered,
+  );
+  for (const row of searchableRows) {
+    yield simple({ category: "cosmetics", completed: row.completed, id: row.id }, locale);
   }
-}
-
-export function* searchCosmetics({
-  locale,
-  progressionState,
-  projectionContext,
-}: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectCosmetics(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
-    yield simple("cosmetics", row.id, row.completed, locale);
-  }
-}
+};
 
 /**
  * Museum results use raw item IDs, not almanac entries. An item in both the Almanac and the Museum
  * yields two results: the completion sets and toggle actions are independent.
  */
-export function* searchMuseum({
+const searchMuseum = function* searchMuseum({
   locale,
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectMuseum(projectionContext, { progressionState }).rows) {
-    if (!row.obtainable || row.spoilered) continue;
+  const searchableRows = projectMuseum(projectionContext, { progressionState }).rows.filter(
+    (row) => row.obtainable && !row.spoilered,
+  );
+  for (const row of searchableRows) {
     const name = getName("items", row.id, locale);
     yield {
       englishName: getName("items", row.id, "en"),
@@ -166,65 +94,54 @@ export function* searchMuseum({
       }),
     };
   }
-}
+};
 
 /** Pregnancy quests are surfaced through their villager, so only the projection's rows appear. */
-export function* searchQuests({
+const searchQuests = function* searchQuests({
   locale,
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectQuests(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
-    yield simple("quests", row.id, row.completed, locale);
+  const searchableRows = projectQuests(projectionContext, { progressionState }).rows.filter(
+    (row) => !row.spoilered,
+  );
+  for (const row of searchableRows) {
+    yield simple({ category: "quests", completed: row.completed, id: row.id }, locale);
   }
-}
+};
 
 /**
  * Recipes are gated by recipe visibility, not item visibility. Each is pictured with the item its
  * Recipes page row shows.
  */
-export function* searchRecipes({
+const searchRecipes = function* searchRecipes({
   locale,
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectRecipes(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
-    yield simple("recipes", row.id, row.completed, locale, recipeSprite(row.id));
+  const searchableRows = projectRecipes(projectionContext, { progressionState }).rows.filter(
+    (row) => !row.spoilered,
+  );
+  for (const row of searchableRows) {
+    yield simple(
+      { category: "recipes", completed: row.completed, id: row.id, sprite: recipeSprite(row.id) },
+      locale,
+    );
   }
-}
+};
 
-export function* searchVillagers({
+const searchVillagers = function* searchVillagers({
   locale,
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectVillagers(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
-    yield simple("villagers", row.id, row.completed, locale);
+  const searchableRows = projectVillagers(projectionContext, { progressionState }).rows.filter(
+    (row) => !row.spoilered,
+  );
+  for (const row of searchableRows) {
+    yield simple({ category: "villagers", completed: row.completed, id: row.id }, locale);
   }
-}
-/* oxlint-enable jsdoc/require-yields */
-
-/**
- * A pet or mount collectible (a Mistmare perk included): its name is also its full name, so ranking
- * reads it unqualified.
- */
-function collectible<Chunk extends "mount" | "perks" | "pets/cosmetic_sets" | "pets/skins">(
-  completed: boolean,
-  chunk: Chunk,
-  nameId: LocalizedCategoryId[Chunk],
-  id: string,
-  locale: LocaleCode,
-): SearchCandidate {
-  const name = getName(chunk, nameId, locale);
-  return {
-    englishName: getName(chunk, nameId, "en"),
-    localizedName: name,
-    result: () => ({ available: true, category: "animals", completed, fullName: name, id, name }),
-  };
-}
+};
 
 let recipeSprites: ReadonlyMap<RecipeId, ItemId> | undefined;
 
@@ -232,33 +149,51 @@ let recipeSprites: ReadonlyMap<RecipeId, ItemId> | undefined;
  * The item the Recipes page pictures for `id`, from its first placement there. A recipe that page
  * doesn't list has no picture.
  */
-function recipeSprite(id: RecipeId): ItemId | undefined {
+const recipeSprite = (id: RecipeId): ItemId | undefined => {
   recipeSprites ??= buildRecipeSprites();
   return recipeSprites.get(id);
-}
+};
 
-function buildRecipeSprites(): ReadonlyMap<RecipeId, ItemId> {
+const buildRecipeSprites = (): ReadonlyMap<RecipeId, ItemId> => {
   const sprites = new Map<RecipeId, ItemId>();
   for (const { recipes } of recipePlacements()) {
     for (const { itemId, recipeId } of recipes) {
-      if (!sprites.has(recipeId)) sprites.set(recipeId, itemId);
+      if (!sprites.has(recipeId)) {
+        sprites.set(recipeId, itemId);
+      }
     }
   }
   return sprites;
-}
+};
 
 /** A row whose category shares its name chunk & needs no detail. */
-function simple<Category extends "cosmetics" | "quests" | "recipes" | "villagers">(
-  category: Category,
-  id: LocalizedCategoryId[Category],
-  completed: boolean,
+const simple = <Category extends "cosmetics" | "quests" | "recipes" | "villagers">(
+  {
+    category,
+    completed,
+    id,
+    sprite,
+  }: Readonly<{
+    category: Category;
+    completed: boolean;
+    id: LocalizedCategoryId[Category];
+    sprite?: ItemId;
+  }>,
   locale: LocaleCode,
-  sprite?: ItemId,
-): SearchCandidate {
+): SearchCandidate => {
   const name = getName(category, id, locale);
   return {
     englishName: getName(category, id, "en"),
     localizedName: name,
     result: () => ({ available: true, category, completed, id, name, sprite }),
   };
-}
+};
+
+export {
+  searchAlmanac,
+  searchCosmetics,
+  searchMuseum,
+  searchQuests,
+  searchRecipes,
+  searchVillagers,
+};

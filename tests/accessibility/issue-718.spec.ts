@@ -5,8 +5,11 @@ import { openSearch } from "./support/scenarios.js";
 test("Everything survives client navigation from an active Almanac search", async ({ page }) => {
   await initializeApplication(page, "light");
   await gotoApplication(page, "/en/almanac#furniture");
-  await openSearch(page, "a");
-  await expect(page.getByRole("status").filter({ hasText: /\d+ results?/ })).toBeVisible();
+
+  await test.step("search the Almanac", async () => {
+    await openSearch(page, "a");
+    await expect(page.getByRole("status").filter({ hasText: /\d+ results?/u })).toBeVisible();
+  });
 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -15,7 +18,7 @@ test("Everything survives client navigation from an active Almanac search", asyn
     .getByRole("link", { exact: true, name: "Everything" })
     .click();
 
-  await expect(page).toHaveURL(/\/en\/everything$/);
+  await expect(page).toHaveURL(/\/en\/everything$/u);
   await expect(page.getByRole("heading", { level: 1, name: "Everything" })).toBeVisible();
   await expect(page.getByRole("region", { exact: true, name: "Almanac" })).toBeVisible();
   expect(errors).toEqual([]);

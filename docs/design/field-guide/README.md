@@ -67,19 +67,19 @@ The mockup reads three of Dewey’s saves from `pipeline/input/`:
 
 | Save      | File                                             | Date              |
 | --------- | ------------------------------------------------ | ----------------- |
-| Day one   | `v1.0.8/save/game-1720221376-autosave.sav`       | Spring 1, Year 1  |
-| Mid game  | `archive/Save file/game-1315159680-autosave.sav` | Spring 14, Year 2 |
-| Late game | `v1.0.8/save/game-1315159680-autosave.sav`       | Fall 2, Year 2    |
+| Day one   | `v1.0.8/save/game-1720221376-autosave.sav`       | Spring 2, Year 1  |
+| Mid game  | `archive/Save file/game-1315159680-autosave.sav` | Summer 13, Year 4 |
+| Late game | `v1.0.8/save/game-1315159680-autosave.sav`       | Fall 4, Year 5    |
 
 ## Preview with progress
 
 Run the preview command with `day-one`, `mid-game`, or `late-game` and the URL of the page you want
-to check. Start your dev server first for a local URL. For a deployed branch, use the PR’s
-`*.mistria-fyi.pages.dev` URL or `https://next.mistria.fyi`.
+to check. Start your dev server first for a local URL. For a deployed branch, use its
+[Preview URL](../../agent-workflow.md#preview-url).
 
 ```sh
 pnpm exec tsx scripts/field-guide-preview.ts mid-game http://localhost:5173/en/museum
-pnpm exec tsx scripts/field-guide-preview.ts late-game https://next.mistria.fyi/en/museum
+pnpm exec tsx scripts/field-guide-preview.ts late-game https://next-mistria-fyi.michael-helmbrecht.workers.dev/en/museum
 ```
 
 The command opens a fresh Chromium session with the selected progress already loaded. Close the tab

@@ -1,10 +1,9 @@
-import localeManifest from "../data/locales.json" with { type: "json" };
+import { localeManifest } from "../data/locale-manifest.js";
 import { SITE_NAME, SITE_ORIGIN } from "../data/site.js";
 import { LOCALE_CODES } from "../types/locale.js";
+import type { LocaleCode } from "../types/locale.js";
 import { BASE_LOCALE, LOCALE_COOKIE } from "./locale-runtime.js";
 import { PRERENDERED_ROUTES } from "./prerender-entries.js";
-
-import type { LocaleCode, LocaleManifest } from "../types/locale.js";
 
 /** The locale a visitor with no usable preference lands in. */
 const FALLBACK_LOCALE: LocaleCode = BASE_LOCALE;
@@ -13,14 +12,13 @@ const FALLBACK_LOCALE: LocaleCode = BASE_LOCALE;
  * Every bare path with a page behind it: the root and each route's unprefixed slug. There is no
  * unprefixed default locale, so each is served a stub that picks the visitor's locale.
  */
-export const BARE_PATHS: readonly `/${string}`[] = PRERENDERED_ROUTES.map(
+const BARE_PATHS: readonly `/${string}`[] = PRERENDERED_ROUTES.map(
   (route): `/${string}` => route || "/",
 );
 
-/** The static file Cloudflare Pages serves at `barePath`: `/` from `index.html`, `/x` from `x.html`. */
-export function barePathStubFile(barePath: string): string {
-  return barePath === "/" ? "index.html" : `${barePath.slice(1)}.html`;
-}
+/** The static file Cloudflare serves at `barePath`: `/` from `index.html`, `/x` from `x.html`. */
+const barePathStubFile = (barePath: string): string =>
+  barePath === "/" ? "index.html" : `${barePath.slice(1)}.html`;
 
 const COOKIE_PREFIX = `${LOCALE_COOKIE}=`;
 
@@ -31,7 +29,7 @@ const COOKIE_PREFIX = `${LOCALE_COOKIE}=`;
  * fragment, and `location.replace` keeps the stub out of the history, so Back skips it. One text
  * for every stub, so one CSP hash allows them all.
  */
-export const BARE_PATH_STUB_SCRIPT = `(() => {
+const BARE_PATH_STUB_SCRIPT = `(() => {
   const locales = ${JSON.stringify(LOCALE_CODES)};
   const toLocale = (tag) => locales.find((locale) => locale.toLowerCase() === tag.toLowerCase());
   const cookie = document.cookie.split(/;\\s*/).find((entry) => entry.startsWith(${JSON.stringify(COOKIE_PREFIX)}));
@@ -50,9 +48,7 @@ export const BARE_PATH_STUB_SCRIPT = `(() => {
   location.replace("/" + locale + (pathname === "/" ? "" : pathname) + search + hash);
 })();`;
 
-const LOCALE_NAMES = new Map(
-  (localeManifest as LocaleManifest).map((entry) => [entry.tag, entry.displayName]),
-);
+const LOCALE_NAMES = new Map(localeManifest.map((entry) => [entry.tag, entry.displayName]));
 
 /**
  * The page served at `barePath`. Its script sends the visitor on to their locale's copy of the
@@ -60,7 +56,7 @@ const LOCALE_NAMES = new Map(
  * hreflang set as those copies (`seo-head.svelte`), which name this page as `x-default`; search
  * engines ignore an annotation the other page doesn't return.
  */
-export function renderBarePathStub(barePath: string): string {
+const renderBarePathStub = (barePath: string): string => {
   const rest = barePath === "/" ? "" : barePath;
   const alternates = [
     ...LOCALE_CODES.map(
@@ -92,4 +88,6 @@ export function renderBarePathStub(barePath: string): string {
     "</html>",
     "",
   ].join("\n");
-}
+};
+
+export { BARE_PATH_STUB_SCRIPT, BARE_PATHS, barePathStubFile, renderBarePathStub };

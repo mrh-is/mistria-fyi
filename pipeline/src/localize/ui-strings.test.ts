@@ -1,20 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { LocaleCode } from "#lib/types/locale.js";
+
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
 import { extractUiStrings, tierKeys } from "./ui-strings.js";
-
-import type { LocaleCode } from "#lib/types/locale.js";
 
 const localizer = stubLocalizer((input, locale) =>
   locale === "ja" ? `JA ${input.englishValue}` : undefined,
 );
 const { localizeField } = localizer;
 
-beforeEach(() => {
-  localizeField.mockClear();
-});
-
-function stubLocalized(perLocale: Partial<Record<LocaleCode, string>>): void {
+const stubLocalized = (perLocale: Partial<Record<LocaleCode, string>>): void => {
   localizeField.mockImplementationOnce((input) => ({
     fallbackLocales: [],
     values: {
@@ -29,17 +25,21 @@ function stubLocalized(perLocale: Partial<Record<LocaleCode, string>>): void {
       ...perLocale,
     },
   }));
-}
+};
 
-describe("extractUiStrings", () => {
+describe(extractUiStrings, () => {
+  beforeEach(() => {
+    localizeField.mockClear();
+  });
+
   it("localizes each requested misc_local key without a field segment", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     const fiddle = makeFiddle({ misc_local: { crops: "Crops", tier_1: "Tier 1" } });
 
     const { localeNames } = extractUiStrings(fiddle, localizer, ["tier_1", "crops", "crops"]);
 
-    expect(localeNames.en).toEqual({ crops: "Crops", tier_1: "Tier 1" });
-    expect(localeNames.ja).toEqual({ crops: "JA Crops", tier_1: "JA Tier 1" });
+    expect(localeNames.en).toStrictEqual({ crops: "Crops", tier_1: "Tier 1" });
+    expect(localeNames.ja).toStrictEqual({ crops: "JA Crops", tier_1: "JA Tier 1" });
     expect(localizeField).toHaveBeenCalledTimes(2);
     expect(localizeField).toHaveBeenCalledWith({
       category: "misc_local",
@@ -59,8 +59,8 @@ describe("extractUiStrings", () => {
       { id: "fish", miscLocalKey: "fishing_and_diving" },
     ]);
 
-    expect(localeNames.en).toEqual({ fish: "Fishing and Diving" });
-    expect(localeNames.ja).toEqual({ fish: "JA Fishing and Diving" });
+    expect(localeNames.en).toStrictEqual({ fish: "Fishing and Diving" });
+    expect(localeNames.ja).toStrictEqual({ fish: "JA Fishing and Diving" });
     expect(localizeField).toHaveBeenCalledWith({
       category: "misc_local",
       classification: "localizable",
@@ -71,15 +71,17 @@ describe("extractUiStrings", () => {
 
   it("throws when one id is requested with two misc_local keys", () => {
     const fiddle = makeFiddle({ misc_local: { fish: "Fish", other: "Other" } });
+
     expect(() =>
       extractUiStrings(fiddle, localizer, ["fish", { id: "fish", miscLocalKey: "other" }]),
-    ).toThrow(/conflicting misc_local keys/);
+    ).toThrow(/conflicting misc_local keys/u);
   });
 
   it("throws when misc_local lacks the English string", () => {
     const fiddle = makeFiddle({ misc_local: { crops: "Crops" } });
+
     expect(() => extractUiStrings(fiddle, localizer, ["song_crystal"])).toThrow(
-      /no English string for UI key "song_crystal"/,
+      /no English string for UI key "song_crystal"/u,
     );
   });
 
@@ -100,7 +102,7 @@ describe("extractUiStrings", () => {
     const fiddle = makeFiddle({ misc_local: { confirm: "Confirm" } });
 
     expect(() => extractUiStrings(fiddle, localizer, ["confirm"])).toThrow(
-      /misc_local\/confirm in fr has inline markup/,
+      /misc_local\/confirm in fr has inline markup/u,
     );
   });
 
@@ -134,7 +136,7 @@ describe("extractUiStrings", () => {
   });
 
   it("names tiers one-based", () => {
-    expect(tierKeys(3)).toEqual(["tier_1", "tier_2", "tier_3"]);
-    expect(tierKeys(0)).toEqual([]);
+    expect(tierKeys(3)).toStrictEqual(["tier_1", "tier_2", "tier_3"]);
+    expect(tierKeys(0)).toStrictEqual([]);
   });
 });

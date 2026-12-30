@@ -14,17 +14,17 @@
   import { recipePlacements } from "#lib/engine/projections/recipes.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { countShelfRows, filteredCounts, rowShelf } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
+  import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-
   import type { Source } from "#lib/types/acquisition.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
   import type { VisibilityCondition } from "#lib/types/visibility.js";
+  import { matchesName } from "#lib/utils/name-match.js";
 
   let { locale }: { locale: LocaleCode } = $props();
 
@@ -47,7 +47,7 @@
     id: RecipeId;
     itemId: ItemId;
     name: string;
-    sources: Source[];
+    sources: readonly Source[];
     spoilered: boolean;
     visibility?: VisibilityCondition;
   }
@@ -65,7 +65,7 @@
           visibility: recipe.visibility,
         };
       });
-      entries.sort((a, b) => nameCollator(locale).compare(a.name, b.name));
+      entries.sort((left, right) => nameCollator(locale).compare(left.name, right.name));
       return { entries, id: categoryId, name: getName("ui", categoryId, locale) };
     }),
   );
@@ -74,19 +74,20 @@
 
   registerSourceFilters("recipes", () => trackerIndex.categorySourceTypes.recipes);
 
-  function isAllComplete(): boolean {
-    return isCategoryComplete("recipes", userState.progressContext);
-  }
+  const isAllComplete = (): boolean => isCategoryComplete("recipes", userState.progressContext);
 
-  function matchesFilter(entry: RecipeEntry): boolean {
-    if (!nameFilter) return true;
-    if (entry.spoilered) return false;
+  const matchesFilter = (entry: RecipeEntry): boolean => {
+    if (!nameFilter) {
+      return true;
+    }
+    if (entry.spoilered) {
+      return false;
+    }
     return matchesName(entry.name, nameFilter, locale);
-  }
+  };
 
-  function isRecipeCompleted(id: RecipeId): boolean {
-    return userState.state.progress.almanacRecipes.has(id);
-  }
+  const isRecipeCompleted = (id: RecipeId): boolean =>
+    userState.state.progress.almanacRecipes.has(id);
 
   /** Each group's rows: `namedEntries` match the search, & `filteredEntries` also pass the filters. */
   let groupViews = $derived(
@@ -148,7 +149,7 @@
             reportCategory="recipe"
             reportEntityId={entry.id}
             sources={entry.sources}
-            sprite={entry.itemId}
+            sprite={itemSprite(entry.itemId)}
             spriteClass="text-(--color-category-recipes)"
             onToggle={(covered) => {
               checkOff.onToggle(

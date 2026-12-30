@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { LocaleCode } from "#lib/types/locale.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
@@ -7,7 +8,7 @@ import { extractPetCosmetics, extractPetSkins } from "./pets.js";
 
 const localizer = stubLocalizer();
 
-describe("extractPetCosmetics", () => {
+describe(extractPetCosmetics, () => {
   it("extracts cosmetic sets with names and empty sources", () => {
     const fiddle = makeFiddle({
       pets: {
@@ -19,7 +20,8 @@ describe("extractPetCosmetics", () => {
     });
 
     const { cosmetics, localeNames } = extractPetCosmetics(fiddle, localizer);
-    expect(cosmetics).toEqual({
+
+    expect(cosmetics).toStrictEqual({
       flower_crown: { sources: [] },
       halo: { sources: [] },
     });
@@ -28,16 +30,23 @@ describe("extractPetCosmetics", () => {
 
   it("returns empty record when no cosmetic_sets exist", () => {
     const fiddle = makeFiddle({ pets: {} });
-    expect(extractPetCosmetics(fiddle, localizer).cosmetics).toEqual({});
+
+    expect(extractPetCosmetics(fiddle, localizer).cosmetics).toStrictEqual({});
   });
 
   it("returns empty record when no pets key exists", () => {
     const fiddle = makeFiddle({});
-    expect(extractPetCosmetics(fiddle, localizer).cosmetics).toEqual({});
+
+    expect(extractPetCosmetics(fiddle, localizer).cosmetics).toStrictEqual({});
   });
 });
 
-describe("extractPetSkins", () => {
+const mimicSkinName = (locale: LocaleCode) => [
+  locale,
+  { pet_skin_mimic: locale === "ko" ? "미믹" : "Pet Skin: Mimic" },
+];
+
+describe(extractPetSkins, () => {
   it("extracts structural skins and strips each locale's pet skin prefix", () => {
     const fiddle = makeFiddle({
       items: {
@@ -76,13 +85,14 @@ describe("extractPetSkins", () => {
     } as never;
 
     const result = extractPetSkins(fiddle, itemLocaleNames);
-    expect(result.skins).toEqual({
+
+    expect(result.skins).toStrictEqual({
       mushroom: { sources: [] },
       sapling: { sources: [] },
     });
-    expect(result.localeNames.en).toEqual({ mushroom: "Mushroom", sapling: "Sapling" });
-    expect(result.localeNames.fr).toEqual({ mushroom: "Mushroom", sapling: "Jeune pousse" });
-    expect(result.localeNames.ja).toEqual({ mushroom: "Mushroom", sapling: "ナエネミー" });
+    expect(result.localeNames.en).toStrictEqual({ mushroom: "Mushroom", sapling: "Sapling" });
+    expect(result.localeNames.fr).toStrictEqual({ mushroom: "Mushroom", sapling: "Jeune pousse" });
+    expect(result.localeNames.ja).toStrictEqual({ mushroom: "Mushroom", sapling: "ナエネミー" });
   });
 
   it("throws when a locale's pet skin item name has no prefix", () => {
@@ -90,17 +100,15 @@ describe("extractPetSkins", () => {
       items: { other: { monster_drops: { pet_skin_mimic: { pet_skin_unlock: "mimic" } } } },
     });
     const itemLocaleNames = Object.fromEntries(
-      LOCALE_CODES.map((locale) => [
-        locale,
-        { pet_skin_mimic: locale === "ko" ? "미믹" : "Pet Skin: Mimic" },
-      ]),
+      LOCALE_CODES.map((entry) => mimicSkinName(entry)),
     ) as never;
 
-    expect(() => extractPetSkins(fiddle, itemLocaleNames)).toThrow(/"pet_skin_mimic".*"ko"/);
+    expect(() => extractPetSkins(fiddle, itemLocaleNames)).toThrow(/"pet_skin_mimic".*"ko"/u);
   });
 
   it("returns empty record when no pet skin items exist", () => {
     const fiddle = makeFiddle({ items: {} });
-    expect(extractPetSkins(fiddle, {} as never).skins).toEqual({});
+
+    expect(extractPetSkins(fiddle, {} as never).skins).toStrictEqual({});
   });
 });

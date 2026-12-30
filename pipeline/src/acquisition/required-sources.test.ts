@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { finalizeSources, requireSources } from "./required-sources.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 
-const wishingWell: Source = { type: "wishing_well", cost: 100 };
+import { finalizeSources, requireSources } from "./required-sources.js";
 
-describe("requireSources", () => {
+const wishingWell: Source = { cost: 100, type: "wishing_well" };
+
+describe(requireSources, () => {
   it("returns a non-empty source list unchanged", () => {
     const sources: Source[] = [wishingWell];
+
     expect(requireSources("items.turnip", sources)).toBe(sources);
   });
 
@@ -19,7 +20,7 @@ describe("requireSources", () => {
   });
 });
 
-describe("finalizeSources", () => {
+describe(finalizeSources, () => {
   it("keeps every other field and preserves key order", () => {
     // Built from entries so the fixture keeps its deliberately non-alphabetical order.
     const drafts = Object.fromEntries([
@@ -27,8 +28,9 @@ describe("finalizeSources", () => {
       ["a_hat", { slot: "head", sources: [{ type: "default" } as Source] }],
     ]);
     const finalized = finalizeSources("cosmetics", drafts);
-    expect(finalized).toEqual(drafts);
-    expect(Object.keys(finalized)).toEqual(["b_hat", "a_hat"]);
+
+    expect(finalized).toStrictEqual(drafts);
+    expect(Object.keys(finalized)).toStrictEqual(["b_hat", "a_hat"]);
   });
 
   it("throws on the first entity without sources, naming its path", () => {

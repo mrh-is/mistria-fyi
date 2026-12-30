@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
@@ -10,47 +11,45 @@ import { THEME_COLORS, THEME_STORAGE_KEY } from "#lib/theme.js";
 // copy that could drift.
 const appHtml = readFileSync(resolve(import.meta.dirname, "../app.html"), "utf8");
 
-function extractInlineScripts(html: string): string[] {
+const extractInlineScripts = (html: string): string[] => {
   const parsed = new DOMParser().parseFromString(html, "text/html");
   return [...parsed.querySelectorAll("script:not([src])")].map((script) => script.textContent);
-}
+};
 
 const scriptBlocks = extractInlineScripts(appHtml);
-const themeBootstrapScript = scriptBlocks[0];
-const themeColorScript = scriptBlocks[1];
+const [themeBootstrapScript] = scriptBlocks;
+const [, themeColorScript] = scriptBlocks;
 
-function runBootstrap(): void {
+const runBootstrap = (): void => {
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval, typescript/no-unsafe-call -- the test must run app.html's inline script as written, in global scope
   new Function(themeBootstrapScript)();
-}
+};
 
-function runThemeColorSync(): void {
+const runThemeColorSync = (): void => {
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval, typescript/no-unsafe-call -- the test must run app.html's inline script as written, in global scope
   new Function(themeColorScript)();
-}
+};
 
-function throwingStorage(): Storage {
-  return {
-    clear: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    getItem: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    key: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    get length(): number {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    removeItem: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    setItem: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-  };
-}
+const throwingStorage = (): Storage => ({
+  clear: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  getItem: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  key: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  get length(): number {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  removeItem: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  setItem: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+});
 
 describe("theme bootstrap", () => {
   beforeEach(() => {
@@ -79,18 +78,20 @@ describe("theme bootstrap", () => {
         <script src="external.js"></script>
         <ScRiPt>second()</sCrIpT>
       `),
-    ).toEqual(["first()", "second()"]);
+    ).toStrictEqual(["first()", "second()"]);
   });
 
   it("applies dark class when stored preference is dark", () => {
     vi.stubGlobal("localStorage", memoryStorage({ [THEME_STORAGE_KEY]: "dark" }));
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
   it("does not apply dark class when stored preference is light", () => {
     vi.stubGlobal("localStorage", memoryStorage({ [THEME_STORAGE_KEY]: "light" }));
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
@@ -98,6 +99,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", memoryStorage({ [THEME_STORAGE_KEY]: "system" }));
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -105,6 +107,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", memoryStorage({ [THEME_STORAGE_KEY]: "system" }));
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: false } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
@@ -112,6 +115,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", memoryStorage());
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -119,6 +123,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", throwingStorage());
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -126,6 +131,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", throwingStorage());
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: false } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 });
@@ -148,6 +154,7 @@ describe("theme-color sync", () => {
     runThemeColorSync();
 
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
     expect(meta).toBeDefined();
     expect(meta?.content).toBe(THEME_COLORS.dark);
   });
@@ -158,6 +165,7 @@ describe("theme-color sync", () => {
     runThemeColorSync();
 
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
     expect(meta).toBeDefined();
     expect(meta?.content).toBe(THEME_COLORS.light);
   });
@@ -169,6 +177,7 @@ describe("theme-color sync", () => {
     runThemeColorSync();
 
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
     expect(meta).toBeDefined();
     expect(meta?.content).toBe(THEME_COLORS.dark);
   });
@@ -180,6 +189,7 @@ describe("theme-color sync", () => {
     runThemeColorSync();
 
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
     expect(meta).toBeDefined();
     expect(meta?.content).toBe(THEME_COLORS.light);
   });

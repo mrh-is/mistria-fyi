@@ -1,18 +1,8 @@
 import { assert, describe, expect, it } from "vitest";
 
-import { makeFiddle as makeFiddleWithProvenance } from "../test-helpers.js";
-import {
-  assignEntityVisibility,
-  CROWN_QUEST_RENOWN_LEVEL,
-  extractCategoryVisibility,
-  extractFetchQuestVisibility,
-  extractHeartLevelChanges,
-  stampStoreVisibility,
-  stampVillagerVisibility,
-} from "./entity-visibility.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type {
+  AlmanacCategoryId,
   AnimalId,
   CosmeticId,
   ItemId,
@@ -26,57 +16,68 @@ import type {
   TrackerData,
   VillagerId,
 } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
-import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
+import type { CutsceneQuestMap } from "../extract/cutscene-quest-entry.js";
 import type { QuestChainData } from "../extract/quest-chains.js";
+import { makeFiddle as makeFiddleWithProvenance } from "../test-helpers.js";
+import {
+  assignEntityVisibility,
+  stampStoreVisibility,
+  stampVillagerVisibility,
+} from "./entity-visibility.js";
+import { extractHeartLevelChanges } from "./heart-level-changes.js";
+import {
+  CROWN_QUEST_RENOWN_LEVEL,
+  extractCategoryVisibility,
+  extractFetchQuestVisibility,
+} from "./quest-visibility.js";
 
-function assertSourceWithDetails(
+// TypeScript only narrows after an assertion function whose variable has a written type.
+const assertSourceWithDetails: (
   source: Source,
-): asserts source is Exclude<Source, { type: "default" }> {
+) => asserts source is Exclude<Source, { type: "default" }> = (source) => {
   assert(source.type !== "default", "expected a source with details, got { type: 'default' }");
-}
+};
 
 const emptyCutsceneMap: CutsceneQuestMap = {};
 
 // Minimal fiddle factory, following the pattern established in quest-chains.test.ts.
-function makeFiddle(overrides: {
+const makeFiddle = (overrides: {
   cutscenes?: Record<string, Record<string, unknown>>;
   quests?: Record<string, Record<string, unknown>>;
   ranching?: Record<string, unknown>;
   requirements?: Record<string, unknown>;
   stores?: Record<string, unknown>;
-}) {
-  return makeFiddleWithProvenance({
+}) =>
+  makeFiddleWithProvenance({
     cutscenes: overrides.cutscenes ?? {},
     quests: overrides.quests ?? {},
     ranching: overrides.ranching ?? { animals: {} },
     requirements: overrides.requirements ?? {},
     stores: overrides.stores ?? {},
   });
-}
 
-function makeQuestChains(overrides: Partial<QuestChainData>): QuestChainData {
-  return {
-    cooking: [],
-    crown: [],
-    fetch: {},
-    heart: {},
-    mission: [],
-    story: {},
-    ...overrides,
-  };
-}
+const makeQuestChains = (overrides: Partial<QuestChainData>): QuestChainData => ({
+  cooking: [],
+  crown: [],
+  fetch: {},
+  heart: {},
+  mission: [],
+  story: {},
+  ...overrides,
+});
 
 const DEFAULT_QUESTS = { cooking: {}, crown: {}, fetch: {}, heart: {}, mission: {}, story: {} };
 
-function makeTrackerData(overrides: Record<string, unknown>): TrackerData {
+const makeTrackerData = (overrides: Record<string, unknown>): Stateful<TrackerData> => {
   const { quests: questOverrides, ...rest } = overrides;
   return {
-    almanac: {},
+    almanac: { ["song_crystal" as AlmanacCategoryId]: { items: [] } },
     animals: {},
     categoryVisibility: {},
-    cosmetics: {},
     cosmeticSlots: {},
+    cosmetics: {},
     dates: {},
     festivals: {},
     items: {},
@@ -98,9 +99,9 @@ function makeTrackerData(overrides: Record<string, unknown>): TrackerData {
     villagers: {},
     ...rest,
   };
-}
+};
 
-describe("stampStoreVisibility", () => {
+describe(stampStoreVisibility, () => {
   it("does not stamp starter stores", () => {
     const trackerData = makeTrackerData({
       stores: {
@@ -111,6 +112,7 @@ describe("stampStoreVisibility", () => {
       },
     });
     stampStoreVisibility(trackerData);
+
     expect(trackerData.stores["carpenter" as StoreId].visibility).toBeUndefined();
     expect(trackerData.stores["general" as StoreId].visibility).toBeUndefined();
     expect(trackerData.stores["hayden" as StoreId].visibility).toBeUndefined();
@@ -125,13 +127,14 @@ describe("stampStoreVisibility", () => {
       },
     });
     stampStoreVisibility(trackerData);
-    expect(trackerData.stores["darcy" as StoreId].visibility).toEqual({
-      type: "questCompleted",
+
+    expect(trackerData.stores["darcy" as StoreId].visibility).toStrictEqual({
       questId: "repair_the_bridge",
-    });
-    expect(trackerData.stores["wheedle" as StoreId].visibility).toEqual({
       type: "questCompleted",
+    });
+    expect(trackerData.stores["wheedle" as StoreId].visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market",
+      type: "questCompleted",
     });
   });
 
@@ -140,11 +143,12 @@ describe("stampStoreVisibility", () => {
       stores: { balor: { name: "Balor" } },
     });
     stampStoreVisibility(trackerData);
+
     expect(trackerData.stores["balor" as StoreId].visibility).toBeUndefined();
   });
 });
 
-describe("stampVillagerVisibility", () => {
+describe(stampVillagerVisibility, () => {
   it("gates Caldarus behind breaking the fire seal", () => {
     const trackerData = makeTrackerData({
       villagers: {
@@ -152,9 +156,10 @@ describe("stampVillagerVisibility", () => {
       },
     });
     stampVillagerVisibility(trackerData);
-    expect(trackerData.villagers["caldarus" as VillagerId].visibility).toEqual({
-      type: "questCompleted",
+
+    expect(trackerData.villagers["caldarus" as VillagerId].visibility).toStrictEqual({
       questId: "breaking_the_fire_seal",
+      type: "questCompleted",
     });
   });
 
@@ -165,9 +170,10 @@ describe("stampVillagerVisibility", () => {
       },
     });
     stampVillagerVisibility(trackerData);
-    expect(trackerData.villagers["seridia" as VillagerId].visibility).toEqual({
-      type: "questCompleted",
+
+    expect(trackerData.villagers["seridia" as VillagerId].visibility).toStrictEqual({
       questId: "breaking_the_final_seal",
+      type: "questCompleted",
     });
   });
 
@@ -181,21 +187,22 @@ describe("stampVillagerVisibility", () => {
       },
     });
     stampVillagerVisibility(trackerData);
-    expect(trackerData.villagers["taliferro" as VillagerId].visibility).toEqual({
-      type: "questCompleted",
+
+    expect(trackerData.villagers["taliferro" as VillagerId].visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market",
-    });
-    expect(trackerData.villagers["wheedle" as VillagerId].visibility).toEqual({
       type: "questCompleted",
+    });
+    expect(trackerData.villagers["wheedle" as VillagerId].visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market",
-    });
-    expect(trackerData.villagers["stillwell" as VillagerId].visibility).toEqual({
       type: "questCompleted",
-      questId: "upgrade_the_saturday_market_plaza",
     });
-    expect(trackerData.villagers["zorel" as VillagerId].visibility).toEqual({
-      type: "questCompleted",
+    expect(trackerData.villagers["stillwell" as VillagerId].visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market_plaza",
+      type: "questCompleted",
+    });
+    expect(trackerData.villagers["zorel" as VillagerId].visibility).toStrictEqual({
+      questId: "upgrade_the_saturday_market_plaza",
+      type: "questCompleted",
     });
   });
 
@@ -207,33 +214,39 @@ describe("stampVillagerVisibility", () => {
       },
     });
     stampVillagerVisibility(trackerData);
+
     expect(trackerData.villagers["holt" as VillagerId].visibility).toBeUndefined();
     expect(trackerData.villagers["adeline" as VillagerId].visibility).toBeUndefined();
   });
 });
 
-describe("extractCategoryVisibility", () => {
+describe(extractCategoryVisibility, () => {
   it("gates mission behind knowing Stillwell", () => {
     const result = extractCategoryVisibility();
-    expect(result.mission).toEqual({ type: "villagerKnown", villagerId: "stillwell" });
+
+    expect(result.mission).toStrictEqual({ type: "villagerKnown", villagerId: "stillwell" });
   });
 
   it("gates cooking behind knowing Taliferro", () => {
     const result = extractCategoryVisibility();
-    expect(result.cooking).toEqual({ type: "villagerKnown", villagerId: "taliferro" });
+
+    expect(result.cooking).toStrictEqual({ type: "villagerKnown", villagerId: "taliferro" });
   });
 
   it("leaves story, heart, and fetch always visible", () => {
     const result = extractCategoryVisibility();
-    expect(result.story).toEqual({ type: "always" });
-    expect(result.heart).toEqual({ type: "always" });
-    expect(result.fetch).toEqual({ type: "always" });
+
+    expect(result.story).toStrictEqual({ type: "always" });
+    expect(result.heart).toStrictEqual({ type: "always" });
+    expect(result.fetch).toStrictEqual({ type: "always" });
   });
 
   it("gates crown behind Iron Star (renown level 40), per Ari.gml's crown cooldown", () => {
     expect(CROWN_QUEST_RENOWN_LEVEL).toBe(40);
+
     const result = extractCategoryVisibility();
-    expect(result.crown).toEqual({ type: "renownLevel", level: 40 });
+
+    expect(result.crown).toStrictEqual({ level: 40, type: "renownLevel" });
   });
 
   it("omits the removed Dates checklist gate", () => {
@@ -241,26 +254,28 @@ describe("extractCategoryVisibility", () => {
   });
 });
 
-describe("extractFetchQuestVisibility", () => {
+describe(extractFetchQuestVisibility, () => {
   it("resolves a request board requirement into questCompleted", () => {
     const fetchRequirements = {
       deliver_the_goods: { predicate: "completed_quest", value: "repair_the_bridge" },
     };
     const result = extractFetchQuestVisibility(fetchRequirements, emptyCutsceneMap);
-    expect(result["deliver_the_goods" as QuestId]).toEqual({
-      type: "questCompleted",
+
+    expect(result["deliver_the_goods" as QuestId]).toStrictEqual({
       questId: "repair_the_bridge",
+      type: "questCompleted",
     });
   });
 
   it("resolves an unconstrained requirement to always", () => {
     const fetchRequirements = { open_fetch: { all: [] } };
     const result = extractFetchQuestVisibility(fetchRequirements, emptyCutsceneMap);
-    expect(result["open_fetch" as QuestId]).toEqual({ type: "always" });
+
+    expect(result["open_fetch" as QuestId]).toStrictEqual({ type: "always" });
   });
 });
 
-describe("extractHeartLevelChanges", () => {
+describe(extractHeartLevelChanges, () => {
   it("groups heart-level bumps by the quest the cutscene maps to", () => {
     const fiddle = makeFiddle({
       cutscenes: {
@@ -276,7 +291,8 @@ describe("extractHeartLevelChanges", () => {
       break_water_seal: { phase: "completed", questId: "breaking_the_water_seal" as QuestId },
     };
     const result = extractHeartLevelChanges(fiddle, cutsceneMap);
-    expect(result["breaking_the_water_seal" as QuestId]).toEqual([
+
+    expect(result["breaking_the_water_seal" as QuestId]).toStrictEqual([
       { level: 2, villagerId: "caldarus" },
       { level: 1, villagerId: "seridia" },
     ]);
@@ -297,7 +313,8 @@ describe("extractHeartLevelChanges", () => {
       break_fire_seal: { phase: "completed", questId: "breaking_the_final_seal" as QuestId },
     };
     const result = extractHeartLevelChanges(fiddle, cutsceneMap);
-    expect(result["breaking_the_final_seal" as QuestId]).toEqual([
+
+    expect(result["breaking_the_final_seal" as QuestId]).toStrictEqual([
       { level: 6, villagerId: "caldarus" },
       { level: 6, villagerId: "seridia" },
     ]);
@@ -308,7 +325,8 @@ describe("extractHeartLevelChanges", () => {
       cutscenes: { default: { heart_level_changes: [] } },
     });
     const result = extractHeartLevelChanges(fiddle, emptyCutsceneMap);
-    expect(result).toEqual({});
+
+    expect(result).toStrictEqual({});
   });
 
   it("skips cutscenes that don't map to a quest", () => {
@@ -318,16 +336,88 @@ describe("extractHeartLevelChanges", () => {
       },
     });
     const result = extractHeartLevelChanges(fiddle, emptyCutsceneMap);
-    expect(result).toEqual({});
+
+    expect(result).toStrictEqual({});
   });
 });
 
-describe("assignEntityVisibility — items", () => {
+describe("assignEntityVisibility — Almanac sections", () => {
+  it("gates Song Crystals on completing the vendor introductions", () => {
+    const trackerData = makeTrackerData({
+      almanac: { crops: { items: [] }, song_crystal: { items: [] } },
+    });
+
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
+    expect(trackerData.almanac).toStrictEqual({
+      crops: { items: [] },
+      song_crystal: {
+        items: [],
+        visibility: { questId: "meet_the_new_vendors", type: "questCompleted" },
+      },
+    });
+  });
+
+  it("rejects a missing Almanac section with a reviewed gate", () => {
+    const trackerData = makeTrackerData({ almanac: { renamed_song_crystal: { items: [] } } });
+
+    expect(() => {
+      assignEntityVisibility(trackerData, makeFiddle({}), {
+        cutsceneMap: emptyCutsceneMap,
+        questChains: makeQuestChains({}),
+      });
+    }).toThrow(/missing Almanac section "song_crystal"/iu);
+  });
+});
+
+describe("assignEntityVisibility: items: secret areas", () => {
+  it.each([
+    ["bell_tower_f2", "repair_the_bell_tower"],
+    ["beach_secret", "breaking_the_fire_seal"],
+  ])("gates the %s chest independently of other sources", (locationId, questId) => {
+    const source = { locationId, type: "secret_chest" };
+    const trackerData = makeTrackerData({
+      items: {
+        alternate: { sources: [{ type: "default" }, source] },
+        chest_only: { sources: [source] },
+      },
+    });
+
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
+    const gate = { questId, type: "questCompleted" };
+    const alternate = trackerData.items["alternate" as ItemId];
+    const chestOnly = trackerData.items["chest_only" as ItemId];
+
+    expect(alternate.visibility).toBeUndefined();
+    expect(alternate.sources[1]).toStrictEqual({ ...source, visibility: gate });
+    expect(chestOnly.visibility).toStrictEqual(gate);
+  });
+
+  it("rejects a secret chest without a reviewed location gate", () => {
+    const trackerData = makeTrackerData({
+      items: { unknown: { sources: [{ locationId: "unknown_room", type: "secret_chest" }] } },
+    });
+
+    expect(() => {
+      assignEntityVisibility(trackerData, makeFiddle({}), {
+        cutsceneMap: emptyCutsceneMap,
+        questChains: makeQuestChains({}),
+      });
+    }).toThrow(/secret chest.*unknown_room/iu);
+  });
+
   it.each([
     ["stone_refinery", "stone_refinery"],
     ["dragon_forge", "find_the_magic_key"],
   ])("keeps the recipe and production source behind the %s unlock", (stationId, unlockQuestId) => {
-    const source = { type: "recipe", recipeId: "product" };
+    const source = { recipeId: "product", type: "recipe" };
     const trackerData = makeTrackerData({
       items: {
         alternate: { sources: [{ type: "default" }, source] },
@@ -337,16 +427,24 @@ describe("assignEntityVisibility — items", () => {
       stations: { [stationId]: { unlockQuestId } },
     });
 
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
 
-    const gate = { type: "station", stationId };
-    expect(trackerData.recipes["product" as RecipeId].visibility).toEqual(gate);
-    expect(trackerData.items["product" as ItemId].visibility).toEqual(gate);
+    const gate = { stationId, type: "station" };
+
+    expect(trackerData.recipes["product" as RecipeId].visibility).toStrictEqual(gate);
+    expect(trackerData.items["product" as ItemId].visibility).toStrictEqual(gate);
+
     const alternate = trackerData.items["alternate" as ItemId];
+
     expect(alternate.visibility).toBeUndefined();
     expect(alternate.sources[1]).toHaveProperty("visibility", gate);
   });
+});
 
+describe("assignEntityVisibility: items: inline sources", () => {
   it("leaves a non-gated item always visible", () => {
     const trackerData = makeTrackerData({
       items: {
@@ -358,7 +456,11 @@ describe("assignEntityVisibility — items", () => {
       },
       stores: { general: { name: "General Store" } },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
     expect(trackerData.items["seed_turnip" as ItemId].visibility).toBeUndefined();
   });
 
@@ -368,53 +470,63 @@ describe("assignEntityVisibility — items", () => {
         fancy_seed: {
           category: "seeds",
           name: "Fancy Seed",
-          sources: [{ type: "store", storeId: "general" }],
+          sources: [{ storeId: "general", type: "store" }],
         },
       },
       stores: {
         general: {
           name: "General Store",
-          visibility: { type: "questCompleted", questId: "repair_the_general_store" as QuestId },
+          visibility: { questId: "repair_the_general_store" as QuestId, type: "questCompleted" },
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    expect(trackerData.items["fancy_seed" as ItemId].visibility).toEqual({
-      type: "questCompleted",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
+    expect(trackerData.items["fancy_seed" as ItemId].visibility).toStrictEqual({
       questId: "repair_the_general_store",
+      type: "questCompleted",
     });
   });
 
-  it("ORs multiple inline acquisition sources for item visibility", () => {
+  it("joins multiple inline acquisition sources with OR for item visibility", () => {
     const trackerData = makeTrackerData({
       items: {
         dual_source_item: {
           category: "other",
           name: "Dual Source Item",
           sources: [
-            { type: "store", storeId: "general" },
-            { type: "quest", questId: "find_the_thing" as QuestId, trigger: "completion" },
+            { storeId: "general", type: "store" },
+            { questId: "find_the_thing" as QuestId, trigger: "completion", type: "quest" },
           ],
         },
       },
       stores: {
         general: {
           name: "General Store",
-          visibility: { type: "questCompleted", questId: "repair_the_general_store" as QuestId },
+          visibility: { questId: "repair_the_general_store" as QuestId, type: "questCompleted" },
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    expect(trackerData.items["dual_source_item" as ItemId].visibility).toEqual({
-      type: "or",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
+    expect(trackerData.items["dual_source_item" as ItemId].visibility).toStrictEqual({
       conditions: [
-        { type: "questCompleted", questId: "repair_the_general_store" },
-        { type: "questCompleted", questId: "find_the_thing" },
+        { questId: "repair_the_general_store", type: "questCompleted" },
+        { questId: "find_the_thing", type: "questCompleted" },
       ],
+      type: "or",
     });
   });
+});
 
-  it("ANDs a store gate with supported stock availability", () => {
+describe("assignEntityVisibility: items: composed source gates", () => {
+  it("joins a store gate & supported stock availability with AND", () => {
     const trackerData = makeTrackerData({
       items: {
         gated_stock: {
@@ -422,9 +534,9 @@ describe("assignEntityVisibility — items", () => {
           name: "Gated Stock",
           sources: [
             {
-              type: "store",
-              availability: { type: "skillLevel", level: 15, skillId: "woodcrafting" },
+              availability: { level: 15, skillId: "woodcrafting", type: "skillLevel" },
               storeId: "carpenter",
+              type: "store",
             },
           ],
         },
@@ -432,33 +544,37 @@ describe("assignEntityVisibility — items", () => {
       stores: {
         carpenter: {
           name: "Carpenter",
-          visibility: { type: "questCompleted", questId: "upgrade_the_carpenters_shop" },
+          visibility: { questId: "upgrade_the_carpenters_shop", type: "questCompleted" },
         },
       },
     });
 
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
 
     const item = trackerData.items["gated_stock" as ItemId];
-    expect(item.visibility).toEqual({
-      type: "and",
+
+    expect(item.visibility).toStrictEqual({
       conditions: [
-        { type: "questCompleted", questId: "upgrade_the_carpenters_shop" },
-        { type: "skillLevel", level: 15, skillId: "woodcrafting" },
+        { questId: "upgrade_the_carpenters_shop", type: "questCompleted" },
+        { level: 15, skillId: "woodcrafting", type: "skillLevel" },
       ],
+      type: "and",
     });
-    expect(item.sources?.[0]).toMatchObject({
+    expect(item.sources[0]).toMatchObject({
       visibility: {
-        type: "and",
         conditions: [
-          { type: "questAvailable", questId: "upgrade_the_carpenters_shop" },
-          { type: "skillLevel", level: 15, skillId: "woodcrafting" },
+          { questId: "upgrade_the_carpenters_shop", type: "questAvailable" },
+          { level: 15, skillId: "woodcrafting", type: "skillLevel" },
         ],
+        type: "and",
       },
     });
   });
 
-  it("ORs alternative acquisition paths after composing each source", () => {
+  it("joins alternative acquisition paths with OR after composing each source", () => {
     const trackerData = makeTrackerData({
       items: {
         alternative_paths: {
@@ -466,9 +582,9 @@ describe("assignEntityVisibility — items", () => {
           name: "Alternative Paths",
           sources: [
             {
-              type: "store",
-              availability: { type: "perkUnlocked", perkId: "heavy_duty" },
+              availability: { perkId: "heavy_duty", type: "perkUnlocked" },
               storeId: "carpenter",
+              type: "store",
             },
             { type: "forage" },
           ],
@@ -477,18 +593,21 @@ describe("assignEntityVisibility — items", () => {
       stores: {
         carpenter: {
           name: "Carpenter",
-          visibility: { type: "questCompleted", questId: "upgrade_the_carpenters_shop" },
+          visibility: { questId: "upgrade_the_carpenters_shop", type: "questCompleted" },
         },
       },
     });
 
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
 
     expect(trackerData.items["alternative_paths" as ItemId].visibility).toBeUndefined();
   });
 
   it("does not mutate a source object shared by two fixtures", () => {
-    const shared: Source = { type: "store", storeId: "general" as StoreId };
+    const shared: Source = { storeId: "general" as StoreId, type: "store" };
     const first = makeTrackerData({
       items: {
         first: {
@@ -508,14 +627,22 @@ describe("assignEntityVisibility — items", () => {
       },
     });
 
-    assignEntityVisibility(first, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    assignEntityVisibility(second, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(first, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+    assignEntityVisibility(second, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
 
     expect(shared).not.toHaveProperty("visibility");
-    expect(first.items["first" as ItemId].sources?.[0]).not.toBe(shared);
-    expect(second.items["second" as ItemId].sources?.[0]).not.toBe(shared);
+    expect(first.items["first" as ItemId].sources[0]).not.toBe(shared);
+    expect(second.items["second" as ItemId].sources[0]).not.toBe(shared);
   });
+});
 
+describe("assignEntityVisibility: items: reviewed overrides", () => {
   it("projects the reviewed Void Herb quest gate into entity visibility", () => {
     const trackerData = makeTrackerData({
       items: {
@@ -524,29 +651,32 @@ describe("assignEntityVisibility — items", () => {
           name: "Void Herb",
           sources: [
             {
-              type: "forage",
               availability: {
-                type: "quest",
                 questId: "find_the_magic_key",
                 state: "completed",
+                type: "quest",
               },
               locationIds: ["mines"],
+              type: "forage",
             },
           ],
         },
       },
     });
 
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
 
-    expect(trackerData.items["void_herb" as ItemId].visibility).toEqual({
-      type: "questCompleted",
+    expect(trackerData.items["void_herb" as ItemId].visibility).toStrictEqual({
       questId: "find_the_magic_key",
+      type: "questCompleted",
     });
   });
 });
 
-describe("assignEntityVisibility — recipes", () => {
+describe("assignEntityVisibility: recipes: availability & perk gates", () => {
   it("projects supported recipe-source availability", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -554,20 +684,24 @@ describe("assignEntityVisibility — recipes", () => {
           name: "Expert Dish",
           sources: [
             {
+              availability: { level: 30, skillId: "cooking", type: "skillLevel" },
               type: "forage",
-              availability: { type: "skillLevel", level: 30, skillId: "cooking" },
             },
           ],
         },
       },
     });
 
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
 
     const recipe = trackerData.recipes["expert_dish" as RecipeId];
-    expect(recipe.visibility).toEqual({ type: "skillLevel", level: 30, skillId: "cooking" });
+
+    expect(recipe.visibility).toStrictEqual({ level: 30, skillId: "cooking", type: "skillLevel" });
     expect(recipe.sources[0]).toMatchObject({
-      visibility: { type: "skillLevel", level: 30, skillId: "cooking" },
+      visibility: { level: 30, skillId: "cooking", type: "skillLevel" },
     });
   });
 
@@ -576,7 +710,7 @@ describe("assignEntityVisibility — recipes", () => {
       recipes: {
         stew: {
           name: "Test Recipe",
-          sources: [{ type: "perk", perkId: "taste_maker" as PerkId }],
+          sources: [{ perkId: "taste_maker" as PerkId, type: "perk" }],
         },
       },
       skills: {
@@ -586,17 +720,22 @@ describe("assignEntityVisibility — recipes", () => {
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
     const recipe = trackerData.recipes["stew" as RecipeId];
-    expect(recipe.visibility).toEqual({ type: "perkUnlocked", perkId: "taste_maker" });
-    const source = recipe.sources?.[0];
-    assert(source);
+
+    expect(recipe.visibility).toStrictEqual({ perkId: "taste_maker", type: "perkUnlocked" });
+
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
+
     expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toEqual({
-      type: "skillLevel",
+    expect(source.visibility).toStrictEqual({
       level: 20,
       skillId: "cooking",
+      type: "skillLevel",
     });
   });
 
@@ -605,32 +744,39 @@ describe("assignEntityVisibility — recipes", () => {
       recipes: {
         stairs: {
           name: "Test Recipe",
-          sources: [{ type: "store", storeId: "carpenter" as StoreId }],
+          sources: [{ storeId: "carpenter" as StoreId, type: "store" }],
         },
       },
       stores: {
         carpenter: {
           name: "Carpenter",
-          visibility: { type: "questCompleted", questId: "upgrade_the_carpenters_shop" as QuestId },
+          visibility: { questId: "upgrade_the_carpenters_shop" as QuestId, type: "questCompleted" },
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    const recipe = trackerData.recipes["stairs" as RecipeId];
-    expect(recipe.visibility).toEqual({
-      type: "questCompleted",
-      questId: "upgrade_the_carpenters_shop",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
     });
-    const source = recipe.sources?.[0];
-    assert(source);
-    assertSourceWithDetails(source);
-    expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toEqual({
-      type: "questAvailable",
+    const recipe = trackerData.recipes["stairs" as RecipeId];
+
+    expect(recipe.visibility).toStrictEqual({
       questId: "upgrade_the_carpenters_shop",
+      type: "questCompleted",
+    });
+
+    const [source] = recipe.sources;
+    assertSourceWithDetails(source);
+
+    expect(source).not.toHaveProperty("stockGate");
+    expect(source.visibility).toStrictEqual({
+      questId: "upgrade_the_carpenters_shop",
+      type: "questAvailable",
     });
   });
+});
 
+describe("assignEntityVisibility: recipes: default, quest, & chest sources", () => {
   it("leaves a default recipe always visible", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -640,10 +786,14 @@ describe("assignEntityVisibility — recipes", () => {
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
     const recipe = trackerData.recipes["basic_dish" as RecipeId];
+
     expect(recipe.visibility).toBeUndefined();
-    expect(recipe.sources?.[0]).toEqual({ type: "default" });
+    expect(recipe.sources[0]).toStrictEqual({ type: "default" });
   });
 
   it("gives a quest-sourced recipe entity questCompleted and source questAvailable", () => {
@@ -653,24 +803,32 @@ describe("assignEntityVisibility — recipes", () => {
           name: "Test Recipe",
           sources: [
             {
-              type: "quest",
               questId: "the_final_showdown" as QuestId,
               questType: "story_quests" as never,
+              type: "quest",
             },
           ],
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
     const recipe = trackerData.recipes["scroll_of_the_sword" as RecipeId];
-    expect(recipe.visibility).toEqual({ type: "questCompleted", questId: "the_final_showdown" });
-    const source = recipe.sources?.[0];
-    assert(source);
-    assertSourceWithDetails(source);
-    expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toEqual({
-      type: "questAvailable",
+
+    expect(recipe.visibility).toStrictEqual({
       questId: "the_final_showdown",
+      type: "questCompleted",
+    });
+
+    const [source] = recipe.sources;
+    assertSourceWithDetails(source);
+
+    expect(source).not.toHaveProperty("stockGate");
+    expect(source.visibility).toStrictEqual({
+      questId: "the_final_showdown",
+      type: "questAvailable",
     });
   });
 
@@ -678,7 +836,7 @@ describe("assignEntityVisibility — recipes", () => {
     const trackerData = makeTrackerData({
       mines: {
         biomes: [
-          { floors: { start: 1, end: 20 }, id: "upper_mines" as never, name: "Upper Mines" },
+          { floors: { end: 20, start: 1 }, id: "upper_mines" as never, name: "Upper Mines" },
         ],
         maxFloors: 100,
         spells: {},
@@ -688,45 +846,57 @@ describe("assignEntityVisibility — recipes", () => {
           name: "Test Recipe",
           sources: [
             {
-              type: "mines_chest",
               biomeId: "upper_mines" as never,
               perkId: "taste_maker" as PerkId,
+              type: "mines_chest",
             },
           ],
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    const recipe = trackerData.recipes["crystal_lamp" as RecipeId];
-    expect(recipe.visibility).toEqual({
-      type: "and",
-      conditions: [
-        { type: "mineFloor", floor: 1 },
-        { type: "perkUnlocked", perkId: "taste_maker" },
-      ],
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
     });
-    const source = recipe.sources?.[0];
-    assert(source);
-    assertSourceWithDetails(source);
-    expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toEqual({ type: "mineFloor", floor: 1 });
-  });
+    const recipe = trackerData.recipes["crystal_lamp" as RecipeId];
 
+    expect(recipe.visibility).toStrictEqual({
+      conditions: [
+        { floor: 1, type: "mineFloor" },
+        { perkId: "taste_maker", type: "perkUnlocked" },
+      ],
+      type: "and",
+    });
+
+    const [source] = recipe.sources;
+    assertSourceWithDetails(source);
+
+    expect(source).not.toHaveProperty("stockGate");
+    expect(source.visibility).toStrictEqual({ floor: 1, type: "mineFloor" });
+  });
+});
+
+describe("assignEntityVisibility: recipes: museum & store sources", () => {
   it("leaves a museum_donation source's entity and source both always", () => {
     const trackerData = makeTrackerData({
       recipes: {
         set_reward: {
           name: "Test Recipe",
-          sources: [{ type: "museum_donation", setCount: 1, wingId: "wing_a" as never }],
+          sources: [{ setCount: 1, type: "museum_donation", wingId: "wing_a" as never }],
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
     const recipe = trackerData.recipes["set_reward" as RecipeId];
+
     expect(recipe.visibility).toBeUndefined();
-    const source = recipe.sources?.[0];
-    assert(source);
+
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
+
     expect(source.visibility).toBeUndefined();
   });
 
@@ -737,9 +907,9 @@ describe("assignEntityVisibility — recipes", () => {
           name: "Test Recipe",
           sources: [
             {
-              type: "scroll_bundle",
               bundleItemId: "void_set_scroll_bundle" as ItemId,
               storeId: "zorel" as StoreId,
+              type: "scroll_bundle",
             },
           ],
         },
@@ -750,24 +920,29 @@ describe("assignEntityVisibility — recipes", () => {
       ["zorel" as StoreId]: {
         name: "Zorel",
         visibility: {
-          type: "questCompleted",
           questId: "upgrade_the_saturday_market_plaza" as QuestId,
+          type: "questCompleted",
         },
       },
     };
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    const recipe = trackerData.recipes["bundle_recipe" as RecipeId];
-    expect(recipe.visibility).toEqual({
-      type: "questCompleted",
-      questId: "upgrade_the_saturday_market_plaza",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
     });
-    const source = recipe.sources?.[0];
-    assert(source);
-    assertSourceWithDetails(source);
-    expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toEqual({
-      type: "questAvailable",
+    const recipe = trackerData.recipes["bundle_recipe" as RecipeId];
+
+    expect(recipe.visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market_plaza",
+      type: "questCompleted",
+    });
+
+    const [source] = recipe.sources;
+    assertSourceWithDetails(source);
+
+    expect(source).not.toHaveProperty("stockGate");
+    expect(source.visibility).toStrictEqual({
+      questId: "upgrade_the_saturday_market_plaza",
+      type: "questAvailable",
     });
   });
 
@@ -778,12 +953,12 @@ describe("assignEntityVisibility — recipes", () => {
           name: "Test Recipe",
           sources: [
             {
-              type: "store",
               stockGate: {
-                type: "questCompleted",
                 questId: "repair_the_general_store" as QuestId,
+                type: "questCompleted",
               },
               storeId: "general" as StoreId,
+              type: "store",
             },
           ],
         },
@@ -793,22 +968,29 @@ describe("assignEntityVisibility — recipes", () => {
       ...trackerData.stores,
       ["general" as StoreId]: { name: "General" },
     };
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    const recipe = trackerData.recipes["general_dish" as RecipeId];
-    expect(recipe.visibility).toEqual({
-      type: "questCompleted",
-      questId: "repair_the_general_store",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
     });
-    const source = recipe.sources?.[0];
-    assert(source);
-    assertSourceWithDetails(source);
-    expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toEqual({
-      type: "questAvailable",
+    const recipe = trackerData.recipes["general_dish" as RecipeId];
+
+    expect(recipe.visibility).toStrictEqual({
       questId: "repair_the_general_store",
+      type: "questCompleted",
+    });
+
+    const [source] = recipe.sources;
+    assertSourceWithDetails(source);
+
+    expect(source).not.toHaveProperty("stockGate");
+    expect(source.visibility).toStrictEqual({
+      questId: "repair_the_general_store",
+      type: "questAvailable",
     });
   });
+});
 
+describe("assignEntityVisibility: recipes: store prerequisites: perk-locked stock", () => {
   it("composes the store gate and stock gate for a perk-locked store recipe (perk gate dropped)", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -816,12 +998,12 @@ describe("assignEntityVisibility — recipes", () => {
           name: "Test Recipe",
           sources: [
             {
-              type: "store",
               stockGate: {
-                type: "questCompleted",
                 questId: "repair_the_general_store" as QuestId,
+                type: "questCompleted",
               },
               storeId: "darcy" as StoreId,
+              type: "store",
             },
           ],
         },
@@ -831,31 +1013,38 @@ describe("assignEntityVisibility — recipes", () => {
       ...trackerData.stores,
       ["darcy" as StoreId]: {
         name: "Darcy",
-        visibility: { type: "questCompleted", questId: "repair_the_bridge" as QuestId },
+        visibility: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" },
       },
     };
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    const recipe = trackerData.recipes["espresso" as RecipeId];
-    expect(recipe.visibility).toEqual({
-      type: "and",
-      conditions: [
-        { type: "questCompleted", questId: "repair_the_bridge" },
-        { type: "questCompleted", questId: "repair_the_general_store" },
-      ],
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
     });
-    const source = recipe.sources?.[0];
-    assert(source);
-    assertSourceWithDetails(source);
-    expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toEqual({
-      type: "and",
+    const recipe = trackerData.recipes["espresso" as RecipeId];
+
+    expect(recipe.visibility).toStrictEqual({
       conditions: [
-        { type: "questAvailable", questId: "repair_the_bridge" },
-        { type: "questAvailable", questId: "repair_the_general_store" },
+        { questId: "repair_the_bridge", type: "questCompleted" },
+        { questId: "repair_the_general_store", type: "questCompleted" },
       ],
+      type: "and",
+    });
+
+    const [source] = recipe.sources;
+    assertSourceWithDetails(source);
+
+    expect(source).not.toHaveProperty("stockGate");
+    expect(source.visibility).toStrictEqual({
+      conditions: [
+        { questId: "repair_the_bridge", type: "questAvailable" },
+        { questId: "repair_the_general_store", type: "questAvailable" },
+      ],
+      type: "and",
     });
   });
+});
 
+describe("assignEntityVisibility: recipes: store prerequisites: nested stock gates", () => {
   it("only converts the nested questCompleted leaf to questAvailable in an and(questCompleted, skillLevel) stock gate", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -863,15 +1052,15 @@ describe("assignEntityVisibility — recipes", () => {
           name: "Test Recipe",
           sources: [
             {
-              type: "store",
               stockGate: {
-                type: "and",
                 conditions: [
-                  { type: "questCompleted", questId: "repair_the_general_store" as QuestId },
-                  { type: "skillLevel", level: 10, skillId: "cooking" as SkillId },
+                  { questId: "repair_the_general_store" as QuestId, type: "questCompleted" },
+                  { level: 10, skillId: "cooking" as SkillId, type: "skillLevel" },
                 ],
+                type: "and",
               },
               storeId: "general" as StoreId,
+              type: "store",
             },
           ],
         },
@@ -881,25 +1070,30 @@ describe("assignEntityVisibility — recipes", () => {
       ...trackerData.stores,
       ["general" as StoreId]: { name: "General" },
     };
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    const recipe = trackerData.recipes["and_gated_dish" as RecipeId];
-    expect(recipe.visibility).toEqual({
-      type: "and",
-      conditions: [
-        { type: "questCompleted", questId: "repair_the_general_store" },
-        { type: "skillLevel", level: 10, skillId: "cooking" },
-      ],
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
     });
-    const source = recipe.sources?.[0];
-    assert(source);
-    assertSourceWithDetails(source);
-    expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toEqual({
-      type: "and",
+    const recipe = trackerData.recipes["and_gated_dish" as RecipeId];
+
+    expect(recipe.visibility).toStrictEqual({
       conditions: [
-        { type: "questAvailable", questId: "repair_the_general_store" },
-        { type: "skillLevel", level: 10, skillId: "cooking" },
+        { questId: "repair_the_general_store", type: "questCompleted" },
+        { level: 10, skillId: "cooking", type: "skillLevel" },
       ],
+      type: "and",
+    });
+
+    const [source] = recipe.sources;
+    assertSourceWithDetails(source);
+
+    expect(source).not.toHaveProperty("stockGate");
+    expect(source.visibility).toStrictEqual({
+      conditions: [
+        { questId: "repair_the_general_store", type: "questAvailable" },
+        { level: 10, skillId: "cooking", type: "skillLevel" },
+      ],
+      type: "and",
     });
   });
 
@@ -910,15 +1104,15 @@ describe("assignEntityVisibility — recipes", () => {
           name: "Test Recipe",
           sources: [
             {
-              type: "store",
               stockGate: {
-                type: "or",
                 conditions: [
-                  { type: "questCompleted", questId: "repair_the_general_store" as QuestId },
-                  { type: "mineFloor", floor: 5 },
+                  { questId: "repair_the_general_store" as QuestId, type: "questCompleted" },
+                  { floor: 5, type: "mineFloor" },
                 ],
+                type: "or",
               },
               storeId: "general" as StoreId,
+              type: "store",
             },
           ],
         },
@@ -928,28 +1122,35 @@ describe("assignEntityVisibility — recipes", () => {
       ...trackerData.stores,
       ["general" as StoreId]: { name: "General" },
     };
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    const recipe = trackerData.recipes["or_gated_dish" as RecipeId];
-    expect(recipe.visibility).toEqual({
-      type: "or",
-      conditions: [
-        { type: "questCompleted", questId: "repair_the_general_store" },
-        { type: "mineFloor", floor: 5 },
-      ],
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
     });
-    const source = recipe.sources?.[0];
-    assert(source);
-    assertSourceWithDetails(source);
-    expect(source).not.toHaveProperty("stockGate");
-    expect(source.visibility).toEqual({
-      type: "or",
+    const recipe = trackerData.recipes["or_gated_dish" as RecipeId];
+
+    expect(recipe.visibility).toStrictEqual({
       conditions: [
-        { type: "questAvailable", questId: "repair_the_general_store" },
-        { type: "mineFloor", floor: 5 },
+        { questId: "repair_the_general_store", type: "questCompleted" },
+        { floor: 5, type: "mineFloor" },
       ],
+      type: "or",
+    });
+
+    const [source] = recipe.sources;
+    assertSourceWithDetails(source);
+
+    expect(source).not.toHaveProperty("stockGate");
+    expect(source.visibility).toStrictEqual({
+      conditions: [
+        { questId: "repair_the_general_store", type: "questAvailable" },
+        { floor: 5, type: "mineFloor" },
+      ],
+      type: "or",
     });
   });
+});
 
+describe("assignEntityVisibility: recipes: alternative sources", () => {
   it("takes the weakest (or-combined) condition across multiple sources", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -957,13 +1158,17 @@ describe("assignEntityVisibility — recipes", () => {
           name: "Test Recipe",
           sources: [
             { type: "default" },
-            { type: "quest", questId: "some_quest" as QuestId, questType: "story_quests" as never },
+            { questId: "some_quest" as QuestId, questType: "story_quests" as never, type: "quest" },
           ],
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
     const recipe = trackerData.recipes["multi_source" as RecipeId];
+
     expect(recipe.visibility).toBeUndefined();
   });
 });
@@ -987,10 +1192,14 @@ describe("assignEntityVisibility — animals", () => {
         animals: { horse: { core: { requirements: { repaired_haydens_farm: true } } } },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, fiddle, makeQuestChains({}));
-    expect(trackerData.animals["horse" as AnimalId].visibility).toEqual({
-      type: "questCompleted",
+    assignEntityVisibility(trackerData, fiddle, {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
+    expect(trackerData.animals["horse" as AnimalId].visibility).toStrictEqual({
       questId: "repair_haydens_barn",
+      type: "questCompleted",
     });
   });
 
@@ -999,7 +1208,11 @@ describe("assignEntityVisibility — animals", () => {
       animals: { chicken: { cosmetics: {}, name: "Chicken", variantTiers: [] } },
     });
     const fiddle = makeFiddle({ ranching: { animals: { chicken: { core: {} } } } });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, fiddle, makeQuestChains({}));
+    assignEntityVisibility(trackerData, fiddle, {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
     expect(trackerData.animals["chicken" as AnimalId].visibility).toBeUndefined();
   });
 });
@@ -1011,20 +1224,24 @@ describe("assignEntityVisibility — cosmetics", () => {
         fancy_hat: {
           name: "Fancy Hat",
           slot: "head",
-          sources: [{ type: "store", storeId: "wheedle" }],
+          sources: [{ storeId: "wheedle", type: "store" }],
         },
       },
       stores: {
         wheedle: {
           name: "Wheedle",
-          visibility: { type: "questCompleted", questId: "upgrade_the_saturday_market" as QuestId },
+          visibility: { questId: "upgrade_the_saturday_market" as QuestId, type: "questCompleted" },
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    expect(trackerData.cosmetics["fancy_hat" as CosmeticId].visibility).toEqual({
-      type: "questCompleted",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
+    expect(trackerData.cosmetics["fancy_hat" as CosmeticId].visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market",
+      type: "questCompleted",
     });
   });
 
@@ -1036,20 +1253,24 @@ describe("assignEntityVisibility — cosmetics", () => {
           slot: "head",
           sources: [
             {
+              availability: { level: 30, skillId: "combat", type: "skillLevel" },
               type: "forage",
-              availability: { type: "skillLevel", level: 30, skillId: "combat" },
             },
           ],
         },
       },
     });
 
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
 
     const cosmetic = trackerData.cosmetics["veteran_hat" as CosmeticId];
-    expect(cosmetic.visibility).toEqual({ type: "skillLevel", level: 30, skillId: "combat" });
-    expect(cosmetic.sources?.[0]).toMatchObject({
-      visibility: { type: "skillLevel", level: 30, skillId: "combat" },
+
+    expect(cosmetic.visibility).toStrictEqual({ level: 30, skillId: "combat", type: "skillLevel" });
+    expect(cosmetic.sources[0]).toMatchObject({
+      visibility: { level: 30, skillId: "combat", type: "skillLevel" },
     });
   });
 });
@@ -1065,10 +1286,11 @@ describe("assignEntityVisibility — spells", () => {
     const cutsceneMap: CutsceneQuestMap = {
       post_water_seal: { phase: "completed", questId: "the_water_tablet" as QuestId },
     };
-    assignEntityVisibility(trackerData, cutsceneMap, fiddle, makeQuestChains({}));
-    expect(trackerData.mines.spells["summon_rain" as SpellId].visibility).toEqual({
-      type: "questCompleted",
+    assignEntityVisibility(trackerData, fiddle, { cutsceneMap, questChains: makeQuestChains({}) });
+
+    expect(trackerData.mines.spells["summon_rain" as SpellId].visibility).toStrictEqual({
       questId: "the_water_tablet",
+      type: "questCompleted",
     });
   });
 
@@ -1077,21 +1299,25 @@ describe("assignEntityVisibility — spells", () => {
       mines: { spells: { full_restore: { name: "Full Restore", sources: [] } } },
     });
 
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
 
     const spell = trackerData.mines.spells["full_restore" as SpellId];
-    expect(spell.visibility).toEqual({ type: "mineFloor", floor: 10 });
-    expect(spell.sources).toEqual([
+
+    expect(spell.visibility).toStrictEqual({ floor: 10, type: "mineFloor" });
+    expect(spell.sources).toStrictEqual([
       {
-        type: "mine_floor",
         floor: 10,
-        visibility: { type: "mineFloor", floor: 10 },
+        type: "mine_floor",
+        visibility: { floor: 10, type: "mineFloor" },
       },
     ]);
   });
 });
 
-describe("assignEntityVisibility — quests", () => {
+describe("assignEntityVisibility: quests: quest types", () => {
   it("gates a heart quest behind villagerKnown, heartLevel, and the prerequisite quest", () => {
     const trackerData = makeTrackerData({
       quests: { heart: { bird_song: { name: "Bird Song" } } },
@@ -1108,14 +1334,18 @@ describe("assignEntityVisibility — quests", () => {
         ],
       } as never,
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), questChains);
-    expect(trackerData.quests.heart["bird_song" as QuestId].visibility).toEqual({
-      type: "and",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains,
+    });
+
+    expect(trackerData.quests.heart["bird_song" as QuestId].visibility).toStrictEqual({
       conditions: [
         { type: "villagerKnown", villagerId: "ryis" },
-        { type: "heartLevel", level: 4, villagerId: "ryis" },
-        { type: "questCompleted", questId: "bird_song_prereq" },
+        { level: 4, type: "heartLevel", villagerId: "ryis" },
+        { questId: "bird_song_prereq", type: "questCompleted" },
       ],
+      type: "and",
     });
   });
 
@@ -1131,17 +1361,21 @@ describe("assignEntityVisibility — quests", () => {
     const questChains = makeQuestChains({
       crown: ["first_crown_quest", "second_crown_quest"] as never,
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), questChains);
-    expect(trackerData.quests.crown["first_crown_quest" as QuestId].visibility).toEqual({
-      type: "renownLevel",
-      level: CROWN_QUEST_RENOWN_LEVEL,
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains,
     });
-    expect(trackerData.quests.crown["second_crown_quest" as QuestId].visibility).toEqual({
-      type: "and",
+
+    expect(trackerData.quests.crown["first_crown_quest" as QuestId].visibility).toStrictEqual({
+      level: CROWN_QUEST_RENOWN_LEVEL,
+      type: "renownLevel",
+    });
+    expect(trackerData.quests.crown["second_crown_quest" as QuestId].visibility).toStrictEqual({
       conditions: [
-        { type: "renownLevel", level: CROWN_QUEST_RENOWN_LEVEL },
-        { type: "questCompleted", questId: "first_crown_quest" },
+        { level: CROWN_QUEST_RENOWN_LEVEL, type: "renownLevel" },
+        { questId: "first_crown_quest", type: "questCompleted" },
       ],
+      type: "and",
     });
   });
 
@@ -1154,10 +1388,14 @@ describe("assignEntityVisibility — quests", () => {
         deliver_the_goods: { predicate: "completed_quest", value: "repair_the_bridge" },
       } as never,
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), questChains);
-    expect(trackerData.quests.fetch["deliver_the_goods" as QuestId].visibility).toEqual({
-      type: "questCompleted",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains,
+    });
+
+    expect(trackerData.quests.fetch["deliver_the_goods" as QuestId].visibility).toStrictEqual({
       questId: "repair_the_bridge",
+      type: "questCompleted",
     });
   });
 
@@ -1168,7 +1406,11 @@ describe("assignEntityVisibility — quests", () => {
     const questChains = makeQuestChains({
       story: { crafting_tutorial: { prerequisites: [] } } as never,
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), questChains);
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains,
+    });
+
     expect(trackerData.quests.story["crafting_tutorial" as QuestId].visibility).toBeUndefined();
   });
 
@@ -1179,13 +1421,31 @@ describe("assignEntityVisibility — quests", () => {
     const questChains = makeQuestChains({
       story: { repair_the_mill: { prerequisites: ["prior_quest" as QuestId] } } as never,
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), questChains);
-    expect(trackerData.quests.story["repair_the_mill" as QuestId].visibility).toEqual({
-      type: "questCompleted",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains,
+    });
+
+    expect(trackerData.quests.story["repair_the_mill" as QuestId].visibility).toStrictEqual({
       questId: "prior_quest",
+      type: "questCompleted",
     });
   });
+});
 
+const rankThresholds = (starts: number[], start: number, index: number) => ({
+  levels: { end: (starts.at(index + 1) ?? start + 1) - 1, start },
+});
+
+const expectedRankGate = (id: string, gate: { level: number; type: string }) =>
+  id === "ruby"
+    ? {
+        conditions: [{ questId: "prior_quest", type: "questCompleted" }, gate],
+        type: "and",
+      }
+    : gate;
+
+describe("assignEntityVisibility: quests: rank boundaries", () => {
   it("reveals rank quests at the preceding rank while retaining other prerequisites", () => {
     const starts = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
     const ids = [
@@ -1206,27 +1466,25 @@ describe("assignEntityVisibility — quests", () => {
       quests: { story },
       renown: {
         rewards: [],
-        townRanks: starts.map((start, index) => ({
-          levels: { start, end: starts[index + 1] === undefined ? start : starts[index + 1] - 1 },
-        })),
+        townRanks: starts.map((start, index) => rankThresholds(starts, start, index)),
       },
     });
     const questChains = makeQuestChains({
       story: { reach_ruby: { prerequisites: ["prior_quest" as QuestId] } } as never,
     });
 
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), questChains);
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains,
+    });
 
     expect(Object.keys(trackerData.quests.story)).toHaveLength(9);
+
     for (const [index, id] of ids.entries()) {
-      const gate = { type: "renownLevel", level: starts[index + 1] };
-      expect(trackerData.quests.story[`reach_${id}` as QuestId].visibility).toEqual(
-        id === "ruby"
-          ? {
-              type: "and",
-              conditions: [{ type: "questCompleted", questId: "prior_quest" }, gate],
-            }
-          : gate,
+      const gate = { level: starts[index + 1], type: "renownLevel" };
+
+      expect(trackerData.quests.story[`reach_${id}` as QuestId].visibility).toStrictEqual(
+        expectedRankGate(id, gate),
       );
     }
   });
@@ -1237,16 +1495,20 @@ describe("assignEntityVisibility — quests", () => {
       renown: {
         rewards: [],
         townRanks: [
-          { levels: { start: 0, end: 6 } },
-          { levels: { start: 7, end: 19 } },
-          { levels: { start: 20, end: 20 } },
+          { levels: { end: 6, start: 0 } },
+          { levels: { end: 19, start: 7 } },
+          { levels: { end: 20, start: 20 } },
         ],
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    expect(trackerData.quests.story["rank_quest" as QuestId].visibility).toEqual({
-      type: "renownLevel",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
+    expect(trackerData.quests.story["rank_quest" as QuestId].visibility).toStrictEqual({
       level: 7,
+      type: "renownLevel",
     });
   });
 
@@ -1255,12 +1517,16 @@ describe("assignEntityVisibility — quests", () => {
       quests: { story: { rank_quest: { sources: [], townRankLevel: level } } },
       renown: {
         rewards: [],
-        townRanks: [{ levels: { start: 0, end: 9 } }, { levels: { start: 10, end: 19 } }],
+        townRanks: [{ levels: { end: 9, start: 0 } }, { levels: { end: 19, start: 10 } }],
       },
     });
+
     expect(() => {
-      assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    }).toThrow(/rank_quest.*preceding.*rank/);
+      assignEntityVisibility(trackerData, makeFiddle({}), {
+        cutsceneMap: emptyCutsceneMap,
+        questChains: makeQuestChains({}),
+      });
+    }).toThrow(/rank_quest.*preceding.*rank/u);
   });
 });
 
@@ -1273,18 +1539,24 @@ describe("assignEntityVisibility — mount appearances", () => {
             sources: [{ type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" }],
           },
           mistmare: {
-            sources: [{ type: "horse_statue", cost: 100, questId: "find_the_weathervane" }],
+            sources: [{ cost: 100, questId: "find_the_weathervane", type: "horse_statue" }],
           },
         },
         perks: {},
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    const gate = { type: "questAvailable", questId: "find_the_weathervane" };
-    expect(trackerData.mount.appearances["mistmare" as MountAppearanceId].visibility).toEqual(gate);
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+    const gate = { questId: "find_the_weathervane", type: "questAvailable" };
+
+    expect(trackerData.mount.appearances["mistmare" as MountAppearanceId].visibility).toStrictEqual(
+      gate,
+    );
     expect(
       trackerData.mount.appearances["giant_chicken_gold" as MountAppearanceId].visibility,
-    ).toEqual(gate);
+    ).toStrictEqual(gate);
   });
 
   it("hides the Mistmare's perks until the Mistmare itself is revealed", () => {
@@ -1292,20 +1564,24 @@ describe("assignEntityVisibility — mount appearances", () => {
       mount: {
         appearances: {
           mistmare: {
-            sources: [{ type: "horse_statue", cost: 100, questId: "find_the_weathervane" }],
+            sources: [{ cost: 100, questId: "find_the_weathervane", type: "horse_statue" }],
           },
         },
         perks: {
           horsepower: {
-            sources: [{ type: "horse_statue", cost: 200, mountAppearanceId: "mistmare" }],
+            sources: [{ cost: 200, mountAppearanceId: "mistmare", type: "horse_statue" }],
           },
         },
       },
     });
-    assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    expect(trackerData.mount.perks["horsepower" as PerkId].visibility).toEqual({
-      type: "questAvailable",
+    assignEntityVisibility(trackerData, makeFiddle({}), {
+      cutsceneMap: emptyCutsceneMap,
+      questChains: makeQuestChains({}),
+    });
+
+    expect(trackerData.mount.perks["horsepower" as PerkId].visibility).toStrictEqual({
       questId: "find_the_weathervane",
+      type: "questAvailable",
     });
   });
 });

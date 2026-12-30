@@ -1,30 +1,53 @@
+import type { SourceChecklistRow } from "#lib/controllers/source-checklist/checklist-row.js";
 import { trackerData } from "#lib/data/index.js";
 import { animalNameId, getName, nameCollator } from "#lib/data/names.js";
 import { isDoableToday } from "#lib/engine/availability.js";
+import type { ProgressContext } from "#lib/engine/progress.js";
 import { recipePlacements } from "#lib/engine/projections/recipes.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
 import { ledgerPlacement } from "#lib/presentation/ledger.js";
-import { recordEntries } from "#lib/utils/record.js";
-
-import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
-import type { ProgressContext } from "#lib/engine/progress.js";
 import type { LedgerPlacement } from "#lib/presentation/ledger.js";
 import type { LocaleCode } from "#lib/types/locale.js";
-import type { CosmeticSlot, QuestType } from "#lib/types/tracker-data.js";
+import type { CosmeticSlot, ItemId, QuestType } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { recordEntries } from "#lib/utils/record.js";
 
-export type LedgerCategory = "animals" | "cosmetics" | "museum" | "quests" | "recipes";
+type LedgerCategory = "animals" | "cosmetics" | "museum" | "quests" | "recipes";
 
 type CategoryRow = LedgerPlacement & SourceChecklistRow;
 
-export interface CategorySection {
-  id: string;
-  name: string;
-  progress: { completed: number; total: number };
-  rows: CategoryRow[];
-  spoilered?: boolean;
-  subsections?: CategorySection[];
+interface CategorySection {
+  readonly id: string;
+  readonly name: string;
+  readonly progress: { readonly completed: number; readonly total: number };
+  readonly rows: readonly CategoryRow[];
+  readonly spoilered?: boolean;
+  readonly subsections?: readonly CategorySection[];
+}
+
+interface SectionHeading {
+  readonly gate?: VisibilityCondition;
+  readonly id: string;
+  readonly name: string;
+}
+
+interface Named {
+  readonly name: string;
+}
+
+/** What a category's sections are built from & with. */
+interface SectionBuilder {
+  readonly byId: ReadonlyMap<string, CategoryRow>;
+  readonly compare: (left: Named, right: Named) => number;
+  readonly group: (heading: SectionHeading, rows: readonly CategoryRow[]) => CategorySection;
+  readonly locale: LocaleCode;
+  /** A section whose rows are those of its subsections. */
+  readonly parent: (
+    heading: SectionHeading,
+    subsections: readonly CategorySection[],
+  ) => CategorySection;
+  readonly rows: readonly CategoryRow[];
 }
 
 const slotLabels: Partial<Record<CosmeticSlot, () => string>> = {
@@ -46,60 +69,64 @@ const animalLabels = {
   petSkins: () => "Pet skins",
 };
 
-function questLabel(type: QuestType, locale: LocaleCode): string {
+const questLabel = (type: QuestType, locale: LocaleCode): string => {
   switch (type) {
-    case "cooking":
+    case "cooking": {
       return getName("ui", "cooking_challenges", locale);
-    case "crown":
+    }
+    case "crown": {
       return getName("ui", "crown_requests", locale);
-    case "fetch":
+    }
+    case "fetch": {
       return "Fetch quests";
-    case "heart":
+    }
+    case "heart": {
       return getName("ui", "heart_quests", locale);
-    case "mission":
+    }
+    case "mission": {
       return getName("ui", "mission_quests", locale);
-    case "story":
+    }
+    case "story": {
       return getName("ui", "story_quests", locale);
+    }
   }
-}
+};
 
-export function categorySections(
-  category: LedgerCategory,
-  entries: readonly SourceChecklistRow[],
+/**
+ * The section handles species and quest-type gates. A revealed section still covers entries with
+ * their own unmet gates and the check-off still uses the original visibility condition.
+ */
+const ownGate = (entry: SourceChecklistRow): undefined | VisibilityCondition => {
+  if (entry.category === "quests") {
+    return entry.questVisibility;
+  }
+  return entry.reportCategory === "animal-variants" || entry.reportCategory === "animal-cosmetics"
+    ? undefined
+    : entry.visibility;
+};
+
+const toCategoryRow = (entry: SourceChecklistRow, ctx: ProgressContext): CategoryRow => ({
+  ...entry,
+  ...ledgerPlacement(entry.sources, ctx, {
+    completed: entry.completed,
+    doable: entry.obtainable && entry.locked !== true && isDoableToday(entry, ctx),
+    spoilered:
+      entry.spoilered === true || !isConditionVisible(ownGate(entry), ctx.progressionState),
+  }),
+});
+
+const createSectionBuilder = (
+  rows: readonly CategoryRow[],
   ctx: ProgressContext,
   locale: LocaleCode,
-): CategorySection[] {
+): SectionBuilder => {
   const collator = nameCollator(locale);
-  const compare = (a: { name: string }, b: { name: string }) => collator.compare(a.name, b.name);
-  const visibility = ctx.progressionState;
-  const rows = entries.map((entry): CategoryRow => {
-    // The section handles species and quest-type gates. A revealed section still covers entries
-    // with their own unmet gates and the check-off still uses the original visibility condition.
-    let ownGate = entry.visibility;
-    if (entry.category === "quests") ownGate = entry.questVisibility;
-    if (entry.reportCategory === "animal-variants" || entry.reportCategory === "animal-cosmetics") {
-      ownGate = undefined;
-    }
-    return {
-      ...entry,
-      ...ledgerPlacement(entry.sources, ctx, visibility, {
-        completed: entry.completed,
-        doable: entry.obtainable && !entry.locked && isDoableToday(entry, ctx),
-        spoilered: entry.spoilered === true || !isConditionVisible(ownGate, visibility),
-      }),
-      sources: entry.sources,
-    };
-  });
-  const byId = new Map(rows.map((row) => [row.id, row]));
+  const compare = (left: Named, right: Named): number => collator.compare(left.name, right.name);
 
-  function group(
-    id: string,
-    name: string,
-    placements: readonly (CategoryRow | undefined)[],
-    subsections?: CategorySection[],
-    gate?: VisibilityCondition,
-  ): CategorySection {
-    const members = placements.filter((row) => row !== undefined);
+  const group = (
+    { gate, id, name }: SectionHeading,
+    members: readonly CategoryRow[],
+  ): CategorySection => {
     const obtainable = members.filter((row) => row.obtainable);
     return {
       id,
@@ -109,142 +136,174 @@ export function categorySections(
         total: obtainable.length,
       },
       rows: members,
-      spoilered: !isConditionVisible(gate, visibility),
-      subsections: subsections?.filter((section) => section.rows.length > 0).toSorted(compare),
+      spoilered: !isConditionVisible(gate, ctx.progressionState),
     };
-  }
+  };
 
-  function parent(
-    id: string,
-    name: string,
-    subsections: CategorySection[],
-    gate?: VisibilityCondition,
-  ) {
-    return group(
-      id,
-      name,
-      subsections.flatMap((section) => section.rows),
-      subsections,
-      gate,
+  return {
+    byId: new Map(rows.map((row) => [row.id, row])),
+    compare,
+    group,
+    locale,
+    parent: (heading, subsections) => ({
+      ...group(
+        heading,
+        subsections.flatMap((section) => section.rows),
+      ),
+      subsections: subsections.filter((section) => section.rows.length > 0).toSorted(compare),
+    }),
+    rows,
+  };
+};
+
+const museumSections = ({
+  byId,
+  compare,
+  group,
+  locale,
+  parent,
+}: SectionBuilder): CategorySection[] =>
+  recordEntries(trackerData.museum).map(([id, wing]) =>
+    parent(
+      { id, name: getName("museum_wings", id, locale) },
+      recordEntries(wing.sets).map(([setId, set]) =>
+        group(
+          { id: `${id}-${setId}`, name: getName("museum_wings", `${id}/sets/${setId}`, locale) },
+          set.items.flatMap((item) => byId.get(item) ?? []).toSorted(compare),
+        ),
+      ),
+    ),
+  );
+
+const farmAnimalSections = ({
+  compare,
+  group,
+  locale,
+  parent,
+  rows,
+}: SectionBuilder): CategorySection[] =>
+  recordEntries(trackerData.animals).map(([id, animal]) => {
+    const members = rows.filter((row) => row.id.startsWith(`${id}/`));
+    return parent(
+      {
+        gate: animal.visibility,
+        id,
+        name: getName("animals", animalNameId(id, "core"), locale),
+      },
+      [
+        group(
+          { id: `${id}-colors`, name: animalLabels.colors() },
+          members.filter((row) => row.reportCategory === "animal-variants"),
+        ),
+        group(
+          { id: `${id}-cosmetics`, name: animalLabels.cosmetics() },
+          members.filter((row) => row.reportCategory === "animal-cosmetics").toSorted(compare),
+        ),
+      ],
     );
-  }
+  });
 
-  function sections(): CategorySection[] {
-    switch (category) {
-      case "museum":
-        return recordEntries(trackerData.museum).map(([id, wing]) =>
-          parent(
-            id,
-            getName("museum_wings", id, locale),
-            recordEntries(wing.sets).map(([setId, set]) =>
-              group(
-                `${id}-${setId}`,
-                getName("museum_wings", `${id}/sets/${setId}`, locale),
-                set.items
-                  .map((item) => byId.get(item))
-                  .toSorted((a, b) => (a && b ? compare(a, b) : 0)),
-              ),
-            ),
-          ),
-        );
-      case "animals": {
-        const animals = recordEntries(trackerData.animals).map(([id, animal]) => {
-          const members = rows.filter((row) => row.id.startsWith(`${id}/`));
-          return parent(
-            id,
-            getName("animals", animalNameId(id, "core"), locale),
-            [
-              group(
-                `${id}-colors`,
-                animalLabels.colors(),
-                members.filter((row) => row.reportCategory === "animal-variants"),
-              ),
-              group(
-                `${id}-cosmetics`,
-                animalLabels.cosmetics(),
-                members
-                  .filter((row) => row.reportCategory === "animal-cosmetics")
-                  .toSorted(compare),
-              ),
-            ],
-            animal.visibility,
-          );
-        });
-        return [
-          ...animals,
-          parent("mount", getName("ui", "mount", locale), [
-            group(
-              "mount-appearances",
-              animalLabels.appearances(),
-              rows.filter((row) => row.reportCategory === "mount-appearance").toSorted(compare),
-            ),
-            group(
-              "mount-perks",
-              animalLabels.perks(),
-              rows.filter((row) => row.reportCategory === "mount-perk").toSorted(compare),
-            ),
-          ]),
-          group(
-            "pet-cosmetics",
-            animalLabels.petCosmetics(),
-            rows.filter((row) => row.reportCategory === "pet-cosmetic"),
-          ),
-          group(
-            "pet-skins",
-            animalLabels.petSkins(),
-            rows.filter((row) => row.reportCategory === "pet-skin"),
-          ),
-        ];
-      }
-      case "cosmetics":
-        return recordEntries(trackerData.cosmeticSlots).map(([id, { subCategories }]) => {
-          const slotRows = recordEntries(trackerData.cosmetics).filter(
-            ([, item]) => item.slot === id,
-          );
-          const subsections = subCategories.map((sub) =>
-            group(
-              `${id}-${sub}`,
-              getName("cosmetics/subcategories", sub, locale),
-              slotRows
-                .filter(([, item]) => item.subCategory === sub)
-                .flatMap(([key]) => byId.get(key) ?? [])
-                .toSorted(compare),
-            ),
-          );
-          if (subsections.length === 1) return group(id, subsections[0].name, subsections[0].rows);
-          const label = slotLabels[id];
-          if (!label) throw new Error(`Missing heading for cosmetic slot ${id}`);
-          return parent(id, label(), subsections);
-        });
-      case "recipes":
-        return recipePlacements().map(({ categoryId, recipes }) =>
-          group(
-            categoryId,
-            getName("ui", categoryId, locale),
-            recipes
-              .flatMap(({ itemId, recipeId }) => {
-                const recipe = byId.get(recipeId);
-                return recipe
-                  ? [{ ...recipe, name: getName("items", itemId, locale), sprite: itemId }]
-                  : [];
-              })
-              .toSorted(compare),
-          ),
-        );
-      case "quests":
-        return recordEntries(trackerData.quests).map(([type]) =>
-          group(
-            type,
-            questLabel(type, locale),
-            rows.filter((row) => row.questType === type),
-            undefined,
-            trackerData.categoryVisibility[type],
-          ),
-        );
+const animalSections = (builder: SectionBuilder): CategorySection[] => {
+  const { compare, group, locale, parent, rows } = builder;
+  return [
+    ...farmAnimalSections(builder),
+    parent({ id: "mount", name: getName("ui", "mount", locale) }, [
+      group(
+        { id: "mount-appearances", name: animalLabels.appearances() },
+        rows.filter((row) => row.reportCategory === "mount-appearance").toSorted(compare),
+      ),
+      group(
+        { id: "mount-perks", name: animalLabels.perks() },
+        rows.filter((row) => row.reportCategory === "mount-perk").toSorted(compare),
+      ),
+    ]),
+    group(
+      { id: "pet-cosmetics", name: animalLabels.petCosmetics() },
+      rows.filter((row) => row.reportCategory === "pet-cosmetic"),
+    ),
+    group(
+      { id: "pet-skins", name: animalLabels.petSkins() },
+      rows.filter((row) => row.reportCategory === "pet-skin"),
+    ),
+  ];
+};
+
+const cosmeticSections = ({
+  byId,
+  compare,
+  group,
+  locale,
+  parent,
+}: SectionBuilder): CategorySection[] =>
+  recordEntries(trackerData.cosmeticSlots).map(([id, { subCategories }]) => {
+    const slotItems = recordEntries(trackerData.cosmetics).filter(([, item]) => item.slot === id);
+    const subsections = subCategories.map((sub) =>
+      group(
+        { id: `${id}-${sub}`, name: getName("cosmetics/subcategories", sub, locale) },
+        slotItems
+          .filter(([, item]) => item.subCategory === sub)
+          .flatMap(([key]) => byId.get(key) ?? [])
+          .toSorted(compare),
+      ),
+    );
+    if (subsections.length === 1) {
+      const [{ name, rows }] = subsections;
+      return group({ id, name }, rows);
     }
-  }
+    const label = slotLabels[id];
+    if (!label) {
+      throw new Error(`Missing heading for cosmetic slot ${id}`);
+    }
+    return parent({ id, name: label() }, subsections);
+  });
 
-  return inLocale(locale, sections)
+/** A recipe goes by the item it makes. */
+const namedForItem = (recipe: CategoryRow, itemId: ItemId, locale: LocaleCode): CategoryRow => ({
+  ...recipe,
+  name: getName("items", itemId, locale),
+  sprite: itemId,
+});
+
+const recipeSections = ({ byId, compare, group, locale }: SectionBuilder): CategorySection[] =>
+  recipePlacements().map(({ categoryId, recipes }) =>
+    group(
+      { id: categoryId, name: getName("ui", categoryId, locale) },
+      recipes
+        .flatMap(({ itemId, recipeId }) => {
+          const recipe = byId.get(recipeId);
+          return recipe ? [namedForItem(recipe, itemId, locale)] : [];
+        })
+        .toSorted(compare),
+    ),
+  );
+
+const questSections = ({ group, locale, rows }: SectionBuilder): CategorySection[] =>
+  recordEntries(trackerData.quests).map(([type]) =>
+    group(
+      { gate: trackerData.categoryVisibility[type], id: type, name: questLabel(type, locale) },
+      rows.filter((row) => row.questType === type),
+    ),
+  );
+
+const SECTIONS: Record<LedgerCategory, (builder: SectionBuilder) => CategorySection[]> = {
+  animals: animalSections,
+  cosmetics: cosmeticSections,
+  museum: museumSections,
+  quests: questSections,
+  recipes: recipeSections,
+};
+
+const categorySections = (
+  category: LedgerCategory,
+  entries: readonly SourceChecklistRow[],
+  { ctx, locale }: { readonly ctx: ProgressContext; readonly locale: LocaleCode },
+): CategorySection[] => {
+  const rows = entries.map((entry) => toCategoryRow(entry, ctx));
+  const builder = createSectionBuilder(rows, ctx, locale);
+  return inLocale(locale, () => SECTIONS[category](builder))
     .filter((section) => section.rows.length > 0)
-    .toSorted(compare);
-}
+    .toSorted(builder.compare);
+};
+
+export { categorySections };
+export type { CategorySection, LedgerCategory };

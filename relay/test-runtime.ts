@@ -1,34 +1,47 @@
-import { convertV4MiniflareOptions, Miniflare } from "miniflare";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
+
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import type { V4ModuleDefinition, V4SharedOptions, V4WorkerOptions } from "miniflare";
 import ts from "typescript";
 
-import type { V4ModuleDefinition, V4SharedOptions, V4WorkerOptions } from "miniflare";
+const TEST_ADMIN = "placeholder-admin-token-for-local-tests";
+const TEST_ORIGIN = "https://relay.mistria.fyi";
 
-export const TEST_ADMIN = "placeholder-admin-token-for-local-tests";
-export const TEST_ORIGIN = "https://relay.mistria.fyi";
+/** The Worker's modules, entry first: every file here except the tests & this one. */
+const relayModuleNames = async (): Promise<string[]> => {
+  const files = await readdir(new URL(".", import.meta.url));
+  const names = files
+    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+    .map((file) => file.slice(0, -".ts".length));
+  return ["worker", ...names.filter((name) => name !== "worker" && name !== "test-runtime")];
+};
 
-export function relayTestModules(workerSuffix = ""): Promise<V4ModuleDefinition[]> {
+/** The Worker's modules, transpiled. `suffixes` adds test code to the end of a module, by name. */
+const relayTestModules = async (
+  suffixes: Partial<Record<string, string>> = {},
+): Promise<V4ModuleDefinition[]> => {
+  const names = await relayModuleNames();
   return Promise.all(
-    ["worker", "wire"].map(async (name) => {
+    names.map(async (name) => {
       const source = await readFile(new URL(`${name}.ts`, import.meta.url), "utf8");
       const { outputText } = ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2024 },
       });
       return {
-        type: "ESModule",
-        contents: name === "worker" ? outputText + workerSuffix : outputText,
+        contents: outputText + (suffixes[name] ?? ""),
         path: `${name}.js`,
+        type: "ESModule",
       };
     }),
   );
-}
+};
 
-export function relayTestRuntime(
+const relayTestRuntime = (
   modules: V4ModuleDefinition[],
   options: Pick<V4SharedOptions, "resourcePersistencePath"> &
     Pick<V4WorkerOptions, "durableObjects" | "outboundService"> = {},
-): Miniflare {
-  return new Miniflare(
+): Miniflare =>
+  new Miniflare(
     convertV4MiniflareOptions({
       bindings: {
         ADMIN_TOKEN: TEST_ADMIN,
@@ -52,11 +65,11 @@ export function relayTestRuntime(
       ...options,
     }),
   );
-}
 
 /** The real client transport, with the address Cloudflare would add at the edge. */
-export function relayTestFetch(runtime: Miniflare, ip: string): typeof fetch {
-  return async (input, init) => {
+const relayTestFetch =
+  (runtime: Miniflare, ip: string): typeof fetch =>
+  async (input, init) => {
     const request = new Request(input, init);
     request.headers.set("CF-Connecting-IP", ip);
     const response = await runtime.dispatchFetch(request.url, {
@@ -67,4 +80,5 @@ export function relayTestFetch(runtime: Miniflare, ip: string): typeof fetch {
     } as Parameters<Miniflare["dispatchFetch"]>[1]);
     return response as unknown as Response;
   };
-}
+
+export { relayTestFetch, relayTestModules, relayTestRuntime, TEST_ADMIN, TEST_ORIGIN };

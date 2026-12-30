@@ -2,16 +2,15 @@
   import LedgerRow from "#lib/components/ledger/ledger-row.svelte";
   import SpoilerGuardDialog from "#lib/components/spoiler-guard-dialog.svelte";
   import { createRowCheckOff } from "#lib/controllers/check-off.svelte.js";
+  import type { SourceChecklistRow } from "#lib/controllers/source-checklist/checklist-row.js";
   import { captureUndoFocus, showUndoToast } from "#lib/effects/undo-toast.js";
   import { isDoableToday } from "#lib/engine/availability.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { ledgerPlacement, ledgerShelf } from "#lib/presentation/ledger.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-
-  import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
   import type { LocaleCode } from "#lib/types/locale.js";
 
   let {
@@ -32,7 +31,7 @@
       const context = userState.progressContext;
       return {
         placement: {
-          ...ledgerPlacement(sources, context, context.progressionState, {
+          ...ledgerPlacement(sources, context, {
             completed: row.completed,
             doable: isDoableToday({ sources, visibility: row.visibility }, context),
             spoilered: !isConditionVisible(row.visibility, context.progressionState),
@@ -44,24 +43,24 @@
     }),
   );
 
-  function toggle(row: SourceChecklistRow, covered: boolean): void {
+  const toggle = (row: SourceChecklistRow, covered: boolean): void => {
     const focus = captureUndoFocus();
     checkOff.run({
       category: row.category,
       covered,
       finish: (undo) => {
         const completed = !row.completed;
-        showUndoToast(row.name, completed, undo, covered, focus);
+        showUndoToast(row.name, completed, { covered, focus, onUndo: undo });
         return completed;
       },
-      hold: () => undefined,
+      hold: () => {},
       id: row.key,
       name: row.name,
       needsGuard: !row.completed && !isConditionVisible(row.visibility, userState.progressionState),
       toggle: row.toggle,
       visibility: row.visibility,
     });
-  }
+  };
 </script>
 
 <SpoilerGuardDialog guard={checkOff.guard} />

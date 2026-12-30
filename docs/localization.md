@@ -140,7 +140,7 @@ formatters receive the destination locale, and the small error catalog is bundle
 without a successful catalog load. The game vocabulary still uses its separate name chunks.
 
 Acquisition sources ("Purchase from the General Store (after repairing)") are sentences assembled
-from game names, and parts of them can be spoilered or gated behind progress. `source-segments.ts`
+from game names, and parts of them can be spoilered or gated behind progress. `source-segments/`
 writes each complete sentence in source, and `fillMessage` fills its placeholders with segments
 rather than plain text: it passes private-use markers into the message, then splits the result at
 the markers, so each locale's word order decides where a gated name lands. A message that drops a
@@ -160,8 +160,9 @@ Korean, & Chinese.
 
 Most names come from game-translated chunks. Farm animals use `animals` `<id>/core`, museum wings
 use `museum_wings`, and locations use `locations` (`locations/<id>/name`). Processing stations such
-as apiaries use item names. Crafting station labels are extracted from `source-segments.ts`. The
-game leaves some source names untranslated or unnamed, so `source-names.ts` fills the gaps:
+as apiaries use item names. Crafting station labels are extracted from
+`source-segments/fixed-labels.ts`. The game leaves some source names untranslated or unnamed, so
+`source-names.ts` fills the gaps:
 
 - **Monsters:** the game has no full monster name. Since 1.0.7 a `pets.toml` variant carries only a
   bare qualifier (“Copper”, “Default”) shown under its pet kind, and three monsters have no variant.
@@ -214,11 +215,12 @@ with its text in all eight locales. Compare entries by context: for example,
 `misc_local/select_cosmetic` is the customization menu label.
 
 The command reads the extracted tables in `pipeline/input/vX.Y.Z/assets/localization/` for
-`CURRENT_GAME_VERSION`. It prints “(missing)” for absent or blank translations. The English is the
-text cached for translation, so it can differ from the latest English in `fiddle/`. If a locale used
-different English from the displayed match, the command prints that source beneath its translation.
-The command writes no files. If the tables are missing, see
-[Pipeline setup](../pipeline/README.md#setup--commands).
+`CURRENT_GAME_VERSION`. From 1.0.9 the game ships no English source caches, so the command searches
+the newest shared release that has them and says which one. It prints “(missing)” for absent or
+blank translations. The English is the text cached for translation, so it can differ from the latest
+English in `fiddle/`. If a locale used different English from the displayed match, the command
+prints that source beneath its translation. The command writes no files. If the tables are missing,
+see [Pipeline setup](../pipeline/README.md#setup--commands).
 
 1. Write the English where it appears. Svelte components and routes are scanned by default. Name new
    TypeScript helpers that format copy in the current UI locale `*-messages.ts` under `src/lib` or
@@ -277,9 +279,9 @@ Each locale's target, as established from the game's own strings:
   Entrar).
 - **`fr` is France French**, not Quebec. The game uses myrtille, not bleuet; e-mail is fine.
 - **`zh-Hant` is Taiwan Traditional Chinese** (`zh-TW` usage), not Hong Kong. The game's strings use
-  Taiwan vocabulary throughout (馬鈴薯, 起司, 巧克力, 鮭魚, 高麗菜) and Taiwan standard glyphs
-  (線, 為, 麵, not 綫, 爲, 麪), with no Cantonese or Hong Kong terms. When machine-translating,
-  prompt for Taiwan usage explicitly, then check the output for Mainland terms that survive script
+  Taiwan vocabulary throughout (馬鈴薯, 起司, 巧克力, 鮭魚, 高麗菜) and Taiwan standard glyphs (線,
+  為, 麵, not 綫, 爲, 麪), with no Cantonese or Hong Kong terms. When machine-translating, prompt
+  for Taiwan usage explicitly, then check the output for Mainland terms that survive script
   conversion:
 
   | Avoid (Mainland or HK) | Use (Taiwan)           |
@@ -349,6 +351,16 @@ Extraction can miss strings assembled dynamically, passed from unscanned scripts
 heuristics. Check the extracted references after changing display text. CI checks completeness and
 structure; it can’t tell whether a translation is correct or whether an English game-data field
 should have come from a name chunk.
+
+Run `pnpm exec playwright test --config playwright.localization.config.ts` to audit Japanese and
+Russian copy in a production build. It scans every public page after hydration and exercises quick
+settings, spoiler confirmations, feedback validation, empty search, and computer sync status. It
+reports unapproved Latin text in painted copy, `aria-label`, `title`, `placeholder`, and `alt`.
+Verbatim elements such as `code` and `kbd` are excluded.
+
+Keep exceptions literal and document why each is needed in
+[`allowed-latin.ts`](../tests/localization/allowed-latin.ts). Append `--grep 'ja.*route /almanac'`
+to rerun one route. The suite builds the current checkout by default and runs locally on demand.
 
 ## Fonts
 

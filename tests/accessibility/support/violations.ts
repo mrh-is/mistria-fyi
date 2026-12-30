@@ -1,14 +1,14 @@
 import type { ImpactValue, Result } from "axe-core";
 
-export type AccessibilityTheme = "dark" | "light";
+type AccessibilityTheme = "dark" | "light";
 
-export interface AxeAssessment {
+interface AxeAssessment {
   failures: AxeFinding[];
   reported: AxeFinding[];
   staleExceptions: AxeException[];
 }
 
-export interface AxeException extends AxeRunContext {
+interface AxeException extends AxeRunContext {
   date: string;
   impact: Exclude<ImpactValue, null>;
   rationale: string;
@@ -18,39 +18,38 @@ export interface AxeException extends AxeRunContext {
   trackingIssue: string;
 }
 
-export interface AxeFinding extends AxeRunContext {
+interface AxeFinding extends AxeRunContext {
   description: string;
   failureSummary: string;
   help: string;
   helpUrl: string;
-  impact: ImpactValue;
+  impact: ImpactValue | undefined;
   rule: string;
   target: string;
 }
 
-export interface AxeRunContext {
+interface AxeRunContext {
   route: string;
   state: string;
   theme: AccessibilityTheme;
 }
 
-export function flattenAxeViolations(violations: Result[], context: AxeRunContext): AxeFinding[] {
-  return violations.flatMap((violation) =>
+const flattenAxeViolations = (violations: Result[], context: AxeRunContext): AxeFinding[] =>
+  violations.flatMap((violation) =>
     violation.nodes.map((node) => ({
       ...context,
       description: violation.description,
       failureSummary: node.failureSummary ?? "No failure summary was provided.",
       help: violation.help,
       helpUrl: violation.helpUrl,
-      impact: node.impact ?? violation.impact ?? null,
+      impact: node.impact ?? violation.impact,
       rule: violation.id,
       target: formatTarget(node.target),
     })),
   );
-}
 
-export function formatAxeFailures(assessment: AxeAssessment): string {
-  return assessment.failures
+const formatAxeFailures = (assessment: AxeAssessment): string =>
+  assessment.failures
     .map((failure) =>
       [
         `route: ${failure.route}`,
@@ -63,10 +62,11 @@ export function formatAxeFailures(assessment: AxeAssessment): string {
       ].join("\n"),
     )
     .join("\n\n");
-}
 
-function formatTarget(target: Result["nodes"][number]["target"]): string {
-  return target
+const formatTarget = (target: Result["nodes"][number]["target"]): string =>
+  target
     .map((selector) => (Array.isArray(selector) ? selector.join(" -> ") : selector))
     .join(" -> ");
-}
+
+export { flattenAxeViolations, formatAxeFailures };
+export type { AccessibilityTheme, AxeAssessment, AxeException, AxeFinding, AxeRunContext };

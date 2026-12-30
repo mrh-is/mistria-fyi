@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { createRequirementContext } from "../parse/requirements.js";
-import { projectRequirements } from "./requirement-projector.js";
-
 import type { RequirementExpression } from "../parse/requirements.js";
+import { projectRequirements } from "./requirement-projector.js";
 
 const context = createRequirementContext({});
 const location = { fieldPath: "requirements", sourcePath: "fixture.toml" };
@@ -22,30 +21,33 @@ describe("native projection policies", () => {
       ["seen_cutscene", "destroy_vines_eastern_road", "quest"],
     ] as const) {
       const projected = project({ predicate, value });
+
       expect(projected.availability.type).toBe(type);
-      expect(projected.spoilerVisibility).toEqual({ type: "always" });
+      expect(projected.spoilerVisibility).toStrictEqual({ type: "always" });
     }
   });
 
   it("keeps villager discovery solely in spoiler visibility", () => {
-    expect(project({ predicate: "met_villager", value: "juniper" })).toEqual({
-      availability: { type: "gamePredicate", predicate: "met_villager", value: "juniper" },
+    expect(project({ predicate: "met_villager", value: "juniper" })).toStrictEqual({
+      availability: { predicate: "met_villager", type: "gamePredicate", value: "juniper" },
       spoilerVisibility: { type: "villagerKnown", villagerId: "juniper" },
     });
   });
 
   it("keeps empty disjunctions impossible for stock & unconcealed for spoilers", () => {
-    expect(project({ any: [] })).toEqual({
-      availability: { type: "not", condition: { type: "always" } },
+    expect(project({ any: [] })).toStrictEqual({
+      availability: { condition: { type: "always" }, type: "not" },
       spoilerVisibility: { type: "always" },
     });
   });
 
   it("retains negation for acquisition while ignoring it for spoilers", () => {
-    expect(project({ not: { predicate: "completed_quest", value: "repair_the_bridge" } })).toEqual({
+    expect(
+      project({ not: { predicate: "completed_quest", value: "repair_the_bridge" } }),
+    ).toStrictEqual({
       availability: {
+        condition: { questId: "repair_the_bridge", state: "completed", type: "quest" },
         type: "not",
-        condition: { type: "quest", questId: "repair_the_bridge", state: "completed" },
       },
       spoilerVisibility: { type: "always" },
     });

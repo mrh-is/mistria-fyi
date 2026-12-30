@@ -1,13 +1,18 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import { computeSpoileredStoreIds } from "./spoilered-stores.js";
 
-describe("computeSpoileredStoreIds", () => {
+const isHidden = (
+  visibility: Parameters<typeof isConditionVisible>[0] | undefined,
+  state: Parameters<typeof isConditionVisible>[1],
+): boolean => visibility !== undefined && !isConditionVisible(visibility, state);
+
+describe(computeSpoileredStoreIds, () => {
   afterEach(() => {
     userState.resetAll();
   });
@@ -17,14 +22,16 @@ describe("computeSpoileredStoreIds", () => {
     const state = userState.progressionState;
     const spoilered = computeSpoileredStoreIds(state);
     const expected = recordEntries(trackerData.stores)
-      .filter(([, { visibility }]) => visibility && !isConditionVisible(visibility, state))
+      .filter(([, { visibility }]) => isHidden(visibility, state))
       .map(([id]) => id);
 
     expect(expected.length).toBeGreaterThan(0);
-    expect([...spoilered].toSorted()).toEqual(expected.toSorted());
+    expect([...spoilered].toSorted()).toStrictEqual(expected.toSorted());
+
     const ungated = recordEntries(trackerData.stores)
       .filter(([, store]) => !store.visibility)
       .map(([id]) => id);
-    expect(ungated.filter((id) => spoilered.has(id))).toEqual([]);
+
+    expect(ungated.filter((id) => spoilered.has(id))).toStrictEqual([]);
   });
 });

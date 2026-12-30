@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import type { Snippet } from "svelte";
 
   import { Icon } from "#lib/components/icon/index.js";
   import SectionTrigger from "#lib/components/section-trigger.svelte";
@@ -9,9 +10,6 @@
     registerCompletionSection,
   } from "#lib/controllers/completion-scope.svelte.js";
   import { getSectionGroupItem } from "#lib/controllers/section-grouping.svelte.js";
-
-  import type { Snippet } from "svelte";
-
   import type { Shelf } from "#lib/engine/shelves.js";
 
   let {
@@ -44,7 +42,9 @@
   // Once revealed, the section's own header reports its shelf.
   const sectionGroupItem = getSectionGroupItem();
   $effect(() => {
-    if (!topLevel || !isSpoilered || !sectionGroupItem) return;
+    if (!topLevel || !isSpoilered || !sectionGroupItem) {
+      return;
+    }
     const { report } = sectionGroupItem;
     const shelf = maskedShelf;
     untrack(() => {
@@ -73,8 +73,10 @@
           onReveal={() => {
             spoilerDismissed = true;
             if (topLevel) sharedReveals?.add(name);
-          }}>{name}</Spoiler
+          }}
         >
+          {name}
+        </Spoiler>
       </span>
     </SectionTrigger>
   </div>

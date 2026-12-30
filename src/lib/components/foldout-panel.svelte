@@ -1,9 +1,8 @@
 <script lang="ts">
   import IconX from "@tabler/icons-svelte-runes/icons/x";
+  import type { Snippet } from "svelte";
 
   import { trapFocus } from "#lib/attachments/trap-focus.js";
-
-  import type { Snippet } from "svelte";
 
   let {
     children,

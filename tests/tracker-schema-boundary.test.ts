@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+
+const isModuleReference = (statement: ts.Statement) =>
+  ts.isImportDeclaration(statement) ||
+  (ts.isExportDeclaration(statement) && statement.moduleSpecifier !== undefined);
 
 describe("generated data client boundary", () => {
   it.each(["tracker-data", "acquisition", "visibility"])(
@@ -17,13 +22,10 @@ describe("generated data client boundary", () => {
         fileName,
       });
       const emitted = ts.createSourceFile(fileName, outputText, ts.ScriptTarget.ESNext);
-      const imports = emitted.statements.filter(
-        (statement) =>
-          ts.isImportDeclaration(statement) ||
-          (ts.isExportDeclaration(statement) && statement.moduleSpecifier !== undefined),
-      );
+      const imports = emitted.statements.filter(isModuleReference);
+
       // All schema/Valibot imports in these shared entry points must erase from emitted JS.
-      expect(imports.map((statement) => statement.getText(emitted))).toEqual([]);
+      expect(imports.map((statement) => statement.getText(emitted))).toStrictEqual([]);
     },
   );
 });

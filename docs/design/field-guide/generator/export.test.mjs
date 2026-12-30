@@ -3,6 +3,7 @@
 // run `R10_OUT=<path>/data.json pnpm exec vitest run --project app src/lib/zz-field-guide-export.test.ts`,
 // then delete the copy. See ../README.md.
 import { readFileSync, writeFileSync } from "node:fs";
+
 import { it } from "vitest";
 
 import { buildSourceChecklist } from "#lib/controllers/source-checklist.js";
@@ -12,7 +13,8 @@ import { CATEGORIES, getAllProgress } from "#lib/engine/categories.js";
 import { extractSave, progressOfExtraction, unpackSavFile } from "#lib/engine/import-save.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import { readGameDate } from "#lib/engine/sync-freshness.js";
-import { deriveProgressionState, isConditionVisible } from "#lib/engine/visibility.js";
+import { deriveProgressionState } from "#lib/engine/visibility.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
 import { projectSourceGroups, SOURCE_TYPE_ORDER } from "#lib/presentation/source-groups.js";
 import { sourceSectionLabel, sourceTypeLabel } from "#lib/presentation/source-labels.js";
 import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";

@@ -35,15 +35,14 @@ test.describe("populated records accessibility", () => {
         await analyzeAccessibility(
           page,
           { route: path, state: "populated-records", theme: "light" },
-          testInfo,
+          { testInfo },
         );
         await page.emulateMedia({ colorScheme: "dark" });
         await expectResolvedTheme(page, "dark");
         await analyzeAccessibility(
           page,
           { route: path, state: "populated-records", theme: "dark" },
-          testInfo,
-          themeSensitiveRules,
+          { rules: themeSensitiveRules, testInfo },
         );
       },
     );

@@ -44,12 +44,17 @@ describe("extractCosmetics sub-categories", () => {
       localizer,
     );
 
-    expect(cosmetics).toEqual({
+    expect(cosmetics).toStrictEqual({
       bob_cut: { slot: "hair", sources: [], subCategory: "medium_hair" },
     });
-    expect(Object.keys(cosmeticSlots)).toEqual(["hair", "eyes"]);
-    expect(cosmeticSlots.hair).toEqual({ subCategories: ["short_hair", "medium_hair"] });
-    expect(subCategoryLocaleNames.en).toEqual({
+    expect({
+      hair: cosmeticSlots.hair,
+      slotIds: Object.keys(cosmeticSlots),
+    }).toStrictEqual({
+      hair: { subCategories: ["short_hair", "medium_hair"] },
+      slotIds: ["hair", "eyes"],
+    });
+    expect(subCategoryLocaleNames.en).toStrictEqual({
       eyes: "Eyes",
       medium_hair: "Medium Hair",
       short_hair: "Short Hair",
@@ -73,7 +78,7 @@ describe("extractCosmetics sub-categories", () => {
       ui: { character_customization: customization },
     });
 
-    expect(() => extractCosmetics(fiddle, localizer)).toThrow(/"mystery_hair" with no entry/);
+    expect(() => extractCosmetics(fiddle, localizer)).toThrow(/"mystery_hair" with no entry/u);
   });
 
   it("throws on a ui_sub_category that belongs to a different slot", () => {
@@ -85,7 +90,7 @@ describe("extractCosmetics sub-categories", () => {
     });
 
     expect(() => extractCosmetics(fiddle, localizer)).toThrow(
-      /"medium_hair" with no entry under "eyes"/,
+      /"medium_hair" with no entry under "eyes"/u,
     );
   });
 
@@ -97,7 +102,7 @@ describe("extractCosmetics sub-categories", () => {
       ui: { character_customization: customization },
     });
 
-    expect(() => extractCosmetics(fiddle, localizer)).toThrow(/ui_slot "bottom" with no section/);
+    expect(() => extractCosmetics(fiddle, localizer)).toThrow(/ui_slot "bottom" with no section/u);
   });
 
   it("throws on a cosmetic with no ui_sub_category", () => {
@@ -106,6 +111,6 @@ describe("extractCosmetics sub-categories", () => {
       ui: { character_customization: customization },
     });
 
-    expect(() => extractCosmetics(fiddle, localizer)).toThrow(/ui_sub_category undefined/);
+    expect(() => extractCosmetics(fiddle, localizer)).toThrow(/ui_sub_category undefined/u);
   });
 });

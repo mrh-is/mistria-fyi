@@ -10,21 +10,23 @@
 //
 //   pnpm run sprites:upload [sprites-dir]   (DRY_RUN=1 previews without uploading)
 import "#scripts/lib/require-pinned-node";
-
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import {
-  listFiles,
-  loadR2UploadEnvFile,
-  r2UploadOptionsFromEnv,
-  r2UploadTree,
-} from "#scripts/lib/r2-upload";
+import { listFiles, r2UploadOptionsFromEnv, r2UploadTree } from "#scripts/lib/r2-upload";
+import { loadR2UploadSecrets } from "#scripts/lib/r2-upload/wrangler";
 
-export const SPRITE_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
+const SPRITE_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
 
-export async function uploadSprites(spritesDir: string): Promise<number> {
+const logRefusal = (spritesDir: string, files: readonly string[]): void => {
+  console.error(`Refusing to upload: ${spritesDir} contains non-.webp files:`);
+  for (const file of files) {
+    console.error(path.join(spritesDir, file));
+  }
+};
+
+const uploadSprites = async (spritesDir: string): Promise<number> => {
   if (!existsSync(spritesDir)) {
     console.error(
       `No staged sprites in ${spritesDir}; run pnpm run pipeline -- <path> --sprites first.`,
@@ -36,10 +38,7 @@ export async function uploadSprites(spritesDir: string): Promise<number> {
   const files = await listFiles(spritesDir);
   const nonWebp = files.filter((file) => !file.endsWith(".webp"));
   if (nonWebp.length > 0) {
-    console.error(`Refusing to upload: ${spritesDir} contains non-.webp files:`);
-    for (const file of nonWebp) {
-      console.error(path.join(spritesDir, file));
-    }
+    logRefusal(spritesDir, nonWebp);
     return 1;
   }
   const uploaded = await r2UploadTree(
@@ -54,10 +53,14 @@ export async function uploadSprites(spritesDir: string): Promise<number> {
     r2UploadOptionsFromEnv(),
   );
   return uploaded ? 0 : 1;
-}
+};
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const defaultDir = path.join(import.meta.dirname, "../../pipeline/output/sprites");
-  await loadR2UploadEnvFile();
+  if (process.env.DRY_RUN !== "1") {
+    await loadR2UploadSecrets();
+  }
   process.exitCode = await uploadSprites(process.argv[2] ?? defaultDir);
 }
+
+export { SPRITE_CACHE_CONTROL, uploadSprites };

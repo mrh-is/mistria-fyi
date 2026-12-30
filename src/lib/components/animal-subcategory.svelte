@@ -1,4 +1,5 @@
 <script lang="ts" generics="Id extends AnyId">
+  import type { AnimalSubcategoryProps } from "#lib/components/animal-subcategory.types.js";
   import ExpandableSection from "#lib/components/expandable-section.svelte";
   import ShelfRows from "#lib/components/shelf-rows.svelte";
   import SpoilerSection from "#lib/components/spoiler-section.svelte";
@@ -11,10 +12,8 @@
   import { factKey } from "#lib/engine/provenance.js";
   import { addProgress, rowShelf } from "#lib/engine/shelves.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
-  import type { AnimalSubcategoryProps } from "#lib/components/animal-subcategory.types.js";
   import type { AnimalId, AnyId } from "#lib/types/tracker-data.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   let props: AnimalSubcategoryProps<Id> = $props();
 
@@ -26,10 +25,12 @@
         id: id as AnimalId,
         name: getName("animals", animalNameId(id as AnimalId, "core"), props.locale),
       }))
-      .toSorted((a, b) => nameCollator(props.locale).compare(a.name, b.name)),
+      .toSorted((left, right) => nameCollator(props.locale).compare(left.name, right.name)),
   );
 
-  let progress = $derived(addProgress(animals.map((a) => props.sectionConfig(a.id).progress)));
+  let progress = $derived(
+    addProgress(animals.map((animal) => props.sectionConfig(animal.id).progress)),
+  );
 </script>
 
 {#if animals.some((a) => props.hasDisplayableItem(a.id))}
@@ -41,12 +42,12 @@
     reportCategory={props.reportCategory}
   >
     {#each animals as animal (animal.id)}
-      {@const {
+      {const {
         displayableItemCount,
         isVisible,
         progress: animalProgress,
         visibleItems,
-      } = props.sectionConfig(animal.id)}
+      } = $derived(props.sectionConfig(animal.id))}
       {#if displayableItemCount > 0 && (!toolbarState.searchQuery || visibleItems.length > 0)}
         <SpoilerSection name={animal.name} spoilered={!isVisible}>
           {#if visibleItems.length > 0}
@@ -74,9 +75,9 @@
                       // Unlike other categories, a completed animal row is never spoilered.
                       spoilered: !itemRow.completed && itemRow.spoilered,
                     })}
-                    segmentLookups={props.lookups
-                      ? { ...props.lookups, entityVisibility: undefined }
-                      : undefined}
+                    segmentLookups={
+                      props.lookups ? { ...props.lookups, entityVisibility: undefined } : undefined
+                    }
                     name={itemRow.name}
                     reportCategory={props.reportCategory}
                     reportEntityId={`${animal.id}:${itemRow.id}`}
@@ -91,8 +92,10 @@
                         [() => props.isAnimalComplete(animal.id)],
                       );
                       const completed = props.completionCheck(animal.id, itemRow.id);
-                      showUndoToast(itemRow.name, completed, () => {
-                        props.toggleCompletion(animal.id, itemRow.id);
+                      showUndoToast(itemRow.name, completed, {
+                        onUndo: () => {
+                          props.toggleCompletion(animal.id, itemRow.id);
+                        },
                       });
                     }}
                     sources={itemRow.sources}

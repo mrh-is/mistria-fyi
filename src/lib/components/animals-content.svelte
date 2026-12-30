@@ -9,10 +9,9 @@
   import { registerSourceFilters } from "#lib/controllers/source-filter-registration.svelte.js";
   import { trackerData, trackerIndex } from "#lib/data/index.js";
   import { isCategoryComplete } from "#lib/engine/categories.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type {
     AnimalId,
@@ -28,44 +27,42 @@
   // Each sub-section holds its own group on toggles, through the section's context.
   const sectionGrouping = createSectionGrouping<(typeof SECTION_KEYS)[number]>();
 
-  function areAllAnimalsComplete(): boolean {
-    return isCategoryComplete("animals", userState.progressContext);
-  }
+  const areAllAnimalsComplete = (): boolean =>
+    isCategoryComplete("animals", userState.progressContext);
 
-  function hasCompletedCosmetic(animalId: AnimalId, cosmeticId: CosmeticId): boolean {
-    return userState.state.progress.animalCosmetics[animalId]?.has(cosmeticId) ?? false;
-  }
+  const hasCompletedCosmetic = (animalId: AnimalId, cosmeticId: CosmeticId): boolean =>
+    userState.state.progress.animalCosmetics[animalId]?.has(cosmeticId) ?? false;
 
-  function hasCompletedVariant(animalId: AnimalId, variantId: AnimalVariantId): boolean {
-    return userState.state.progress.animals[animalId]?.has(variantId) ?? false;
-  }
+  const hasCompletedVariant = (animalId: AnimalId, variantId: AnimalVariantId): boolean =>
+    userState.state.progress.animals[animalId]?.has(variantId) ?? false;
 
-  function isAnimalComplete(animalId: AnimalId): boolean {
+  const isAnimalComplete = (animalId: AnimalId): boolean => {
     const someVariantIncomplete = someVariant(
       animalId,
       ([variantId]) => !hasCompletedVariant(animalId, variantId),
     );
-    if (someVariantIncomplete) return false;
+    if (someVariantIncomplete) {
+      return false;
+    }
 
     const cosmeticIds = Object.keys(trackerData.animals[animalId].cosmetics) as CosmeticId[];
     return cosmeticIds.every((cosmeticId) => hasCompletedCosmetic(animalId, cosmeticId));
-  }
+  };
 
-  function isSpeciesVisible(animalId: AnimalId): boolean {
-    const visibility = trackerData.animals[animalId].visibility;
+  const isSpeciesVisible = (animalId: AnimalId): boolean => {
+    const { visibility } = trackerData.animals[animalId];
     return isConditionVisible(visibility, userState.progressionState);
-  }
+  };
 
-  function someVariant(
+  const someVariant = (
     animalId: AnimalId,
     predicate: (value: [AnimalVariantId, AnimalVariant]) => boolean,
-  ): boolean {
-    return trackerData.animals[animalId].variantTiers.some((tier) =>
+  ): boolean =>
+    trackerData.animals[animalId].variantTiers.some((tier) =>
       (Object.entries(tier) as [AnimalVariantId, AnimalVariant][]).some((entry) =>
         predicate(entry),
       ),
     );
-  }
 
   registerSourceFilters("animals", () => trackerIndex.categorySourceTypes.animals);
 </script>

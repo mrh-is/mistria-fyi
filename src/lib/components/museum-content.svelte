@@ -13,7 +13,9 @@
   import { trackerData, trackerIndex } from "#lib/data/index.js";
   import { getName } from "#lib/data/names.js";
   import { isCategoryComplete } from "#lib/engine/categories.js";
+  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { projectMuseum } from "#lib/engine/projections/museum.js";
+  import type { MuseumRow } from "#lib/engine/projections/museum.js";
   import { factKey } from "#lib/engine/provenance.js";
   import {
     addProgress,
@@ -22,16 +24,12 @@
     progressShelf,
     rowShelf,
   } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
+  import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { recordEntries, recordValues } from "#lib/utils/record.js";
-
-  import type { CategoryProgress } from "#lib/engine/progress.js";
-  import type { MuseumRow } from "#lib/engine/projections/museum.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type {
     ItemId,
@@ -40,19 +38,24 @@
     MuseumWingSet,
     MuseumWingSetId,
   } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { recordEntries, recordValues } from "#lib/utils/record.js";
 
   let { locale }: { locale: LocaleCode } = $props();
 
-  function isItemSpoilered(itemId: ItemId): boolean {
-    const visibility = trackerData.items[itemId].visibility;
+  const isItemSpoilered = (itemId: ItemId): boolean => {
+    const { visibility } = trackerData.items[itemId];
     return !isConditionVisible(visibility, userState.progressionState);
-  }
+  };
 
   let spoileredStoreIds = $derived(computeSpoileredStoreIds(userState.progressionState));
 
   let baseLookups = $derived(buildBaseSegmentLookups(spoileredStoreIds, locale));
 
   const sectionGrouping = createSectionGrouping<MuseumWingId>();
+
+  const isItemComplete = (itemId: ItemId): boolean => userState.state.progress.museum.has(itemId);
+
   const checkOff = createCheckOff<ItemId, MuseumWingId>({
     category: "museum",
     grouping: sectionGrouping,
@@ -62,21 +65,13 @@
     },
   });
 
-  function isItemComplete(itemId: ItemId): boolean {
-    return userState.state.progress.museum.has(itemId);
-  }
+  const isMuseumComplete = (): boolean => isCategoryComplete("museum", userState.progressContext);
 
-  function isMuseumComplete(): boolean {
-    return isCategoryComplete("museum", userState.progressContext);
-  }
+  const isSetComplete = (set: MuseumWingSet): boolean =>
+    set.items.every((itemId) => isItemComplete(itemId));
 
-  function isSetComplete(set: MuseumWingSet): boolean {
-    return set.items.every((itemId) => isItemComplete(itemId));
-  }
-
-  function isWingComplete(wing: MuseumWing): boolean {
-    return recordValues(wing.sets).every((set) => isSetComplete(set));
-  }
+  const isWingComplete = (wing: MuseumWing): boolean =>
+    recordValues(wing.sets).every((set) => isSetComplete(set));
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
@@ -85,13 +80,14 @@
   interface SetConfig {
     name: string;
     progress: CategoryProgress;
+    setId: MuseumWingSetId;
     visibleRows: MuseumRow[];
   }
 
   interface WingConfig {
     isVisible: boolean;
     progress: CategoryProgress;
-    setConfigs: (SetConfig & { setId: MuseumWingSetId })[];
+    setConfigs: SetConfig[];
   }
 
   let projection = $derived(
@@ -101,27 +97,29 @@
     }),
   );
 
-  function matchesFilter(itemId: ItemId): boolean {
-    if (!nameFilter) return true;
-    if (isItemSpoilered(itemId)) return false;
+  const matchesFilter = (itemId: ItemId): boolean => {
+    if (!nameFilter) {
+      return true;
+    }
+    if (isItemSpoilered(itemId)) {
+      return false;
+    }
     return matchesName(getName("items", itemId, locale), nameFilter, locale);
-  }
+  };
 
-  function setConfig(wingId: MuseumWingId, setId: MuseumWingSetId): SetConfig {
+  const setConfig = (wingId: MuseumWingId, setId: MuseumWingSetId): SetConfig => {
     const rows = projection.rows.filter((row) => row.wingId === wingId && row.setId === setId);
     return {
       name: getName("museum_wings", `${wingId}/sets/${setId}`, locale),
       // Every obtainable item in the set, whatever the page shows, as the page header counts them.
       progress: countShelfRows(rows.filter((row) => row.obtainable)),
+      setId,
       visibleRows: rows.filter((row) => row.shown && matchesFilter(row.id)),
     };
-  }
+  };
 
-  function wingConfig(wingId: MuseumWingId, wing: MuseumWing): WingConfig {
-    const allSets = recordEntries(wing.sets).map(([id]) => ({
-      setId: id,
-      ...setConfig(wingId, id),
-    }));
+  const wingConfig = (wingId: MuseumWingId, wing: MuseumWing): WingConfig => {
+    const allSets = recordEntries(wing.sets).map(([id]) => setConfig(wingId, id));
     const setConfigs = allSets.filter(({ progress, visibleRows }) =>
       nameFilter ? visibleRows.length > 0 : progressShelf(progress) !== undefined,
     );
@@ -130,7 +128,7 @@
       progress: addProgress(allSets.map(({ progress }) => progress)),
       setConfigs,
     };
-  }
+  };
 
   let wingViews = $derived(
     recordEntries(trackerData.museum).map(([wingId, wing]) => ({
@@ -191,8 +189,8 @@
                 items={set.visibleRows}
               >
                 {#snippet row({ id: itemId })}
-                  {@const museumItemSources = trackerData.items[itemId].sources}
-                  {@const museumItemVisibility = trackerData.items[itemId].visibility}
+                  {const museumItemSources = $derived(trackerData.items[itemId].sources)}
+                  {const museumItemVisibility = $derived(trackerData.items[itemId].visibility)}
                   <TrackerRow
                     fact={factKey("museum", itemId)}
                     display={checkOff.rowDisplay(itemId, museumItemVisibility)}
@@ -201,7 +199,7 @@
                     reportCategory="museum-item"
                     reportEntityId={itemId}
                     sources={museumItemSources}
-                    sprite={itemId}
+                    sprite={itemSprite(itemId)}
                     spriteClass="text-(--color-category-museum)"
                     onToggle={(covered) => {
                       const wing = trackerData.museum[wingId];

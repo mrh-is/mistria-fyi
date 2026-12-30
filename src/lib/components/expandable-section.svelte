@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { onMount, untrack } from "svelte";
+  import type { Snippet } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
   import { slide } from "svelte/transition";
 
@@ -7,16 +9,13 @@
   import SectionTrigger from "#lib/components/section-trigger.svelte";
   import { registerCompletionSection } from "#lib/controllers/completion-scope.svelte.js";
   import { getSectionGroupItem } from "#lib/controllers/section-grouping.svelte.js";
+  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { progressShelf } from "#lib/engine/shelves.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { Snippet } from "svelte";
-
-  import type { CategoryProgress } from "#lib/engine/progress.js";
   import type { ReportCategory } from "#lib/feedback/types.js";
   import type { LocaleCode } from "#lib/types/locale.js";
+  import { formatNumber } from "#lib/utils/format.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   const feedbackContext = getFeedbackContext();
   const sectionGroupItem = getSectionGroupItem();
@@ -67,11 +66,13 @@
   );
   let percent = $derived(
     progress !== undefined && progress.total > 0 && boundedCount !== undefined
-      ? (boundedCount / progress.total) * 100
+      ? (boundedCount / progress.total) * FULL_PERCENT
       : 0,
   );
   let todoPercent = $derived(
-    progress !== undefined && progress.total > 0 ? (progress.todo / progress.total) * 100 : 0,
+    progress !== undefined && progress.total > 0
+      ? (progress.todo / progress.total) * FULL_PERCENT
+      : 0,
   );
   let shelf = $derived(progress === undefined ? undefined : progressShelf(progress));
   // A section with progress & no shelf has nothing the filters show, so it leaves the page. A
@@ -88,8 +89,8 @@
   let contentId = $derived(
     `expandable-${instanceId}-${name
       .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "")}`,
+      .replaceAll(/[^a-z0-9]+/gu, "-")
+      .replaceAll(/^-|-$/gu, "")}`,
   );
 
   onMount(() => {
@@ -98,7 +99,9 @@
 
   // The top-level section groups by the same counts its header shows.
   $effect(() => {
-    if (depth !== 0 || !sectionGroupItem) return;
+    if (depth !== 0 || !sectionGroupItem) {
+      return;
+    }
     const { report } = sectionGroupItem;
     const current = reportedShelf;
     // Reporting writes the grouping's state; reading it here would re-run this effect forever.
@@ -112,9 +115,9 @@
     };
   });
 
-  function toggleExpanded(): void {
+  const toggleExpanded = (): void => {
     expanded = !expanded;
-  }
+  };
 </script>
 
 <div
@@ -132,9 +135,11 @@
       aria-busy={!hydrated}
       aria-expanded={isOpen}
       aria-controls={contentId}
-      aria-label={total !== undefined && boundedCount !== undefined
-        ? `${name}, ${formatNumber(boundedCount, locale)} of ${formatNumber(total, locale)} completed`
-        : undefined}
+      aria-label={
+        total !== undefined && boundedCount !== undefined
+          ? `${name}, ${formatNumber(boundedCount, locale)} of ${formatNumber(total, locale)} completed`
+          : undefined
+      }
       {@attach reportable}
     >
       <Icon.UI
@@ -143,7 +148,7 @@
           ? 'rotate-90'
           : ''}"
       />
-      <span class="section-name" class:section-name--waiting={shelf === "notNow"}>{name}</span>
+      <span class={["section-name", { "section-name--waiting": shelf === "notNow" }]}>{name}</span>
       {#if total !== undefined && boundedCount !== undefined}
         <span class="section-count" aria-hidden="true">
           {formatNumber(boundedCount, locale)} / {formatNumber(total, locale)}

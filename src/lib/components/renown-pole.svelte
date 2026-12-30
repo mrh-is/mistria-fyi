@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { meterInput } from "#lib/attachments/meter-input.js";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
   import { trackerData } from "#lib/data/index.js";
@@ -8,10 +10,8 @@
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { getRenownPresentation } from "#lib/presentation/renown-presentation.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
   import type { LocaleCode } from "#lib/types/locale.js";
+  import { formatNumber } from "#lib/utils/format.js";
 
   let { locale }: { locale: LocaleCode } = $props();
   const feedback = getFeedbackContext();
@@ -22,9 +22,8 @@
   let shown = $derived(preview ?? level);
   let printed = $derived(formatNumber(shown, locale));
   let total = $derived(formatNumber(max, locale));
-  let rank = $derived(
-    getName("town-ranks", String(getRenownPresentation(shown, townRanks).currentRankIndex), locale),
-  );
+  let rankIndex = $derived(getRenownPresentation(shown, townRanks).currentRankIndex);
+  let rank = $derived(getName("town-ranks", String(rankIndex), locale));
   let reportable = $derived(
     feedback.reportableAttachment({
       category: "renown",
@@ -34,12 +33,12 @@
     }),
   );
 
-  function setLevel(next: number): void {
+  const setLevel = (next: number): void => {
     const onApplied = captureVerticalMeterUndo("renown", getName("ui", "renown", locale), locale);
     celebrateProgress("renown", () => {
       userState.setRenown(next, onApplied);
     });
-  }
+  };
 
   const input = meterInput({
     getValue: () => level,
@@ -55,8 +54,7 @@
 </script>
 
 <div
-  class="pole"
-  class:scrubbing={preview !== undefined}
+  class={["pole", { scrubbing: preview !== undefined }]}
   role="slider"
   tabindex="0"
   aria-label="Renown level"
@@ -70,10 +68,10 @@
 >
   <span class="rule" aria-hidden="true"></span>
   {#each townRanks as tick, index (index)}
-    {@const at = tick.levels.start}
+    {const at = $derived(tick.levels.start)}
     <span class="tick" style:inset-block-end={`${(100 * at) / max}%`} aria-hidden="true">
       {#if userState.state.showSpoilers || level >= at}
-        <span class="rank-label" class:near={Math.abs(shown - at) < 4}>
+        <span class={["rank-label", { near: Math.abs(shown - at) < 4 }]}>
           {getName("town-ranks", String(index), locale)}
         </span>
       {:else}

@@ -9,23 +9,29 @@
   // `book/write-blocked-notice.svelte` at the top of the page instead.
   const SUPPRESS_MS = 60_000;
   let suppressedUntil = 0;
-  let activeToast: undefined | { generation: number; id: number | string };
+  let activeToast: { generation: number; id: number | string } | undefined;
   let deferredTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function dismissActiveToast(): void {
+  const dismissActiveToast = (): void => {
     const previous = activeToast;
     activeToast = undefined;
-    if (previous) toast.dismiss(previous.id);
-  }
+    if (previous) {
+      toast.dismiss(previous.id);
+    }
+  };
 
-  function showToast(generation: number): void {
+  const showToast = (generation: number): void => {
     // A new failed write gets a fresh toast so the live region can announce it again.
     // A locale change updates the current toast in place.
-    if (activeToast?.generation !== generation) dismissActiveToast();
+    if (activeToast?.generation !== generation) {
+      dismissActiveToast();
+    }
 
     const dismissed = (): void => {
       // Sonner also calls this when we dismiss a toast programmatically.
-      if (activeToast?.id !== id) return;
+      if (activeToast?.id !== id) {
+        return;
+      }
       activeToast = undefined;
       suppressedUntil = Date.now() + SUPPRESS_MS;
       userState.dismissPersistenceWarning();
@@ -48,30 +54,34 @@
       onDismiss: dismissed,
     });
     activeToast = { generation, id };
-  }
+  };
+
+  const cancelDeferred = (): void => {
+    clearTimeout(deferredTimer);
+    deferredTimer = undefined;
+  };
+
+  const showDeferred = (): void => {
+    deferredTimer = undefined;
+    if (userState.persistenceFailed && userState.persistenceFailureKind === "unavailable") {
+      showToast(userState.persistenceFailureGeneration);
+    }
+  };
 
   $effect(() => {
     const generation = userState.persistenceFailureGeneration;
 
-    if (generation > 0 && userState.persistenceFailureKind === "unavailable") {
-      const now = Date.now();
-      if (now >= suppressedUntil) {
-        clearTimeout(deferredTimer);
-        deferredTimer = undefined;
-        showToast(generation);
-      } else if (deferredTimer === undefined) {
-        const delay = suppressedUntil - now;
-        deferredTimer = setTimeout(() => {
-          deferredTimer = undefined;
-          if (userState.persistenceFailed && userState.persistenceFailureKind === "unavailable") {
-            showToast(userState.persistenceFailureGeneration);
-          }
-        }, delay);
-      }
-    } else {
+    if (generation === 0 || userState.persistenceFailureKind !== "unavailable") {
       dismissActiveToast();
-      clearTimeout(deferredTimer);
-      deferredTimer = undefined;
+      cancelDeferred();
+      return;
+    }
+    const now = Date.now();
+    if (now >= suppressedUntil) {
+      cancelDeferred();
+      showToast(generation);
+    } else {
+      deferredTimer ??= setTimeout(showDeferred, suppressedUntil - now);
     }
   });
 </script>

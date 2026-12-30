@@ -64,9 +64,9 @@ category's rows and its progress `totals`, a route, & a `sourced` flag saying wh
 sources; a search provider is optional. Type-checking & tests catch the other pieces a new category
 needs, except its colors in `app.css`. `getCategoryProgress`, `getAllProgress`, &
 `isCategoryComplete` read each projection's totals, and search runs only the categories that declare
-`search`, whose providers (`engine/search-providers.ts`) read their own projection.
-`data/categories.ts` adds each category's localized name & description, which the engine can't
-import. See the
+`search`, whose providers (`engine/search-providers.ts` & `engine/search-animals.ts`) read their own
+projection. `data/categories.ts` adds each category's localized name & description, which the engine
+can't import. See the
 [decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-21-category-registry.md).
 
 `engine/projections/almanac.ts` supplies the almanac page, progress counters, and search with one
@@ -110,13 +110,20 @@ shell supplies live snapshots, device-local state, & a plain history snapshot fo
 Repository status updates change individual reactive fields, so reporting a failed write cannot
 schedule another auto-save by itself.
 
+Its parts are in `progress-repository/`, and each owns its own state:
+
+- `persistence-state.ts` knows whether progress can be saved, & handles quarantine.
+- `stored-progress.ts` holds the stored value this tab last knew, & the save timer.
+- `progress-writes.ts` makes every write of progress, with `import-writes.ts` & `sync-writes.ts`.
+- `stored-preferences.ts` handles the preferences.
+
 The repository receives storage access, a lock manager, & an event source through an environment
 adapter. It owns the debounce timer, compare-before-write, quarantine, & newer-data block. It also
 handles `storage`, `pagehide`, & back/forward-cache recovery events. For example, an auto-save that
 finds another tab’s readable write adopts it without writing stale progress over it. Tests exercise
 these paths with fake storage & locks, without `window` or Svelte runes.
 
-`progress-storage.ts` owns serialization & migration. `progress-writer.ts` &
+`progress-storage.ts` & its folder own serialization & migration. `progress-writer.ts` &
 `progress-import-write.ts` plan writes without accessing browser storage.
 
 ### Feature facades
@@ -125,7 +132,7 @@ these paths with fake storage & locks, without `window` or Svelte runes.
 
 - `progressBackup` handles strict restores, exports, resets, & recovery downloads.
 - `progressImport` exposes save-import metadata & the additive import write.
-- `progressSync` handles applying saves, tracking-lane choices, & device-local sync operations.
+- `progressSyncing` handles applying saves, tracking-lane choices, & device-local sync operations.
 
 For example, the Data page’s importer calls `progressImport.mergeFromSave`, while its backup card
 calls `progressBackup.restoreBackup`. `src/lib/stores/user-state.svelte.ts` composes the shell, hand
@@ -194,10 +201,10 @@ The store writes two blobs, under the keys in `src/lib/stores/storage-keys.ts`:
   never exported, so restoring a backup or resetting progress keeps them, and a missing or invalid
   field falls back to its default rather than blocking anything.
 
-`src/lib/stores/progress-storage.ts` owns the blob. Storage hydration & backup restore both read it
-the same way: parse it, dispatch on `version`, run the numbered `MIGRATIONS` that bring it up to
-this build's version, validate it with Valibot, then normalize it against tracker data. Each path
-keeps its own policy above that validation:
+`src/lib/stores/progress-storage.ts` & its folder own the blob. Storage hydration & backup restore
+both read it the same way: parse it, dispatch on `version`, run the numbered `MIGRATIONS` that bring
+it up to this build's version, validate it with Valibot, then normalize it against tracker data.
+Each path keeps its own policy above that validation:
 
 | Ingress           | Policy  | A malformed value                                  |
 | ----------------- | ------- | -------------------------------------------------- |
@@ -236,10 +243,10 @@ remain undecided.
 The serializer writes exactly the fields `SerializedState` declares, plus those retained entries;
 unrecognized fields in a loaded blob are dropped. The ephemeral UI-only `showCompleted` field is not
 persisted. A shape change adds a migration: bump `CURRENT_SERIALIZATION_VERSION`, add the
-`MIGRATIONS` step that produces the new version from the previous one, and add that version's
-fixture under `src/lib/stores/progress-storage-fixtures/`. `progress-storage.test.ts` fails until
-all three exist. `user-state-golden.test.ts` pins the launch shape, what it migrates to, & the
-storage keys. See the
+`MIGRATIONS` step (`progress-storage/migrations.ts`) that produces the new version from the previous
+one, and add that version's fixture under `src/lib/stores/progress-storage-fixtures/`.
+`progress-storage.test.ts` fails until all three exist. `user-state-golden.test.ts` pins the launch
+shape, what it migrates to, & the storage keys. See the
 [decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-20-storage-migrations-valibot.md).
 
 ### One write path
@@ -346,7 +353,7 @@ The app processes save files entirely client-side. No save data is uploaded.
    values for numeric fields (heart levels, skill levels, renown, mine floor) and the more advanced
    quest state (`none` → `obtained` → `completed`). Relationships, the break-ups setting, & child
    choice merge as one household through the pure `mergeHousehold` in
-   `src/lib/engine/relationships.ts`, which reports conflicts rather than guessing. A defined
+   `src/lib/engine/household-merge.ts`, which reports conflicts rather than guessing. A defined
    incoming break-ups setting replaces the local setting. When it changes to disabled for a
    household that already had a partner, incoming romantic values may correct platonic values left
    by the old cascade. Other branch changes still conflict. The merge’s counts are the ones the
@@ -441,8 +448,9 @@ after local progress loads. A check-off updates the mark at each placement of th
 weather change, save import, sync receipt, backup restore, reset, or progress replacement from
 another tab offers that refresh. The source filter can narrow availability using the captured day.
 Search counts matching placements in each shelf while the page total counts each fact once. A column
-heading highlights matching rows within its shelf. Both ledgers share their snapshot, search, &
-arrival behavior through `controllers/ledger-page.svelte.ts`.
+heading highlights matching rows within its shelf. Both ledgers share their snapshot & search
+behavior through `controllers/ledger-page.svelte.ts`, and their arrival behavior through
+`controllers/ledger-arrival.svelte.ts`.
 
 A place link opens its containing source group & focuses the place heading after scrolling to it.
 The Completed fold starts closed. A place link into it opens the fold, and search can count the
@@ -490,9 +498,10 @@ animation, and focus moves to the nearest visible section trigger.
 - **Imports** — a shared component imports another through its `#lib/components/` path, never a
   relative one, so a file doesn't mix both styles.
 - **No test-only props** — a production component doesn't take props that only tests or the share
-  image set. Tests stub the dependency instead (`vi.mock("svelte/motion")` for reduced motion), and
-  a variant with its own inputs gets its own component: `og-share-card.svelte` renders the
-  presentational `category-stripe.svelte` directly rather than overriding `category-card.svelte`.
+  image set. Tests stub the dependency instead (`vi.mock(import("svelte/motion"))` for reduced
+  motion), and a variant with its own inputs gets its own component: `og-share-card.svelte` renders
+  the presentational `category-stripe.svelte` directly rather than overriding
+  `category-card.svelte`.
 - **Domain constants** — derive values from the engine's constants (`DEFAULT_AVAILABILITY_WINDOWS`,
   `MAX_SKILL_LEVEL`) instead of restating them.
 
@@ -570,17 +579,17 @@ usable anywhere, though unlocked through mine progression.
 
 `src/lib/security/` is the one source for the Content-Security-Policy and the other security headers
 (`Permissions-Policy`, `Referrer-Policy`, `Strict-Transport-Security`, and
-`X-Content-Type-Options`). Cloudflare Pages delivers them by two paths, and both derive from it:
+`X-Content-Type-Options`). Cloudflare delivers them by two paths, and both derive from it:
 
-- **Server responses passing through `handle`** — in production only `/api`; in development &
-  `vite preview`, every page too. SvelteKit emits a rendered page's CSP, with a per-response script
+- **Server responses passing through `handle`** — in production & `vite preview` only `/api`; in
+  development, every page too. SvelteKit emits a rendered page's CSP, with a per-response script
   nonce, from the `csp` option in `vite.config.ts`; the `securityHeaders` hook in `hooks.server.ts`
   adds the rest to every response passing through it. Framework responses emitted before `handle`,
   such as trailing-slash normalization redirects (`HEAD /en/everything/` returns `308`), do not
-  receive these headers. Pages never applies `_headers` to Function responses.
+  receive these headers. Cloudflare never applies `_headers` to a Worker script's responses.
 - **Static files** — `withHeadersFile` (`src/lib/build/headers-file.ts`) wraps the adapter and
   writes `_headers` (gitignored) from the same directives just before `@sveltejs/adapter-cloudflare`
-  copies it into `build/` with its own cache rules. Never commit or hand-edit it.
+  copies it into the built assets with its own cache rules. Never commit or hand-edit it.
 
 `app.html`'s two inline scripts are allowed by SHA-256 hash in every policy, not by nonce: SvelteKit
 refuses to prerender a template containing `%sveltekit.nonce%`. Editing either script changes its
@@ -605,23 +614,29 @@ would block hydration. Each prerendered route therefore gets its own `_headers` 
 (`/:locale/almanac`; a locale home keeps its literal path, `/en`) that detaches the inherited CSP
 (`! Content-Security-Policy`) and sets the same directives plus that route's start-script hashes.
 The header keeps `frame-ancestors`, which a `<meta>` policy can't carry. A prerendered page can't
-read its query on the server, so `?section=` is handled in the browser. See
+read its query on the server, so `?section=` is handled in the browser.
+
+Cloudflare applies matching rules in byte order, not file order, so a `/` rule would run before `/*`
+& couldn't detach its CSP. The page would get both policies, and the stricter one would block its
+script. The root stub's script hash therefore goes in the `/*` policy itself, and `/` has no rule.
+See
 [the decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-20-prerender-csp.md).
 
 ### Bare paths & routing
 
-`_routes.json` sends only `/api/*` to the Pages Function; everything else is a static file, a
-`_redirects` rule, or the adapter's plain-text `404.html`. An include list stays one rule however
-many pages there are, where excluding each prerendered page would overflow Pages' 100-rule cap.
+`assets.runWorkerFirst` in `cloudflare.config.ts` sends `/api/*` to the Worker script. Everything
+else is a static file, a `_redirects` rule, or `404.html`, which `notFoundHandling: "404-page"`
+serves for an unknown URL. `pnpm run check:routes` checks both settings against the built files.
 
 `withBarePathStubs` (`src/lib/build/bare-path-stubs.ts`) wraps the adapter outside
 `withHeadersFile`. It writes a stub page for each bare path (`/` as `index.html`, `/almanac` as
 `almanac.html`) beside the prerendered pages, and lists the stubs among them, so each stub's path
 gets a `_headers` rule allowing its one inline script by hash. It also writes `_redirects`
-(gitignored) for miscased locale prefixes. The dev server & `vite preview` have neither file, so the
-`barePathStub` hook in `hooks.server.ts` serves the same stub & the same redirect there. An offline
-launch at a bare path is handled by the service worker before the stub (see
-[PWA verification](pwa-verification.md)). See
+(gitignored) for miscased locale prefixes, and replaces the adapter's `404.html` with plain text:
+the adapter's version renders in the browser, and the CSP would block its script. The dev server has
+none of these files, so the `barePathStub` hook in `hooks.server.ts` serves the same stub & the same
+redirect there. An offline launch at a bare path is handled by the service worker before the stub
+(see [PWA verification](pwa-verification.md)). See
 [the decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-21-bare-path-stubs.md).
 
 `security-headers.test.ts` pins the full production policy, so any change to it shows up in review.
@@ -669,9 +684,9 @@ treat each as an API. See
 - The retired beta route `/settings` returns the not-found page; use `/data?section=import` for
   data-management links. Its removal without a redirect was explicitly approved in #156; see
   [the decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-20-retire-settings-route.md).
-- **The not-found page's content:** an unknown path gets the adapter's plain-text `404.html`, not
-  the app's styled error page, since only `/api` reaches the Function. A locale prefix in a mixed
-  casing other than all lowercase or all uppercase (`/zh-HaNs/…`) gets it too.
+- **The not-found page's content:** an unknown path gets a plain-text `404.html`, not the app's
+  styled error page, since only `/api` reaches the Worker script. A locale prefix in a mixed casing
+  other than all lowercase or all uppercase (`/zh-HaNs/…`) gets it too.
 - **Cache names** (`cache-<version>`, `sprites-v1`, `offline-locales-v1`, `client-versions-v1`): the
   worker's `activate` deletes every cache it doesn't recognize (once no open page needs it), so a
   rename only costs a re-download, forgets which locales a player kept offline, or keeps older
@@ -705,20 +720,18 @@ In production, missing or blank App settings return `503` & log only the missing
 failed exchange returns the same `503` as a failed issue request & logs only GitHub’s status &
 request ID, never the key, the JWT, or a token. Personal access tokens are no longer supported.
 
-`wrangler.toml` is the source of truth for the Pages project's configuration, so plain-text
-variables can't be set in the dashboard. Store all three settings as production **secrets**: the IDs
-aren't sensitive, but a secret keeps them production-only without restating the KV binding in a
-per-environment `wrangler.toml` block.
+`cloudflare.config.ts` holds both IDs, for production only, and declares the private key as a
+required **secret**. The IDs are useless without the key, so they're safe in the public repository.
 
 Only production files issues. `vite.config.ts` sets `isProductionDeployment`
-(`src/lib/server/deployment.ts`) at build time, true only when Cloudflare Pages builds `main`
-(`CF_PAGES_BRANCH`). Every other build (branch previews, local builds, dev, & tests) runs feedback
+(`src/lib/server/deployment.ts`) at build time, true only when Workers Builds builds `main`
+(`WORKERS_CI_BRANCH`). Every other build (branch previews, local builds, dev, & tests) runs feedback
 as a dry run. It applies the same origin, payload, & Turnstile token checks, verifies Turnstile only
 when `TURNSTILE_SECRET_KEY` is set, then returns `{ dryRun: true }` without reading the App
 settings, calling GitHub, or storing the email. The panel says nothing was filed. No request header,
-host, or body field can switch production into a dry run. If the Pages production branch is ever
-renamed, update `vite.config.ts` in the same change, or production feedback silently becomes a dry
-run. See the
+host, or body field can switch production into a dry run. If the production branch is ever renamed,
+update `vite.config.ts` in the same change, or production feedback silently becomes a dry run. See
+the
 [decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-27-feedback-preview-dry-run.md).
 
 ### Setting up the App (maintainer)
@@ -733,32 +746,14 @@ run. See the
 3. **Generate a private key.** GitHub downloads it as PKCS#1 (`BEGIN RSA PRIVATE KEY`), which Web
    Crypto can't import, so convert it:
    `openssl pkcs8 -topk8 -nocrypt -in app.pem -out app-pkcs8.pem`.
-4. Store the settings as production secrets. Each command prompts for the value, or reads it from
-   standard input:
-
-   ```sh
-   pnpm exec wrangler pages secret put GITHUB_APP_ID --project-name mistria-fyi
-   pnpm exec wrangler pages secret put GITHUB_APP_INSTALLATION_ID --project-name mistria-fyi
-   pnpm exec wrangler pages secret put GITHUB_APP_PRIVATE_KEY --project-name mistria-fyi < app-pkcs8.pem
-   ```
-
-   The dashboard works too: **Workers & Pages → mistria-fyi → Settings → Variables and Secrets →
-   Production → Add**, type **Secret**. Confirm that none of the three appear under **Preview**,
-   then delete both local `.pem` files; GitHub can't re-download a key, but you can generate
-   another.
-
-5. Redeploy production (secrets apply to new deployments), submit feedback, & confirm the issue's
-   author is the App's bot account.
-6. Remove the legacy token, then revoke it under **Settings → Developer settings → Personal access
-   tokens → Fine-grained tokens**:
-   `pnpm exec wrangler pages secret delete GITHUB_FEEDBACK_TOKEN --project-name mistria-fyi`. That
-   command takes no environment flag, so confirm in the dashboard (**Settings → Variables and
-   Secrets**) that `GITHUB_FEEDBACK_TOKEN` is gone from both **Production** & **Preview**, and
-   delete any copy that remains. The endpoint ignores this obsolete binding; preview builds run
-   feedback as a dry run without App credentials.
+4. Put both IDs in `cloudflare.config.ts`. Store the private key as the secret
+   `GITHUB_APP_PRIVATE_KEY` in the Cloudflare dashboard: **Workers & Pages → mistria-fyi → Settings
+   → Variables and Secrets → Add**, type **Secret**. Don't add it to Previews. Then delete both
+   local `.pem` files; GitHub can't re-download a key, but you can generate another.
+5. Submit feedback in production, & confirm the issue's author is the App's bot account.
 
 The App key doesn't expire, so there is no rotation schedule. To replace it, generate a second key,
-store it as above, redeploy, then delete the old key in the App's settings. If the key leaks, delete
-it there first: GitHub rejects JWTs signed with a deleted key immediately, though an installation
-token already issued stays valid for up to an hour unless you also suspend the installation. See the
+store it as above, then delete the old key in the App's settings. If the key leaks, delete it there
+first: GitHub rejects JWTs signed with a deleted key immediately, though an installation token
+already issued stays valid for up to an hour unless you also suspend the installation. See the
 [decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-22-feedback-github-app.md).

@@ -1,8 +1,6 @@
 import { posix, resolve } from "node:path";
+
 import { normalizePath } from "vite";
-
-import { uiMessageHelperGlob } from "./lib/wuchale-source-files.js";
-
 import type { Plugin } from "vite";
 import type { CacheKeyIdGeneratorContext } from "vitest/node";
 
@@ -16,17 +14,26 @@ import type { CacheKeyIdGeneratorContext } from "vitest/node";
  * and Tailwind fails with `CssSyntaxError: Invalid declaration` (#727). A failed load is never
  * cached, so the mismatch then recurs on every run until the cache is cleared.
  */
-export function skipsFsModuleCache({
+const skipsFsModuleCache = ({
   id,
   sourceCode,
-}: Pick<CacheKeyIdGeneratorContext, "id" | "sourceCode">): boolean {
-  return id.endsWith(".svelte") && sourceCode.includes("<style");
-}
+}: Pick<CacheKeyIdGeneratorContext, "id" | "sourceCode">): boolean =>
+  id.endsWith(".svelte") && sourceCode.includes("<style");
+
+/** Tests whether a module is one of `sources`: file paths, or globs where they hold a `*`. */
+const sourceMatcher = (sources: readonly string[]): ((id: string) => boolean) => {
+  const resolved = sources.map((source) => normalizePath(resolve(source)));
+  const files = new Set(resolved.filter((source) => !source.includes("*")));
+  const globs = resolved.filter((source) => source.includes("*"));
+  return (id) => {
+    const file = normalizePath(id);
+    return files.has(file) || globs.some((glob) => posix.matchesGlob(file, glob));
+  };
+};
 
 /** Keeps transforms that depend on plugin state out of Vitest's fs module cache. */
-export function svelteCssCachePlugin(wuchaleSources: readonly string[]): Plugin {
-  const catalogSources = new Set(wuchaleSources.map((file) => normalizePath(resolve(file))));
-  const uiMessageHelpers = normalizePath(resolve(uiMessageHelperGlob));
+const svelteCssCachePlugin = (wuchaleSources: readonly string[]): Plugin => {
+  const isCatalogSource = sourceMatcher(wuchaleSources);
   const appDirectory = `${normalizePath(resolve("src"))}/`;
   return {
     configureVitest({ defineCacheKeyGenerator }) {
@@ -34,12 +41,13 @@ export function svelteCssCachePlugin(wuchaleSources: readonly string[]): Plugin 
       defineCacheKeyGenerator((context) =>
         skipsFsModuleCache(context) ||
         (context.id.startsWith(appDirectory) && context.id.endsWith(".svelte")) ||
-        posix.matchesGlob(normalizePath(context.id), uiMessageHelpers) ||
-        catalogSources.has(normalizePath(context.id))
+        isCatalogSource(context.id)
           ? false
           : undefined,
       );
     },
     name: "mistria:svelte-css-cache",
   };
-}
+};
+
+export { skipsFsModuleCache, sourceMatcher, svelteCssCachePlugin };

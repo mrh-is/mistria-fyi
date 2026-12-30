@@ -1,12 +1,12 @@
+<script lang="ts" module>
+  export type CheckboxState = "checked" | "obtained" | "unchecked";
+</script>
+
 <script lang="ts">
   import { provenanceMark } from "#lib/engine/provenance-marks.js";
-  import { factFieldOf } from "#lib/engine/provenance.js";
-
   import type { MarkLayer } from "#lib/engine/provenance-marks.js";
+  import { factFieldOf } from "#lib/engine/provenance.js";
   import type { FactProvenance } from "#lib/engine/provenance.js";
-  import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
-
-  export type CheckboxState = "checked" | "obtained" | "unchecked";
 
   let {
     disabled = false,
@@ -22,12 +22,12 @@
     label: string;
     onclick?: (event: MouseEvent) => void;
     /** Decorative: picks the tool that drew the mark, so it's never announced. */
-    provenance: DeepReadonly<FactProvenance> | undefined;
+    provenance: FactProvenance | undefined;
     state: CheckboxState;
   } = $props();
 
   const rawInstanceId = $props.id();
-  const instanceId = rawInstanceId.replaceAll(/[^a-zA-Z0-9_-]/g, "-");
+  const instanceId = rawInstanceId.replaceAll(/[^a-zA-Z0-9_-]/gu, "-");
 
   let isChecked = $derived(state === "checked");
   let isObtained = $derived(state === "obtained");
@@ -57,7 +57,7 @@
       stroke-width="1.5"
     />
     {#each layers as layer, index (index)}
-      {@const maskId = `${instanceId}-pressure-${String(index)}`}
+      {const maskId = $derived(`${instanceId}-pressure-${String(index)}`)}
       {#if layer.pressure}
         <defs>
           <linearGradient
@@ -87,10 +87,10 @@
         >
           {#each layer.elements as element, elementIndex (elementIndex)}
             {#if element.kind === "stroke"}
-              {@const animated = element.animated && !!onclick}
+              {const animated = $derived(element.animated && !!onclick)}
               <path
-                class:tracker-checkbox__crossing-stroke={animated}
-                d={element.d}
+                class={{ "tracker-checkbox__crossing-stroke": animated }}
+                d={element.path}
                 opacity={element.opacity}
                 pathLength={animated ? 1 : undefined}
                 stroke="currentColor"
@@ -99,7 +99,7 @@
                 stroke-dashoffset={animated ? 1 : undefined}
               />
             {:else if element.kind === "dot"}
-              <circle cx={element.cx} cy={element.cy} r={element.r} fill="currentColor" />
+              <circle cx={element.cx} cy={element.cy} r={element.radius} fill="currentColor" />
             {:else}
               <rect
                 x="5.6"
@@ -119,9 +119,10 @@
 
 {#if onclick}
   <button
-    class="tracker-checkbox"
-    class:tracker-checkbox--checked={isChecked}
-    class:tracker-checkbox--obtained={isObtained}
+    class={[
+      "tracker-checkbox",
+      { "tracker-checkbox--checked": isChecked, "tracker-checkbox--obtained": isObtained },
+    ]}
     type="button"
     aria-label={label}
     {disabled}
@@ -131,8 +132,7 @@
   </button>
 {:else}
   <span
-    class="tracker-print-mark"
-    class:tracker-checkbox--checked={isChecked}
+    class={["tracker-print-mark", { "tracker-checkbox--checked": isChecked }]}
     role="img"
     aria-label={label}
   >

@@ -3,13 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 
 const environment = vi.hoisted(() => ({ dev: false }));
 
-vi.mock("$app/env", () => environment);
+vi.mock(import("$app/env"), () => environment);
 
 const { load } = await import("./+layout.js");
 
-function run(): unknown {
-  return load({} as never);
-}
+const run = (): unknown => load({} as never);
 
 describe("dev tooling layout", () => {
   it("404s in production builds", () => {
@@ -20,11 +18,13 @@ describe("dev tooling layout", () => {
     } catch (error) {
       thrown = error;
     }
+
     expect(isHttpError(thrown, 404)).toBe(true);
   });
 
   it("renders during development", () => {
     environment.dev = true;
+
     expect(() => run()).not.toThrow();
   });
 });

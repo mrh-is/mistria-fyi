@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { Icon } from "#lib/components/icon/index.js";
   import TagDialog from "#lib/components/tag-dialog.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import { DialogClose, DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { seasonLabel, weatherLabel } from "#lib/utils/format.js";
-  import { page } from "$app/state";
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -21,10 +22,10 @@
         <Icon.Weather {season} {weather} class="size-3.5" />
         {`Sorted for ${seasonLabel(season, page.data.locale)}, ${weatherLabel(weather, season)}`}
       </span>
-      <Dialog.Title>What the shelves mean</Dialog.Title>
-      <Dialog.Description class="sr-only"
-        >What each shelf holds, & the day it’s sorted for.</Dialog.Description
-      >
+      <DialogTitle>What the shelves mean</DialogTitle>
+      <DialogDescription class="sr-only">
+        What each shelf holds, & the day it’s sorted for.
+      </DialogDescription>
     </div>
     <dl class="shelf-tag__list">
       <dt>{shelfLabel("todo")}</dt>
@@ -38,7 +39,7 @@
     </dl>
   </div>
   <div class="shelf-tag__footer">
-    <Dialog.Close class="inventory-tag__close">Got it</Dialog.Close>
+    <DialogClose class="inventory-tag__close">Got it</DialogClose>
   </div>
 </TagDialog>
 

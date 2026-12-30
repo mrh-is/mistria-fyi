@@ -2,34 +2,32 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import ConfirmSpoilerDialog from "#lib/components/confirm-spoiler-dialog.svelte";
-
 import type { GuardSubject } from "#lib/controllers/spoiler-guard.svelte.js";
 import type { VillagerId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
-const invertible: VisibilityCondition = { type: "mineFloor", floor: 20 };
+const invertible: VisibilityCondition = { floor: 20, type: "mineFloor" };
 const nonInvertible: VisibilityCondition = {
   type: "villagerKnown",
   villagerId: "adeline" as VillagerId,
 };
 
-function renderDialog(condition: VisibilityCondition, subject?: GuardSubject) {
+const renderDialog = (condition: VisibilityCondition, subject?: GuardSubject) => {
   const handlers = {
-    onCancel: vi.fn(),
-    onComplete: vi.fn(),
-    onCompleteAndUpdate: vi.fn(),
+    onCancel: vi.fn<() => void>(),
+    onComplete: vi.fn<() => void>(),
+    onCompleteAndUpdate: vi.fn<() => void>(),
   };
   render(ConfirmSpoilerDialog, { condition, open: true, subject, ...handlers });
   return handlers;
-}
+};
 
-function buttonNames(dialog: HTMLElement): string[] {
-  return within(dialog)
+const buttonNames = (dialog: HTMLElement): string[] =>
+  within(dialog)
     .getAllByRole("button")
     .map((button) => button.textContent.trim());
-}
 
-describe("ConfirmSpoilerDialog", () => {
+describe("<ConfirmSpoilerDialog>", () => {
   it("teases a covered item & offers to update progress when the condition can be inverted", async () => {
     renderDialog(invertible);
     const dialog = await screen.findByRole("alertdialog", {
@@ -37,7 +35,7 @@ describe("ConfirmSpoilerDialog", () => {
     });
 
     expect(dialog).toHaveTextContent("You haven’t even revealed its name!");
-    expect(buttonNames(dialog)).toEqual([
+    expect(buttonNames(dialog)).toStrictEqual([
       "Never mind",
       "YOLO (just this one thing)",
       "YOLO, and prerequisites",
@@ -50,7 +48,7 @@ describe("ConfirmSpoilerDialog", () => {
       name: "Check off this item?",
     });
 
-    expect(buttonNames(dialog)).toEqual(["Never mind", "YOLO"]);
+    expect(buttonNames(dialog)).toStrictEqual(["Never mind", "YOLO"]);
   });
 
   it("names a revealed item & asks plainly", async () => {
@@ -62,7 +60,7 @@ describe("ConfirmSpoilerDialog", () => {
     expect(dialog).toHaveTextContent(
       "Based on your tracked progress, it doesn’t seem like you should be able to get this yet.",
     );
-    expect(buttonNames(dialog)).toEqual([
+    expect(buttonNames(dialog)).toStrictEqual([
       "Never mind",
       "Yes, just this one",
       "Yes, and prerequisites too",
@@ -75,7 +73,7 @@ describe("ConfirmSpoilerDialog", () => {
       name: "Check off Copper Ore?",
     });
 
-    expect(buttonNames(dialog)).toEqual(["Never mind", "Yes"]);
+    expect(buttonNames(dialog)).toStrictEqual(["Never mind", "Yes"]);
   });
 
   it("names the floor past an unbroken seal", async () => {
@@ -87,7 +85,7 @@ describe("ConfirmSpoilerDialog", () => {
     expect(dialog).toHaveTextContent(
       "Based on your tracked progress, you haven’t broken the seal on the way there yet. Are you sure?",
     );
-    expect(buttonNames(dialog)).toEqual([
+    expect(buttonNames(dialog)).toStrictEqual([
       "Never mind",
       "Yes, just this one",
       "Yes, and prerequisites too",
@@ -101,6 +99,7 @@ describe("ConfirmSpoilerDialog", () => {
     await fireEvent.click(
       within(dialog).getByRole("button", { name: "YOLO (just this one thing)" }),
     );
+
     expect(handlers.onComplete).toHaveBeenCalledTimes(1);
     expect(handlers.onCompleteAndUpdate).not.toHaveBeenCalled();
     expect(handlers.onCancel).not.toHaveBeenCalled();
@@ -111,6 +110,7 @@ describe("ConfirmSpoilerDialog", () => {
     const dialog = await screen.findByRole("alertdialog");
 
     await fireEvent.click(within(dialog).getByRole("button", { name: "YOLO, and prerequisites" }));
+
     expect(handlers.onCompleteAndUpdate).toHaveBeenCalledTimes(1);
     expect(handlers.onComplete).not.toHaveBeenCalled();
   });
@@ -120,6 +120,7 @@ describe("ConfirmSpoilerDialog", () => {
     const dialog = await screen.findByRole("alertdialog");
 
     await fireEvent.click(within(dialog).getByRole("button", { name: "Never mind" }));
+
     expect(handlers.onCancel).toHaveBeenCalledTimes(1);
     expect(handlers.onComplete).not.toHaveBeenCalled();
     expect(handlers.onCompleteAndUpdate).not.toHaveBeenCalled();

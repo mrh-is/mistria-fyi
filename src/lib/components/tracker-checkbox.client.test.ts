@@ -2,21 +2,26 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import TrackerCheckbox from "#lib/components/tracker-checkbox.svelte";
-
 import type { FactProvenance } from "#lib/engine/provenance.js";
 
-function renderBox(
+const renderBox = (
   state: "checked" | "obtained" | "unchecked",
   provenance: FactProvenance | undefined,
   fact = "almanac/tomato",
-): HTMLElement {
-  render(TrackerCheckbox, { fact, label: "Tomato", onclick: vi.fn(), provenance, state });
+): HTMLElement => {
+  render(TrackerCheckbox, {
+    fact,
+    label: "Tomato",
+    onclick: vi.fn<() => void>(),
+    provenance,
+    state,
+  });
   return screen.getByRole("button", { name: "Tomato" });
-}
+};
 
-describe("TrackerCheckbox", () => {
+describe("<TrackerCheckbox>", () => {
   it("is a labelled button that forwards clicks", async () => {
-    const onclick = vi.fn();
+    const onclick = vi.fn<() => void>();
     render(TrackerCheckbox, {
       fact: "almanac/tomato",
       label: "Mark Tomato as complete",
@@ -33,7 +38,7 @@ describe("TrackerCheckbox", () => {
   });
 
   it("keeps a disabled tracker control as a disabled button", () => {
-    const onclick = vi.fn();
+    const onclick = vi.fn<() => void>();
     render(TrackerCheckbox, {
       disabled: true,
       fact: "almanac/tomato",
@@ -44,8 +49,11 @@ describe("TrackerCheckbox", () => {
     });
 
     const button = screen.getByRole("button", { name: "Tomato" });
+
     expect(button).toBeDisabled();
+
     button.click();
+
     expect(onclick).not.toHaveBeenCalled();
   });
 
@@ -58,6 +66,7 @@ describe("TrackerCheckbox", () => {
     });
 
     const mark = screen.getByRole("img", { name: "Reached" });
+
     expect(mark.querySelectorAll("path")).toHaveLength(2);
     expect(mark.querySelector(".tracker-checkbox__crossing-stroke")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
@@ -96,19 +105,20 @@ describe("TrackerCheckbox", () => {
     render(TrackerCheckbox, {
       fact: "almanac/a",
       label: "A",
-      onclick: vi.fn(),
+      onclick: vi.fn<() => void>(),
       provenance: { source: "save" },
       state: "checked",
     });
     render(TrackerCheckbox, {
       fact: "almanac/b",
       label: "B",
-      onclick: vi.fn(),
+      onclick: vi.fn<() => void>(),
       provenance: { source: "save" },
       state: "checked",
     });
 
     const ids = [...document.querySelectorAll("mask")].map(({ id }) => id);
+
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
   });
@@ -120,7 +130,10 @@ describe("TrackerCheckbox", () => {
       "questStates/tomato",
     );
 
-    const filters = [...button.querySelectorAll("[filter]")].map((g) => g.getAttribute("filter"));
+    const filters = [...button.querySelectorAll("[filter]")].map((element) =>
+      element.getAttribute("filter"),
+    );
+
     expect(filters[0]).toContain("mark-stamp-");
     expect(filters[1]).toContain("mark-pen-");
   });

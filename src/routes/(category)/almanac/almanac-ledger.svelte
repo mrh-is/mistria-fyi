@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { building } from "$app/env";
+  import { replaceState } from "$app/navigation";
+  import { page } from "$app/state";
   import { untrack } from "svelte";
   import { MediaQuery, SvelteSet, SvelteURL } from "svelte/reactivity";
 
@@ -10,7 +13,8 @@
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
   import SpoilerGuardDialog from "#lib/components/spoiler-guard-dialog.svelte";
   import { createCheckOff } from "#lib/controllers/check-off.svelte.js";
-  import { createLedgerPage, useLedgerArrival } from "#lib/controllers/ledger-page.svelte.js";
+  import { useLedgerArrival } from "#lib/controllers/ledger-arrival.svelte.js";
+  import { createLedgerPage } from "#lib/controllers/ledger-page.svelte.js";
   import { registerSourceFilters } from "#lib/controllers/source-filter-registration.svelte.js";
   import { trackerIndex } from "#lib/data/index.js";
   import { getAlmanacEntryVariant } from "#lib/data/item-variants.js";
@@ -24,14 +28,10 @@
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-  import { matchesName, matchesTerms } from "#lib/utils/name-match.js";
-  import { building } from "$app/env";
-  import { replaceState } from "$app/navigation";
-  import { page } from "$app/state";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { AlmanacCategoryId, ItemId } from "#lib/types/tracker-data.js";
+  import { formatNumber } from "#lib/utils/format.js";
+  import { matchesName, matchesTerms } from "#lib/utils/name-match.js";
 
   let { locale }: { locale: LocaleCode } = $props();
 
@@ -52,14 +52,15 @@
 
   registerSourceFilters("almanac", () => trackerIndex.categorySourceTypes.almanac);
 
-  function isCompleted(id: ItemId): boolean {
-    return userState.state.progress.almanac.has(id);
-  }
+  const byName = (left: { name: string }, right: { name: string }): number =>
+    nameCollator(locale).compare(left.name, right.name);
+
+  const isCompleted = (id: ItemId): boolean => userState.state.progress.almanac.has(id);
 
   const checkOff = createCheckOff<ItemId, AlmanacCategoryId>({
     animateLeaving: false,
     category: "almanac",
-    grouping: { hold: () => undefined },
+    grouping: { hold: () => {} },
     isCompleted,
     toggle: (id) => {
       userState.toggleAlmanacItem(id);
@@ -73,12 +74,10 @@
     restoringScroll,
     snapshot: ledger,
     visible,
-  } = createLedgerPage(
-    () => locale,
-    () => {
+  } = createLedgerPage(() => locale, {
+    build: () => {
       const context = userState.progressContext;
-      const visibility = context.progressionState;
-      return projectAlmanac(context, { progressionState: visibility })
+      return projectAlmanac(context, { progressionState: context.progressionState })
         .sections.map((section) => ({
           canonicalIds: section.canonicalIds,
           id: section.id,
@@ -88,7 +87,11 @@
             .map((row) => {
               const names = getAlmanacEntryNames(row.entry, locale);
               return {
-                ...ledgerPlacement(row.sources, context, visibility, row),
+                ...ledgerPlacement(row.sources, context, {
+                  completed: row.completed,
+                  doable: row.doable,
+                  spoilered: row.spoilered,
+                }),
                 key: row.canonicalId,
                 name: names[0],
                 names,
@@ -97,24 +100,26 @@
                 visibility: row.item.visibility,
               };
             })
-            .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+            .toSorted(byName),
         }))
-        .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name));
+        .toSorted(byName);
     },
-    (row) => {
+    matches: (row) => {
       const query = toolbarState.searchQuery;
       return (
         row.names.some((name) => matchesName(name, query, locale)) ||
-        matchesTerms(row.names, row.variant ? [row.variant] : [], query, locale)
+        matchesTerms(row.names, row.variant ? [row.variant] : [], { locale, query })
       );
     },
-  );
+  });
 
   let hash = $derived(building ? "" : new SvelteURL(page.url.href).hash.slice(1));
   useLedgerArrival(() => (ledger.ready ? hash : ""), restoringScroll);
   let arrival = $derived(hash === restoredHash ? "" : hash);
   $effect(() => {
-    if (hash !== untrack(() => restoredHash)) restoredHash = "";
+    if (hash !== untrack(() => restoredHash)) {
+      restoredHash = "";
+    }
   });
 
   // A hash link starts a new history entry, so the set is written again whenever the hash moves.
@@ -123,7 +128,9 @@
     void hash;
     untrack(() => {
       const saved = (page.state.almanacOpened ?? []).toSorted();
-      if (ids.join("\n") === saved.join("\n")) return;
+      if (ids.join("\n") === saved.join("\n")) {
+        return;
+      }
       replaceState(page.url.href, { ...page.state, almanacOpened: ids });
     });
   });
@@ -140,21 +147,26 @@
   ]);
   let sections = $derived(ordered.filter((section) => shows(section)));
   // The rail keeps every section, so a search or filter that empties one leaves the page's shape.
-  let indexSections = $derived(ordered.map((section) => ({ ...section, muted: !shows(section) })));
+  let indexSections = $derived(
+    ordered.map((section) => {
+      const { id, name, progress } = section;
+      return { id, muted: !shows(section), name, progress };
+    }),
+  );
   let unfinished = $derived(sections.filter((section) => !finished(section)));
   let completed = $derived(sections.filter((section) => finished(section)));
 
-  function sectionCount(count: number): string {
+  const sectionCount = (count: number): string => {
     const label = formatNumber(count, locale);
     return plural(count, [`${label} section`, `${label} sections`]);
-  }
+  };
 </script>
 
 <SpoilerGuardDialog guard={checkOff.guard} />
 <LedgerNotice changed={ledger.needsRefresh} onRefresh={ledger.refresh} />
 <LedgerIndex sections={indexSections}>
   {#each ordered as section (section.id)}
-    {@const { id, name, rows, canonicalIds, progress } = section}
+    {const { id, name, rows, canonicalIds, progress } = $derived(section)}
     {#if id === unfinished[0]?.id}
       <ShelfHeading
         class="running-head"
@@ -201,7 +213,7 @@
         _onFind,
         searchMiss,
       )}
-        {@const { key, name: itemName, variant, visibility } = placement}
+        {const { key, name: itemName, variant, visibility } = $derived(placement)}
         <LedgerRow
           category="almanac"
           {columns}

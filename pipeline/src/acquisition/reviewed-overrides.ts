@@ -1,36 +1,37 @@
-import { recordEntries } from "#lib/utils/record.js";
-
-import {
-  COSMETIC_OVERRIDES,
-  getItemOverrides,
-  ITEM_SOURCE_REPLACEMENTS,
-} from "../overrides/sources.js";
-import { canonicalSourceJson } from "./source-accumulator.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
+import { recordEntries } from "#lib/utils/record.js";
 
+import { tableAt } from "../data-shapes.js";
+import { toItemId } from "../ids.js";
+import {
+  COSMETIC_OVERRIDES,
+  ITEM_SOURCE_REPLACEMENTS,
+  getItemOverrides,
+} from "../overrides/sources.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
-import type { CosmeticSourceAccumulator, ItemSourceAccumulator } from "./source-accumulator.js";
+import { canonicalSourceJson } from "./source-accumulator.js";
+import type { SourceAccumulator } from "./source-accumulator.js";
 
-export interface OverrideDiagnostic {
-  kind: "missing-target" | "obsolete-override";
-  message: string;
-  namespace: "cosmetics" | "items";
-  targetId: string;
+interface OverrideDiagnostic {
+  readonly kind: "missing-target" | "obsolete-override";
+  readonly message: string;
+  readonly namespace: "cosmetics" | "items";
+  readonly targetId: string;
 }
 
 /** Hand-reviewed sources for acquisition paths the native data doesn't encode. */
-export interface ReviewedOverrides {
-  cosmetics: Partial<Record<CosmeticId, Source[]>>;
-  itemReplacements: Partial<Record<ItemId, Source[]>>;
-  items: Partial<Record<ItemId, Source[]>>;
+interface ReviewedOverrides {
+  readonly cosmetics: Readonly<Partial<Record<CosmeticId, readonly Source[]>>>;
+  readonly itemReplacements: Readonly<Partial<Record<ItemId, readonly Source[]>>>;
+  readonly items: Readonly<Partial<Record<ItemId, readonly Source[]>>>;
 }
 
 /** The reviewed overrides for the installed game version. */
-export function getReviewedOverrides(fiddle: ParsedGameData): ReviewedOverrides {
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
-  const well = misc?.wishing_well as Record<string, unknown> | undefined;
+const getReviewedOverrides = (fiddle: ParsedGameData): ReviewedOverrides => {
+  const misc = tableAt(fiddle, "misc");
+  const well = tableAt(misc, "wishing_well");
   const price = well?.low_price;
   if (typeof price !== "number" || !Number.isFinite(price)) {
     throw new TypeError("Missing native misc.wishing_well.low_price for reviewed rewards");
@@ -40,118 +41,180 @@ export function getReviewedOverrides(fiddle: ParsedGameData): ReviewedOverrides 
     itemReplacements: ITEM_SOURCE_REPLACEMENTS,
     items: getItemOverrides(price),
   };
-}
+};
 
-export function applyReviewedOverrides(
-  items: Readonly<Record<string, unknown>>,
-  cosmetics: Readonly<Record<string, unknown>>,
-  itemAccumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
-  overrides: ReviewedOverrides,
-): OverrideDiagnostic[] {
-  const diagnostics: OverrideDiagnostic[] = [];
-
-  for (const [targetId, sources] of recordEntries(overrides.items)) {
-    if (!(targetId in items)) {
-      diagnostics.push({
-        kind: "missing-target",
-        message: `reviewed item override target "${targetId}" not found in item registry`,
-        namespace: "items",
-        targetId,
-      });
-      continue;
-    }
-
-    for (const source of sources) {
-      const identity = canonicalSourceJson(source);
-      const existing = itemAccumulator.get(targetId);
-      if (existing.some((s) => canonicalSourceJson(s) === identity)) {
-        diagnostics.push({
-          kind: "obsolete-override",
-          message: `reviewed item override for "${targetId}" matches an existing native source — remove the override`,
-          namespace: "items",
-          targetId,
-        });
-        continue;
-      }
-      itemAccumulator.add(targetId, source, {
-        fieldPath: `reviewed-overrides.items.${targetId}`,
-        sourcePath: "pipeline/src/overrides/sources.ts",
-      });
-    }
+const applyItemOverride = (
+  targetId: ItemId,
+  sources: readonly Source[],
+  {
+    items,
+    itemAccumulator,
+    diagnostics,
+  }: Readonly<{
+    diagnostics: Mutable<OverrideDiagnostic[]>;
+    itemAccumulator: Stateful<SourceAccumulator<"items">>;
+    items: Readonly<Record<string, unknown>>;
+  }>,
+): void => {
+  if (!(targetId in items)) {
+    diagnostics.push({
+      kind: "missing-target",
+      message: `reviewed item override target "${targetId}" not found in item registry`,
+      namespace: "items",
+      targetId,
+    });
+    return;
   }
 
-  for (const [targetId, sources] of recordEntries(overrides.itemReplacements)) {
-    if (!(targetId in items)) {
-      diagnostics.push({
-        kind: "missing-target",
-        message: `reviewed item replacement target "${targetId}" not found in item registry`,
-        namespace: "items",
-        targetId,
-      });
-      continue;
-    }
-
-    const native = itemAccumulator.get(targetId);
-    if (
-      sources.length === native.length &&
-      sources.every((source) =>
-        native.some((existing) => canonicalSourceJson(existing) === canonicalSourceJson(source)),
-      )
-    ) {
+  const applyItemSource = (source: Source): void => {
+    const identity = canonicalSourceJson(source);
+    const existing = itemAccumulator.get(targetId);
+    if (existing.some((candidate) => canonicalSourceJson(candidate) === identity)) {
       diagnostics.push({
         kind: "obsolete-override",
-        message: `reviewed item replacement for "${targetId}" now matches native sources`,
+        message: `reviewed item override for "${targetId}" matches an existing native source — remove the override`,
         namespace: "items",
         targetId,
       });
-      continue;
+      return;
     }
-    itemAccumulator.replace(targetId, sources, {
+    itemAccumulator.add(targetId, source, {
       fieldPath: `reviewed-overrides.items.${targetId}`,
       sourcePath: "pipeline/src/overrides/sources.ts",
     });
+  };
+  for (const source of sources) {
+    applyItemSource(source);
+  }
+};
+
+const matchesNativeSources = (sources: readonly Source[], native: readonly Source[]): boolean =>
+  sources.length === native.length &&
+  sources.every((source) =>
+    native.some((existing) => canonicalSourceJson(existing) === canonicalSourceJson(source)),
+  );
+
+const applyItemReplacement = (
+  targetId: ItemId,
+  sources: readonly Source[],
+  {
+    items,
+    itemAccumulator,
+    diagnostics,
+  }: Readonly<{
+    diagnostics: Mutable<OverrideDiagnostic[]>;
+    itemAccumulator: Stateful<SourceAccumulator<"items">>;
+    items: Readonly<Record<string, unknown>>;
+  }>,
+): void => {
+  if (!(targetId in items)) {
+    diagnostics.push({
+      kind: "missing-target",
+      message: `reviewed item replacement target "${targetId}" not found in item registry`,
+      namespace: "items",
+      targetId,
+    });
+    return;
   }
 
-  for (const [targetId, sources] of recordEntries(overrides.cosmetics)) {
-    if (!(targetId in cosmetics)) {
+  if (matchesNativeSources(sources, itemAccumulator.get(targetId))) {
+    diagnostics.push({
+      kind: "obsolete-override",
+      message: `reviewed item replacement for "${targetId}" now matches native sources`,
+      namespace: "items",
+      targetId,
+    });
+    return;
+  }
+  itemAccumulator.replace(targetId, sources, {
+    fieldPath: `reviewed-overrides.items.${targetId}`,
+    sourcePath: "pipeline/src/overrides/sources.ts",
+  });
+};
+
+const applyCosmeticOverride = (
+  targetId: CosmeticId,
+  sources: readonly Source[],
+  {
+    cosmetics,
+    cosmeticAccumulator,
+    diagnostics,
+  }: Readonly<{
+    cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">>;
+    cosmetics: Readonly<Record<string, unknown>>;
+    diagnostics: Mutable<OverrideDiagnostic[]>;
+  }>,
+): void => {
+  if (!(targetId in cosmetics)) {
+    diagnostics.push({
+      kind: "missing-target",
+      message: `reviewed cosmetic override target "${targetId}" not found in cosmetic registry`,
+      namespace: "cosmetics",
+      targetId,
+    });
+    return;
+  }
+
+  const applyCosmeticSource = (source: Source): void => {
+    const identity = canonicalSourceJson(source);
+    const existing = cosmeticAccumulator.get(targetId);
+    if (existing.some((candidate) => canonicalSourceJson(candidate) === identity)) {
       diagnostics.push({
-        kind: "missing-target",
-        message: `reviewed cosmetic override target "${targetId}" not found in cosmetic registry`,
+        kind: "obsolete-override",
+        message: `reviewed cosmetic override for "${targetId}" matches an existing native source — remove the override`,
         namespace: "cosmetics",
         targetId,
       });
-      continue;
+      return;
     }
+    cosmeticAccumulator.add(targetId, source, {
+      fieldPath: `reviewed-overrides.cosmetics.${targetId}`,
+      sourcePath: "pipeline/src/overrides/sources.ts",
+    });
+  };
+  for (const source of sources) {
+    applyCosmeticSource(source);
+  }
+};
 
-    for (const source of sources) {
-      const identity = canonicalSourceJson(source);
-      const existing = cosmeticAccumulator.get(targetId);
-      if (existing.some((s) => canonicalSourceJson(s) === identity)) {
-        diagnostics.push({
-          kind: "obsolete-override",
-          message: `reviewed cosmetic override for "${targetId}" matches an existing native source — remove the override`,
-          namespace: "cosmetics",
-          targetId,
-        });
-        continue;
-      }
-      cosmeticAccumulator.add(targetId, source, {
-        fieldPath: `reviewed-overrides.cosmetics.${targetId}`,
-        sourcePath: "pipeline/src/overrides/sources.ts",
-      });
-    }
+interface ReviewedItemSources {
+  readonly itemAccumulator: Stateful<SourceAccumulator<"items">>;
+  readonly items: Readonly<Record<string, unknown>>;
+}
+
+interface ReviewedCosmeticSources {
+  readonly cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">>;
+  readonly cosmetics: Readonly<Record<string, unknown>>;
+}
+
+const applyReviewedOverrides = (
+  overrides: ReviewedOverrides,
+  { items, itemAccumulator }: ReviewedItemSources,
+  { cosmetics, cosmeticAccumulator }: ReviewedCosmeticSources,
+): OverrideDiagnostic[] => {
+  const diagnostics: OverrideDiagnostic[] = [];
+
+  for (const [targetId, sources] of recordEntries(overrides.items)) {
+    applyItemOverride(targetId, sources, { diagnostics, itemAccumulator, items });
+  }
+
+  for (const [targetId, sources] of recordEntries(overrides.itemReplacements)) {
+    applyItemReplacement(targetId, sources, { diagnostics, itemAccumulator, items });
+  }
+
+  for (const [targetId, sources] of recordEntries(overrides.cosmetics)) {
+    applyCosmeticOverride(targetId, sources, { cosmeticAccumulator, cosmetics, diagnostics });
   }
 
   return diagnostics;
-}
+};
 
 const DEFAULT_SOURCE: Source = { type: "default" };
 
-export function collectDefaultCosmeticSources(
+const collectDefaultCosmeticSources = (
   cosmetics: Readonly<Record<CosmeticId, { readonly sources: readonly Source[] }>>,
-  accumulator: CosmeticSourceAccumulator,
-): void {
+  accumulator: Stateful<SourceAccumulator<"cosmetics">>,
+): void => {
   for (const [id, cosmetic] of recordEntries(cosmetics)) {
     if (cosmetic.sources.some((src) => src.type === "default")) {
       accumulator.add(id, DEFAULT_SOURCE, {
@@ -160,45 +223,60 @@ export function collectDefaultCosmeticSources(
       });
     }
   }
-}
+};
 
-// misc.ari_stats.starting_inventory and misc.ari_stats.starting_armor provide evidence that
-// these items are available from the start of the game.
-export function collectDefaultItemSources(
-  fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+const collectStartingInventory = (
+  startingInventory: unknown,
+  accumulator: Stateful<SourceAccumulator<"items">>,
   items: Readonly<Record<string, unknown>>,
-): void {
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
-  const ariStats = misc?.ari_stats as Record<string, unknown> | undefined;
-
-  const startingInventory = ariStats?.starting_inventory;
+): void => {
   if (Array.isArray(startingInventory)) {
     for (const itemId of startingInventory) {
       if (typeof itemId === "string" && itemId in items) {
-        accumulator.add(itemId as ItemId, DEFAULT_SOURCE, {
+        accumulator.add(toItemId(itemId), DEFAULT_SOURCE, {
           fieldPath: `misc.ari_stats.starting_inventory`,
           sourcePath: "misc.toml",
         });
       }
     }
   }
+};
 
-  const startingArmor = ariStats?.starting_armor as Record<string, string> | undefined;
+// `misc.ari_stats.starting_inventory` and misc.ari_stats.starting_armor provide evidence that
+// these items are available from the start of the game.
+const collectDefaultItemSources = (
+  fiddle: ParsedGameData,
+  accumulator: Stateful<SourceAccumulator<"items">>,
+  items: Readonly<Record<string, unknown>>,
+): void => {
+  const misc = tableAt(fiddle, "misc");
+  const ariStats = tableAt(misc, "ari_stats");
+
+  collectStartingInventory(ariStats?.starting_inventory, accumulator, items);
+
+  const startingArmor = tableAt(ariStats, "starting_armor");
   if (startingArmor) {
     for (const [slot, itemId] of Object.entries(startingArmor)) {
       if (typeof itemId === "string" && itemId in items) {
-        accumulator.add(itemId as ItemId, DEFAULT_SOURCE, {
+        accumulator.add(toItemId(itemId), DEFAULT_SOURCE, {
           fieldPath: `misc.ari_stats.starting_armor.${slot}`,
           sourcePath: "misc.toml",
         });
       }
     }
   }
-}
+};
 
 export {
   COSMETIC_OVERRIDES,
   getItemOverrides,
   ITEM_SOURCE_REPLACEMENTS,
 } from "../overrides/sources.js";
+
+export {
+  applyReviewedOverrides,
+  collectDefaultCosmeticSources,
+  collectDefaultItemSources,
+  getReviewedOverrides,
+};
+export type { OverrideDiagnostic, ReviewedOverrides };

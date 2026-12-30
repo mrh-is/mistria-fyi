@@ -23,14 +23,13 @@
   import { sealsBefore } from "#lib/engine/projections/mines.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { countShelfRows, filteredCounts, rowShelf } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SpellId } from "#lib/types/tracker-data.js";
+  import { formatNumber } from "#lib/utils/format.js";
+  import { matchesName } from "#lib/utils/name-match.js";
 
   const sectionGrouping = createSectionGrouping<"spells">();
   const revealedSpells = new SvelteSet<SpellId>();
@@ -46,30 +45,29 @@
     },
   });
 
-  function isSpellSpoilered(spellId: SpellId): boolean {
-    const visibility = trackerData.mines.spells[spellId].visibility;
+  const isSpellSpoilered = (spellId: SpellId): boolean => {
+    const { visibility } = trackerData.mines.spells[spellId];
     return !isConditionVisible(visibility, userState.progressionState);
-  }
+  };
 
-  async function revealSpell(id: SpellId, button: HTMLButtonElement): Promise<void> {
+  const revealSpell = async (id: SpellId, button: HTMLButtonElement): Promise<void> => {
     const row = button.parentElement;
     revealedSpells.add(id);
     await tick();
     row?.querySelector("button")?.focus({ preventScroll: true });
-  }
+  };
 
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();
 
-  const biomes = trackerData.mines.biomes;
+  const { biomes } = trackerData.mines;
   const maxFloors = getMaxMineFloor();
 
-  function allSpellsComplete(): boolean {
-    return Object.keys(trackerData.mines.spells).every((id) =>
+  const allSpellsComplete = (): boolean =>
+    Object.keys(trackerData.mines.spells).every((id) =>
       userState.state.progress.spells.has(id as SpellId),
     );
-  }
 
-  function requestFloor(floor: number): void {
+  const requestFloor = (floor: number): void => {
     const onApplied = compact
       ? undefined
       : captureVerticalMeterUndo("mineFloor", categoryNameForKey("mines", locale), locale);
@@ -88,17 +86,18 @@
     } else {
       apply();
     }
-  }
+  };
 
   let spells = $derived(
     Object.entries(trackerData.mines.spells)
-      .map(([id, spell]) => ({
-        id: id as SpellId,
-        name: getName("spells", id as SpellId, locale),
-        sources: spell.sources,
-        ...pageShelfFacts(spell, userState.state.progress.spells.has(id as SpellId)),
-      }))
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      .map(([id, spell]) =>
+        Object.assign(pageShelfFacts(spell, userState.state.progress.spells.has(id as SpellId)), {
+          id: id as SpellId,
+          name: getName("spells", id as SpellId, locale),
+          sources: spell.sources,
+        }),
+      )
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
   );
 
   registerSourceFilters("mines", () => trackerIndex.categorySourceTypes.mines);

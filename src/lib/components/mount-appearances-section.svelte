@@ -12,15 +12,11 @@
   import { showUndoToast } from "#lib/effects/undo-toast.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { countShelfRows, filteredCounts, rowShelf } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { recordEntries } from "#lib/utils/record.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type {
     MountAppearance,
@@ -28,11 +24,14 @@
     MountPerk,
     PerkId,
   } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { recordEntries } from "#lib/utils/record.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   /** The Mount section lists the Mistmare's appearances, then the perks the Horse Statue sells. */
   type MountEntry = (
-    | (MountAppearance & { id: MountAppearanceId; kind: "appearance" })
-    | (MountPerk & { id: PerkId; kind: "perk" })
+    | ({ id: MountAppearanceId; kind: "appearance" } & MountAppearance)
+    | ({ id: PerkId; kind: "perk" } & MountPerk)
   ) & { name: string };
 
   let { locale }: { locale: LocaleCode } = $props();
@@ -47,23 +46,30 @@
   let entries: MountEntry[] = $derived([
     ...recordEntries(trackerData.mount.appearances)
       .map(([id, appearance]) => ({
-        ...appearance,
         id,
         kind: "appearance" as const,
         name: getName("mount", id, locale),
+        sources: appearance.sources,
+        visibility: appearance.visibility,
       }))
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
     ...recordEntries(trackerData.mount.perks)
       .map(([id, perk]) => ({
-        ...perk,
         id,
         kind: "perk" as const,
         name: getName("perks", id, locale),
+        sources: perk.sources,
+        visibility: perk.visibility,
       }))
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
   ]);
 
   let nameFilter = $derived(toolbarState.searchQuery);
+
+  const isCompleted = (entry: MountEntry): boolean =>
+    entry.kind === "appearance"
+      ? userState.state.progress.mountAppearances.has(entry.id)
+      : userState.state.progress.unlockedPerks.has(entry.id);
 
   let shelvedEntries = $derived(
     entries.map((entry) => ({ ...entry, ...pageShelfFacts(entry, isCompleted(entry)) })),
@@ -88,22 +94,17 @@
     visible: visibleEntries.length,
   }));
 
-  function isCompleted(entry: MountEntry): boolean {
-    return entry.kind === "appearance"
-      ? userState.state.progress.mountAppearances.has(entry.id)
-      : userState.state.progress.unlockedPerks.has(entry.id);
-  }
+  const toggleCompleted = (entry: MountEntry): void => {
+    if (entry.kind === "appearance") {
+      userState.toggleMountAppearance(entry.id);
+    } else {
+      userState.togglePerk(entry.id);
+    }
+  };
 
-  function toggleCompleted(entry: MountEntry): void {
-    if (entry.kind === "appearance") userState.toggleMountAppearance(entry.id);
-    else userState.togglePerk(entry.id);
-  }
+  const isMountComplete = (): boolean => entries.every((entry) => isCompleted(entry));
 
-  function isMountComplete(): boolean {
-    return entries.every((entry) => isCompleted(entry));
-  }
-
-  function toggleEntry(entry: MountEntry): void {
+  const toggleEntry = (entry: MountEntry): void => {
     sectionGroupItem?.hold();
     celebrateProgress(
       "animals",
@@ -113,10 +114,12 @@
       [isMountComplete],
     );
     const completed = isCompleted(entry);
-    showUndoToast(entry.name, completed, () => {
-      toggleCompleted(entry);
+    showUndoToast(entry.name, completed, {
+      onUndo: () => {
+        toggleCompleted(entry);
+      },
     });
-  }
+  };
 </script>
 
 <SpoilerGuardDialog guard={spoilerGuard} />
@@ -129,11 +132,18 @@
     {progress}
     reportCategory="mount-appearances"
   >
-    {#each [{ kind: "appearance", name: "Appearances" }, { kind: "perk", name: "Perks" }] as group (group.kind)}
-      {@const groupProgress = countShelfRows(
-        shelvedEntries.filter((entry) => entry.kind === group.kind),
+    {#each
+      [
+        { kind: "appearance", name: "Appearances" },
+        { kind: "perk", name: "Perks" },
+      ] as group (group.kind)
+    }
+      {const groupProgress = $derived(
+        countShelfRows(shelvedEntries.filter((entry) => entry.kind === group.kind)),
       )}
-      {@const visibleGroupEntries = visibleEntries.filter((entry) => entry.kind === group.kind)}
+      {const visibleGroupEntries = $derived(
+        visibleEntries.filter((entry) => entry.kind === group.kind),
+      )}
       {#if visibleGroupEntries.length > 0}
         <ExpandableSection
           {locale}
@@ -150,8 +160,10 @@
             items={visibleGroupEntries}
           >
             {#snippet row(entry)}
-              {@const completed = isCompleted(entry)}
-              {@const spoilered = !isConditionVisible(entry.visibility, userState.progressionState)}
+              {const completed = $derived(isCompleted(entry))}
+              {const spoilered = $derived(
+                !isConditionVisible(entry.visibility, userState.progressionState),
+              )}
               <TrackerRow
                 fact={factKey(
                   entry.kind === "appearance" ? "mountAppearances" : "unlockedPerks",

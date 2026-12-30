@@ -12,7 +12,7 @@ import type { LayoutLoad } from "./$types";
  * `src/lib/i18n/prerender-entries.ts`), so pages are static files and an offline launch never waits
  * on a server. Only `/api` stays dynamic.
  */
-export const prerender = true;
+const prerender = true;
 
 /**
  * Reads the target URL so preloading uses its locale without changing the current page.
@@ -21,7 +21,7 @@ export const prerender = true;
  * The `ui` chunk (the game's own vocabulary: category names, seasons, quest types, …) is awaited
  * here because sitewide chrome reads it on every route.
  */
-export const load: LayoutLoad = async ({ route, url }) => {
+const load: LayoutLoad = async ({ route, url }) => {
   const locale = localeFromPath(url.pathname) ?? getLocale();
   const usesAcquisitionCopy =
     route.id === "/" || route.id === "/everything" || route.id?.startsWith("/(category)/") === true;
@@ -31,15 +31,18 @@ export const load: LayoutLoad = async ({ route, url }) => {
       loadSharedUi(locale),
       loadRouteUi(locale, url.pathname),
       usesAcquisitionCopy ? loadAcquisitionUi(locale) : undefined,
-    ]).then(
-      () => false,
-      (error: unknown) => {
+    ])
+      .then(() => false)
+      .catch((error: unknown) => {
         // Keep the root layout available when a browser cannot fetch a catalog.
         // A broken build still needs to fail during server rendering and prerendering.
-        if (import.meta.env.SSR) throw error;
+        if (import.meta.env.SSR) {
+          throw error;
+        }
         return true;
-      },
-    ),
+      }),
   ]);
   return catalogLoadFailed ? { catalogLoadFailed, locale } : { locale };
 };
+
+export { load, prerender };

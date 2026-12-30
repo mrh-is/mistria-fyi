@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { RecipeId } from "#lib/types/tracker-data.js";
+
 import { makeFiddle } from "../test-helpers.js";
 import { extractRecipeScrollUnlocks } from "./recipe-scrolls.js";
-
-import type { RecipeId } from "#lib/types/tracker-data.js";
 
 const recipeIds = new Map([
   ["ring", "ring" as RecipeId],
@@ -11,7 +11,7 @@ const recipeIds = new Map([
   ["chair_green", "chair" as RecipeId],
 ]);
 
-describe("extractRecipeScrollUnlocks", () => {
+describe(extractRecipeScrollUnlocks, () => {
   it("maps native scroll tags to deduplicated recipe identities across item variants", () => {
     const fiddle = makeFiddle({
       items: {
@@ -27,7 +27,8 @@ describe("extractRecipeScrollUnlocks", () => {
         },
       },
     });
-    expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toEqual({
+
+    expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toStrictEqual({
       furniture_scroll: ["chair"],
       ring_scroll: ["ring"],
     });
@@ -37,20 +38,23 @@ describe("extractRecipeScrollUnlocks", () => {
     const fiddle = makeFiddle({
       items: { other: { misc: { orphan_scroll: { set_unlock: "missing_set" } } } },
     });
+
     expect(() => extractRecipeScrollUnlocks(fiddle, recipeIds)).toThrow(
-      /orphan_scroll.*no matching recipe/,
+      /orphan_scroll.*no matching recipe/u,
     );
   });
 
   it("does not infer a recipe from acquisition of a generic runtime-target scroll", () => {
     const fiddle = makeFiddle({ items: { other: { misc: { recipe_scroll: {} } } } });
-    expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toEqual({});
+
+    expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toStrictEqual({});
   });
 
   it("rejects malformed native scroll tags instead of dropping them", () => {
     const fiddle = makeFiddle({
       items: { other: { misc: { ring_scroll: { set_unlock: null } } } },
     });
-    expect(() => extractRecipeScrollUnlocks(fiddle, recipeIds)).toThrow(/set_unlock/);
+
+    expect(() => extractRecipeScrollUnlocks(fiddle, recipeIds)).toThrow(/set_unlock/u);
   });
 });

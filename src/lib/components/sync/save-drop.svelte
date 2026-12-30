@@ -4,9 +4,8 @@
   import { tick } from "svelte";
 
   import { isEditing } from "#lib/pwa/safe-reload.js";
-  import { browserGivesHandles, sourceFromTransfer } from "#lib/sync/save-source.js";
-
   import type { SaveFolderPlatform } from "#lib/sync/save-folders.js";
+  import { browserGivesHandles, sourceFromTransfer } from "#lib/sync/save-source.js";
   import type { SaveSource } from "#lib/sync/save-source.js";
 
   let {
@@ -25,7 +24,7 @@
 
   let reading = $state(false);
   let dragOver = $state(false);
-  let error = $state<null | string>(null);
+  let error = $state<string>();
   let showCantDrag = $state(false);
   let box = $state<HTMLElement>();
   let fileInput = $state<HTMLInputElement>();
@@ -33,16 +32,20 @@
   const givesHandles = browserGivesHandles();
   const uid = $props.id();
   const cantDragId = `${uid}-cant-drag`;
-  const cantDragBody = $derived.by(() => {
-    if (givesHandles) {
-      if (platform === "linux") {
-        return "Click the autosave in your file manager and press Ctrl+C. Then come back here and press Ctrl+V.";
-      }
-      if (platform === "mac") {
-        return "Click the autosave in Finder and press Command-C. Then come back here and press Command-V.";
-      }
-      return "Click the autosave in File Explorer and press Ctrl+C. Then come back here and press Ctrl+V.";
+
+  /** For browsers that hand over a pasted file. */
+  const pasteSteps = (): string => {
+    if (platform === "linux") {
+      return "Click the autosave in your file manager and press Ctrl+C. Then come back here and press Ctrl+V.";
     }
+    if (platform === "mac") {
+      return "Click the autosave in Finder and press Command-C. Then come back here and press Command-V.";
+    }
+    return "Click the autosave in File Explorer and press Ctrl+C. Then come back here and press Ctrl+V.";
+  };
+
+  /** For the rest, which need the file picker. */
+  const pickerSteps = (): string => {
     if (platform === "linux") {
       return "Click “Choose the save file”, press Ctrl+L, paste the folder location, and press Enter. Then pick the autosave.";
     }
@@ -50,47 +53,61 @@
       return "Click “Choose the save file”, press Shift-Command-G, paste the folder location, and press Return. Then pick the autosave.";
     }
     return "Click “Choose the save file”, paste the folder location into the File name box, and press Enter. Then pick the autosave.";
-  });
+  };
 
-  async function take(source: SaveSource | undefined): Promise<void> {
-    if (!source) return;
+  const cantDragBody = $derived(givesHandles ? pasteSteps() : pickerSteps());
+
+  const take = async (source: SaveSource | undefined): Promise<void> => {
+    if (!source) {
+      return;
+    }
     reading = true;
-    error = null;
+    error = undefined;
     try {
       await onsource(source);
     } catch {
       error = "Hmm, we couldn’t read that one. Pick the newest file that ends in “autosave”.";
     } finally {
       reading = false;
-      if (fileInput) fileInput.value = "";
+      if (fileInput) {
+        fileInput.value = "";
+      }
     }
-  }
+  };
 
-  async function handleDrop(event: DragEvent): Promise<void> {
+  const handleDrop = async (event: DragEvent): Promise<void> => {
     event.preventDefault();
     dragOver = false;
     await take(await sourceFromTransfer(event.dataTransfer));
-  }
+  };
 
   /** A paste anywhere outside a text field counts, as “Can't drag?” promises. */
-  async function handlePaste(event: ClipboardEvent): Promise<void> {
-    if (event.defaultPrevented || isEditing(document.activeElement)) return;
+  const handlePaste = async (event: ClipboardEvent): Promise<void> => {
+    if (event.defaultPrevented || isEditing(document.activeElement)) {
+      return;
+    }
     const { clipboardData } = event;
-    if (![...(clipboardData?.items ?? [])].some(({ kind }) => kind === "file")) return;
+    if (![...(clipboardData?.items ?? [])].some(({ kind }) => kind === "file")) {
+      return;
+    }
     // Behind an open panel this box can't take focus or be seen, so the panel's own one takes it.
-    if (box?.closest("[inert]")) return;
+    if (box?.closest("[inert]")) {
+      return;
+    }
     event.preventDefault();
     box?.focus();
     await take(await sourceFromTransfer(clipboardData));
-  }
+  };
 
-  async function toggleCantDrag(): Promise<void> {
+  const toggleCantDrag = async (): Promise<void> => {
     showCantDrag = !showCantDrag;
-    if (!showCantDrag || !givesHandles) return;
+    if (!showCantDrag || !givesHandles) {
+      return;
+    }
     // A keyboard player has somewhere to paste, & hears how.
     await tick();
     box?.focus();
-  }
+  };
 </script>
 
 <svelte:document onpaste={(event) => void handlePaste(event)} />
@@ -99,9 +116,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   bind:this={box}
-  class="save-drop"
-  class:save-drop--emphasized={emphasized}
-  class:save-drop--over={dragOver}
+  class={["save-drop", { "save-drop--emphasized": emphasized, "save-drop--over": dragOver }]}
   role="group"
   tabindex="0"
   aria-label={label}

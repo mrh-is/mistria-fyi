@@ -9,5 +9,6 @@
     "target": "ES2024",
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["worker.ts"]
+  "exclude": ["*.test.ts", "test-runtime.ts"],
+  "include": ["*.ts"]
 }

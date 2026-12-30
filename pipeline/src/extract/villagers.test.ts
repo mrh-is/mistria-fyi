@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { VillagerId } from "#lib/types/tracker-data.js";
+
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
 import { extractVillagerIconSprites, extractVillagers } from "./villagers.js";
 
-import type { VillagerId } from "#lib/types/tracker-data.js";
-
-describe("extractVillagers", () => {
+describe(extractVillagers, () => {
   it("captures each villager's icon_sprite without emitting it into the structural record", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
 
@@ -61,9 +61,19 @@ describe("extractVillagers", () => {
     expect(iconSpritesByVillagerId).toStrictEqual({});
     expect(villagers).toStrictEqual({});
   });
+
+  it.each([
+    { day: 3, season: "" },
+    { day: 3, season: 1 },
+    { day: "3", season: "spring" },
+  ])("rejects a malformed birthday instead of dropping the villager: %j", (birthday) => {
+    const fiddle = makeFiddle({ npcs: { adeline: { birthday, name: "Adeline" } } });
+
+    expect(() => extractVillagers(fiddle, stubLocalizer())).toThrow(/season|day/u);
+  });
 });
 
-describe("extractVillagerIconSprites", () => {
+describe(extractVillagerIconSprites, () => {
   it("builds the icon-sprite index without localizing", () => {
     const iconSpritesByVillagerId = extractVillagerIconSprites(
       makeFiddle({

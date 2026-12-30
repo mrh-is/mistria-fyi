@@ -2,35 +2,60 @@ import { tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { BookPanels } from "#lib/components/book/book-panels.svelte.js";
+import type { BookPanel } from "#lib/components/book/book-panels.svelte.js";
 
-function button(entry: string): HTMLButtonElement {
+const button = (entry: string): HTMLButtonElement => {
   const element = document.createElement("button");
   element.dataset.panelEntry = entry;
   document.body.append(element);
   return element;
-}
+};
 
-afterEach(() => {
+const addInertCopy = (entry: string): void => {
+  const parent = document.createElement("div");
+  parent.inert = true;
+  parent.append(button(entry));
+  document.body.append(parent);
+};
+
+/** Opens a panel from a trigger, closes it, & waits for focus to settle. */
+const openAndClose = async (
+  panel: BookPanel,
+  { restoreFocus = true, trigger }: { restoreFocus?: boolean; trigger: HTMLElement },
+): Promise<BookPanels> => {
+  const panels = new BookPanels();
+  panels.open(panel, trigger);
+  panels.close(restoreFocus);
+  await tick();
+  return panels;
+};
+
+const cleanUp = () => {
   document.body.replaceChildren();
-});
+};
 
-describe("BookPanels", () => {
+describe(BookPanels, () => {
+  afterEach(cleanUp);
+
   it("toggles one panel at a time", () => {
     const panels = new BookPanels();
-    panels.toggle("settings", null);
+    panels.toggle("settings", undefined);
+
     expect(panels.active).toBe("settings");
-    panels.toggle("clock", null);
+
+    panels.toggle("clock", undefined);
+
     expect(panels.active).toBe("clock");
-    panels.toggle("clock", null);
-    expect(panels.active).toBeNull();
+
+    panels.toggle("clock", undefined);
+
+    expect(panels.active).toBeUndefined();
   });
 
   it("returns focus to the trigger when it still shows", async () => {
     const trigger = button("settings");
-    const panels = new BookPanels();
-    panels.open("settings", trigger);
-    panels.close();
-    await tick();
+    await openAndClose("settings", { trigger });
+
     expect(trigger).toHaveFocus();
   });
 
@@ -38,16 +63,14 @@ describe("BookPanels", () => {
   // `tests/accessibility/keyboard.spec.ts` resize across the breakpoint with a panel open.
   it("skips an equivalent that's inert", async () => {
     const trigger = button("feedback");
-    const inertParent = document.createElement("div");
-    inertParent.inert = true;
-    inertParent.append(button("feedback"));
-    document.body.append(inertParent);
+    addInertCopy("feedback");
     const live = button("feedback");
     const panels = new BookPanels();
     panels.open("feedback", trigger);
     trigger.remove();
     panels.close();
     await tick();
+
     expect(live).toHaveFocus();
   });
 
@@ -61,23 +84,28 @@ describe("BookPanels", () => {
     row.remove();
     panels.close();
     await tick();
+
     expect(contents).toHaveFocus();
   });
 
-  it("leaves focus alone when closed without restoring, or when another panel opens", async () => {
+  it("leaves focus alone when closed without restoring it", async () => {
+    const elsewhere = button("clock");
+    elsewhere.focus();
+    await openAndClose("settings", { restoreFocus: false, trigger: button("settings") });
+
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it("leaves focus alone when another panel opens", async () => {
     const trigger = button("settings");
     const elsewhere = button("clock");
     elsewhere.focus();
     const panels = new BookPanels();
     panels.open("settings", trigger);
-    panels.close(false);
-    await tick();
-    expect(elsewhere).toHaveFocus();
-
-    panels.open("settings", trigger);
     panels.close();
     panels.open("clock", elsewhere);
     await tick();
+
     expect(elsewhere).toHaveFocus();
   });
 });

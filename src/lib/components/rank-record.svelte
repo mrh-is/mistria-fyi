@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import IconCompletion from "#lib/components/icon/icon-completion.svelte";
   import { Icon } from "#lib/components/icon/index.js";
   import Spoiler from "#lib/components/spoiler.svelte";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { getRankState } from "#lib/presentation/renown-presentation.js";
-  import { page } from "$app/state";
-
   import type { TownRank } from "#lib/types/tracker-data.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   let {
     color,
@@ -26,10 +27,16 @@
   let rankLevelSpan = $derived(Math.max(rank.levels.end - rank.levels.start + 1, 1));
   let levelsIntoRank = $derived(Math.max(currentLevel - rank.levels.start, 0));
   let fillPercent = $derived.by(() => {
-    if (rankState === "completed") return 100;
-    if (rankState === "upcoming") return 0;
-    if (rankLevelSpan === 1 && currentLevel >= rank.levels.end) return 100;
-    return Math.min((levelsIntoRank / rankLevelSpan) * 100, 100);
+    if (rankState === "completed") {
+      return FULL_PERCENT;
+    }
+    if (rankState === "upcoming") {
+      return 0;
+    }
+    if (rankLevelSpan === 1 && currentLevel >= rank.levels.end) {
+      return FULL_PERCENT;
+    }
+    return Math.min((levelsIntoRank / rankLevelSpan) * FULL_PERCENT, FULL_PERCENT);
   });
   let spoilerDismissed = $state(false);
   let isSpoilered = $derived(spoilered && !spoilerDismissed);

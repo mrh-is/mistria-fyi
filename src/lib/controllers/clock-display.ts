@@ -1,11 +1,11 @@
 import { progressImport, userState } from "#lib/stores/user-state.svelte.js";
 
 /** The date shown by Home and the clock picker once local progress has loaded. */
-export function readClockDisplay(): {
+export const readClockDisplay = (): {
   day: number | undefined;
   usesDayOneDefaults: boolean;
   year: number | undefined;
-} {
+} => {
   const { day, saveDate, season, weather, year } = userState.state.worldState;
   const usesDayOneDefaults =
     day === undefined &&
@@ -22,4 +22,4 @@ export function readClockDisplay(): {
     usesDayOneDefaults,
     year: usesDayOneDefaults ? 1 : year,
   };
-}
+};

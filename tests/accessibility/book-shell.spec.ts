@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { PROGRESS_STORAGE_KEY } from "../../src/lib/stores/storage-keys.js";
 import { expect, test } from "../browser/test.js";
 import {
@@ -6,11 +8,8 @@ import {
   initializeApplication,
 } from "./support/application-state.js";
 import { requireBox, settledBox } from "./support/boxes.js";
-import { villagerRecord } from "./support/scenarios.js";
-
-import type { Page } from "@playwright/test";
-
 import type { Box } from "./support/boxes.js";
+import { villagerRecord } from "./support/scenarios.js";
 
 // The smallest window that gets the book layout: `(min-width: 48rem) and (min-height: 34rem)`.
 const BOOK_MINIMUM = { height: 544, width: 768 };
@@ -38,10 +37,13 @@ for (const { locale, placeholder, width } of [
       await document.fonts.ready;
       const style = getComputedStyle(input);
       const context = document.createElement("canvas").getContext("2d");
-      if (!context) throw new Error("Missing canvas text measurement");
+      if (!context) {
+        throw new Error("Missing canvas text measurement");
+      }
       context.font = `${style.fontStyle} ${style.fontSize} ${style.fontFamily}`;
+      // Chromium leaves an input’s padding out of `clientWidth`, so start from its border box.
       return (
-        input.clientWidth -
+        input.offsetWidth -
         Number(style.paddingLeft.replace("px", "")) -
         Number(style.paddingRight.replace("px", "")) -
         context.measureText(input.placeholder).width
@@ -51,17 +53,16 @@ for (const { locale, placeholder, width } of [
   });
 }
 
-function tabs(page: Page) {
-  return page.getByRole("navigation", { name: "Thumb index" });
-}
+const tabs = (page: Page) => page.getByRole("navigation", { name: "Thumb index" });
 
-async function isTurning(page: Page): Promise<boolean> {
-  return page.evaluate(() => document.documentElement.classList.contains("book-turning"));
-}
+const isTurning = async (page: Page): Promise<boolean> =>
+  page.evaluate(() => document.documentElement.classList.contains("book-turning"));
 
-function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-}
+const overlaps = (one: Box, other: Box): boolean =>
+  one.x < other.x + other.width &&
+  other.x < one.x + one.width &&
+  one.y < other.y + other.height &&
+  other.y < one.y + one.height;
 
 test.describe("Home before hydration", () => {
   test.use({ javaScriptEnabled: false });
@@ -81,6 +82,15 @@ test.describe("Home before hydration", () => {
   });
 });
 
+const startOnDayOne = async (page: Page) => {
+  const picker = page.getByRole("dialog", { name: "Season & weather" });
+  const day = picker.getByLabel("Day", { exact: true });
+  const year = picker.getByLabel("Year", { exact: true });
+  await expect(day).toHaveValue("1");
+  await expect(year).toHaveValue("1");
+  return { day, year };
+};
+
 test("Home clock starts the picker on day one and keeps year one when the day changes", async ({
   page,
 }) => {
@@ -88,20 +98,21 @@ test("Home clock starts the picker on day one and keeps year one when the day ch
   await gotoApplication(page, "/en");
   await page.getByRole("button", { name: "Spring 1, Year 1" }).click();
 
-  const picker = page.getByRole("dialog", { name: "Season & weather" });
-  const day = picker.getByLabel("Day", { exact: true });
-  const year = picker.getByLabel("Year", { exact: true });
-  await expect(day).toHaveValue("1");
-  await expect(year).toHaveValue("1");
-  await day.selectOption("5");
-  await expect(year).toHaveValue("1");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Spring 5, Year 1" })).toBeVisible();
+  const { day, year } = await startOnDayOne(page);
 
-  await page.getByRole("button", { name: "Spring 5, Year 1" }).click();
-  await day.selectOption("");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Which day is it?" })).toBeVisible();
+  await test.step("pick another day", async () => {
+    await day.selectOption("5");
+    await expect(year).toHaveValue("1");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Spring 5, Year 1" })).toBeVisible();
+  });
+
+  await test.step("clear the day", async () => {
+    await page.getByRole("button", { name: "Spring 5, Year 1" }).click();
+    await day.selectOption("");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Which day is it?" })).toBeVisible();
+  });
 });
 
 test("Home clock preserves an unknown year on an existing calendar", async ({ page }) => {
@@ -149,7 +160,10 @@ test("Home shows the last imported farmer and farm on its bookplate", async ({ p
   const state = createStoredState();
   state.progress.lastImport = {
     farmName: "Meadow Farm",
-    identity: { creationVersion: null, saveNumber: null },
+    identity: {
+      creationVersion: { major: 0, minor: 11, patch: 7, pre: "beta" },
+      saveNumber: "123456",
+    },
     importedAt: Date.now(),
     playerName: "Dewey",
   };
@@ -161,15 +175,18 @@ test("Home shows the last imported farmer and farm on its bookplate", async ({ p
   const farm = plate.getByText("Meadow Farm", { exact: true });
   await expect(farmer).toBeVisible();
   await expect(farm).toBeVisible();
-  const field = search(page);
-  await field.fill("turnip");
-  await expect(plate).toBeHidden();
-  await field.press("Escape");
-  await expect(farmer).toBeVisible();
-  await expect(farm).toBeVisible();
+
+  await test.step("hide the bookplate during a search", async () => {
+    const field = search(page);
+    await field.fill("turnip");
+    await expect(plate).toBeHidden();
+    await field.press("Escape");
+    await expect(farmer).toBeVisible();
+    await expect(farm).toBeVisible();
+  });
 });
 
-test.describe("book shell", () => {
+test.describe("book shell: rail & panels", () => {
   test.beforeEach(async ({ page }) => {
     await initializeApplication(page, "system", createStoredState());
   });
@@ -184,11 +201,14 @@ test.describe("book shell", () => {
     const dialog = page.getByRole("dialog", { name: "Send feedback" });
     await dialog.getByRole("textbox").first().fill("A draft worth keeping");
 
-    // A real pointer click where the tab is, which lands on whatever is on top.
-    const museum = await requireBox(tabs(page).getByRole("link", { name: "Museum" }));
-    await page.mouse.click(museum.x + museum.width / 2, museum.y + museum.height / 2);
+    await test.step("click where a tab is", async () => {
+      // A real pointer click where the tab is, which lands on whatever is on top.
+      const museum = await requireBox(tabs(page).getByRole("link", { name: "Museum" }));
+      await page.mouse.click(museum.x + museum.width / 2, museum.y + museum.height / 2);
 
-    await expect(page).toHaveURL(/\/almanac$/);
+      await expect(page).toHaveURL(/\/almanac$/u);
+    });
+
     await trigger.click();
     await expect(dialog.getByRole("textbox").first()).toHaveValue("A draft worth keeping");
   });
@@ -202,17 +222,20 @@ test.describe("book shell", () => {
     await expect(links).toHaveCount(12);
     // A mouse names a tab on hover, so the names toggle is only for touch screens.
     await expect(tabs(page).getByRole("button", { name: "Show tab names" })).toBeHidden();
-    const last = await settledBox(links.last());
-    const feedback = await settledBox(
-      page.getByRole("button", { exact: true, name: "Send feedback" }),
-    );
-    const settings = await settledBox(
-      page.getByRole("button", { exact: true, name: "Quick settings" }),
-    );
 
-    expect(overlaps(last, feedback), "Everything & Send feedback").toBe(false);
-    expect(overlaps(feedback, settings), "Send feedback & Quick settings").toBe(false);
-    expect(settings.y + settings.height).toBeLessThanOrEqual(BOOK_MINIMUM.height);
+    await test.step("measure the last tab & both tools", async () => {
+      const last = await settledBox(links.last());
+      const feedback = await settledBox(
+        page.getByRole("button", { exact: true, name: "Send feedback" }),
+      );
+      const settings = await settledBox(
+        page.getByRole("button", { exact: true, name: "Quick settings" }),
+      );
+
+      expect(overlaps(last, feedback), "Everything & Send feedback").toBe(false);
+      expect(overlaps(feedback, settings), "Send feedback & Quick settings").toBe(false);
+      expect(settings.y + settings.height).toBeLessThanOrEqual(BOOK_MINIMUM.height);
+    });
 
     // One pixel shorter, the tabs fold into Contents.
     await page.setViewportSize({ ...BOOK_MINIMUM, height: BOOK_MINIMUM.height - 1 });
@@ -248,6 +271,12 @@ test.describe("book shell", () => {
     await expect(page.getByRole("heading", { name: "Quick settings" })).toBeHidden();
     await expect(page.getByRole("button", { exact: true, name: "Contents" })).toBeFocused();
   });
+});
+
+test.describe("book shell: page turns & scrolling", () => {
+  test.beforeEach(async ({ page }) => {
+    await initializeApplication(page, "system", createStoredState());
+  });
 
   test("Back after a page turn restores the scroll position", async ({ page }) => {
     await gotoApplication(page, "/almanac");
@@ -257,11 +286,11 @@ test.describe("book shell", () => {
     await expect.poll(() => page.evaluate(() => globalThis.scrollY)).toBe(252);
 
     await tabs(page).getByRole("link", { name: "Museum" }).click();
-    await expect(page).toHaveURL(/\/museum$/);
+    await expect(page).toHaveURL(/\/museum$/u);
     await expect.poll(() => isTurning(page)).toBe(false);
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/almanac$/);
+    await expect(page).toHaveURL(/\/almanac$/u);
     await expect.poll(() => page.evaluate(() => globalThis.scrollY)).toBe(252);
     await expect.poll(() => isTurning(page)).toBe(false);
   });
@@ -318,12 +347,18 @@ test.describe("book shell", () => {
       await toggle.focus();
       await expect(toggle).toHaveAttribute("aria-pressed", "false");
       await expect(label).toHaveCSS("opacity", "0");
-      await page.keyboard.press("Space");
-      await expect(toggle).toHaveAttribute("aria-pressed", "true");
-      await expect(label).toHaveCSS("opacity", "1");
-      await page.keyboard.press("Escape");
-      await expect(toggle).toBeFocused();
-      await expect(label).toHaveCSS("opacity", "0");
+
+      await test.step("show the names", async () => {
+        await page.keyboard.press("Space");
+        await expect(toggle).toHaveAttribute("aria-pressed", "true");
+        await expect(label).toHaveCSS("opacity", "1");
+      });
+
+      await test.step("hide the names", async () => {
+        await page.keyboard.press("Escape");
+        await expect(toggle).toBeFocused();
+        await expect(label).toHaveCSS("opacity", "0");
+      });
     });
 
     test("the visible Russian tab name can be tapped in a short dark window", async ({ page }) => {
@@ -335,14 +370,19 @@ test.describe("book shell", () => {
       const museum = index.getByRole("link", { name: "Музей" });
       const label = museum.getByText("Музей", { exact: true });
 
-      await toggle.tap();
-      await expect(toggle).toHaveAttribute("aria-pressed", "true");
-      await expect(label).toHaveCSS("opacity", "1");
-      await expect(label).toBeInViewport({ ratio: 1 });
-      await label.tap();
-      await expect(page).toHaveURL(/\/ru\/museum$/);
-      await expect(museum).toHaveAttribute("aria-current", "page");
-      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      await test.step("show the names", async () => {
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute("aria-pressed", "true");
+        await expect(label).toHaveCSS("opacity", "1");
+        await expect(label).toBeInViewport({ ratio: 1 });
+      });
+
+      await test.step("follow a tab by its name", async () => {
+        await label.tap();
+        await expect(page).toHaveURL(/\/ru\/museum$/u);
+        await expect(museum).toHaveAttribute("aria-current", "page");
+        await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      });
     });
   });
 
@@ -356,7 +396,7 @@ test.describe("book shell", () => {
       await tabs(page).getByRole("link", { name }).click();
     }
 
-    await expect(page).toHaveURL(/\/recipes$/);
+    await expect(page).toHaveURL(/\/recipes$/u);
     await expect(tabs(page).getByRole("link", { name: "Recipes" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -367,30 +407,24 @@ test.describe("book shell", () => {
   });
 });
 
-function search(page: Page) {
-  return page.getByRole("textbox", { name: "Search items" });
-}
+const search = (page: Page) => page.getByRole("textbox", { name: "Search items" });
 
-function undo(page: Page) {
-  return page
+const undo = (page: Page) =>
+  page
     .getByRole("region", { name: /^Notifications/u })
     .getByRole("button", { exact: true, name: "Undo" });
-}
 
 /** A layout box the test measures: the page header, its count, or its ribbon. */
-function headerPart(page: Page, selector: string) {
-  // oxlint-disable-next-line playwright/no-raw-locators -- header geometry boxes have no role; Home's header isn't a landmark
-  return page.locator(selector);
-}
+const headerPart = (page: Page, selector: string) => page.locator(selector);
 
-async function checkOffFirstArtifact(page: Page): Promise<void> {
+const checkOffFirstArtifact = async (page: Page): Promise<void> => {
   const artifacts = page.getByRole("region", { exact: true, name: "Artifacts" });
   await artifacts
-    .getByRole("button", { name: /^Check (?!spoilered item)/ })
+    .getByRole("button", { name: /^Check (?!spoilered item)/u })
     .first()
     .click();
   await expect(undo(page)).toBeVisible();
-}
+};
 
 test.describe("page header & tools", () => {
   test.beforeEach(async ({ page }) => {
@@ -432,10 +466,14 @@ test.describe("page header & tools", () => {
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(1000);
-    const header = await settledBox(headerPart(page, "[data-page-header]"));
-    // The thumb index starts where the page ends.
-    const index = await settledBox(tabs(page));
-    expect(header.x + header.width).toBeLessThanOrEqual(index.x + 0.5);
+
+    await test.step("keep the header clear of the tabs", async () => {
+      const header = await settledBox(headerPart(page, "[data-page-header]"));
+      // The thumb index starts where the page ends.
+      const index = await settledBox(tabs(page));
+      expect(header.x + header.width).toBeLessThanOrEqual(index.x + 0.5);
+    });
+
     const count = await settledBox(headerPart(page, ".page-header__count"));
     const field = await settledBox(search(page));
     expect(overlaps(count, field), "the count & the search field").toBe(false);
@@ -485,13 +523,19 @@ test.describe("page header & tools", () => {
   });
 });
 
+const openNewerProgress = async (page: Page) => {
+  const state = createStoredState();
+  state.progress.version++;
+  await initializeApplication(page, "light", state);
+  await gotoApplication(page, "/almanac");
+  return state;
+};
+
 for (const viewport of [DESKTOP, PHONE]) {
   test(`newer progress shows recovery at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    const state = createStoredState();
-    state.progress.version++;
-    await initializeApplication(page, "light", state);
-    await gotoApplication(page, "/almanac");
+
+    const state = await openNewerProgress(page);
 
     const notice = page
       .getByRole("alert")

@@ -1,22 +1,21 @@
 import { describe, expect, it } from "vitest";
 
+import type { QuestId, TrackerData } from "#lib/types/tracker-data.js";
+
 import { makeFiddle } from "../test-helpers.js";
 import { assignQuestRequirements } from "./quest-requirements.js";
 
-import type { QuestId, TrackerData } from "#lib/types/tracker-data.js";
-
-function questRegistry(): TrackerData["quests"] {
-  return {
+const questRegistry = (): TrackerData["quests"] =>
+  ({
     cooking: {},
     crown: {},
     fetch: {},
     heart: {},
     mission: {},
     story: { example: { sources: [] } },
-  } as TrackerData["quests"];
-}
+  }) as TrackerData["quests"];
 
-describe("quest requirements", () => {
+describe("quest requirements: start routes", () => {
   it("projects acquired-item history & every member of a completed-quest array", () => {
     const quests = questRegistry();
     assignQuestRequirements(
@@ -33,13 +32,14 @@ describe("quest requirements", () => {
       quests,
       {},
     );
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "all",
+
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       conditions: [
-        { type: "itemAcquired", itemId: "lilac" },
-        { type: "quest", questId: "first", state: "completed" },
-        { type: "quest", questId: "second", state: "completed" },
+        { itemId: "lilac", type: "itemAcquired" },
+        { questId: "first", state: "completed", type: "quest" },
+        { questId: "second", state: "completed", type: "quest" },
       ],
+      type: "all",
     });
   });
 
@@ -63,20 +63,21 @@ describe("quest requirements", () => {
       quests,
       {},
     );
-    expect(quests.story["example" as QuestId]).toEqual({
+
+    expect(quests.story["example" as QuestId]).toStrictEqual({
       sources: [],
       startCondition: {
-        type: "any",
         conditions: [
           {
-            type: "all",
             conditions: [
-              { type: "season", seasons: ["summer"] },
-              { type: "skillLevel", level: 2, skillId: "fishing" },
+              { seasons: ["summer"], type: "season" },
+              { level: 2, skillId: "fishing", type: "skillLevel" },
             ],
+            type: "all",
           },
-          { type: "quest", questId: "repair_the_bridge", state: "completed" },
+          { questId: "repair_the_bridge", state: "completed", type: "quest" },
         ],
+        type: "any",
       },
     });
   });
@@ -100,26 +101,29 @@ describe("quest requirements", () => {
       quests,
       {},
     );
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "all",
+
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       conditions: [
-        { type: "quest", questId: "prerequisite", state: "completed" },
+        { questId: "prerequisite", state: "completed", type: "quest" },
         {
-          type: "gamePredicate",
           predicate: "completed_quest",
+          type: "gamePredicate",
           value: { days_after: 3, quest: "prerequisite" },
         },
-        { type: "season", seasons: ["fall"] },
+        { seasons: ["fall"], type: "season" },
         {
-          type: "gamePredicate",
           predicate: "reached_date",
+          type: "gamePredicate",
           value: { day: 7, exact: true, season: "fall" },
         },
-        { type: "mineFloor", floor: 40 },
+        { floor: 40, type: "mineFloor" },
       ],
+      type: "all",
     });
   });
+});
 
+describe("quest requirements: setup scenes & named gates", () => {
   it("follows a setup scene's gates instead of making the quest require itself", () => {
     const quests = questRegistry();
     assignQuestRequirements(
@@ -133,9 +137,10 @@ describe("quest requirements", () => {
       quests,
       { setup: { phase: "available", questId: "example" as QuestId } },
     );
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "mineFloor",
+
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       floor: 20,
+      type: "mineFloor",
     });
   });
 
@@ -158,18 +163,19 @@ describe("quest requirements", () => {
       quests,
       {},
     );
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "any",
+
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       conditions: [
-        { type: "mineFloor", floor: 20 },
+        { floor: 20, type: "mineFloor" },
         {
-          type: "all",
           conditions: [
-            { type: "gamePredicate", predicate: "earned_gold", value: 100 },
-            { type: "not", condition: { type: "season", seasons: ["winter"] } },
+            { predicate: "earned_gold", type: "gamePredicate", value: 100 },
+            { condition: { seasons: ["winter"], type: "season" }, type: "not" },
           ],
+          type: "all",
         },
       ],
+      type: "any",
     });
   });
 
@@ -185,24 +191,34 @@ describe("quest requirements", () => {
       quests,
       {},
     );
-    expect(quests.story["example" as QuestId]).toEqual({ sources: [] });
-  });
 
+    expect(quests.story["example" as QuestId]).toStrictEqual({ sources: [] });
+  });
+});
+
+const startGateForLocation = (where: string, requirements: { future_predicate: boolean }) =>
+  where === "named" ? { future_gate: true } : requirements;
+
+const namedGateDefinitions = (where: string, requirements: { future_predicate: boolean }) =>
+  where === "named" ? { future_gate: requirements, future_predicate: {} } : {};
+
+describe("quest requirements: unsupported & impossible gates", () => {
   it.each(["start", "named"])("rejects an unreviewed %s predicate with its source", (where) => {
     const quests = questRegistry();
     const requirements = { future_predicate: true };
     const fiddle = makeFiddle({
       quests: {
         request_board: {
-          example: { requirements: where === "named" ? { future_gate: true } : requirements },
+          example: { requirements: startGateForLocation(where, requirements) },
         },
         story_quests: { example: {} },
       },
-      requirements: where === "named" ? { future_gate: requirements, future_predicate: {} } : {},
+      requirements: namedGateDefinitions(where, requirements),
     });
+
     expect(() => {
       assignQuestRequirements(fiddle, quests, {});
-    }).toThrow(/Unrecognized quest requirement "future_predicate".*quests/);
+    }).toThrow(/Unrecognized quest requirement "future_predicate".*quests/u);
   });
 
   it("rejects a stage-only predicate used as a start gate", () => {
@@ -212,9 +228,10 @@ describe("quest requirements", () => {
         story_quests: { example: {} },
       },
     });
+
     expect(() => {
       assignQuestRequirements(fiddle, questRegistry(), {});
-    }).toThrow(/Unrecognized quest requirement "has_item"/);
+    }).toThrow(/Unrecognized quest requirement "has_item"/u);
   });
 
   it("drops a start route that can never fire", () => {
@@ -230,9 +247,10 @@ describe("quest requirements", () => {
       quests,
       {},
     );
-    expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "mineFloor",
+
+    expect(quests.story["example" as QuestId].startCondition).toStrictEqual({
       floor: 20,
+      type: "mineFloor",
     });
   });
 });

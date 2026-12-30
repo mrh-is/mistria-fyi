@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { building } from "$app/env";
+  import { page } from "$app/state";
+
   import AllCompleted from "#lib/components/all-completed.svelte";
   import { Icon } from "#lib/components/icon/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
@@ -6,22 +9,18 @@
   import ShelfFold from "#lib/components/shelf-fold.svelte";
   import { createSharedReveals } from "#lib/controllers/completion-scope.svelte.js";
   import { readEverythingGrouping } from "#lib/controllers/everything-grouping.js";
-  import { useLedgerArrival } from "#lib/controllers/ledger-page.svelte.js";
+  import { useLedgerArrival } from "#lib/controllers/ledger-arrival.svelte.js";
   import { registerSourceFilters } from "#lib/controllers/source-filter-registration.svelte.js";
   import { sortCategoryKeysByName } from "#lib/data/categories.js";
   import { trackerIndex } from "#lib/data/index.js";
   import { CATEGORY_KEYS, getAllProgress, getOverallProgress } from "#lib/engine/categories.js";
+  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { building } from "$app/env";
-  import { page } from "$app/state";
-
-  import CategorySection from "./category-section.svelte";
-  import SourceContent from "./source-content.svelte";
-
-  import type { CategoryProgress } from "#lib/engine/progress.js";
 
   import type { PageProps } from "./$types";
+  import CategorySection from "./category-section.svelte";
+  import SourceContent from "./source-content.svelte";
 
   let { data }: PageProps = $props();
 
@@ -35,7 +34,9 @@
   let headerHeight = $state(0);
 
   $effect(() => {
-    if (!headerEl) return;
+    if (!headerEl) {
+      return;
+    }
     const el = headerEl;
     const ro = new ResizeObserver(() => {
       headerHeight = el.offsetHeight;

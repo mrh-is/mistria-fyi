@@ -15,9 +15,10 @@
   import { CATEGORY_KEYS, getAllProgress, getOverallProgress } from "#lib/engine/categories.js";
   import {
     DAYS_PER_SEASON,
+    DAYS_PER_WEEK,
+    SEASONS_PER_YEAR,
     gameDayOfYear,
     gameDaysBetween,
-    SEASONS_PER_YEAR,
   } from "#lib/engine/game-calendar.js";
   import { MAX_HEART_LEVEL } from "#lib/engine/progress.js";
   import { projectVillagers } from "#lib/engine/projections/villagers.js";
@@ -27,10 +28,9 @@
   import { formatNumber, seasonLabel, weatherLabel } from "#lib/utils/format.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
 
+  import type { PageProps } from "./$types";
   import { HOME_PLACES_WARNING_LIMIT, projectHomePlaces } from "./home-places.js";
   import TodaysPlaces from "./todays-places.svelte";
-
-  import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
   const panels = getBookPanels();
@@ -42,9 +42,11 @@
 
   // A replacement query reveals from the beginning, including across locale navigation.
   $effect.pre(() => {
-    const _query = toolbarState.searchQuery;
-    const _locale = data.locale;
-    if (content) content.scrollTop = 0;
+    void toolbarState.searchQuery;
+    void data.locale;
+    if (content) {
+      content.scrollTop = 0;
+    }
   });
 
   let locale = $derived(data.locale);
@@ -56,9 +58,13 @@
   let season = $derived(seasonLabel(clock.season, locale));
   let weather = $derived(weatherLabel(clock.weather, clock.season));
   let date = $derived.by(() => {
-    if (day === undefined) return "Which day is it?";
+    if (day === undefined) {
+      return "Which day is it?";
+    }
     const dayNumber = formatNumber(day, locale);
-    if (year === undefined) return /* @wc-include */ `${season} ${dayNumber}`;
+    if (year === undefined) {
+      return /* @wc-include */ `${season} ${dayNumber}`;
+    }
     return `${season} ${dayNumber}, Year ${formatNumber(year, locale)}`;
   });
   let saveAge = $derived(
@@ -90,20 +96,24 @@
     }
   });
 
+  const BIRTHDAYS_SHOWN = 3;
+  const HEARTS_SHOWN = 6;
   const yearLength = DAYS_PER_SEASON * SEASONS_PER_YEAR;
   let villagers = $derived(projectVillagers(context).rows.filter(({ locked }) => !locked));
   let birthdays = $derived.by(() => {
-    if (day === undefined) return [];
+    if (day === undefined) {
+      return [];
+    }
     const today = gameDayOfYear({ day, season: clock.season });
     return villagers
       .map(({ id }) => {
-        const birthday = trackerData.villagers[id].birthday;
+        const { birthday } = trackerData.villagers[id];
         const offset = (gameDayOfYear(birthday) - today + yearLength) % yearLength;
         return { birthday, id, offset };
       })
-      .filter(({ offset }) => offset < 7)
-      .toSorted((a, b) => a.offset - b.offset)
-      .slice(0, 3);
+      .filter(({ offset }) => offset < DAYS_PER_WEEK)
+      .toSorted((left, right) => left.offset - right.offset)
+      .slice(0, BIRTHDAYS_SHOWN);
   });
   let heartsToGo = $derived(
     villagers
@@ -113,15 +123,17 @@
         name: getName("villagers", id, locale),
         remaining: MAX_HEART_LEVEL - hearts,
       }))
-      .toSorted((a, b) => a.remaining - b.remaining || nameCollator(locale).compare(a.name, b.name))
-      .slice(0, 6),
+      .toSorted(
+        (left, right) =>
+          left.remaining - right.remaining || nameCollator(locale).compare(left.name, right.name),
+      )
+      .slice(0, HEARTS_SHOWN),
   );
   let importHref = $derived(`${localizedHref("data")}?section=import`);
 </script>
 
 <div
-  class="home-page"
-  class:home-page--searching={toolbarState.searchOpen}
+  class={["home-page", { "home-page--searching": toolbarState.searchOpen }]}
   data-ledger-layout
   {@attach toolbarState.searchOpen ? trackVisualViewport : undefined}
 >
@@ -143,27 +155,27 @@
             aria-controls="clock-panel"
             aria-expanded={panels.active === "clock"}
             disabled={!mounted}
-            onclick={({ currentTarget }) => panels.toggle("clock", currentTarget)}>{date}</button
+            onclick={({ currentTarget }) => panels.toggle("clock", currentTarget)}
           >
+            {date}
+          </button>
           {#if mounted}
             <span>{weather}</span>
           {/if}
           {#if saveAge !== undefined && saveAge > 0}
-            {@const age = formatNumber(saveAge, locale)}
-            <span
-              >{plural(saveAge, [
-                `from a save ${age} day old`,
-                `from a save ${age} days old`,
-              ])}</span
-            >
+            {const age = $derived(formatNumber(saveAge, locale))}
+            <span>
+              {plural(saveAge, [`from a save ${age} day old`, `from a save ${age} days old`])}
+            </span>
             {#if userState.syncLane}
               <button
                 type="button"
                 class="text-link"
                 data-panel-entry="sync"
                 onclick={({ currentTarget }) => panels.open("sync", currentTarget)}
-                >Load a newer save</button
               >
+                Load a newer save
+              </button>
             {:else}
               <a class="text-link" href={importHref}>Load a newer save</a>
             {/if}
@@ -191,9 +203,9 @@
             <h2 id="birthdays-heading">Birthdays this week</h2>
             <ul>
               {#each birthdays as { birthday, id } (id)}
-                {@const name = getName("villagers", id, locale)}
-                {@const birthdaySeason = seasonLabel(birthday.season, locale)}
-                {@const birthdayDay = formatNumber(birthday.day, locale)}
+                {const name = $derived(getName("villagers", id, locale))}
+                {const birthdaySeason = $derived(seasonLabel(birthday.season, locale))}
+                {const birthdayDay = $derived(formatNumber(birthday.day, locale))}
                 <li>{/* @wc-include */ `${name}, ${birthdaySeason} ${birthdayDay}`}</li>
               {/each}
             </ul>
@@ -203,13 +215,13 @@
           <p class="hearts">
             <a class="text-link" href={localizedHref("villagers")}>Hearts to go</a>
             {#each heartsToGo as { id, name, remaining }, index (id)}
-              <span
-                >{name} <span class="player-number">{formatNumber(remaining, locale)}</span>{index +
+              <span>
+                {name} <span class="player-number">{formatNumber(remaining, locale)}</span>{index +
                   1 <
                 heartsToGo.length
                   ? ","
-                  : ""}</span
-              >
+                  : ""}
+              </span>
             {/each}
           </p>
         {/if}
@@ -219,41 +231,43 @@
         <h2 id="home-contents">Contents</h2>
         <ul>
           {#each CATEGORY_KEYS as key (key)}
-            {@const { color, href, name } = categoryForKey(key, locale)}
-            {@const completed = formatNumber(allProgress[key].completed, locale)}
-            {@const total = formatNumber(allProgress[key].total, locale)}
+            {const { color, href, name } = $derived(categoryForKey(key, locale))}
+            {const completed = $derived(formatNumber(allProgress[key].completed, locale))}
+            {const total = $derived(formatNumber(allProgress[key].total, locale))}
             <li>
               <a
                 href={localizedHref(href)}
                 aria-label={`${name}, ${completed} of ${total} completed`}
               >
-                <span class="index-tab" style:--index-tab-color={color} aria-hidden="true"
-                  ><ThumbTabIcon {key} class="size-4" /></span
-                >
+                <span class="index-tab" style:--index-tab-color={color} aria-hidden="true">
+                  <ThumbTabIcon {key} class="size-4" />
+                </span>
                 <span>{name}</span>
                 <span class="leader" aria-hidden="true"></span>
-                <span class="index-count" aria-hidden="true"
-                  ><span class="player-number">{completed}</span> / {total}</span
-                >
+                <span class="index-count" aria-hidden="true">
+                  <span class="player-number">{completed}</span> / {total}
+                </span>
               </a>
             </li>
           {/each}
           <li>
             <a
               href={`${localizedHref("everything")}?group=source`}
-              aria-label={mounted
-                ? `${everythingName}, ${everythingCompleted} of ${everythingTotal} completed`
-                : undefined}
+              aria-label={
+                mounted
+                  ? `${everythingName}, ${everythingCompleted} of ${everythingTotal} completed`
+                  : undefined
+              }
             >
-              <span class="index-tab index-tab--everything" aria-hidden="true"
-                ><ThumbTabIcon key="everything" class="size-4" /></span
-              >
+              <span class="index-tab index-tab--everything" aria-hidden="true">
+                <ThumbTabIcon key="everything" class="size-4" />
+              </span>
               <span class="italic">{everythingName}</span>
               <span class="leader" aria-hidden="true"></span>
               {#if mounted}
-                <span class="index-count" aria-hidden="true"
-                  ><span class="player-number">{everythingCompleted}</span> / {everythingTotal}</span
-                >
+                <span class="index-count" aria-hidden="true">
+                  <span class="player-number">{everythingCompleted}</span> / {everythingTotal}
+                </span>
               {/if}
             </a>
           </li>

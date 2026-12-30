@@ -1,15 +1,14 @@
 <script lang="ts">
   import IconListDetails from "@tabler/icons-svelte-runes/icons/list-details";
   import { onMount, untrack } from "svelte";
+  import type { Snippet } from "svelte";
 
   import { Icon } from "#lib/components/icon/index.js";
   import {
-    getLedgerIndexContext,
     LEDGER_ARRIVAL_EVENT,
+    getLedgerIndexContext,
   } from "#lib/components/ledger/ledger-context.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-
-  import type { Snippet } from "svelte";
 
   let {
     children,
@@ -48,31 +47,37 @@
   const index = getLedgerIndexContext();
   let contentId = $derived(`group-${instanceId}`);
   $effect(() => {
-    if (revealTarget) open = true;
+    if (revealTarget) {
+      open = true;
+    }
   });
 
   // A repeated link to this group or a place inside it reopens the group the reader folded.
-  function reopen(): void {
+  const reopen = (): void => {
     open = true;
-  }
+  };
 
-  function listenForArrival(element: HTMLElement): () => void {
+  const listenForArrival = (element: HTMLElement): (() => void) => {
     element.addEventListener(LEDGER_ARRIVAL_EVENT, reopen);
     return () => {
       element.removeEventListener(LEDGER_ARRIVAL_EVENT, reopen);
     };
-  }
+  };
 
-  function measureHeading(heading: HTMLElement): (() => void) | undefined {
+  const measureHeading = (heading: HTMLElement): (() => void) | undefined => {
     const group = heading.parentElement;
-    if (!placeGroup || !group) return undefined;
+    if (!placeGroup || !group) {
+      return undefined;
+    }
     const observer = new ResizeObserver(([entry]) => {
       const height = entry?.borderBoxSize[0]?.blockSize;
-      if (height !== undefined) group.style.setProperty("--ledger-group-head", `${height}px`);
+      if (height !== undefined) {
+        group.style.setProperty("--ledger-group-head", `${height}px`);
+      }
     });
     observer.observe(heading);
     return () => observer.disconnect();
-  }
+  };
 </script>
 
 <section aria-labelledby={id} hidden={!visible} {@attach listenForArrival}>
@@ -80,8 +85,10 @@
     {id}
     tabindex="-1"
     data-ledger-index-heading
-    class:place-group={placeGroup}
-    class="sticky z-[var(--z-section-header)] flex scroll-mt-[var(--ledger-anchor-offset,8rem)] items-center bg-background"
+    class={[
+      "sticky z-[var(--z-section-header)] flex scroll-mt-[var(--ledger-anchor-offset,8rem)] items-center bg-background",
+      { "place-group": placeGroup },
+    ]}
     style="top: var(--section-header-sticky-top, 0px)"
     {@attach measureHeading}
   >

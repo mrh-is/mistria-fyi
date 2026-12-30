@@ -5,9 +5,8 @@
 -->
 <script lang="ts">
   import { ledgerSpriteMask } from "#lib/attachments/ledger-sprite-mask.js";
+  import type { LedgerSpriteTreatment } from "#lib/components/ledger/ledger-context.js";
   import { SPRITE_PREVIEW_HOLD_MS } from "#lib/utils/row-timing.js";
-
-  export type LedgerSpriteTreatment = "completed" | "not-now" | "spoiler" | "todo";
 
   let {
     name,
@@ -26,28 +25,33 @@
   let shown = $derived(previewing ? "completed" : treatment);
   let masked = $derived(shown === "todo" || shown === "spoiler");
 
-  function watchImageLoad(image: HTMLImageElement): () => void {
+  const markLoaded = (): void => {
+    loaded = true;
+  };
+
+  const watchImageLoad = (image: HTMLImageElement): (() => void) => {
     // The attachment emits no inline handler and also catches loads that beat hydration.
-    if (image.complete && image.naturalWidth > 0) loaded = true;
-    const markLoaded = () => {
+    if (image.complete && image.naturalWidth > 0) {
       loaded = true;
-    };
+    }
     image.addEventListener("load", markLoaded);
     return () => {
       image.removeEventListener("load", markLoaded);
     };
-  }
+  };
 
-  function preview(): void {
+  const preview = (): void => {
     clearTimeout(holdTimer);
     previewing = true;
     holdTimer = setTimeout(() => {
       previewing = false;
     }, SPRITE_PREVIEW_HOLD_MS);
-  }
+  };
 
   $effect(() => {
-    if (!previewable) previewing = false;
+    if (!previewable) {
+      previewing = false;
+    }
   });
 
   $effect(() => () => {
@@ -80,8 +84,10 @@
     class="sprite-button"
     aria-label={`Show ${name} in color`}
     aria-pressed={previewing}
-    onclick={preview}>{@render sprite()}</button
+    onclick={preview}
   >
+    {@render sprite()}
+  </button>
 {:else}
   {@render sprite()}
 {/if}

@@ -14,11 +14,10 @@
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { PetCosmeticSetId, PetSkinId } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   let {
     collection,
@@ -37,37 +36,37 @@
 
   let petCosmeticEntries = $derived(
     Object.entries(trackerData.pets.cosmetics)
-      .map(([id, entry]) => ({
-        id: id as PetCosmeticSetId,
-        ...entry,
-        name: getName("pets/cosmetic_sets", id as PetCosmeticSetId, locale),
-        ...pageShelfFacts(
-          { sources: entry.sources },
-          userState.state.progress.petCosmetics.has(id as PetCosmeticSetId),
+      .map(([id, { sources }]) =>
+        Object.assign(
+          pageShelfFacts(
+            { sources },
+            userState.state.progress.petCosmetics.has(id as PetCosmeticSetId),
+          ),
+          {
+            id: id as PetCosmeticSetId,
+            name: getName("pets/cosmetic_sets", id as PetCosmeticSetId, locale),
+            sources,
+          },
         ),
-      }))
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      )
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
   );
 
   let petSkinEntries = $derived(
     Object.entries(trackerData.pets.skins)
-      .map(([id, entry]) => ({
-        id: id as PetSkinId,
-        ...entry,
-        name: getName("pets/skins", id as PetSkinId, locale),
-        ...pageShelfFacts(
-          { sources: entry.sources },
-          userState.state.progress.petSkins.has(id as PetSkinId),
+      .map(([id, { sources }]) =>
+        Object.assign(
+          pageShelfFacts({ sources }, userState.state.progress.petSkins.has(id as PetSkinId)),
+          { id: id as PetSkinId, name: getName("pets/skins", id as PetSkinId, locale), sources },
         ),
-      }))
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      )
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
   );
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
-  function matchesSearch({ name }: { name: string }): boolean {
-    return matchesName(name, nameFilter, locale);
-  }
+  const matchesSearch = ({ name }: { name: string }): boolean =>
+    matchesName(name, nameFilter, locale);
 
   let cosmeticProgress = $derived(countShelfRows(petCosmeticEntries));
   let skinProgress = $derived(countShelfRows(petSkinEntries));
@@ -90,12 +89,9 @@
     };
   });
 
-  function arePetsComplete(): boolean {
-    return (
-      petCosmeticEntries.every((e) => userState.state.progress.petCosmetics.has(e.id)) &&
-      petSkinEntries.every((e) => userState.state.progress.petSkins.has(e.id))
-    );
-  }
+  const arePetsComplete = (): boolean =>
+    petCosmeticEntries.every((entry) => userState.state.progress.petCosmetics.has(entry.id)) &&
+    petSkinEntries.every((entry) => userState.state.progress.petSkins.has(entry.id));
 </script>
 
 {#if collection === "cosmetics" && (!nameFilter || visibleCosmeticEntries.length > 0)}
@@ -133,8 +129,10 @@
               [arePetsComplete],
             );
             const completed = userState.state.progress.petCosmetics.has(entry.id);
-            showUndoToast(entry.name, completed, () => {
-              userState.togglePetCosmetic(entry.id);
+            showUndoToast(entry.name, completed, {
+              onUndo: () => {
+                userState.togglePetCosmetic(entry.id);
+              },
             });
           }}
         />
@@ -178,8 +176,10 @@
               [arePetsComplete],
             );
             const completed = userState.state.progress.petSkins.has(entry.id);
-            showUndoToast(entry.name, completed, () => {
-              userState.togglePetSkin(entry.id);
+            showUndoToast(entry.name, completed, {
+              onUndo: () => {
+                userState.togglePetSkin(entry.id);
+              },
             });
           }}
         />

@@ -7,9 +7,8 @@
   import { renownRewards } from "#lib/presentation/renown-rewards-messages.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
+  import { matchesName } from "#lib/utils/name-match.js";
 
   /** `compact` (on `/everything`) shows only the current-rank record, without the rank register. */
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();
@@ -40,7 +39,7 @@
     {/if}
     <ol class="reward-list" aria-label="All rewards">
       {#each matching as reward (reward.level)}
-        <li class:reached={reward.level <= level}>
+        <li class={{ reached: reward.level <= level }}>
           {reward.label}
           <span class="sr-only">{reward.level <= level ? "Reached" : "Not yet reached"}</span>
         </li>

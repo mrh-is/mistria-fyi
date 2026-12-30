@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MinesContent from "#lib/components/mines-content.svelte";
 import { trackerData } from "#lib/data/index.js";
@@ -12,50 +12,62 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 // Confetti needs a canvas happy-dom doesn't provide, and the toast's undo is called directly.
-vi.mock("#lib/effects/celebrate.js", () => ({ celebrate: vi.fn(), celebrateCategory: vi.fn() }));
-vi.mock("#lib/effects/undo-toast.js", () => ({
-  captureUndoFocus: vi.fn(),
-  showUndoToast: vi.fn(),
+vi.mock(import("#lib/effects/celebrate.js"), () => ({
+  celebrate: vi.fn<() => void>(),
+  celebrateCategory: vi.fn<() => void>(),
+}));
+vi.mock(import("#lib/effects/undo-toast.js"), () => ({
+  captureUndoFocus: vi.fn<() => undefined>(),
+  showUndoToast: vi.fn<() => void>(),
 }));
 
 const spellIds = recordKeys(trackerData.mines.spells);
-const lastSpell = spellIds[0];
+const [lastSpell] = spellIds;
 const lastSpellName = getName("spells", lastSpell, "en");
 
-beforeEach(async () => {
-  userState.resetAll();
-  await userState.startTrackingByHand();
-  userState.toggleShowSpoilers();
-  userState.setMineFloor(getMaxMineFloor());
-  for (const id of spellIds) if (id !== lastSpell) userState.toggleSpell(id);
-  vi.mocked(celebrate).mockClear();
-  vi.mocked(celebrateCategory).mockClear();
-  vi.mocked(showUndoToast).mockClear();
-});
-
-function lastUndo(): () => void {
+const lastUndo = (): (() => void) => {
   const undo = vi.mocked(showUndoToast).mock.lastCall?.[2];
-  if (!undo) throw new Error("Expected an undo toast");
-  return undo;
-}
+  if (!undo) {
+    throw new Error("Expected an undo toast");
+  }
+  return undo.onUndo;
+};
 
-it("finishing the category fires only the category burst, not the section one too", async () => {
-  renderWithFeedback(MinesContent, { locale: "en" });
-  await fireEvent.click(await screen.findByRole("button", { name: `Check ${lastSpellName}` }));
+describe("mines content celebration", () => {
+  beforeEach(async () => {
+    userState.resetAll();
+    await userState.startTrackingByHand();
+    userState.toggleShowSpoilers();
+    userState.setMineFloor(getMaxMineFloor());
+    for (const id of spellIds) {
+      if (id !== lastSpell) {
+        userState.toggleSpell(id);
+      }
+    }
+    vi.mocked(celebrate).mockClear();
+    vi.mocked(celebrateCategory).mockClear();
+    vi.mocked(showUndoToast).mockClear();
+  });
 
-  expect(celebrateCategory).toHaveBeenCalledTimes(1);
-  expect(celebrate).not.toHaveBeenCalled();
-});
+  it("finishing the category fires only the category burst, not the section one too", async () => {
+    renderWithFeedback(MinesContent, { locale: "en" });
+    await fireEvent.click(await screen.findByRole("button", { name: `Check ${lastSpellName}` }));
 
-it("undoing an untick doesn't celebrate", async () => {
-  userState.toggleSpell(lastSpell);
-  renderWithFeedback(MinesContent, { locale: "en" });
-  await fireEvent.click(await screen.findByRole("button", { name: `Uncheck ${lastSpellName}` }));
-  expect(userState.state.progress.spells.has(lastSpell)).toBe(false);
+    expect(celebrateCategory).toHaveBeenCalledTimes(1);
+    expect(celebrate).not.toHaveBeenCalled();
+  });
 
-  lastUndo()();
+  it("undoing an untick doesn't celebrate", async () => {
+    userState.toggleSpell(lastSpell);
+    renderWithFeedback(MinesContent, { locale: "en" });
+    await fireEvent.click(await screen.findByRole("button", { name: `Uncheck ${lastSpellName}` }));
 
-  expect(userState.state.progress.spells.has(lastSpell)).toBe(true);
-  expect(celebrateCategory).not.toHaveBeenCalled();
-  expect(celebrate).not.toHaveBeenCalled();
+    expect(userState.state.progress.spells.has(lastSpell)).toBe(false);
+
+    lastUndo()();
+
+    expect(userState.state.progress.spells.has(lastSpell)).toBe(true);
+    expect(celebrateCategory).not.toHaveBeenCalled();
+    expect(celebrate).not.toHaveBeenCalled();
+  });
 });

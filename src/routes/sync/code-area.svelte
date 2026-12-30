@@ -3,20 +3,18 @@
   import IconLink from "@tabler/icons-svelte-runes/icons/link";
   import IconLoader2 from "@tabler/icons-svelte-runes/icons/loader-2";
   import IconPlayerPause from "@tabler/icons-svelte-runes/icons/player-pause";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
 
   import StatusNote from "#lib/components/status-note.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
-  import { buildFollowLink } from "#lib/sync/follow.js";
+  import { buildFollowLink } from "#lib/sync/follow/codes.js";
+  import type { FollowKey } from "#lib/sync/follow/codes.js";
   import { shareCode, shareFailureCopy } from "#lib/sync/sharing.js";
-
-  import { generateFollowQr } from "./qr.js";
-
-  import type { FollowKey } from "#lib/sync/follow.js";
   import type { ShareFailureCopy } from "#lib/sync/sharing.js";
 
+  import { generateFollowQr } from "./qr.js";
   import type { FollowQr } from "./qr.js";
 
   let {
@@ -35,10 +33,9 @@
 
   type CodeState = "covered" | "making" | "shown";
 
-  // svelte-ignore state_referenced_locally
-  let codeState = $state<CodeState>(revealed ? "shown" : "covered");
-  let failure = $state<null | ShareFailureCopy>(null);
-  let qr = $state<FollowQr | null>(null);
+  let codeState = $state<CodeState>(untrack(() => revealed) ? "shown" : "covered");
+  let failure = $state<ShareFailureCopy>();
+  let qr = $state<FollowQr>();
   let copied = $state(false);
 
   const sharedKey = $derived.by(() => {
@@ -49,13 +46,15 @@
 
   $effect(() => {
     if (link === undefined) {
-      qr = null;
+      qr = undefined;
       return;
     }
     let current = true;
     void (async () => {
       const generated = await generateFollowQr(link);
-      if (current) qr = generated;
+      if (current) {
+        qr = generated;
+      }
     })();
     return () => {
       current = false;
@@ -64,45 +63,68 @@
 
   // A code shown again might be getting scanned right now, so it's worth checking what it holds.
   onMount(() => {
-    if (revealed && sharedKey) void syncCourier.check();
+    if (revealed && sharedKey) {
+      void syncCourier.check();
+    }
   });
 
   /** Makes the code on first use; reveals it only once its mailbox exists. */
-  async function ensureCode(): Promise<boolean> {
-    if (sharedKey) {
-      void syncCourier.check();
-      return true;
+  const ensureCode = async (): Promise<boolean> => {
+    if (!sharedKey && !(await makeCode())) {
+      return false;
     }
+    void syncCourier.check();
+    return true;
+  };
+
+  const makeCode = async (): Promise<boolean> => {
     codeState = "making";
-    failure = null;
+    failure = undefined;
     const result = await shareCode();
     if (result.kind === "shared") {
       onshared?.();
-      void syncCourier.check();
       return true;
     }
-    failure = shareFailureCopy(result);
-    codeState = "covered";
-    if (failure === "paused") onpaused?.();
+    showFailure(shareFailureCopy(result));
     return false;
-  }
+  };
 
-  async function show(): Promise<void> {
-    if (await ensureCode()) codeState = "shown";
-  }
-
-  async function copyLink(): Promise<void> {
-    if (!(await ensureCode())) return;
-    if (codeState === "making") codeState = "covered";
-    const target = sharedKey ? buildFollowLink(sharedKey, linkOrigin) : undefined;
-    if (!target) return;
-    try {
-      await navigator.clipboard.writeText(target);
-      copied = true;
-    } catch {
-      copied = false;
+  const showFailure = (reason: NonNullable<typeof failure>): void => {
+    codeState = "covered";
+    failure = reason;
+    if (reason === "paused") {
+      onpaused?.();
     }
-  }
+  };
+
+  const show = async (): Promise<void> => {
+    if (await ensureCode()) {
+      codeState = "shown";
+    }
+  };
+
+  const copyLink = async (): Promise<void> => {
+    if (!(await ensureCode())) {
+      return;
+    }
+    if (codeState === "making") {
+      codeState = "covered";
+    }
+    const target = sharedKey ? buildFollowLink(sharedKey, linkOrigin) : undefined;
+    if (target) {
+      copied = await copyText(target);
+    }
+  };
+
+  /** Copies text. Returns whether the browser allowed it. */
+  const copyText = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
 </script>
 
 <div class="code-area">
@@ -166,9 +188,9 @@
         </Button>
       </StatusNote>
     {:else if failure === "too-many"}
-      <StatusNote tone="warning"
-        >Whoa, that’s a lot of new codes! Give it a few minutes and try again.</StatusNote
-      >
+      <StatusNote tone="warning">
+        Whoa, that’s a lot of new codes! Give it a few minutes and try again.
+      </StatusNote>
     {/if}
   {/if}
 </div>

@@ -10,26 +10,38 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 const waterQuest = trackerData.mines.seals[0].questId;
 
-afterEach(() => {
-  toolbarState.closeSearch();
-  toolbarState.resetSourceFilters();
-});
-
-async function stepDown(): Promise<void> {
+const stepDown = async (): Promise<void> => {
   await fireEvent.click(screen.getByRole("button", { name: "Go down one floor" }));
   await tick();
-}
+};
 
-async function confirm(name: string): Promise<void> {
+const confirm = async (name: string): Promise<void> => {
   await fireEvent.click(screen.getByRole("button", { name }));
   await tick();
-}
+};
 
-describe("MinesContent floor stepper", () => {
+const openBiome = async (name: string) => {
+  const details = screen.getByText(name).closest("details");
+  if (!details) {
+    throw new Error("Expected a biome disclosure");
+  }
+  details.open = true;
+  await fireEvent(details, new Event("toggle"));
+  return within(details);
+};
+
+const cleanUp = () => {
+  toolbarState.closeSearch();
+  toolbarState.resetSourceFilters();
+};
+
+describe("<MinesContent> floor stepper", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
     renderWithFeedback(MinesContent, { compact: true, locale: "en" });
   });
+
+  afterEach(cleanUp);
 
   it("steps freely up to a seal", async () => {
     userState.setMineFloor(19);
@@ -45,9 +57,11 @@ describe("MinesContent floor stepper", () => {
     flushSync();
     await stepDown();
 
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByRole("alertdialog")).not.toBeNull();
     expect(userState.state.progress.mineFloor).toBe(20);
+
     await confirm("Never mind");
+
     expect(userState.state.progress.mineFloor).toBe(20);
   });
 
@@ -76,49 +90,65 @@ describe("MinesContent floor stepper", () => {
     await fireEvent.change(input, { target: { value: "30" } });
     await tick();
 
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByRole("alertdialog")).not.toBeNull();
     expect(input.value).toBe("0");
+
     await confirm("Never mind");
+
     expect(userState.state.progress.mineFloor).toBe(0);
   });
 });
 
-describe("Mines depth chart", () => {
+describe("mines depth chart", () => {
   beforeEach(async () => {
     userState.resetAll();
     await userState.startTrackingByHand();
     renderWithFeedback(MinesContent, { locale: "en" });
   });
 
+  afterEach(cleanUp);
+
   it("uses ten-floor keyboard steps and prompts before crossing a seal", async () => {
     const slider = screen.getByRole("slider", { name: "Deepest floor" });
     await fireEvent.keyDown(slider, { key: "PageUp" });
+
     expect(slider).toHaveAttribute("aria-valuenow", "10");
+
     await fireEvent.keyDown(slider, { key: "PageUp" });
+
     expect(slider).toHaveAttribute("aria-valuenow", "20");
+
     await fireEvent.keyDown(slider, { key: "PageUp" });
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
     await confirm("Never mind");
+
     expect(slider).toHaveAttribute("aria-valuenow", "20");
   });
 
   it("keeps unlearned spells and unreached biome names off the page", () => {
     expect(screen.getAllByText("A spell you haven’t found")).toHaveLength(5);
     expect(screen.queryByText("Upper Mines")).toBeNull();
-    expect(screen.getByText("20–39")).toBeTruthy();
+    expect(screen.getByText("20–39")).toBeInTheDocument();
   });
 
-  it("reveals a single covered spell and keeps its prerequisite confirmation", async () => {
+  it("reveals a single covered spell", async () => {
     await fireEvent.click(screen.getAllByRole("button", { name: "Reveal spoiler" })[0]);
-    const check = screen.getByRole("button", { name: "Check Dragon's Breath" });
-    expect(check).toHaveFocus();
-    expect(screen.getAllByText("A spell you haven’t found")).toHaveLength(4);
 
-    await fireEvent.click(check);
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Check Dragon's Breath" })).toHaveFocus();
+    expect(screen.getAllByText("A spell you haven’t found")).toHaveLength(4);
+  });
+
+  it("keeps a revealed spell's prerequisite confirmation", async () => {
+    await fireEvent.click(screen.getAllByRole("button", { name: "Reveal spoiler" })[0]);
+    await fireEvent.click(screen.getByRole("button", { name: "Check Dragon's Breath" }));
+
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
     await confirm("Yes, just this one");
 
-    expect(screen.getByRole("button", { name: "Uncheck Dragon's Breath" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Uncheck Dragon's Breath" })).toBeInTheDocument();
     expect(userState.state.progress.mineFloor).toBe(0);
     expect(userState.state.showSpoilers).toBe(false);
   });
@@ -128,35 +158,32 @@ describe("Mines depth chart", () => {
     toolbarState.setSearchQuery("Full Restore");
     flushSync();
     await fireEvent.click(screen.getByRole("button", { name: "Check Full Restore" }));
-    expect(screen.getByRole("button", { name: "Uncheck Full Restore" })).toBeTruthy();
+
+    expect(screen.getByRole("button", { name: "Uncheck Full Restore" })).toBeInTheDocument();
     expect(userState.state.progress.mineFloor).toBe(0);
   });
 
   it("updates a reached biome’s counts when a ledger entry is checked off", async () => {
     userState.setMineFloor(19);
     flushSync();
-    const details = screen.getByText("Upper Mines").closest("details");
-    if (!details) throw new Error("Expected a biome disclosure");
-    const biome = within(details);
-    const count = biome.getByText(/^[0-9]+ to do$/u);
-    const before = Number(count.textContent.split(" ")[0]);
-
-    details.open = true;
-    await fireEvent(details, new Event("toggle"));
+    const biome = await openBiome("Upper Mines");
+    const before = Number(biome.getByText(/^[0-9]+ to do$/u).textContent.replace(" to do", ""));
     await fireEvent.click(biome.getAllByRole("button", { name: /^Check (?!spoilered)/u })[0]);
 
-    expect(biome.getByText(`${before - 1} to do`)).toBeTruthy();
+    expect(biome.getByText(`${before - 1} to do`)).toBeInTheDocument();
   });
 
   it("reports matching biome entries hidden by source filters", () => {
     userState.setMineFloor(39);
     toolbarState.setSearchQuery("Cherry Smoothie");
     flushSync();
+
     expect(toolbarState.pageSearchCount.visible).toBeGreaterThan(0);
 
     toolbarState.hideAllSourceFilters();
     flushSync();
     const { filtered, visible } = toolbarState.pageSearchCount;
+
     expect(visible).toBe(0);
     expect(filtered.todo + filtered.notNow).toBeGreaterThan(0);
   });

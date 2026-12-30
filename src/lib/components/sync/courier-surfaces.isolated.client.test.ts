@@ -1,54 +1,61 @@
+import type { afterNavigate, goto, onNavigate } from "$app/navigation";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { CourierOptions, CourierStatus } from "#lib/sync/courier/contract.js";
+import type { RelayClient, RetireResult } from "#lib/sync/follow/relay-client.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { buildSavFile } from "#lib/test-utils/sav.js";
 
-import type { CourierOptions, CourierStatus } from "#lib/sync/courier.js";
-import type { RelayClient, RetireResult } from "#lib/sync/follow.js";
-
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("$app/navigation", () => ({ afterNavigate: vi.fn(), goto: vi.fn(), onNavigate: vi.fn() }));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("$app/navigation"), () => ({
+  afterNavigate: vi.fn<typeof afterNavigate>(),
+  goto: vi.fn<typeof goto>(),
+  onNavigate: vi.fn<typeof onNavigate>(),
+}));
 // Drawing a code needs a canvas, which the test environment doesn't have.
-vi.mock("../../../routes/sync/qr.js", () => ({
+vi.mock(import("../../../routes/sync/qr.js"), () => ({
   generateFollowQr: () =>
     Promise.resolve({ dataUrl: "data:image/png;base64,AA", displayPixels: 200 }),
 }));
 
 /** The courier under the page's state, so a test can say what it reports. */
 const fake = vi.hoisted(() => ({
-  start: vi.fn(),
-  check: vi.fn(() => Promise.resolve()),
+  check: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   options: undefined as CourierOptions | undefined,
-  reallow: vi.fn(() => Promise.resolve()),
-  resume: vi.fn(),
-  retry: vi.fn(),
-  stop: vi.fn(),
-  take: vi.fn(() => Promise.resolve()),
-  update: vi.fn(),
+  reallow: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  resume: vi.fn<() => void>(),
+  retry: vi.fn<() => void>(),
+  start: vi.fn<() => void>(),
+  stop: vi.fn<() => void>(),
+  take: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  update: vi.fn<() => void>(),
 }));
-vi.mock("#lib/sync/courier.js", () => ({
-  createCourier: (options: CourierOptions) => {
-    fake.options = options;
-    return { ...fake, status: undefined };
-  },
-  IDLE_COURIER: {
+vi.mock(import("#lib/sync/courier.js"), () => {
+  const idle: CourierStatus = {
     codeRenewed: false,
     fileName: undefined,
     source: "unknown",
     trouble: undefined,
     upload: "idle",
-  },
-}));
+  };
+  return {
+    IDLE_COURIER: idle,
+    createCourier: (options) => {
+      fake.options = options;
+      return { ...fake, status: idle };
+    },
+  };
+});
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const TOKEN = "__________________________________________8";
 const SHARING = { code: { key: KEY, token: TOKEN }, kind: "computer" };
 
-function report(status: Partial<CourierStatus>): void {
+const report = (status: Partial<CourierStatus>): void => {
   fake.options?.onstatus?.({
     codeRenewed: false,
     fileName: undefined,
@@ -57,10 +64,10 @@ function report(status: Partial<CourierStatus>): void {
     upload: "idle",
     ...status,
   });
-}
+};
 
-function blob(local: Record<string, unknown>): string {
-  return JSON.stringify({
+const blob = (local: Record<string, unknown>): string =>
+  JSON.stringify({
     lastImport: null,
     local,
     progress: {
@@ -76,50 +83,52 @@ function blob(local: Record<string, unknown>): string {
     version: 3,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
-function saveFile(): File {
+const saveFile = (): File => {
   const entries = {
     gamedata: { date: 0 },
     header: { farm_name: "Rosewood", name: "Pat", playtime: 100 },
   };
   return buildSavFile(entries);
-}
+};
 
 /** A file dropped by a browser that gives no handles, as the tests' browser does. */
-async function dropSave(file: File, label: RegExp | string): Promise<void> {
+const dropSave = async (file: File, label: RegExp | string): Promise<void> => {
   await fireEvent.drop(screen.getByRole("group", { name: label }), {
     dataTransfer: {
       files: [file],
       items: [{ getAsFile: () => file, kind: "file" }],
     },
   });
-}
+};
 
-async function loadStore(local: Record<string, unknown>) {
+const loadStore = async (local: Record<string, unknown>) => {
   vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: blob(local) }));
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
   return userState;
-}
+};
 
-async function renderNote(lane: Record<string, unknown> = SHARING) {
+const renderNote = async (lane: Record<string, unknown> = SHARING) => {
   await loadStore({ syncLane: lane });
   const { default: Note } = await import("./sync-trouble-note.svelte");
   render(Note);
   await tick();
-}
+};
 
-async function renderCard(local: Record<string, unknown> = {}, relay: Partial<RelayClient> = {}) {
+const renderCard = async (
+  local: Record<string, unknown> = {},
+  relay: Partial<RelayClient> = {},
+) => {
   const userState = await loadStore({ syncLane: SHARING, ...local });
   await relayWith(relay);
   const { default: Card } = await import("../../../routes/data/sync-card.svelte");
   render(Card);
   await tick();
   return userState;
-}
+};
 
-async function relayWith(overrides: Partial<RelayClient> = {}) {
+const relayWith = async (overrides: Partial<RelayClient> = {}) => {
   const relay: RelayClient = {
     create: vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "created" }),
     read: vi.fn<RelayClient["read"]>().mockResolvedValue({ kind: "empty" }),
@@ -127,31 +136,32 @@ async function relayWith(overrides: Partial<RelayClient> = {}) {
     upload: vi.fn<RelayClient["upload"]>().mockResolvedValue({ kind: "stored" }),
     ...overrides,
   };
-  const sharing = await import("#lib/sync/sharing.js");
-  sharing.setRelayClient(relay);
-  sharing.setTurnstileTokenSource(() => Promise.resolve("challenge"));
+  const { setRelayClient } = await import("#lib/sync/sharing/relay.js");
+  const { setTurnstileTokenSource } = await import("#lib/sync/sharing/turnstile.js");
+  setRelayClient(relay);
+  setTurnstileTokenSource(() => Promise.resolve("challenge"));
   return relay;
-}
+};
 
-async function renderSetup() {
+const renderSetup = async () => {
   const userState = await loadStore({});
   const relay = await relayWith();
   const { default: Setup } = await import("../../../routes/sync/computer-setup.svelte");
-  render(Setup, { announce: vi.fn(), linkOrigin: "https://mistria.fyi" });
+  render(Setup, { announce: vi.fn<() => void>(), linkOrigin: "https://mistria.fyi" });
   await tick();
   return { relay, userState };
-}
+};
 
-async function renderCodeArea(local: Record<string, unknown>, overrides = {}) {
+const renderCodeArea = async (local: Record<string, unknown>, overrides = {}) => {
   await loadStore(local);
   const relay = await relayWith(overrides);
   const { default: CodeArea } = await import("../../../routes/sync/code-area.svelte");
   render(CodeArea, { linkOrigin: "https://mistria.fyi" });
   await tick();
   return relay;
-}
+};
 
-beforeEach(async () => {
+const setUp = async () => {
   pageStub.reset();
   pageStub.navigate("/en/data");
   for (const mock of [
@@ -167,17 +177,22 @@ beforeEach(async () => {
   }
   await import("#lib/sync/courier-state.svelte.js");
   report({});
-});
+};
 
-afterEach(async () => {
+const tearDown = async () => {
   cleanup();
   await tick();
   vi.unstubAllGlobals();
-});
+};
 
-describe("the notes", () => {
+describe("the notes: read & access", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("says nothing while all is well", async () => {
     await renderNote();
+
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -186,6 +201,7 @@ describe("the notes", () => {
     report({ trouble: "unreadable" });
     await tick();
     const note = screen.getByRole("status");
+
     expect(note).toHaveTextContent("Hmm, we can’t read your save file");
     expect(note).toHaveTextContent("Number one: Nothing is lost. Your progress is totally safe.");
     expect(note).toHaveTextContent(
@@ -200,8 +216,11 @@ describe("the notes", () => {
     await renderNote();
     report({ trouble: "reallow" });
     await tick();
+
     expect(screen.getByRole("status")).toHaveTextContent("Your browser asks after a restart.");
+
     await fireEvent.click(screen.getByRole("button", { name: "Let us read it" }));
+
     expect(fake.reallow).toHaveBeenCalledTimes(1);
   });
 
@@ -209,8 +228,10 @@ describe("the notes", () => {
     await renderNote();
     report({ trouble: "reallow" });
     await tick();
-    expect(screen.getByText(/FieldsOfMistria/)).toBeVisible();
+
+    expect(screen.getByText(/FieldsOfMistria/u)).toBeVisible();
     expect(screen.getByRole("button", { name: "Can’t drag?" })).toBeVisible();
+
     await dropSave(saveFile(), "Drop your autosave here");
     await waitFor(() => {
       expect(fake.take).toHaveBeenCalledTimes(1);
@@ -221,8 +242,9 @@ describe("the notes", () => {
     await renderNote();
     report({ trouble: "moved" });
     await tick();
+
     expect(screen.getByText("We lost track of your save file")).toBeVisible();
-    expect(screen.getByText(/FieldsOfMistria/)).toBeVisible();
+    expect(screen.getByText(/FieldsOfMistria/u)).toBeVisible();
     expect(screen.getByRole("button", { name: "Can’t drag?" })).toBeVisible();
 
     await dropSave(saveFile(), "Drop your autosave here");
@@ -236,7 +258,8 @@ describe("the notes", () => {
     report({ trouble: "moved" });
     await tick();
     await dropSave(new File(["nope"], "notes.sav"), "Drop your autosave here");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "Hmm, we couldn’t read that one. Pick the newest file that ends in “autosave”.",
     );
     expect(fake.take).not.toHaveBeenCalled();
@@ -250,14 +273,22 @@ describe("the notes", () => {
     await renderNote();
     report(status);
     await tick();
+
     expect(screen.getByRole("status")).toHaveTextContent(text);
   });
+});
+
+describe("the notes: relay & upload", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("offers “Try again” when the relay can't be reached", async () => {
     await renderNote();
     report({ upload: "unreachable" });
     await tick();
     await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
     expect(fake.retry).toHaveBeenCalledTimes(1);
   });
 
@@ -265,9 +296,12 @@ describe("the notes", () => {
     await renderNote();
     report({ upload: "refused" });
     await tick();
+
     expect(screen.getByText("Sync said no to that one")).toBeVisible();
     expect(screen.queryByText("We can’t connect right now")).toBeNull();
+
     await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
     expect(fake.retry).toHaveBeenCalledTimes(1);
   });
 
@@ -275,8 +309,10 @@ describe("the notes", () => {
     const { syncCourier } = await import("#lib/sync/courier-state.svelte.js");
     const stop = syncCourier.start();
     globalThis.dispatchEvent(new Event("online"));
+
     expect(fake.resume).toHaveBeenCalledTimes(1);
     expect(fake.retry).not.toHaveBeenCalled();
+
     stop();
   });
 
@@ -284,6 +320,7 @@ describe("the notes", () => {
     await renderNote();
     report({ upload: "update" });
     await tick();
+
     expect(screen.getByText(/The field guide on this device needs a refresh/u)).toBeVisible();
     expect(screen.getByRole("button", { name: "Refresh" })).toBeVisible();
     expect(screen.queryByText("We can’t connect right now")).toBeNull();
@@ -303,7 +340,8 @@ describe("the notes", () => {
       });
       report({ upload });
       await tick();
-      expect(screen.getByRole("button", { name: /^Save file sync:/ })).toHaveAccessibleName(
+
+      expect(screen.getByRole("button", { name: /^Save file sync:/u })).toHaveAccessibleName(
         "Save file sync: needs a look",
       );
     },
@@ -313,11 +351,16 @@ describe("the notes", () => {
     await renderNote({ key: KEY, kind: "following" });
     report({ trouble: "unreadable" });
     await tick();
+
     expect(screen.queryByText("Hmm, we can’t read your save file")).toBeNull();
   });
 });
 
-describe("Data's sync card", () => {
+describe("the Data page's sync card", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("shows a stored retire as under way until the relay confirms, then announces it", async () => {
     const retire = { mailboxId: "AAAAAAAAAAAAAAAAAAAAAA", token: TOKEN };
     const answer = Promise.withResolvers<RetireResult>();
@@ -325,11 +368,13 @@ describe("Data's sync card", () => {
       { syncPendingRetires: [retire] },
       { retire: () => answer.promise },
     );
+
     expect(screen.getByText("Turning off your old code…")).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent("It still works until this finishes.");
 
     await userState.confirmRetired([retire]);
     await tick();
+
     expect(screen.queryByText("Turning off your old code…")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("Your old code is off.");
   });
@@ -341,6 +386,7 @@ describe("Data's sync card", () => {
       { syncLane: undefined, syncPendingRetires: [retire] },
       { retire: () => answer.promise },
     );
+
     expect(screen.getByText("Turning off your old code…")).toBeVisible();
   });
 
@@ -354,11 +400,13 @@ describe("Data's sync card", () => {
     await waitFor(() => {
       expect(screen.getByText(/We couldn’t turn off your old code yet/u)).toBeVisible();
     });
+
     expect(screen.queryByText("Turning off your old code…")).toBeNull();
   });
 
   it("says nothing about an old code when none is waiting", async () => {
     await renderCard();
+
     expect(screen.queryByText("Turning off your old code…")).toBeNull();
   });
 
@@ -366,14 +414,16 @@ describe("Data's sync card", () => {
     await renderCard();
     report({ source: "file" });
     await tick();
-    expect(screen.getByText(/drop your save file in again/)).toBeVisible();
-    expect(screen.queryByText(/Keep this tab open/)).toBeNull();
+
+    expect(screen.getByText(/drop your save file in again/u)).toBeVisible();
+    expect(screen.queryByText(/Keep this tab open/u)).toBeNull();
     expect(screen.getByRole("button", { name: "Can’t drag?" })).toBeVisible();
 
     await dropSave(saveFile(), "Drop in your latest save file");
     await waitFor(() => {
       expect(fake.take).toHaveBeenCalledTimes(1);
     });
+
     expect(fake.take).toHaveBeenCalledWith(expect.objectContaining({ kind: "file" }));
   });
 
@@ -381,8 +431,9 @@ describe("Data's sync card", () => {
     await renderCard();
     report({ fileName: "game-1315159680-autosave.sav", source: "watched" });
     await tick();
+
     expect(screen.queryByRole("group", { name: "Drop in your latest save file" })).toBeNull();
-    expect(screen.getByText(/Keep this tab open/)).toBeVisible();
+    expect(screen.getByText(/Keep this tab open/u)).toBeVisible();
     expect(screen.getByText("game-1315159680-autosave.sav")).toBeVisible();
   });
 
@@ -390,9 +441,12 @@ describe("Data's sync card", () => {
     await renderCard();
     report({ source: "unknown" });
     await tick();
+
     expect(screen.queryByRole("group", { name: "Drop in your latest save file" })).toBeNull();
+
     report({ source: "unknown", trouble: "other-window" });
     await tick();
+
     expect(screen.queryByRole("group", { name: "Drop in your latest save file" })).toBeNull();
   });
 
@@ -406,30 +460,40 @@ describe("Data's sync card", () => {
 });
 
 describe("the status panel", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("links to the drop box where the save file isn't watched", async () => {
     await loadStore({ syncLane: SHARING });
     const { default: Panel } = await import("./sync-status-panel.svelte");
     render(Panel);
     report({ source: "file" });
     await tick();
+
     expect(screen.getByRole("link", { name: "Drop in your latest save file" })).toBeVisible();
-    expect(screen.queryByText(/Keep this tab open/)).toBeNull();
+    expect(screen.queryByText(/Keep this tab open/u)).toBeNull();
   });
 });
 
 describe("sharing", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("makes a code at the first “Show code”, & shows it only once that works", async () => {
     const created = Promise.withResolvers<{ kind: "created" }>();
     const relay = await renderCodeArea(
       { syncLane: { kind: "computer" } },
       {
-        create: vi.fn(() => created.promise),
+        create: vi.fn<() => Promise<{ kind: "created" }>>(() => created.promise),
       },
     );
     await fireEvent.click(screen.getByRole("button", { name: "Show code" }));
     await waitFor(() => {
       expect(relay.create).toHaveBeenCalledTimes(1);
     });
+
     expect(screen.getByText("Generating the code…")).toBeVisible();
     expect(screen.queryByRole("img")).toBeNull();
     expect(fake.check).not.toHaveBeenCalled();
@@ -438,18 +502,22 @@ describe("sharing", () => {
     await waitFor(() => {
       expect(screen.getByRole("img")).toBeVisible();
     });
+
     expect(fake.check).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the code hidden when the mailbox can't be made", async () => {
     await renderCodeArea(
       { syncLane: { kind: "computer" } },
-      { create: vi.fn().mockResolvedValue({ kind: "unreachable" }) },
+      {
+        create: vi.fn<() => Promise<{ kind: string }>>().mockResolvedValue({ kind: "unreachable" }),
+      },
     );
     await fireEvent.click(screen.getByRole("button", { name: "Show code" }));
     await waitFor(() => {
       expect(screen.getByText("We can’t connect right now")).toBeVisible();
     });
+
     expect(screen.queryByRole("img")).toBeNull();
     expect(fake.check).not.toHaveBeenCalled();
   });
@@ -457,12 +525,13 @@ describe("sharing", () => {
   it("says the relay turned the code down, & offers “Try again”", async () => {
     await renderCodeArea(
       { syncLane: { kind: "computer" } },
-      { create: vi.fn().mockResolvedValue({ kind: "refused" }) },
+      { create: vi.fn<() => Promise<{ kind: string }>>().mockResolvedValue({ kind: "refused" }) },
     );
     await fireEvent.click(screen.getByRole("button", { name: "Show code" }));
     await waitFor(() => {
       expect(screen.getByText("Sync said no to that one")).toBeVisible();
     });
+
     expect(screen.queryByText("We can’t connect right now")).toBeNull();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
@@ -478,6 +547,10 @@ describe("sharing", () => {
 });
 
 describe("computer setup", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("creates nothing for “No thanks”, & hands the save file to the courier", async () => {
     const { relay, userState } = await renderSetup();
     await dropSave(saveFile(), "When you’ve found your autosave, drop it here.");
@@ -485,19 +558,22 @@ describe("computer setup", () => {
     await waitFor(() => {
       expect(fake.take).toHaveBeenCalledTimes(1);
     });
-    expect(userState.syncLane).toEqual({ kind: "computer" });
+
+    expect(userState.syncLane).toStrictEqual({ kind: "computer" });
 
     await fireEvent.click(
       await screen.findByRole("button", { name: "No thanks, I’ll track here" }),
     );
+
     expect(relay.create).not.toHaveBeenCalled();
-    expect(screen.getByText(/drop your save file in again/)).toBeVisible();
+    expect(screen.getByText(/drop your save file in again/u)).toBeVisible();
   });
 
   it("creates nothing, & starts nothing, for a wrong file", async () => {
     const { relay, userState } = await renderSetup();
     await dropSave(saveFile(), "When you’ve found your autosave, drop it here.");
     await fireEvent.click(await screen.findByRole("button", { name: "Hmm, no, try that again" }));
+
     expect(fake.take).not.toHaveBeenCalled();
     expect(relay.create).not.toHaveBeenCalled();
     expect(userState.syncLane).toBeUndefined();
@@ -525,21 +601,27 @@ describe("computer setup", () => {
     await fireEvent.click(
       await screen.findByRole("button", { name: "No thanks, I’ll track here" }),
     );
-    expect(screen.getByText(/we’ll sync your save file every time you sleep/)).toBeVisible();
+
+    expect(screen.getByText(/we’ll sync your save file every time you sleep/u)).toBeVisible();
   });
 });
 
 describe("the done screen", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("doesn't ask for the file again while another window may be watching it", async () => {
     await loadStore({ syncLane: { kind: "computer" } });
     await relayWith();
     const { default: Setup } = await import("../../../routes/sync/computer-setup.svelte");
-    render(Setup, { announce: vi.fn(), linkOrigin: "https://mistria.fyi" });
+    render(Setup, { announce: vi.fn<() => void>(), linkOrigin: "https://mistria.fyi" });
     report({ source: "unknown", trouble: "other-window" });
     await tick();
     await fireEvent.click(
       await screen.findByRole("button", { name: "No thanks, I’ll track here" }),
     );
-    expect(screen.getByText(/we’ll sync your save file every time you sleep/)).toBeVisible();
+
+    expect(screen.getByText(/we’ll sync your save file every time you sleep/u)).toBeVisible();
   });
 });

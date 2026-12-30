@@ -1,49 +1,55 @@
 import { compareStrings } from "../ordering.js";
-
 import type { AssetAtlas, FiddleFileInventory } from "./inventory.js";
 
 /** What changed between two versions' atlases. */
-export interface AtlasDiff {
-  after: string;
-  before: string;
-  fiddle: {
-    added: string[];
-    changed: FiddleFileDiff[];
-    removed: string[];
+interface AtlasDiff {
+  readonly after: string;
+  readonly before: string;
+  readonly fiddle: {
+    readonly added: readonly string[];
+    readonly changed: readonly FiddleFileDiff[];
+    readonly removed: readonly string[];
   };
-  files: {
-    added: string[];
-    removed: string[];
+  readonly files: {
+    readonly added: readonly string[];
+    readonly removed: readonly string[];
   };
 }
 
 /** One fiddle root present in both versions whose top-level keys or their shapes changed. */
-export interface FiddleFileDiff {
-  addedKeys: string[];
-  removedKeys: string[];
-  reshapedKeys: ReshapedKey[];
-  rootPath: string;
+interface FiddleFileDiff {
+  readonly addedKeys: readonly string[];
+  readonly removedKeys: readonly string[];
+  readonly reshapedKeys: readonly ReshapedKey[];
+  readonly rootPath: string;
 }
 
-export interface ReshapedKey {
-  after: string;
-  before: string;
-  key: string;
+interface ReshapedKey {
+  readonly after: string;
+  readonly before: string;
+  readonly key: string;
 }
 
 /** Compares two atlases: files across every folder, then fiddle roots & their top-level keys. */
-export function diffAtlases(before: AssetAtlas, after: AssetAtlas): AtlasDiff {
+const diffAtlases = (before: AssetAtlas, after: AssetAtlas): AtlasDiff => {
   const beforeFiles = new Set(before.folders.flatMap((folder) => folder.files));
   const afterFiles = new Set(after.folders.flatMap((folder) => folder.files));
   const beforeRoots = new Map(before.fiddle.map((file) => [file.rootPath, file]));
   const afterRoots = new Map(after.fiddle.map((file) => [file.rootPath, file]));
 
   const changed: FiddleFileDiff[] = [];
-  for (const [rootPath, afterFile] of afterRoots) {
+  const addDiff = (rootPath: string, afterFile: FiddleFileInventory): void => {
     const beforeFile = beforeRoots.get(rootPath);
-    if (!beforeFile) continue;
+    if (!beforeFile) {
+      return;
+    }
     const diff = diffFiddleFile(beforeFile, afterFile);
-    if (diff) changed.push(diff);
+    if (diff) {
+      changed.push(diff);
+    }
+  };
+  for (const [rootPath, afterFile] of afterRoots) {
+    addDiff(rootPath, afterFile);
   }
 
   return {
@@ -51,7 +57,7 @@ export function diffAtlases(before: AssetAtlas, after: AssetAtlas): AtlasDiff {
     before: before.version,
     fiddle: {
       added: missingFrom(afterRoots.keys(), beforeRoots),
-      changed: changed.toSorted((a, b) => compareStrings(a.rootPath, b.rootPath)),
+      changed: changed.toSorted((left, right) => compareStrings(left.rootPath, right.rootPath)),
       removed: missingFrom(beforeRoots.keys(), afterRoots),
     },
     files: {
@@ -59,12 +65,12 @@ export function diffAtlases(before: AssetAtlas, after: AssetAtlas): AtlasDiff {
       removed: missingFrom(beforeFiles, afterFiles),
     },
   };
-}
+};
 
-function diffFiddleFile(
+const diffFiddleFile = (
   before: FiddleFileInventory,
   after: FiddleFileInventory,
-): FiddleFileDiff | undefined {
+): FiddleFileDiff | undefined => {
   const beforeKeys = new Map(Object.entries(before.keys));
   const afterKeys = new Map(Object.entries(after.keys));
   const reshapedKeys: ReshapedKey[] = [];
@@ -77,17 +83,18 @@ function diffFiddleFile(
   const diff = {
     addedKeys: missingFrom(afterKeys.keys(), beforeKeys),
     removedKeys: missingFrom(beforeKeys.keys(), afterKeys),
-    reshapedKeys: reshapedKeys.toSorted((a, b) => compareStrings(a.key, b.key)),
+    reshapedKeys: reshapedKeys.toSorted((left, right) => compareStrings(left.key, right.key)),
     rootPath: after.rootPath,
   };
   const unchanged =
     diff.addedKeys.length === 0 && diff.removedKeys.length === 0 && reshapedKeys.length === 0;
   return unchanged ? undefined : diff;
-}
+};
 
-function missingFrom(
+const missingFrom = (
   candidates: Iterable<string>,
-  other: { has: (value: string) => boolean },
-): string[] {
-  return [...candidates].filter((value) => !other.has(value)).toSorted(compareStrings);
-}
+  other: Readonly<{ has: (value: string) => boolean }>,
+): string[] => [...candidates].filter((value) => !other.has(value)).toSorted(compareStrings);
+
+export { diffAtlases };
+export type { AtlasDiff, FiddleFileDiff, ReshapedKey };

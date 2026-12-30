@@ -1,10 +1,9 @@
+import type { Path } from "$app/types";
 import { describe, expect, it } from "vitest";
 
 import { localizedHref } from "./localized-href.js";
 
-import type { Path } from "$app/types";
-
-describe("localizedHref", () => {
+describe(localizedHref, () => {
   it("prefixes the root path with the locale", () => {
     expect(localizedHref("/" as Path, { locale: "en" })).toBe("/en");
   });

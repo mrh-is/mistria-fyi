@@ -1,18 +1,22 @@
 /** One human-reviewed fact, including the evidence needed to revisit it. */
-export interface ReviewedEntry<T> {
-  evidence: string;
-  id: string;
-  reason: string;
-  value: T;
+interface ReviewedEntry<Value> {
+  readonly evidence: string;
+  readonly id: string;
+  readonly reason: string;
+  readonly value: Value;
+}
+
+interface ReviewedEntryCheck<Value> {
+  readonly isNative?: (entry: ReviewedEntry<Value>) => boolean;
+  readonly nativeIds: ReadonlySet<string>;
 }
 
 /** Validate against the parsed game tables, before any filtering or emitted registry is built. */
-export function validateReviewedEntries<T>(
+const validateReviewedEntries = <Value>(
   label: string,
-  entries: readonly ReviewedEntry<T>[],
-  nativeIds: ReadonlySet<string>,
-  isNative: (entry: ReviewedEntry<T>) => boolean,
-): void {
+  entries: readonly ReviewedEntry<Value>[],
+  { isNative = () => false, nativeIds }: ReviewedEntryCheck<Value>,
+): void => {
   const seen = new Set<string>();
   for (const entry of entries) {
     if (!entry.id.trim() || !entry.evidence.trim() || !entry.reason.trim() || seen.has(entry.id)) {
@@ -30,16 +34,17 @@ export function validateReviewedEntries<T>(
       );
     }
   }
-}
+};
 
-export function entriesToRecord<T>(entries: readonly ReviewedEntry<T>[]): Record<string, T> {
-  return Object.fromEntries(entries.map(({ id, value }) => [id, value]));
-}
+const entriesToRecord = <Value>(entries: readonly ReviewedEntry<Value>[]): Record<string, Value> =>
+  Object.fromEntries(entries.map(({ id, value }) => [id, value]));
 
-export function entriesFromRecord<T>(
-  values: Record<string, T>,
+const entriesFromRecord = <Value>(
+  values: Readonly<Record<string, Value>>,
   evidence: string,
   reason: string,
-): ReviewedEntry<T>[] {
-  return Object.entries(values).map(([id, value]) => ({ evidence, id, reason, value }));
-}
+): ReviewedEntry<Value>[] =>
+  Object.entries(values).map(([id, value]) => ({ evidence, id, reason, value }));
+
+export { entriesFromRecord, entriesToRecord, validateReviewedEntries };
+export type { ReviewedEntry };

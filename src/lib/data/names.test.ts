@@ -1,10 +1,8 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { getName, getNameTable, loadNames, nameCollator } from "#lib/data/names.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type {
   FestivalId,
   ItemId,
@@ -13,10 +11,9 @@ import type {
   SkillId,
   VillagerId,
 } from "#lib/types/tracker-data.js";
+import { recordKeys } from "#lib/utils/record.js";
 
-beforeAll(async () => {
-  await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, ["villagers", "skills"])));
-});
+await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, ["villagers", "skills"])));
 
 const balor = "balor" as VillagerId;
 const farming = "farming" as SkillId;
@@ -24,7 +21,7 @@ const harvestFestival = "harvest" as FestivalId;
 const halo = "halo" as PetCosmeticSetId;
 const turnip = "turnip" as ItemId;
 
-describe("getName", () => {
+describe(getName, () => {
   it("resolves the localized name for a translated locale", () => {
     expect(getName("villagers", balor, "en")).toBe("Balor");
     expect(getName("villagers", balor, "ja")).toBe("バロル");
@@ -47,6 +44,7 @@ describe("getName", () => {
         expect(getName("skills", id, locale).length, `skills/${id}/${locale}`).toBeGreaterThan(0);
       }
     }
+
     expect("name" in trackerData.skills[farming]).toBe(false);
   });
 
@@ -58,13 +56,19 @@ describe("getName", () => {
     expect("name" in trackerData.pets.cosmetics[halo]).toBe(false);
   });
 
-  it("resolves item-derived names without retaining structural display fields", () => {
+  it("resolves localized item, recipe, & pet skin names", () => {
     expect(getName("items", turnip, "en")).toBe("Turnip");
     expect(getName("items", turnip, "ja")).not.toBe("Turnip");
     expect(getName("recipes", "vegetable_soup" as RecipeId, "ja").length).toBeGreaterThan(0);
 
     const [petSkinId] = recordKeys(trackerData.pets.skins);
-    expect(getName("pets/skins", petSkinId, "ja")).not.toMatch(/^Pet Skin:/i);
+
+    expect(getName("pets/skins", petSkinId, "ja")).not.toMatch(/^Pet Skin:/iu);
+  });
+
+  it("omits derived display names from structural data", () => {
+    const [petSkinId] = recordKeys(trackerData.pets.skins);
+
     expect("name" in trackerData.items[turnip]).toBe(false);
     expect("name" in trackerData.recipes["vegetable_soup" as RecipeId]).toBe(false);
     expect("name" in trackerData.pets.skins[petSkinId]).toBe(false);
@@ -74,8 +78,9 @@ describe("getName", () => {
   // the pipeline never emits.
   it("throws rather than inventing a name for an unknown ID", () => {
     const missingVillagerId = "not_a_real_villager" as VillagerId;
-    expect(() => getName("villagers", missingVillagerId, "ja")).toThrow(/No "villagers" name/);
-    expect(() => getName("villagers", missingVillagerId, "en")).toThrow(/in locale "en"/);
+
+    expect(() => getName("villagers", missingVillagerId, "ja")).toThrow(/No "villagers" name/u);
+    expect(() => getName("villagers", missingVillagerId, "en")).toThrow(/in locale "en"/u);
   });
 
   it("accepts only Villager IDs for the Villager category", () => {
@@ -96,7 +101,9 @@ describe("getName", () => {
     for (const order of [
       pairs,
       [...pairs].toReversed(),
-      [...pairs].toSorted((a, b) => (a.id + a.locale).localeCompare(b.locale + b.id)),
+      [...pairs].toSorted((left, right) =>
+        (left.id + left.locale).localeCompare(right.locale + right.id),
+      ),
     ]) {
       for (const { expected, id, locale } of order) {
         expect(getName("villagers", id, locale)).toBe(expected);
@@ -123,9 +130,10 @@ describe("getName", () => {
   });
 });
 
-describe("getNameTable", () => {
+describe(getNameTable, () => {
   it("merges the English chunk under the requested locale", () => {
     const table = getNameTable("villagers", "ja");
+
     expect(Object.keys(table).toSorted()).toStrictEqual(
       [...recordKeys(trackerData.villagers)].toSorted(),
     );
@@ -137,7 +145,7 @@ describe("getNameTable", () => {
   });
 });
 
-describe("nameCollator", () => {
+describe(nameCollator, () => {
   it("sorts with the requested locale's collation and memoizes per locale", () => {
     expect(nameCollator("en")).toBe(nameCollator("en"));
     expect(nameCollator("ja")).not.toBe(nameCollator("en"));

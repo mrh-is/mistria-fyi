@@ -1,62 +1,70 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
-import { getMaxMineFloor, MAX_HEART_LEVEL, MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
+import { MAX_HEART_LEVEL, MAX_SKILL_LEVEL, getMaxMineFloor } from "#lib/engine/progress.js";
 import { PREFERENCES_STORAGE_KEY, PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-import { recordEntries, recordKeys } from "#lib/utils/record.js";
-
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 const UNKNOWN_ID = "removed_from_tracker_data";
 
-function firstAnimalEntry(): {
+const firstAnimalEntry = (): {
   animalId: string;
   cosmeticId: string;
   variantId: string;
-} {
+} => {
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
-    const cosmeticId = recordKeys(animal.cosmetics)[0];
-    const variantId = animal.variantTiers.flatMap(recordKeys)[0];
-    if (cosmeticId && variantId) return { animalId, cosmeticId, variantId };
+    const [cosmeticId] = recordKeys(animal.cosmetics);
+    const [variantId] = animal.variantTiers.flatMap(recordKeys);
+    if (cosmeticId && variantId) {
+      return { animalId, cosmeticId, variantId };
+    }
   }
   throw new Error("tracker data must contain an animal with cosmetics and variants");
-}
+};
 
-function firstMuseumItemId(): string {
+const firstMuseumItemId = (): string => {
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
-      const id = set.items[0];
-      if (id) return id;
+      const [id] = set.items;
+      if (id) {
+        return id;
+      }
     }
   }
   throw new Error("tracker data must contain a museum item");
-}
+};
 
-function firstPerkId(): string {
+const firstPerkId = (): string => {
   for (const skill of Object.values(trackerData.skills)) {
     for (const tier of skill.perkTiers) {
-      const id = Object.keys(tier)[0];
-      if (id) return id;
+      const [id] = Object.keys(tier);
+      if (id) {
+        return id;
+      }
     }
   }
   throw new Error("tracker data must contain a perk");
-}
+};
 
-function firstQuestId(): string {
+const firstQuestId = (): string => {
   for (const quests of Object.values(trackerData.quests)) {
-    const id = Object.keys(quests)[0];
-    if (id) return id;
+    const [id] = Object.keys(quests);
+    if (id) {
+      return id;
+    }
   }
   throw new Error("tracker data must contain a quest");
-}
+};
 
-function secondQuestId(): string {
-  const id = Object.values(trackerData.quests).flatMap((quests) => Object.keys(quests))[1];
-  if (id) return id;
+const secondQuestId = (): string => {
+  const [, id] = Object.values(trackerData.quests).flatMap((quests) => Object.keys(quests));
+  if (id) {
+    return id;
+  }
   throw new Error("tracker data must contain at least two quests");
-}
+};
 
 const known = {
   almanac: Object.values(trackerData.almanac)[0].items[0].itemIds[0],
@@ -78,18 +86,21 @@ const known = {
 };
 const knownAnimal = firstAnimalEntry();
 
-beforeEach(() => {
+const setUp = () => {
   vi.resetModules();
-});
+};
 
-function buildStoredState(
+const buildStoredState = (
   options: { invalidDomains?: boolean; malformedNumericScalars?: boolean } = {},
-): string {
+): string => {
   const invalidDomains = options.invalidDomains ?? false;
   const malformedNumericScalars = options.malformedNumericScalars ?? false;
   let mineFloor: null | number = 0;
-  if (malformedNumericScalars) mineFloor = null;
-  else if (invalidDomains) mineFloor = getMaxMineFloor() + 50;
+  if (malformedNumericScalars) {
+    mineFloor = null;
+  } else if (invalidDomains) {
+    mineFloor = getMaxMineFloor() + 50;
+  }
   return JSON.stringify({
     progress: {
       almanac: [known.almanac, UNKNOWN_ID],
@@ -141,16 +152,16 @@ function buildStoredState(
       weather: invalidDomains ? "removed_weather" : "calm",
     },
   });
-}
+};
 
 /**
  * Unknown IDs stay out of progress, so counts ignore them, but are written back so a renamed or
  * newer ID survives until a migration or a newer build claims it.
  */
-function expectUnknownIdsRetained(store: {
+const expectUnknownIdsRetained = (store: {
   exportBackup: () => string;
-  state: { progress: DeepReadonly<ProgressState> };
-}): void {
+  state: { progress: ProgressState };
+}): void => {
   expectUnknownIdsOutOfProgress(store.state.progress);
   const written = JSON.parse(store.exportBackup()) as {
     progress: Record<string, Record<string, unknown> | unknown[]>;
@@ -166,7 +177,10 @@ function expectUnknownIdsRetained(store: {
     "spells",
     "unlockedPerks",
   ]) {
-    expect(written.progress[field], field).toContain(UNKNOWN_ID);
+    expect([field, written.progress[field]]).toStrictEqual([
+      field,
+      expect.arrayContaining([UNKNOWN_ID]),
+    ]);
   }
   for (const field of [
     "animalCosmetics",
@@ -176,8 +190,12 @@ function expectUnknownIdsRetained(store: {
     "skillLevels",
     "villagerRelationships",
   ]) {
-    expect(written.progress[field], field).toHaveProperty(UNKNOWN_ID);
+    expect([field, Object.keys(written.progress[field] ?? {})]).toStrictEqual([
+      field,
+      expect.arrayContaining([UNKNOWN_ID]),
+    ]);
   }
+
   expect(written.progress.animals).toHaveProperty(
     [knownAnimal.animalId],
     expect.arrayContaining([UNKNOWN_ID]),
@@ -186,45 +204,77 @@ function expectUnknownIdsRetained(store: {
     [knownAnimal.animalId],
     expect.arrayContaining([UNKNOWN_ID]),
   );
-}
+};
 
-function expectUnknownIdsOutOfProgress(completed: DeepReadonly<ProgressState>): void {
-  expect(completed.almanac).not.toContain(UNKNOWN_ID);
-  expect(completed.almanacRecipes).not.toContain(UNKNOWN_ID);
-  expect(completed.cosmetics).not.toContain(UNKNOWN_ID);
-  expect(completed.spells).not.toContain(UNKNOWN_ID);
-  expect(completed.museum).not.toContain(UNKNOWN_ID);
-  expect(completed.petCosmetics).not.toContain(UNKNOWN_ID);
-  expect(completed.petSkins).not.toContain(UNKNOWN_ID);
-  expect(completed.mountAppearances).not.toContain(UNKNOWN_ID);
-  expect(completed.unlockedPerks).not.toContain(UNKNOWN_ID);
-  expect(completed.animals).not.toHaveProperty(UNKNOWN_ID);
-  expect(completed.animalCosmetics).not.toHaveProperty(UNKNOWN_ID);
+const ID_SET_FIELDS = [
+  "almanac",
+  "almanacRecipes",
+  "cosmetics",
+  "spells",
+  "museum",
+  "petCosmetics",
+  "petSkins",
+  "mountAppearances",
+  "unlockedPerks",
+] as const;
+
+const ID_RECORD_FIELDS = [
+  "questStates",
+  "skillLevels",
+  "heartLevels",
+  "villagerRelationships",
+  "animals",
+  "animalCosmetics",
+] as const;
+
+const expectUnknownIdsOutOfProgress = (completed: ProgressState): void => {
+  expect(
+    ID_SET_FIELDS.filter((field) => (completed[field] as ReadonlySet<unknown>).has(UNKNOWN_ID)),
+  ).toStrictEqual([]);
+
   expect((completed.animals as Record<string, Set<unknown>>)[knownAnimal.animalId]).not.toContain(
     UNKNOWN_ID,
   );
   expect(
     (completed.animalCosmetics as Record<string, Set<unknown>>)[knownAnimal.animalId],
   ).not.toContain(UNKNOWN_ID);
-  expect(completed.questStates).not.toHaveProperty(UNKNOWN_ID);
-  expect(completed.skillLevels).not.toHaveProperty(UNKNOWN_ID);
-  expect(completed.heartLevels).not.toHaveProperty(UNKNOWN_ID);
-  expect(completed.villagerRelationships).not.toHaveProperty(UNKNOWN_ID);
-}
 
-function makeStorage(json: string): Storage {
-  return memoryStorage({ [PROGRESS_STORAGE_KEY]: json });
-}
+  expect(
+    ID_RECORD_FIELDS.filter((field) => Object.hasOwn(completed[field], UNKNOWN_ID)),
+  ).toStrictEqual([]);
+};
 
-afterEach(() => {
+const makeStorage = (json: string): Storage => memoryStorage({ [PROGRESS_STORAGE_KEY]: json });
+
+const tearDown = () => {
   vi.unstubAllGlobals();
   vi.resetModules();
-});
+};
+
+const preferenceStorage = (stored: string | undefined) =>
+  memoryStorage(stored === undefined ? {} : { [PREFERENCES_STORAGE_KEY]: stored });
+
+const loadOutOfRangeProgress = async () => {
+  vi.stubGlobal("window", {});
+  vi.stubGlobal("localStorage", makeStorage(buildStoredState({ invalidDomains: true })));
+  const { userState } = await import("#lib/stores/user-state.svelte.js");
+  userState.loadFromStorage();
+  return userState;
+};
 
 describe("stored preferences", () => {
-  it.each([undefined, "invalid", "category", "source"])(
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
+  it.each([
+    [undefined, "category"],
+    ["invalid", "category"],
+    ["category", "category"],
+    ["source", "source"],
+  ])(
     "loads grouping %s without changing progress",
-    async (everythingGrouping) => {
+    async (everythingGrouping, expectedGrouping) => {
       vi.stubGlobal("window", {});
       vi.stubGlobal(
         "localStorage",
@@ -232,9 +282,8 @@ describe("stored preferences", () => {
       );
       const { userState } = await import("#lib/stores/user-state.svelte.js");
       userState.loadFromStorage();
-      expect(userState.state.everythingGrouping).toBe(
-        everythingGrouping === "source" ? "source" : "category",
-      );
+
+      expect(userState.state.everythingGrouping).toBe(expectedGrouping);
       expect(userState.state.progress.mineFloor).toBe(0);
     },
   );
@@ -243,12 +292,9 @@ describe("stored preferences", () => {
     ["missing", undefined, false],
     ["malformed", "not json", false],
     ["retired windows", '{"availabilityWindows":["later"],"showSpoilers":true}', true],
-  ] as const)("reads %s values field by field", async (_, stored, showSpoilers) => {
+  ] as const)("reads %s values field by field", async (_label, stored, showSpoilers) => {
     vi.stubGlobal("window", {});
-    vi.stubGlobal(
-      "localStorage",
-      memoryStorage(stored === undefined ? {} : { [PREFERENCES_STORAGE_KEY]: stored }),
-    );
+    vi.stubGlobal("localStorage", preferenceStorage(stored));
 
     const { userState } = await import("#lib/stores/user-state.svelte.js");
     userState.loadFromStorage();
@@ -260,34 +306,50 @@ describe("stored preferences", () => {
 });
 
 describe("persisted-state normalization", () => {
-  it("salvages local state when current domain limits reject individual values", async () => {
-    vi.stubGlobal("window", {});
-    vi.stubGlobal("localStorage", makeStorage(buildStoredState({ invalidDomains: true })));
+  beforeEach(setUp);
 
-    const { userState } = await import("#lib/stores/user-state.svelte.js");
-    userState.loadFromStorage();
+  afterEach(tearDown);
+
+  it("repairs invalid world & progress values during hydration", async () => {
+    const userState = await loadOutOfRangeProgress();
 
     expect(userState.persistenceFailed).toBe(false);
-    expect(userState.state.worldState).toEqual({ season: "spring", weather: "calm" });
-    expect(userState.state.progress.childChoice).toBe("undeclared");
-    expect(userState.state.progress.reachedSeason).toBe("spring");
-    expect(userState.state.progress.mineFloor).toBe(getMaxMineFloor());
-    expect(userState.state.progress.skillLevels[known.skill]).toBe(MAX_SKILL_LEVEL);
-    expect(userState.state.progress.heartLevels[known.villager]).toBe(MAX_HEART_LEVEL);
-    expect(userState.state.progress.questStates).not.toHaveProperty(known.questWithInvalidState);
-    expect(userState.state.progress.skillLevels).not.toHaveProperty(known.skillWithInvalidLevel);
-    expect(userState.state.progress.heartLevels).not.toHaveProperty(known.villagerWithInvalidData);
-    expect(userState.state.progress.villagerRelationships).not.toHaveProperty(
-      known.villagerWithInvalidData,
-    );
+    expect(userState.state.worldState).toStrictEqual({ season: "spring", weather: "calm" });
+    expect({
+      childChoice: userState.state.progress.childChoice,
+      reachedSeason: userState.state.progress.reachedSeason,
+    }).toStrictEqual({ childChoice: "undeclared", reachedSeason: "spring" });
+  });
+
+  it("clamps numeric progress to current domain limits", async () => {
+    const {
+      state: { progress },
+    } = await loadOutOfRangeProgress();
+
+    expect(progress.mineFloor).toBe(getMaxMineFloor());
+    expect(progress.skillLevels[known.skill]).toBe(MAX_SKILL_LEVEL);
+    expect(progress.heartLevels[known.villager]).toBe(MAX_HEART_LEVEL);
+  });
+
+  it("drops invalid known records & keeps unknown IDs in the backup", async () => {
+    const userState = await loadOutOfRangeProgress();
+    const { progress } = userState.state;
+
+    expect(progress.questStates).not.toHaveProperty(known.questWithInvalidState);
+    expect(progress.skillLevels).not.toHaveProperty(known.skillWithInvalidLevel);
+    expect(progress.heartLevels).not.toHaveProperty(known.villagerWithInvalidData);
+    expect(progress.villagerRelationships).not.toHaveProperty(known.villagerWithInvalidData);
+
     expectUnknownIdsRetained(userState);
   });
 
   it("keeps IDs removed from tracker data out of progress but in a restored backup", async () => {
     const { userState } = await import("#lib/stores/user-state.svelte.js");
 
-    expect(userState.restoreBackup(buildStoredState())).toEqual({ ok: true });
+    expect(userState.restoreBackup(buildStoredState())).toStrictEqual({ ok: true });
+
     expectUnknownIdsRetained(userState);
+
     expect(userState.state.progress.almanac).toContain(known.almanac);
     expect((userState.state.progress.questStates as Record<string, string>)[known.quest]).toBe(
       "completed",

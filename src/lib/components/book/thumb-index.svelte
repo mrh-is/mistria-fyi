@@ -4,6 +4,7 @@
   follow the tabs on the rail.
 -->
 <script lang="ts">
+  import { page } from "$app/state";
   import IconMessageReport from "@tabler/icons-svelte-runes/icons/message-report";
   import IconSettings from "@tabler/icons-svelte-runes/icons/settings";
 
@@ -12,7 +13,6 @@
   import { thumbTabKeyForPathname, thumbTabs } from "#lib/components/book/thumb-tab-messages.js";
   import { stripLocale } from "#lib/i18n/locale-path.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { page } from "$app/state";
 
   const panels = getBookPanels();
 

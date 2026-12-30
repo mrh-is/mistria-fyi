@@ -9,7 +9,9 @@
   it, where the page tools sit, & the page turn between routes.
 -->
 <script lang="ts">
+  import { onNavigate } from "$app/navigation";
   import { untrack } from "svelte";
+  import type { Snippet } from "svelte";
 
   import { BookPanels, setBookPanels } from "#lib/components/book/book-panels.svelte.js";
   import BookWire from "#lib/components/book/book-wire.svelte";
@@ -18,9 +20,6 @@
   import ThumbTabs from "#lib/components/book/thumb-tabs.svelte";
   import WriteBlockedNotice from "#lib/components/book/write-blocked-notice.svelte";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
-  import { onNavigate } from "$app/navigation";
-
-  import type { Snippet } from "svelte";
 
   let {
     children,
@@ -40,14 +39,13 @@
 
   // While a panel is open or the feedback picker runs, the page & the thumb tabs go inert, so a
   // click through the scrim can't navigate away from a draft.
-  let inert = $derived(panels.active !== null || feedbackContext.isPicking);
+  let inert = $derived(panels.active !== undefined || feedbackContext.isPicking);
 
   onNavigate(turnPage);
 </script>
 
 <div
-  class="book"
-  class:book--tools={hasToolbar}
+  class={["book", { "book--tools": hasToolbar }]}
   data-panel-open={panels.active ?? undefined}
   bind:this={book}
 >
@@ -124,18 +122,19 @@
   /* Matches the `book` variant in app.css. */
   @media (min-width: 48rem) and (min-height: 34rem) {
     /*
-     * Two rows: the page tools, sized by what they hold, then the page's body. The page spans both
-     * & lays its body in the second through a subgrid, so the tools sit on the page's paper but
-     * outside it, where they stay live while the page is inert.
+     * Two rows: the page tools, then the page's body. The page spans both & repeats the rows for its
+     * body, so the tools sit on the page's paper but outside it, where they stay live while the page
+     * is inert. A size container can't take a subgrid, so the tools' row has an explicit height.
      */
     .book {
+      --book-tools-row: 0px;
       --book-rail-inset: clamp(0.5rem, 3dvh, var(--size-book-margin));
 
       grid-template-columns:
         var(--size-book-wire-width)
         minmax(0, 1fr)
         var(--size-book-rail-width);
-      grid-template-rows: auto 1fr;
+      grid-template-rows: var(--book-tools-row) 1fr;
       padding-block: var(--size-book-margin);
       padding-inline-start: var(--size-book-margin);
     }
@@ -165,16 +164,18 @@
        * narrowed (F2).
        */
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: subgrid;
+      grid-template-rows: var(--book-tools-row) 1fr;
+      /*
+       * A size container, so the page header can span the page from inside a narrower column. Its
+       * width comes from the book, never its content, which is the other half of F2's fix. It sits
+       * here because WebKit loses the scroll position when the body is the container: rows that
+       * mount around the ledger's sticky heads send the reader back to the top.
+       */
+      container-type: inline-size;
     }
 
-    /*
-     * A size container, so the page header can span the page from inside a narrower column. Its
-     * width comes from the page, never its content, which is the other half of F2's fix.
-     */
     .book__body {
       min-height: 0;
-      container-type: inline-size;
       grid-row: 2;
     }
 
@@ -187,8 +188,6 @@
       --ledger-header-height: 4.5rem;
       --ledger-tools-width: 15rem;
       --ledger-tools-edge: 1rem;
-
-      grid-template-rows: 0 1fr;
     }
 
     .book--tools:has(:global([data-ledger-layout])) {
@@ -238,7 +237,7 @@
 
     /* The warning can occupy the first line when saved progress is unavailable. */
     .book--tools:has(:global(.write-blocked)) {
-      grid-template-rows: auto 1fr;
+      --book-tools-row: var(--ledger-header-height);
     }
 
     .book--tools:has(:global(.write-blocked)) .book__tools {

@@ -59,7 +59,7 @@ launch step); against those, a plain browser tab is only guaranteed clean in a f
 
 The relay is the separate `mistria-sync-relay` Worker at `relay.mistria.fyi`, with SQLite-backed
 `Mailbox` & `RelayControl` Durable Objects. It holds ciphertext only. Taking it down does not
-require taking down the tracker, Pages project, or asset bucket.
+require taking down the tracker, its Worker, or asset bucket.
 
 1. **Pause new data.** Make an authenticated `PUT /v1/admin/pause` request with the separate admin
    token & an explicit `until` timestamp (Unix milliseconds). An empty object defaults to one day;
@@ -93,10 +93,11 @@ require taking down the tracker, Pages project, or asset bucket.
 `src/lib/data/tracker-data.json` is bundled into every build; the site can’t run without it, so
 removing the dataset means taking the site down.
 
-1. **Take the site offline.** In Cloudflare Pages, pause automatic deployments, then roll back
-   production to a deployment that serves only a static notice, or remove the `mistria.fyi` custom
-   domain from the Pages project. Delete old preview deployments too, since each `*.pages.dev` URL
-   keeps serving its build.
+1. **Take the site offline.** On the `mistria-fyi` Worker, disconnect the repository under
+   **Settings → Builds** so nothing redeploys. Then deploy a static notice, or remove the
+   `mistria.fyi` custom domain. Delete its Previews too, since each `workers.dev` URL keeps serving
+   its build. Delete the old Cloudflare Pages project if it still exists, along with its
+   `*.pages.dev` deployments.
 2. **Remove it from the repository.** Delete the file on `main` and add it to `.gitignore`. Past
    commits still contain it, so continue with [Whole repository](#whole-repository) unless the
    request covers only the live site.

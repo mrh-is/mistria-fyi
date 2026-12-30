@@ -1,25 +1,15 @@
-// ESLint covers only what oxlint can't: Svelte templates. oxlint (`.oxlintrc.json`) lints every
-// script, including `.svelte` `<script>` blocks; ESLint runs eslint-plugin-svelte, the template-aware
-// `no-unused-vars` on `.svelte` & `.svelte.{js,ts}` files,
-// without type information. See docs/development-workflow.md#linting--formatting.
-import { includeIgnoreFile } from "@eslint/compat";
-import { loadConfig } from "@sveltejs/load-config";
-import svelte from "eslint-plugin-svelte";
-import { defineConfig, globalIgnores } from "eslint/config";
-import globals from "globals";
 import { fileURLToPath } from "node:url";
+
+// ESLint reads only `.svelte` files, because Oxlint can't read their templates. Oxlint
+// (`oxlint.config.ts`) lints every script, including `<script>` blocks. See docs/development-workflow.md#linting--formatting.
+import svelte from "eslint-plugin-svelte";
+import { defineConfig, includeIgnoreFile } from "eslint/config";
+import globals from "globals";
 import ts from "typescript-eslint";
 
 // Node strips the types when it imports this TypeScript module.
 import noRawInternalHref from "./eslint-rules/no-raw-internal-href.ts";
 import noUntokenedClasses from "./eslint-rules/no-untokened-classes.ts";
-
-// SvelteKit 3 reads its config from the `sveltekit()` plugin in vite.config.ts, flattened (no `kit`).
-const loadedConfig = await loadConfig("./", { traverse: false });
-if (!loadedConfig || !("config" in loadedConfig)) {
-  throw new Error("Could not load the SvelteKit config from vite.config.ts");
-}
-const svelteConfig = loadedConfig.config;
 
 // One plugin object: flat config rejects two different definitions of the same plugin name.
 const localPlugin = {
@@ -31,60 +21,33 @@ const localPlugin = {
 
 const gitignorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
 
-// eslint-plugin-svelte reads only these fields. Passing the whole config breaks `eslint --cache`,
-// which serializes parser options and can't handle `kit.typescript.config`'s function value.
-const lintSvelteConfig = {
-  compilerOptions: svelteConfig.compilerOptions,
-  kit: { files: svelteConfig.files },
-  onwarn: svelteConfig.onwarn,
-  warningFilter: svelteConfig.warningFilter,
-};
-
 export default defineConfig(
+  // ESLint doesn't read .gitignore, so it would lint build output & other worktrees.
   includeIgnoreFile(gitignorePath),
-  // Lint-ownership probes violate rules on purpose; tests/lint-ownership.test.ts lints them.
-  globalIgnores(["tests/lint-probes/"]),
   ...svelte.configs.recommended,
-  // Formatting belongs to oxfmt.
-  ...svelte.configs.prettier,
   {
-    files: ["**/*.svelte", "**/*.svelte.js", "**/*.svelte.ts"],
+    files: ["**/*.svelte"],
     languageOptions: {
       // Browser only: ESLint lints just Svelte files, which run in the client (or SSR), so
       // `process` & `Buffer` should be flagged. Node code is linted by oxlint.
       globals: { ...globals.browser },
       parserOptions: {
-        extraFileExtensions: [".svelte"],
+        // The default parser can't read TypeScript.
         parser: ts.parser,
-        svelteConfig: lintSvelteConfig,
       },
     },
-    plugins: { local: localPlugin },
+    plugins: { "@typescript-eslint": ts.plugin, local: localPlugin },
     rules: {
-      // Without type information, this rule can't see that `localizedHref()` returns a resolved
-      // path, so it flags every localized link. `local/no-raw-internal-href` guards `href` instead.
-      "local/no-raw-internal-href": "error",
-      // Makes the browser-only `globals` meaningful: `process` & `Buffer` in client code are flagged.
-      "no-undef": "error",
-      "svelte/no-navigation-without-resolve": "off",
-      // oxlint's `prefer-const` is off for these files because it can't tell runes from
-      // reassignable bindings; the Svelte-aware version exempts `$props()` & friends.
-      "svelte/prefer-const": "error",
-    },
-  },
-  {
-    files: ["**/*.svelte"],
-    plugins: { "@typescript-eslint": ts.plugin },
-    rules: {
-      // oxlint sees only the `<script>` block, so it can't tell when a variable is used only in the
+      // Oxlint sees only the `<script>` block, so it can't tell when a variable is used only in the
       // template and skips the check in `.svelte` files. svelte-eslint-parser's scope analysis can.
-      // (oxlint still checks `.svelte.ts` files, which have no template.)
+      // `_` marks a binding that's unused on purpose, which Oxlint allows by default & ESLint doesn't.
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      // docs/agent-reference.md, code conventions: destructure `$props()` with `let` so the bindings
-      // stay reassignable.
+      "local/no-raw-internal-href": "error",
+      // `docs/agent-reference.md`, code conventions: destructure `$props()` with `let` so the bindings
+      // stay reassignable. Oxlint doesn't have this rule.
       "no-restricted-syntax": [
         "error",
         {
@@ -93,6 +56,15 @@ export default defineConfig(
             'VariableDeclaration[kind="const"] > VariableDeclarator[init.callee.name="$props"]',
         },
       ],
+      // Oxlint reports runes such as `$state` as undefined. The browser-only `globals` above also let
+      // this flag `process` & `Buffer` in client code.
+      "no-undef": "error",
+      // Without type information, this rule can't see that `localizedHref()` returns a resolved
+      // path, so it flags every localized link. `local/no-raw-internal-href` guards `href` instead.
+      "svelte/no-navigation-without-resolve": "off",
+      // Oxlint skips `prefer-const` in `.svelte` files, since a template can assign a variable. The
+      // Svelte-aware version can see that, & it exempts `$props()`.
+      "svelte/prefer-const": "error",
     },
   },
   {

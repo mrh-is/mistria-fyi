@@ -23,7 +23,6 @@
 // A Node script so Windows runs it directly: from `cmd.exe`, `bash` can resolve to the WSL
 // launcher, which can outlive its child and withhold the exit status (#353).
 import "#scripts/lib/require-pinned-node";
-
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -38,24 +37,24 @@ type Matrix = "assets" | "browser" | "default" | "none";
 
 /** How a step runs: through pnpm (`pnpm <args>`) or as a script under the running Node. */
 interface StepCommand {
-  args: string[];
-  kind: "node" | "pnpm";
+  readonly args: readonly string[];
+  readonly kind: "node" | "pnpm";
 }
 
-export interface StepDefinition {
-  command: StepCommand;
-  env?: Record<string, string>;
+interface StepDefinition {
+  readonly command: StepCommand;
+  readonly env?: Readonly<Record<string, string>>;
   /** The ci.yml job that runs this step, if CI runs it. */
-  job?: string;
-  matrix: Matrix;
-  name: string;
+  readonly job?: string;
+  readonly matrix: Matrix;
+  readonly name: string;
 }
 
-export interface VerifyStep {
+interface VerifyStep {
   /** Arguments after `--step=<name>`, passed on to the step. */
-  args?: string[];
-  env?: Record<string, string>;
-  name: string;
+  readonly args?: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+  readonly name: string;
 }
 
 /** A browser suite reuses the production build already validated earlier in the matrix. */
@@ -64,7 +63,7 @@ const SKIP_BUILD = { PLAYWRIGHT_SKIP_BUILD: "true" };
 const script = (name: string): StepCommand => ({ args: ["run", name], kind: "pnpm" });
 
 /** The ordered steps. Order matters for the local matrix: later steps reuse the build. */
-export const STEPS: readonly StepDefinition[] = [
+const STEPS: readonly StepDefinition[] = [
   { command: script("lint"), job: "lint", matrix: "default", name: "lint" },
   {
     command: { args: ["audit", "--audit-level=moderate"], kind: "pnpm" },
@@ -88,7 +87,7 @@ export const STEPS: readonly StepDefinition[] = [
   { command: script("check:built"), job: "build", matrix: "default", name: "check:built" },
   { command: script("test:pipeline:assets"), matrix: "assets", name: "test:pipeline:assets" },
   // CI fetches the real saves from private R2 first (`pnpm run saves:fetch`); locally they come
-  // from the shared Drive folder.
+  // from the local game files.
   { command: script("test:saves"), job: "saves", matrix: "assets", name: "test:saves" },
   {
     command: script("test:accessibility"),
@@ -106,35 +105,46 @@ export const STEPS: readonly StepDefinition[] = [
   },
 ];
 
-function toStep({ env, name }: StepDefinition, args?: string[]): VerifyStep {
-  return { ...(args === undefined ? {} : { args }), ...(env === undefined ? {} : { env }), name };
-}
+const toStep = ({ env, name }: StepDefinition, args?: readonly string[]): VerifyStep => ({
+  ...(args === undefined ? {} : { args }),
+  ...(env === undefined ? {} : { env }),
+  name,
+});
+
+/** The step that `args[stepFlag]` names. Everything after the flag belongs to the step. */
+const planOneStep = (args: readonly string[], stepFlag: number): undefined | VerifyStep[] => {
+  const definition = STEPS.find(({ name }) => name === args[stepFlag]?.slice("--step=".length));
+  // Matrix flags do not combine with it.
+  const leading = args.slice(0, stepFlag).filter((arg) => arg !== "--");
+  return definition === undefined || leading.length > 0
+    ? undefined
+    : [toStep(definition, args.slice(stepFlag + 1))];
+};
+
+const MATRIX_FLAGS = new Map<string, readonly Matrix[]>([
+  ["--", []],
+  ["--all", ["assets", "browser"]],
+  ["--assets", ["assets"]],
+  ["--browser", ["browser"]],
+]);
 
 /** The ordered steps for the given arguments, or `undefined` for an unknown flag or step. */
-export function planSteps(args: string[]): undefined | VerifyStep[] {
+const planSteps = (args: readonly string[]): undefined | VerifyStep[] => {
   const stepFlag = args.findIndex((arg) => arg.startsWith("--step="));
   if (stepFlag !== -1) {
-    const definition = STEPS.find(({ name }) => name === args[stepFlag]?.slice("--step=".length));
-    // Everything else after the flag belongs to the step; matrix flags do not combine with it.
-    const forwarded = args.slice(stepFlag + 1);
-    const leading = args.slice(0, stepFlag).filter((arg) => arg !== "--");
-    return definition === undefined || leading.length > 0
-      ? undefined
-      : [toStep(definition, forwarded)];
+    return planOneStep(args, stepFlag);
   }
-  const included = new Set<Matrix>(["default"]);
-  for (const arg of args) {
-    if (arg === "--assets") {
-      included.add("assets");
-    } else if (arg === "--browser") {
-      included.add("browser");
-    } else if (arg === "--all") {
-      included.add("assets").add("browser");
-    } else if (arg !== "--") {
-      return undefined;
-    }
+  const matrices = args.map((arg) => MATRIX_FLAGS.get(arg));
+  if (matrices.includes(undefined)) {
+    return undefined;
   }
+  const included = new Set<Matrix | undefined>(["default", ...matrices.flat()]);
   return STEPS.filter(({ matrix }) => included.has(matrix)).map((definition) => toStep(definition));
+};
+
+interface StepEnvironment {
+  readonly env?: Readonly<NodeJS.ProcessEnv>;
+  readonly platform?: NodeJS.Platform;
 }
 
 /**
@@ -142,12 +152,11 @@ export function planSteps(args: string[]): undefined | VerifyStep[] {
  * (Windows with no `npm_execpath`, so `cmd.exe` would reinterpret `^`, `&`, & friends in them);
  * run through `pnpm run verify`, which supplies `npm_execpath`, instead.
  */
-export function stepProcess(
+const stepProcess = (
   definition: StepDefinition,
   forwarded: readonly string[] = [],
-  env: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform,
-): { args: string[]; command: string; shell: boolean } {
+  { env = process.env, platform = process.platform }: StepEnvironment = {},
+): { args: readonly string[]; command: string; shell: boolean } => {
   const args = [...definition.command.args, ...forwarded];
   if (definition.command.kind === "node") {
     return { args, command: process.execPath, shell: false };
@@ -160,59 +169,67 @@ export function stepProcess(
     );
   }
   return launch;
-}
+};
 
-/** Streams each step’s output immediately, including startup & timeout diagnostics. */
-function runStep(step: VerifyStep): Promise<number> {
+/** The process to start for a step, or `undefined`, with the reason printed, if there's none. */
+const findProcess = (step: VerifyStep): ReturnType<typeof stepProcess> | undefined => {
   const definition = STEPS.find(({ name }) => name === step.name);
-  if (definition === undefined) return Promise.resolve(2);
-  let spec: ReturnType<typeof stepProcess>;
   try {
-    spec = stepProcess(definition, step.args);
+    return definition && stepProcess(definition, step.args);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
+    return undefined;
+  }
+};
+
+/** Streams each step’s output immediately, including startup & timeout diagnostics. */
+const runStep = (step: VerifyStep): Promise<number> => {
+  const spec = findProcess(step);
+  if (spec === undefined) {
     return Promise.resolve(2);
   }
-  const { args: spawnArgs, command, shell } = spec;
-  const child = spawn(command, spawnArgs, {
-    env: { ...process.env, ...step.env },
-    shell,
-    stdio: "inherit",
+  const { args, command, shell } = spec;
+  const env = { ...process.env, ...step.env };
+  const child = spawn(command, args, { env, shell, stdio: "inherit" });
+  const { promise, resolve } = Promise.withResolvers<number>();
+  child.on("error", (error) => {
+    console.error(`Could not start ${step.name}: ${error.message}`);
+    resolve(1);
   });
-  return new Promise((resolve) => {
-    child.on("error", (error) => {
-      console.error(
-        `Could not start ${definition.command.kind === "node" ? "node" : "pnpm"}: ${error.message}`,
-      );
-      resolve(1);
-    });
-    child.on("close", (code) => {
-      resolve(code ?? 1);
-    });
+  child.on("close", (code) => {
+    resolve(code ?? 1);
   });
-}
+  return promise;
+};
 
-async function main(args: string[]): Promise<number> {
+const runAndReport = async (step: VerifyStep): Promise<number> => {
+  console.log(`\n--- ${step.name} ---`);
+  const status = await runStep(step);
+  console.log(status === 0 ? `✓ ${step.name}` : `✗ ${step.name} (exit ${String(status)})`);
+  return status;
+};
+
+const main = async (args: readonly string[]): Promise<number> => {
   const steps = planSteps(args);
   if (!steps) {
     console.error(USAGE);
     return 2;
   }
   for (const step of steps) {
-    console.log(`\n--- ${step.name} ---`);
     // Steps run in order & stop at the first failure; later steps reuse earlier output (the build).
     // oxlint-disable-next-line no-await-in-loop -- Steps share output, so they run in sequence.
-    const status = await runStep(step);
+    const status = await runAndReport(step);
     if (status !== 0) {
-      console.log(`✗ ${step.name} (exit ${String(status)})`);
       return status;
     }
-    console.log(`✓ ${step.name}`);
   }
   console.log("\n=== All checks passed ===");
   return 0;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = await main(process.argv.slice(2));
 }
+
+export { planSteps, stepProcess, STEPS };
+export type { StepDefinition, VerifyStep };

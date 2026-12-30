@@ -10,20 +10,21 @@ const CLIENT_OUTPUT = ".svelte-kit/output/client";
  * list them before its web server has run the build. (The Vite manifest isn't an option: CI's
  * build artifact omits hidden directories like `.vite/`.)
  */
-export function builtLocaleChunks(clientDir = CLIENT_OUTPUT): Record<string, string[]> {
+export const builtLocaleChunks = (clientDir = CLIENT_OUTPUT): Record<string, string[]> => {
   const worker = readFileSync(join(clientDir, "service-worker.js"), "utf8");
   return Object.fromEntries(
     LOCALE_CODES.map((locale) => {
       const property = `[{,]\\s*["']?${locale}["']?\\s*:\\s*`;
-      const list = new RegExp(`${property}\\[([^\\]]*)\\]`).exec(worker)?.[1];
+      const list = new RegExp(`${property}\\[([^\\]]*)\\]`, "u").exec(worker)?.[1];
       if (list !== undefined) {
-        return [locale, [...list.matchAll(/["'`]([^"'`]+)["'`]/g)].map(([, path]) => path)];
+        return [locale, [...list.matchAll(/["'`](?<path>[^"'`]+)["'`]/gu)].map(([, path]) => path)];
       }
       // The minifier also represents longer arrays as a string followed by .split(",").
-      const packed = new RegExp(`${property}(["'\`])([^"'\`]+)\\1\\.split\\(["'\`],["'\`]\\)`).exec(
-        worker,
-      )?.[2];
+      const packed = new RegExp(
+        `${property}(["'\`])([^"'\`]+)\\1\\.split\\(["'\`],["'\`]\\)`,
+        "u",
+      ).exec(worker)?.[2];
       return [locale, packed?.split(",") ?? []];
     }),
   );
-}
+};

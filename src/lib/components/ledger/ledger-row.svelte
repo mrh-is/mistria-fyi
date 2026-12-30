@@ -6,18 +6,25 @@
 </script>
 
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { Icon, SOURCE_FILTER_ICON } from "#lib/components/icon/index.js";
   import { getLedgerSectionContext } from "#lib/components/ledger/ledger-context.js";
+  import type { LedgerSpriteTreatment } from "#lib/components/ledger/ledger-context.js";
   import LedgerSprite from "#lib/components/ledger/ledger-sprite.svelte";
   import SourceCard from "#lib/components/source-card.svelte";
   import Spoiler from "#lib/components/spoiler.svelte";
   import TrackerCheckbox from "#lib/components/tracker-checkbox.svelte";
+  import type { CheckboxState } from "#lib/components/tracker-checkbox.svelte";
   import { trackerData } from "#lib/data/index.js";
   import { sourceFilterLabel } from "#lib/data/source-filters.js";
   import { extractDisplayBadges } from "#lib/engine/availability-condition.js";
   import { isSourceDoable, isSourceVisible } from "#lib/engine/availability.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import type { CategoryKey } from "#lib/engine/categories.js";
+  import type { Shelf } from "#lib/engine/shelves.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
+  import type { ReportCategory } from "#lib/feedback/types.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import {
     ledgerCellText,
@@ -26,23 +33,16 @@
     ledgerFirstPlace,
     ledgerSourceFamily,
   } from "#lib/presentation/ledger.js";
+  import type { LedgerColumn, LedgerPlacement } from "#lib/presentation/ledger.js";
   import { sourcePlaceName } from "#lib/presentation/source-labels.js";
   import { buildSourceSegments } from "#lib/sources/source-segments.js";
+  import type { SegmentLookups } from "#lib/sources/source-segments/segments.js";
   import { itemSpriteUrl } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { LedgerSpriteTreatment } from "#lib/components/ledger/ledger-sprite.svelte";
-  import type { CheckboxState } from "#lib/components/tracker-checkbox.svelte";
-  import type { CategoryKey } from "#lib/engine/categories.js";
-  import type { Shelf } from "#lib/engine/shelves.js";
-  import type { ReportCategory } from "#lib/feedback/types.js";
-  import type { LedgerColumn, LedgerPlacement } from "#lib/presentation/ledger.js";
-  import type { SegmentLookups } from "#lib/sources/source-segments.js";
   import type { Source } from "#lib/types/acquisition.js";
   import type { Season } from "#lib/types/tracker-data.js";
+  import { formatNumber } from "#lib/utils/format.js";
 
   let {
     active = true,
@@ -82,7 +82,7 @@
     onFind?: (event: Event) => void;
     onToggle: (covered: boolean) => void;
     /** The row's placement in its section, keyed as the section mounts it. */
-    placement: LedgerPlacement & { key: string };
+    placement: { key: string } & LedgerPlacement;
     reportCategory: ReportCategory;
     searchMiss?: boolean;
     shelf: Shelf;
@@ -99,24 +99,30 @@
   // Once opened, the sheet keeps its sources, so it can slide shut over them.
   let opened = $state(false);
   $effect.pre(() => {
-    if (expanded) opened = true;
+    if (expanded) {
+      opened = true;
+    }
   });
   let revealed = $state(false);
   let revealSources = $state(false);
 
-  function toggleSources(includeHidden: boolean): void {
+  const toggleSources = (includeHidden: boolean): void => {
     const opening = includeHidden ? !(expanded && revealSources) : !expanded;
     revealSources = opening && includeHidden;
     expanded = opening;
-  }
+  };
   let covered = $derived(
     placement.spoilered && !(active && revealed) && !userState.state.showSpoilers,
   );
   let nameWithVariant = $derived(variant ? /* @wc-include */ `${name}, ${variant}` : name);
   let spriteUrl = $derived(sprite ? itemSpriteUrl(sprite) : undefined);
   let treatment = $derived.by((): LedgerSpriteTreatment => {
-    if (covered) return "spoiler";
-    if (completed) return "completed";
+    if (covered) {
+      return "spoiler";
+    }
+    if (completed) {
+      return "completed";
+    }
     return shelf === "todo" ? "todo" : "not-now";
   });
   let sources = $derived(
@@ -133,8 +139,12 @@
     ),
   ]);
   let checkState = $derived.by<CheckboxState>(() => {
-    if (completed) return "checked";
-    if (covered) return "unchecked";
+    if (completed) {
+      return "checked";
+    }
+    if (covered) {
+      return "unchecked";
+    }
     return obtained ? "obtained" : "unchecked";
   });
   /** Each timetable column's text: the first shown source in that family, in plain words. */
@@ -149,31 +159,37 @@
     }),
   );
 
-  function cellText(source: Source): string | undefined {
-    return ledgerCellText(buildSourceSegments(source, lookups), (condition) =>
+  const cellText = (source: Source): string | undefined =>
+    ledgerCellText(buildSourceSegments(source, lookups), (condition) =>
       isConditionVisible(condition, userState.progressionState),
     );
-  }
 
-  function timetableText(source: Source): string | undefined {
+  const timetableText = (source: Source): string | undefined => {
     const text = cellText(source);
-    if (!text || !section?.categoryDetails) return text;
+    if (!text || !section?.categoryDetails) {
+      return text;
+    }
     if (source.type === "recipe" || source.type === "museum_donation") {
       return sourcePlaceName(source, lookups);
     }
-    if (source.type === "scroll_bundle") return lookups.itemNames[source.bundleItemId];
-    if ("cost" in source) return formatNumber(source.cost, lookups.locale);
+    if (source.type === "scroll_bundle") {
+      return lookups.itemNames[source.bundleItemId];
+    }
+    if ("cost" in source) {
+      return formatNumber(source.cost, lookups.locale);
+    }
     return text;
-  }
+  };
 
-  function namedPlace(source: Source): string | undefined {
-    if (!isSourceVisible(source, userState.progressionState)) return undefined;
+  const namedPlace = (source: Source): string | undefined => {
+    if (!isSourceVisible(source, userState.progressionState)) {
+      return undefined;
+    }
     return sourcePlaceName(source, lookups);
-  }
+  };
 
-  function availableToday(source: Source): boolean {
-    return isSourceDoable(source, userState.progressContext);
-  }
+  const availableToday = (source: Source): boolean =>
+    isSourceDoable(source, userState.progressContext);
 
   /*
    * No row goes without a source in view. Where the timetable shows, a row whose cells are all
@@ -191,7 +207,9 @@
   let blank = $derived(cells.every(({ source }) => !source));
   let firstFamily = $derived(firstSource ? ledgerSourceFamily(firstSource) : undefined);
   let phonePlace = $derived.by(() => {
-    if (tableShown || !section?.categoryDetails || covered) return undefined;
+    if (tableShown || !section?.categoryDetails || covered) {
+      return;
+    }
     return (
       ledgerFirstPlace(sources, availableToday, namedPlace) ??
       ledgerFirstPlace(
@@ -206,9 +224,13 @@
       ? [
           ...new Set(
             sources.flatMap((source) => {
-              if (source.type !== "recipe") return [];
+              if (source.type !== "recipe") {
+                return [];
+              }
               const recipe = trackerData.recipes[source.recipeId];
-              if (!isConditionVisible(recipe.visibility, userState.progressionState)) return [];
+              if (!isConditionVisible(recipe.visibility, userState.progressionState)) {
+                return [];
+              }
               return recipe.sources.flatMap((origin) =>
                 isSourceVisible(origin, userState.progressionState)
                   ? (namedPlace(origin) ?? cellText(origin) ?? [])
@@ -233,19 +255,19 @@
         ),
       );
     }
-    if (section?.categoryDetails) return new Set<Source>();
+    if (section?.categoryDetails) {
+      return new Set<Source>();
+    }
     // Without the table, the line under the name prints the first source.
     // A source whose words are still behind a spoiler shows only its family there, so it stays.
     return new Set(firstSource && cellText(firstSource) ? [firstSource] : []);
   });
-  function badgesOf(source: Source) {
-    return "availability" in source && source.availability
+  const badgesOf = (source: Source) =>
+    "availability" in source && source.availability
       ? extractDisplayBadges(source.availability)
       : {};
-  }
-  function sheetHolds(source: Source): boolean {
-    return !inCells.has(source) || Object.values(badgesOf(source)).some(Boolean);
-  }
+  const sheetHolds = (source: Source): boolean =>
+    !inCells.has(source) || Object.values(badgesOf(source)).some(Boolean);
   let sheetSources = $derived(sources.filter((source) => sheetHolds(source)));
   let waits = $derived(shelf === "notNow" && waitingSeasons.length > 0);
   /*
@@ -265,35 +287,47 @@
 
   // A row that stops having anything to open (a wider window, a filter) closes, so it can't stick.
   $effect(() => {
-    if (expanded && !revealSources && !opensSources) expanded = false;
+    if (expanded && !revealSources && !opensSources) {
+      expanded = false;
+    }
   });
 
   /** A click anywhere on the line opens the sources, except on its own controls. */
-  function openFromLine(event: MouseEvent): void {
-    if (!opensSources) return;
-    const target = event.target;
-    if (target instanceof Element && target.closest("button, a, input, label")) return;
-    if (globalThis.getSelection()?.toString()) return;
+  const openFromLine = (event: MouseEvent): void => {
+    if (!opensSources) {
+      return;
+    }
+    const { target } = event;
+    if (target instanceof Element && target.closest("button, a, input, label")) {
+      return;
+    }
+    if (globalThis.getSelection()?.toString()) {
+      return;
+    }
     toggleSources(false);
-  }
+  };
   let reportable = $derived(
     covered
       ? { category: reportCategory, displayName: "Spoilered item", page: page.url.pathname }
       : { category: reportCategory, displayName: name, entityId: id, page: page.url.pathname },
   );
 
-  function waitingSeasonPhrase(season: Season): string {
+  const waitingSeasonPhrase = (season: Season): string => {
     switch (season) {
-      case "spring":
+      case "spring": {
         return /* @wc-include */ "in spring";
-      case "summer":
+      }
+      case "summer": {
         return /* @wc-include */ "in summer";
-      case "fall":
+      }
+      case "fall": {
         return /* @wc-include */ "in fall";
-      case "winter":
+      }
+      case "winter": {
         return /* @wc-include */ "in winter";
+      }
     }
-  }
+  };
 </script>
 
 <div
@@ -311,20 +345,22 @@
 >
   <!-- The name button is the keyboard path; the line only widens the pointer target. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="line" class:opens={opensSources} onclick={openFromLine}>
+  <div class={["line", { opens: opensSources }]} onclick={openFromLine}>
     {#if active}
       <TrackerCheckbox
         {disabled}
         {fact}
         provenance={userState.provenanceOf(fact)}
         state={checkState}
-        label={covered
-          ? completed
-            ? "Uncheck spoilered item"
-            : "Check spoilered item"
-          : completed
-            ? `Uncheck ${nameWithVariant}`
-            : `Check ${nameWithVariant}`}
+        label={
+          covered
+            ? completed
+              ? "Uncheck spoilered item"
+              : "Check spoilered item"
+            : completed
+              ? `Uncheck ${nameWithVariant}`
+              : `Check ${nameWithVariant}`
+        }
         onclick={() => onToggle(covered)}
       />
       {#if spriteUrl && !covered}
@@ -337,7 +373,7 @@
       {#snippet label()}
         <!-- The variant follows the name on its line, and wraps as a unit only when it must. -->
         <span>
-          <span class:checked={completed}>{name}</span>
+          <span class={{ checked: completed }}>{name}</span>
           {#if subtitle}<small>{subtitle}</small>{/if}
         </span>
       {/snippet}
@@ -352,10 +388,9 @@
           onclick={() => toggleSources(false)}
         >
           {@render label()}
-          {#if active}<Icon.UI
-              type="disclosure"
-              class="item-chevron size-3 {expanded ? 'rotate-90' : ''}"
-            />{/if}
+          {#if active}
+            <Icon.UI type="disclosure" class="item-chevron size-3 {expanded ? 'rotate-90' : ''}" />
+          {/if}
         </button>
       {:else}
         {@render label()}
@@ -365,34 +400,31 @@
           <Icon.Source type={phonePlace.source.type} class="size-3.5 shrink-0" />{phonePlace.name}
         </span>
       {:else if !covered && firstSource && (tableShown || !section?.categoryDetails)}
-        {@const text = cellText(firstSource)}
+        {const text = $derived(cellText(firstSource))}
         {#if !tableShown && (text || firstFamily)}
-          <span class="where"
-            >{text ?? (firstFamily ? sourceFilterLabel(firstFamily, lookups.locale) : "")}</span
-          >
+          <span class="where">
+            {text ?? (firstFamily ? sourceFilterLabel(firstFamily, lookups.locale) : "")}
+          </span>
         {:else if tableShown && blank && firstFamily}
-          {@const FamilyIcon = SOURCE_FILTER_ICON[firstFamily]}
-          <span class="also"
-            ><FamilyIcon class="size-3.5 shrink-0" />{sourceFilterLabel(
-              firstFamily,
-              lookups.locale,
-            )}</span
-          >
+          {const FamilyIcon = $derived(SOURCE_FILTER_ICON[firstFamily])}
+          <span class="also">
+            <FamilyIcon class="size-3.5 shrink-0" />{sourceFilterLabel(firstFamily, lookups.locale)}
+          </span>
         {:else if tableShown && blank && text}
           <span class="where">{text}</span>
         {/if}
       {/if}
     </div>
     {#each cells as { column, source, text }, i (column)}
-      {@const FamilyIcon = SOURCE_FILTER_ICON[ledgerColumnFamily(column)]}
-      <span class="cell" class:first={i === 0} aria-hidden="true">
+      {const FamilyIcon = $derived(SOURCE_FILTER_ICON[ledgerColumnFamily(column)])}
+      <span class={["cell", { first: i === 0 }]} aria-hidden="true">
         {#if text}{text}{:else if source}<FamilyIcon class="size-4" />{/if}
       </span>
     {/each}
     {#if discovery}
       <span class="discovery">
         {#if placement.hiddenCount > 0 && !covered && !userState.state.showSpoilers}
-          {@const count = formatNumber(placement.hiddenCount, lookups.locale)}
+          {const count = $derived(formatNumber(placement.hiddenCount, lookups.locale))}
           <button
             type="button"
             aria-expanded={expanded && revealSources}
@@ -407,13 +439,15 @@
   </div>
   {#if active}
     <!-- The sources are a second sheet under the row's, sliding out as the row opens. -->
-    <div class="sheet" class:open={expanded}>
+    <div class={["sheet", { open: expanded }]}>
       <div class="sheet-clip">
         <div id={detailsId} class="details" inert={!expanded} aria-hidden={!expanded}>
           {#if expanded || opened}
             {#if waits}
-              {@const seasons = new Intl.ListFormat(lookups.locale).format(
-                waitingSeasons.map((season) => waitingSeasonPhrase(season)),
+              {const seasons = $derived(
+                new Intl.ListFormat(lookups.locale).format(
+                  waitingSeasons.map((season) => waitingSeasonPhrase(season)),
+                ),
               )}
               <p>Comes back by waiting, {seasons}.</p>
             {/if}
@@ -425,7 +459,7 @@
               />
             {/if}
             {#if recipeOrigins.length > 0}
-              {@const origins = new Intl.ListFormat(lookups.locale).format(recipeOrigins)}
+              {const origins = $derived(new Intl.ListFormat(lookups.locale).format(recipeOrigins))}
               <p class="recipe-origin">Learned from {origins}</p>
             {/if}
           {/if}

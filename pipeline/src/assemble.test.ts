@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { assembleTrackerData } from "./assemble.js";
-import { APP_UI_STRINGS } from "./localize/ui-strings.js";
-import { createMemoryLocalizer, makeFiddle } from "./test-helpers.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type { ItemId, PerkId, QuestId, VillagerId } from "#lib/types/tracker-data.js";
 
-import type { AssembleOptions } from "./assemble.js";
+import { assembleTrackerData } from "./assemble.js";
+import type { AssembleOptions } from "./assemble/context.js";
+import { APP_UI_STRINGS } from "./localize/ui-strings.js";
+import { createMemoryLocalizer, makeFiddle } from "./test-helpers.js";
 
 const turnip = "turnip" as ItemId;
 
@@ -19,11 +18,11 @@ const miscLocal = Object.fromEntries(
 
 /**
  * The smallest fiddle that passes every extractor & validation: tables the reference index
- * requires, the villagers & quests that hard-coded visibility rules name, one almanac item, the
+ * requires, the villagers, quests & Almanac section that reviewed visibility rules name, the
  * Mistmare, its perk, & its Horse Statue quest, and every app UI string.
  */
-function syntheticFiddle() {
-  return makeFiddle({
+const syntheticFiddle = () =>
+  makeFiddle({
     cutscenes: {
       find_the_weathervane: {
         quest_to_start: "find_the_weathervane",
@@ -41,14 +40,28 @@ function syntheticFiddle() {
           turnip: { icon_sprite: "spr_ui_item_turnip", name: "Turnip", tags: ["crop"] },
         },
       },
+      other: {
+        song_crystals: {
+          song_crystal_farm_boy: {
+            icon_sprite: "spr_ui_item_song_crystal_farm_boy",
+            name: "Song Crystal - Farm Boy",
+            tags: ["song_crystal"],
+          },
+        },
+      },
     },
     locations: {},
     misc: {
-      ari_stats: { starting_inventory: ["turnip"] },
+      ari_stats: { starting_inventory: ["turnip", "song_crystal_farm_boy"] },
       chicken_statue: { high_price: 2, low_price: 1 },
       wishing_well: { high_price: 2, low_price: 1 },
     },
-    misc_local: { ...miscLocal, crops: "Crops", mistmare: "Mistmare" },
+    misc_local: {
+      ...miscLocal,
+      crops: "Crops",
+      mistmare: "Mistmare",
+      song_crystal: "Song Crystals",
+    },
     monsters: {},
     npcs: {
       adeline: {
@@ -83,6 +96,7 @@ function syntheticFiddle() {
         breaking_the_fire_seal: { name: "Breaking the Fire Seal" },
         find_the_magic_key: { name: "Find the Magic Key" },
         find_the_weathervane: { name: "Find the Weathervane" },
+        meet_the_new_vendors: { name: "Meet the New Vendors" },
         stone_refinery: { name: "Stone Refinery" },
         the_fire_tablet: { name: "The Fire Tablet" },
         upgrade_the_saturday_market: { name: "Upgrade the Saturday Market" },
@@ -93,7 +107,9 @@ function syntheticFiddle() {
       animals: {
         horse: {
           core: { name: "Horse" },
-          variants: { mistmare: { acquirable: false, name: "Mistmare" } },
+          variants: {
+            mistmare: { acquirable: false, female: { ui_key: "mistmare" }, name: "Mistmare" },
+          },
         },
       },
     },
@@ -101,11 +117,25 @@ function syntheticFiddle() {
     seals: {},
     ui: {
       character_customization: {},
-      menus: { sub_menus: { almanac: { categories: [{ key: "crops", tags: ["crop"] }] } } },
-      skill_menu: { mount: { tier_1: [{ essence: 200, perk: "horsepower" }] } },
+      menus: {
+        sub_menus: {
+          almanac: {
+            categories: [
+              { key: "crops", tags: ["crop"] },
+              { key: "song_crystal", tags: ["song_crystal"] },
+            ],
+          },
+        },
+      },
+      skill_menu: {
+        mount: {
+          tier_1: [
+            { essence: 200, icon: "spr_ui_skills_mount_icon_horsepower", perk: "horsepower" },
+          ],
+        },
+      },
     },
   });
-}
 
 const localizer = createMemoryLocalizer({
   translations: { jpn: { "npcs/adeline/name": "アデリン" } },
@@ -117,69 +147,108 @@ const options: AssembleOptions = {
   reviewedOverrides: { cosmetics: {}, itemReplacements: {}, items: {} },
   version: "1.0.0",
 };
+const assembleSyntheticFiddle = () => {
+  const { iconSpritesByItemId, iconSpritesByVillagerId, trackerData } = assembleTrackerData(
+    syntheticFiddle(),
+    localizer,
+    options,
+  );
+  return { iconSpritesByItemId, iconSpritesByVillagerId, trackerData };
+};
 
-beforeEach(() => {
-  vi.spyOn(console, "log").mockReturnValue(undefined);
-  return () => {
-    vi.restoreAllMocks();
-  };
-});
+describe("assembleTrackerData: validation & assembly", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    return () => {
+      vi.restoreAllMocks();
+    };
+  });
 
-describe("assembleTrackerData", () => {
   it("rejects malformed output before returning it for publication", () => {
     const fiddle = syntheticFiddle();
     const npcs = fiddle.npcs as Record<string, { birthday: { season: string } }>;
     npcs.adeline.birthday.season = "autumn";
-    expect(() => assembleTrackerData(fiddle, localizer, options)).toThrow(/season/);
+
+    expect(() => assembleTrackerData(fiddle, localizer, options)).toThrow(/season/u);
   });
 
-  it("assembles a synthetic fiddle into validated tracker data", () => {
-    const { iconSpritesByItemId, iconSpritesByVillagerId, trackerData } = assembleTrackerData(
-      syntheticFiddle(),
-      localizer,
-      options,
-    );
+  it("assembles items, the Almanac, & pregnancy quests into validated tracker data", () => {
+    const { trackerData } = assembleSyntheticFiddle();
 
     expect(trackerData.version).toBe("1.0.0");
-    expect(trackerData.items[turnip]).toEqual({
+    expect(trackerData.items[turnip]).toStrictEqual({
       category: "crops",
       sources: [{ type: "default" }],
     });
-    expect(trackerData.almanac).toEqual({ crops: { items: [{ itemIds: ["turnip"] }] } });
-    expect(trackerData.pregnancyQuestByVillager).toEqual({ adeline: "adeline_pregnancy_request" });
-    expect(trackerData.quests.heart["adeline_pregnancy_request" as QuestId]).toEqual({
+    expect(trackerData.almanac).toStrictEqual({
+      crops: { items: [{ itemIds: ["turnip"] }] },
+      song_crystal: {
+        items: [{ itemIds: ["song_crystal_farm_boy"] }],
+        visibility: { questId: "meet_the_new_vendors", type: "questCompleted" },
+      },
+    });
+    expect(trackerData.pregnancyQuestByVillager).toStrictEqual({
+      adeline: "adeline_pregnancy_request",
+    });
+    expect(trackerData.quests.heart["adeline_pregnancy_request" as QuestId]).toStrictEqual({
       heartLevel: 10,
       sources: [],
       villager: "adeline",
     });
-    expect(trackerData.villagers["taliferro" as VillagerId]?.visibility).toEqual({
-      type: "questCompleted",
+  });
+
+  it("assigns Villager, cooking, & mount visibility", () => {
+    const { trackerData } = assembleSyntheticFiddle();
+
+    expect(trackerData.villagers["taliferro" as VillagerId].visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market",
+      type: "questCompleted",
     });
-    expect(trackerData.categoryVisibility.cooking).toEqual({
+    expect(trackerData.categoryVisibility.cooking).toStrictEqual({
       type: "villagerKnown",
       villagerId: "taliferro",
     });
-    expect(trackerData.mount.perks["horsepower" as PerkId]).toEqual({
+    expect(trackerData.mount.perks["horsepower" as PerkId]).toStrictEqual({
       sources: [
         {
-          type: "horse_statue",
           cost: 200,
           mountAppearanceId: "mistmare",
+          type: "horse_statue",
           visibility: { type: "always" },
         },
       ],
       // The perk needs the Mistmare, so it shares the Mistmare's gate.
-      visibility: { type: "questAvailable", questId: "find_the_weathervane" },
+      visibility: { questId: "find_the_weathervane", type: "questAvailable" },
     });
-    expect(iconSpritesByItemId).toEqual({ turnip: "spr_ui_item_turnip" });
-    expect(Object.keys(iconSpritesByVillagerId)).toEqual(["adeline", "stillwell", "taliferro"]);
+  });
+
+  it("emits item & Villager sprite IDs alongside tracker data", () => {
+    const { iconSpritesByItemId, iconSpritesByVillagerId } = assembleSyntheticFiddle();
+
+    expect(iconSpritesByItemId).toStrictEqual({
+      song_crystal_farm_boy: "spr_ui_item_song_crystal_farm_boy",
+      turnip: "spr_ui_item_turnip",
+    });
+    expect(Object.keys(iconSpritesByVillagerId)).toStrictEqual([
+      "adeline",
+      "stillwell",
+      "taliferro",
+    ]);
+  });
+});
+
+describe("assembleTrackerData: localization & reviewed overrides", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    return () => {
+      vi.restoreAllMocks();
+    };
   });
 
   it("localizes chunks through the injected localizer, in staging order", () => {
     const { localeChunks } = assembleTrackerData(syntheticFiddle(), localizer, options);
 
-    expect(localeChunks.map((chunk) => chunk.category)).toEqual([
+    expect(localeChunks.map((chunk) => chunk.category)).toStrictEqual([
       "villagers",
       "dates",
       "festivals",
@@ -203,18 +272,23 @@ describe("assembleTrackerData", () => {
       "treasure-chest-tiers",
       "locations",
     ]);
+
     const perks = localeChunks.find((chunk) => chunk.category === "perks");
+
     expect(perks?.byLocale.en.horsepower).toBe("Horsepower");
+
     const villagers = localeChunks.find((chunk) => chunk.category === "villagers");
+
     expect(villagers?.byLocale.ja.adeline).toBe("アデリン");
     expect(villagers?.byLocale.fr.adeline).toBe("Adeline");
-    expect(localeChunks.find((chunk) => chunk.category === "items")?.byLocale.en).toEqual({
+    expect(localeChunks.find((chunk) => chunk.category === "items")?.byLocale.en).toStrictEqual({
+      song_crystal_farm_boy: "Song Crystal - Farm Boy",
       turnip: "Turnip",
     });
   });
 
   it("merges reviewed overrides with native sources", () => {
-    const wishingWell: Source = { type: "wishing_well", cost: 100 };
+    const wishingWell: Source = { cost: 100, type: "wishing_well" };
 
     const { trackerData } = assembleTrackerData(syntheticFiddle(), localizer, {
       ...options,
@@ -225,7 +299,7 @@ describe("assembleTrackerData", () => {
       },
     });
 
-    expect(trackerData.items[turnip]?.sources).toEqual([wishingWell, { type: "default" }]);
+    expect(trackerData.items[turnip].sources).toStrictEqual([wishingWell, { type: "default" }]);
   });
 
   it("fails instead of returning data when a reviewed override has no target", () => {
@@ -238,7 +312,7 @@ describe("assembleTrackerData", () => {
           items: { ["missing_item" as ItemId]: [{ type: "default" }] },
         },
       }),
-    ).toThrow(/missing-target at items\.missing_item/);
+    ).toThrow(/missing-target at items\.missing_item/u);
   });
 
   it("fails instead of emitting an item with no acquisition sources", () => {
@@ -260,7 +334,7 @@ describe("assembleTrackerData", () => {
 
     // The synthetic fiddle defines none of the reviewed targets, so the real lists fail loudly.
     expect(() => assembleTrackerData(syntheticFiddle(), localizer, defaults)).toThrow(
-      /Pipeline diagnostics failed:[\s\S]*missing-target[\s\S]*Obsolete reviewed diagnostic/,
+      /Pipeline diagnostics failed:[\s\S]*missing-target[\s\S]*Obsolete reviewed diagnostic/u,
     );
   });
 });

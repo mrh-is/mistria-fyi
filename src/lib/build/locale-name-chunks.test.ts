@@ -1,10 +1,9 @@
+import type { Manifest } from "vite";
 import { describe, expect, it } from "vitest";
 
 import { assertLocaleNameChunksInlined, localeNameChunks } from "./locale-name-chunks.js";
 
-import type { Manifest } from "vite";
-
-describe("localeNameChunks", () => {
+describe(localeNameChunks, () => {
   it("groups emitted name chunks by the locale of their source module", () => {
     const manifest: Manifest = {
       ".svelte-kit/generated/client-optimized/app.js": { file: "_app/immutable/entry/app.A.js" },
@@ -16,7 +15,7 @@ describe("localeNameChunks", () => {
       },
     };
 
-    expect(localeNameChunks(manifest)).toEqual({
+    expect(localeNameChunks(manifest)).toStrictEqual({
       en: ["/_app/immutable/chunks/Aa1.js", "/_app/immutable/chunks/Zz9.js"],
       "zh-Hans": ["/_app/immutable/chunks/Mm5.js"],
       "zh-Hant": ["/_app/immutable/chunks/Ui8.js"],
@@ -24,7 +23,7 @@ describe("localeNameChunks", () => {
   });
 
   it("throws when no locale name chunks are present, rather than precaching every locale", () => {
-    expect(() => localeNameChunks({})).toThrow(/no locale name chunks/);
+    expect(() => localeNameChunks({})).toThrow(/no locale name chunks/u);
   });
 
   it("ignores modules outside the locale name tree", () => {
@@ -33,13 +32,17 @@ describe("localeNameChunks", () => {
       "src/lib/data/tracker-data.json": { file: "_app/immutable/chunks/T.js" },
     };
 
-    expect(() => localeNameChunks(manifest)).toThrow(/no locale name chunks/);
+    expect(() => localeNameChunks(manifest)).toThrow(/no locale name chunks/u);
   });
 });
 
-describe("assertLocaleNameChunksInlined", () => {
+describe(assertLocaleNameChunksInlined, () => {
   it("throws when the service worker never received the map", () => {
-    expect(() =>{  assertLocaleNameChunksInlined(false); }).toThrow(/__LOCALE_NAME_CHUNKS__/);
-    expect(() =>{  assertLocaleNameChunksInlined(true); }).not.toThrow();
+    expect(() => {
+      assertLocaleNameChunksInlined(false);
+    }).toThrow(/INLINED_LOCALE_NAME_CHUNKS/u);
+    expect(() => {
+      assertLocaleNameChunksInlined(true);
+    }).not.toThrow();
   });
 });

@@ -1,15 +1,20 @@
 <script lang="ts">
   import DialogCloseButton from "#lib/components/dialog-close-button.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+  } from "#lib/components/ui/dialog/index.js";
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
 </script>
 
-<Dialog.Root bind:open>
-  <Dialog.Content class="max-w-md" showCloseButton={false}>
-    <Dialog.Header>
-      <Dialog.Title>Built with AI assistance</Dialog.Title>
-    </Dialog.Header>
+<Dialog bind:open>
+  <DialogContent class="max-w-md" showCloseButton={false}>
+    <DialogHeader>
+      <DialogTitle>Built with AI assistance</DialogTitle>
+    </DialogHeader>
     <div class="flex flex-col gap-3 text-sm text-muted-foreground">
       <p>
         The Mistria Field Guide is developed with the help of AI coding tools. AI agents write code,
@@ -30,13 +35,15 @@
           href="https://github.com/mrh-is/mistria-fyi"
           target="_blank"
           rel="noopener noreferrer"
-          class="underline hover:text-foreground">the GitHub repo</a
-        >, or
-        <a href="mailto:michael@mistria.fyi" class="underline hover:text-foreground"
-          >drop me a line</a
-        >.
+          class="underline hover:text-foreground"
+        >
+          the GitHub repo
+        </a>, or
+        <a href="mailto:michael@mistria.fyi" class="underline hover:text-foreground">
+          drop me a line
+        </a>.
       </p>
     </div>
     <DialogCloseButton />
-  </Dialog.Content>
-</Dialog.Root>
+  </DialogContent>
+</Dialog>

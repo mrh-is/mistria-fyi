@@ -9,13 +9,14 @@ import type { Attachment } from "svelte/attachments";
  */
 export const trackVisualViewport: Attachment<HTMLElement> = (element) => {
   const viewport = window.visualViewport;
-  if (!viewport) return;
+  if (!viewport) {
+    return;
+  }
 
-  function update(): void {
-    if (!viewport) return;
+  const update = (): void => {
     element.style.setProperty("--visual-viewport-top", `${viewport.offsetTop}px`);
     element.style.setProperty("--visual-viewport-height", `${viewport.height}px`);
-  }
+  };
 
   update();
   viewport.addEventListener("resize", update);

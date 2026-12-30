@@ -4,11 +4,11 @@
   import { captureUndoFocus, showMeterUndo } from "#lib/effects/undo-toast.js";
   import { MAX_HEART_LEVEL } from "#lib/engine/progress.js";
   import { factKey } from "#lib/engine/provenance.js";
+  import { markHatch } from "#lib/presentation/pencil-hatch.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { VillagerId } from "#lib/types/tracker-data.js";
+  import { formatNumber } from "#lib/utils/format.js";
 
   let {
     dateable,
@@ -26,38 +26,15 @@
   let current = $derived(formatNumber(level, locale));
   let maximum = $derived(formatNumber(MAX_HEART_LEVEL, locale));
 
-  // Curved strokes follow the prototype's pencil hatch, with repeatable spacing and slant.
-  function hatch(seed: number): string {
-    let value = seed;
-    function random(): number {
-      value = (Math.imul(value, 1_664_525) + 1_013_904_223) >>> 0;
-      return value / 2 ** 32;
-    }
-    const angle = ((-38 + random() * 22) * Math.PI) / 180;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    return Array.from({ length: 8 }, (_, index) => {
-      const offset = -9 + (index * 18) / 7 + (random() - 0.5) * 1.6;
-      const length = 13 + random() * 4;
-      const x = 12 - offset * sin;
-      const y = 13 + offset * cos;
-      return `M${(x - cos * length).toFixed(1)} ${(y - sin * length).toFixed(1)} Q${(x + random() - 0.5).toFixed(1)} ${(y + random() - 0.5).toFixed(1)} ${(x + cos * length).toFixed(1)} ${(y + sin * length).toFixed(1)}`;
-    }).join(" ");
-  }
-
-  let marks = $derived.by(() => {
-    let seed = 2_166_136_261;
-    for (const character of id) {
-      seed = Math.imul(seed ^ (character.codePointAt(0) ?? 0), 16_777_619);
-    }
-    return Array.from({ length: MAX_HEART_LEVEL }, (_, index) => ({
+  let marks = $derived(
+    Array.from({ length: MAX_HEART_LEVEL }, (_value, index) => ({
       clip: `${instance}-mark-${index}`,
-      hatch: hatch(Math.imul(seed + index, 97) + 13),
+      hatch: markHatch(id, index),
       value: index + 1,
-    }));
-  });
+    })),
+  );
 
-  function setLevel(next: number): void {
+  const setLevel = (next: number): void => {
     const focus = captureUndoFocus();
     const villager = id;
     const displayName = name;
@@ -91,7 +68,7 @@
         );
       });
     });
-  }
+  };
 
   const input = meterInput({
     discreteMarks: true,
@@ -110,9 +87,11 @@
   aria-valuemin={0}
   aria-valuemax={MAX_HEART_LEVEL}
   aria-valuenow={level}
-  aria-valuetext={dateable
-    ? `${name}, dateable, ${current} of ${maximum} hearts`
-    : `${name}, friendship, ${current} of ${maximum} hearts`}
+  aria-valuetext={
+    dateable
+      ? `${name}, dateable, ${current} of ${maximum} hearts`
+      : `${name}, friendship, ${current} of ${maximum} hearts`
+  }
   {@attach input}
 >
   {#each marks as mark (mark.value)}

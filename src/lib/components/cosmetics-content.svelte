@@ -13,29 +13,28 @@
   import { trackerData, trackerIndex } from "#lib/data/index.js";
   import { getName, nameCollator } from "#lib/data/names.js";
   import { isCategoryComplete } from "#lib/engine/categories.js";
+  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { countShelfRows, filteredCounts, rowShelf } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import type { ShelfRow } from "#lib/engine/shelves.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { recordEntries } from "#lib/utils/record.js";
-
-  import type { CategoryProgress } from "#lib/engine/progress.js";
-  import type { ShelfRow } from "#lib/engine/shelves.js";
   import type { Source } from "#lib/types/acquisition.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { CosmeticId, CosmeticSlot } from "#lib/types/tracker-data.js";
   import type { VisibilityCondition } from "#lib/types/visibility.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { recordEntries } from "#lib/utils/record.js";
 
   let { locale }: { locale: LocaleCode } = $props();
 
   interface CosmeticEntry {
     id: CosmeticId;
     name: string;
-    sources: Source[];
+    sources: readonly Source[];
     visibility?: VisibilityCondition;
   }
 
@@ -64,13 +63,11 @@
     subCategories: { cosmetics: CosmeticEntry[]; key: string; name: string }[];
   }
 
-  function isCosmeticsComplete(): boolean {
-    return isCategoryComplete("cosmetics", userState.progressContext);
-  }
+  const isCosmeticsComplete = (): boolean =>
+    isCategoryComplete("cosmetics", userState.progressContext);
 
-  function isSlotComplete(items: CosmeticEntry[]): boolean {
-    return items.every((c) => userState.state.progress.cosmetics.has(c.id));
-  }
+  const isSlotComplete = (items: CosmeticEntry[]): boolean =>
+    items.every((cosmetic) => userState.state.progress.cosmetics.has(cosmetic.id));
 
   /**
    * The game's wardrobe slots have no text labels (they're icon tabs), so MFG names the split
@@ -86,6 +83,18 @@
     top: () => "Tops",
   };
 
+  /** A slot's own heading, or its only sub-category's name. */
+  const groupName = (slot: CosmeticSlot, subCategories: readonly string[]): string => {
+    if (subCategories.length <= 1) {
+      return getName("cosmetics/subcategories", subCategories[0], locale);
+    }
+    const label = slotLabels[slot];
+    if (!label) {
+      throw new Error(`Cosmetic slot "${slot}" has sub-categories but no heading message`);
+    }
+    return label();
+  };
+
   let groups = $derived((): SlotGroup[] => {
     const bySlot: Partial<Record<CosmeticSlot, Partial<Record<string, CosmeticEntry[]>>>> = {};
     for (const [id, cosmetic] of recordEntries(trackerData.cosmetics)) {
@@ -96,56 +105,46 @@
         visibility: cosmetic.visibility,
       });
     }
-    const slotGroups: SlotGroup[] = [];
-    for (const [slot, { subCategories }] of recordEntries(trackerData.cosmeticSlots)) {
+    return recordEntries(trackerData.cosmeticSlots).flatMap(([slot, { subCategories }]) => {
       const cosmeticsBySubCategory = bySlot[slot];
-      if (!cosmeticsBySubCategory) continue;
-      const nested = subCategories.length > 1;
-      const label = slotLabels[slot];
-      let name: string;
-      if (!nested) {
-        name = getName("cosmetics/subcategories", subCategories[0], locale);
-      } else if (label) {
-        name = label();
-      } else {
-        throw new Error(`Cosmetic slot "${slot}" has sub-categories but no heading message`);
+      if (!cosmeticsBySubCategory) {
+        return [];
       }
-      slotGroups.push({
-        name,
-        nested,
-        slot,
-        subCategories: subCategories.flatMap((key) => {
-          const cosmetics = cosmeticsBySubCategory[key];
-          if (!cosmetics) return [];
-          cosmetics.sort((a, b) => nameCollator(locale).compare(a.name, b.name));
-          return [{ cosmetics, key, name: getName("cosmetics/subcategories", key, locale) }];
-        }),
+      const name = groupName(slot, subCategories);
+      const groupSubCategories = subCategories.flatMap((key) => {
+        const cosmetics = cosmeticsBySubCategory[key];
+        if (!cosmetics) {
+          return [];
+        }
+        cosmetics.sort((left, right) => nameCollator(locale).compare(left.name, right.name));
+        return [{ cosmetics, key, name: getName("cosmetics/subcategories", key, locale) }];
       });
-    }
-    return slotGroups;
+      return [{ name, nested: subCategories.length > 1, slot, subCategories: groupSubCategories }];
+    });
   });
 
   registerSourceFilters("cosmetics", () => trackerIndex.categorySourceTypes.cosmetics);
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
-  function matchesSearch(cosmetic: CosmeticEntry): boolean {
-    if (!nameFilter) return true;
-    if (!isConditionVisible(cosmetic.visibility, userState.progressionState)) return false;
+  const matchesSearch = (cosmetic: CosmeticEntry): boolean => {
+    if (!nameFilter) {
+      return true;
+    }
+    if (!isConditionVisible(cosmetic.visibility, userState.progressionState)) {
+      return false;
+    }
     return matchesName(cosmetic.name, nameFilter, locale);
-  }
+  };
 
-  function cosmeticFacts(cosmetic: CosmeticEntry): ShelfRow {
-    return pageShelfFacts(cosmetic, userState.state.progress.cosmetics.has(cosmetic.id));
-  }
+  const cosmeticFacts = (cosmetic: CosmeticEntry): ShelfRow =>
+    pageShelfFacts(cosmetic, userState.state.progress.cosmetics.has(cosmetic.id));
 
-  function isVisible(cosmetic: CosmeticEntry): boolean {
-    return matchesSearch(cosmetic) && toolbarState.matchesSourceFilters(cosmetic.sources);
-  }
+  const isVisible = (cosmetic: CosmeticEntry): boolean =>
+    matchesSearch(cosmetic) && toolbarState.matchesSourceFilters(cosmetic.sources);
 
-  function cosmeticsProgress(cosmetics: CosmeticEntry[]): CategoryProgress {
-    return countShelfRows(cosmetics.map((cosmetic) => cosmeticFacts(cosmetic)));
-  }
+  const cosmeticsProgress = (cosmetics: CosmeticEntry[]): CategoryProgress =>
+    countShelfRows(cosmetics.map((cosmetic) => cosmeticFacts(cosmetic)));
 
   registerPageSearch(() => {
     const cosmetics = groups().flatMap(({ subCategories }) =>
@@ -153,7 +152,9 @@
     );
     return {
       filtered: filteredCounts(
-        cosmetics.filter((cosmetic) => matchesSearch(cosmetic)).map((c) => cosmeticFacts(c)),
+        cosmetics
+          .filter((cosmetic) => matchesSearch(cosmetic))
+          .map((cosmetic) => cosmeticFacts(cosmetic)),
       ),
       visible: cosmetics.filter((cosmetic) => isVisible(cosmetic)).length,
     };
@@ -169,9 +170,9 @@
   items={groups()}
 >
   {#snippet section({ name, nested, slot, subCategories })}
-    {@const allInSlot = subCategories.flatMap(({ cosmetics }) => cosmetics)}
-    {@const slotProgress = cosmeticsProgress(allInSlot)}
-    {@const visibleInSlot = allInSlot.filter(isVisible)}
+    {const allInSlot = $derived(subCategories.flatMap(({ cosmetics }) => cosmetics))}
+    {const slotProgress = $derived(cosmeticsProgress(allInSlot))}
+    {const visibleInSlot = $derived(allInSlot.filter(isVisible))}
     {#snippet cosmeticRow(cosmetic: CosmeticEntry)}
       <TrackerRow
         fact={factKey("cosmetics", cosmetic.id)}
@@ -204,8 +205,10 @@
         reportCategory="cosmetic-slot"
         reportEntityId={slot}
       >
-        {#each subCategories as { cosmetics, key: subCategory, name: subCategoryName } (subCategory)}
-          {@const visibleCosmetics = cosmetics.filter(isVisible)}
+        {#each
+          subCategories as { cosmetics, key: subCategory, name: subCategoryName } (subCategory)
+        }
+          {const visibleCosmetics = $derived(cosmetics.filter(isVisible))}
           {#if visibleCosmetics.length > 0}
             {#if nested}
               <TrackerRowSection

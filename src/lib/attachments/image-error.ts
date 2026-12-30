@@ -6,16 +6,16 @@ import type { Attachment } from "svelte/attachments";
  * nonce CSP blocks (#741); an attachment renders nothing on the server and checks the image's
  * state instead.
  */
-export function imageError(onError: () => void): Attachment<HTMLImageElement> {
-  return (image) => {
+export const imageError =
+  (onError: () => void): Attachment<HTMLImageElement> =>
+  (image) => {
     // A finished load with no pixels is a failure that happened before this attachment ran.
     if (image.complete && image.naturalWidth === 0) {
       onError();
-      return undefined;
+      return;
     }
     image.addEventListener("error", onError, { once: true });
     return () => {
       image.removeEventListener("error", onError);
     };
   };
-}

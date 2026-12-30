@@ -1,13 +1,13 @@
 import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
-import type {
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-} from "../acquisition/source-accumulator.js";
+import type { SourceAccumulator } from "../acquisition/source-accumulator.js";
+import { stringsIn, tableAt } from "../data-shapes.js";
+import { toCosmeticId, toItemId } from "../ids.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { ReviewedEntry } from "./entry.js";
 
-export const UNRESOLVED_COSMETIC_EXCLUSIONS: ReviewedEntry<boolean>[] = [
+const UNRESOLVED_COSMETIC_EXCLUSIONS: ReviewedEntry<boolean>[] = [
   {
     evidence:
       "player_assets.toml cosmetic has no reward; wiki March proposal describes furniture only",
@@ -22,9 +22,9 @@ export const UNRESOLVED_COSMETIC_EXCLUSIONS: ReviewedEntry<boolean>[] = [
     value: true,
   },
 ];
-export function cosmeticExclusions(fiddle: ParsedGameData): ReviewedEntry<boolean>[] {
-  const assets = fiddle.player_assets as Record<string, Record<string, unknown>> | undefined;
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
+const cosmeticExclusions = (fiddle: ParsedGameData): ReviewedEntry<boolean>[] => {
+  const assets = tableAt(fiddle, "player_assets");
+  const misc = tableAt(fiddle, "misc");
   const seridia = misc?.seridia_armor;
   if (
     seridia !== undefined &&
@@ -34,7 +34,7 @@ export function cosmeticExclusions(fiddle: ParsedGameData): ReviewedEntry<boolea
   }
   return [
     ...Object.keys(assets ?? {})
-      .filter((id) => /^baby_back_.+_(?:darker|lighter)$/.test(id))
+      .filter((id) => /^baby_back_.+_(?:darker|lighter)$/u.test(id))
       .map((id) => ({
         evidence:
           "player_assets.toml carried-baby LUT with empty name and no player acquisition path",
@@ -42,7 +42,7 @@ export function cosmeticExclusions(fiddle: ParsedGameData): ReviewedEntry<boolea
         reason: "Internal baby-carrying presentation asset",
         value: true,
       })),
-    ...(Array.isArray(seridia) ? (seridia as string[]) : []).map((id) => ({
+    ...stringsIn(seridia).map((id) => ({
       evidence: "misc.seridia_armor lists this player_assets entry as Seridia costume equipment",
       id,
       reason: "Villager outfit asset",
@@ -50,24 +50,23 @@ export function cosmeticExclusions(fiddle: ParsedGameData): ReviewedEntry<boolea
     })),
     ...UNRESOLVED_COSMETIC_EXCLUSIONS,
   ];
-}
-export function getExcludedCosmeticIds(fiddle: ParsedGameData): ReadonlySet<CosmeticId> {
-  return new Set(cosmeticExclusions(fiddle).map(({ id }) => id as CosmeticId));
-}
+};
+const getExcludedCosmeticIds = (fiddle: ParsedGameData): ReadonlySet<CosmeticId> =>
+  new Set(cosmeticExclusions(fiddle).map(({ id }) => toCosmeticId(id)));
 
 /** Native acquisition collectors define the encodings; validate before excluded drafts are skipped. */
-export function validateCosmeticExclusionSources(
+const validateCosmeticExclusionSources = (
   fiddle: ParsedGameData,
-  nativeSources: CosmeticSourceAccumulator,
-): void {
+  nativeSources: Stateful<SourceAccumulator<"cosmetics">>,
+): void => {
   for (const entry of cosmeticExclusions(fiddle)) {
-    if (nativeSources.get(entry.id as CosmeticId).length > 0) {
+    if (nativeSources.get(toCosmeticId(entry.id)).length > 0) {
       throw new Error(
         `Obsolete reviewed cosmetic exclusion entry now encoded in native acquisition sources: ${entry.id}`,
       );
     }
   }
-}
+};
 
 /**
  * Items no table or script gives the player, so the tracker leaves them out. Most are cutscene
@@ -76,7 +75,7 @@ export function validateCosmeticExclusionSources(
  * accidentally appearing in the Almanac"). Game 1.0.7 added `gold_chest` with the chicken statue
  * rewards but left its recipe and value commented out.
  */
-export const ITEM_EXCLUSION_ENTRIES: ReviewedEntry<boolean>[] = [
+const ITEM_EXCLUSION_ENTRIES: ReviewedEntry<boolean>[] = [
   ...["balors_crate", "harvest_day_pie", "ryis_lumber"].map((id) => ({
     evidence:
       "items/other/misc.toml: cutscene sprite and the description “This shouldn't be in your inventory...”",
@@ -92,20 +91,32 @@ export const ITEM_EXCLUSION_ENTRIES: ReviewedEntry<boolean>[] = [
     value: true,
   },
 ];
-export const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
-  ITEM_EXCLUSION_ENTRIES.map(({ id }) => id as ItemId),
+const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
+  ITEM_EXCLUSION_ENTRIES.map(({ id }) => toItemId(id)),
 );
 
 /**
  * Assembly keeps sources only for extracted items, so a source collected for an excluded item would
  * vanish silently. Fail instead, so the exclusion is re-reviewed once the game gives it a path.
  */
-export function validateItemExclusionSources(nativeSources: ItemSourceAccumulator): void {
+const validateItemExclusionSources = (
+  nativeSources: Stateful<SourceAccumulator<"items">>,
+): void => {
   for (const { id } of ITEM_EXCLUSION_ENTRIES) {
-    if (nativeSources.get(id as ItemId).length > 0) {
+    if (nativeSources.get(toItemId(id)).length > 0) {
       throw new Error(
         `Obsolete reviewed item exclusion entry now encoded in native acquisition sources: ${id}`,
       );
     }
   }
-}
+};
+
+export {
+  cosmeticExclusions,
+  getExcludedCosmeticIds,
+  ITEM_EXCLUSION_ENTRIES,
+  ITEM_EXCLUSIONS,
+  UNRESOLVED_COSMETIC_EXCLUSIONS,
+  validateCosmeticExclusionSources,
+  validateItemExclusionSources,
+};

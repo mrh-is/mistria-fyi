@@ -1,12 +1,24 @@
 import { prefersReducedMotion } from "svelte/motion";
 
-import type { onNavigate } from "$app/navigation";
+import { createDeferred } from "#lib/utils/deferred.js";
 
-type OnNavigate = Parameters<Parameters<typeof onNavigate>[0]>[0];
+/** The part of an `onNavigate` event a turn reads. */
+interface Navigation {
+  readonly complete: Promise<void>;
+  readonly from: { readonly url: URL } | null;
+  readonly to: { readonly url: URL } | null;
+}
 
 /** On `<html>` while a page turns, so the turn's view-transition styles touch no other transition. */
-export const TURNING_CLASS = "book-turning";
+const TURNING_CLASS = "book-turning";
 const SETTLE_MS = 220;
+/** How far the old page slides, as a share of its width (104%), so it clears the desk’s edge. */
+const EXIT_SHARE = 1.04;
+
+interface PageShift {
+  readonly pageWidth: number | undefined;
+  readonly shift: number;
+}
 
 let latestTurn = 0;
 
@@ -20,36 +32,38 @@ let latestTurn = 0;
  * full load, reduced motion, a browser without view transitions, or a query or hash change on the
  * same page.
  */
-export function turnPage(
-  navigation: Pick<OnNavigate, "complete" | "from" | "to">,
-): Promise<void> | undefined {
-  if (prefersReducedMotion.current || typeof document.startViewTransition !== "function") return;
-  if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+const turnPage = (navigation: Navigation): Promise<void> | undefined =>
+  prefersReducedMotion.current ||
+  typeof document.startViewTransition !== "function" ||
+  navigation.from?.url.pathname === navigation.to?.url.pathname
+    ? undefined
+    : startTurn(navigation);
 
+const startTurn = async ({ complete }: Navigation): Promise<void> => {
   const root = document.documentElement;
   const turn = ++latestTurn;
   const scrollBefore = globalThis.scrollY;
   let shift = 0;
   root.classList.add(TURNING_CLASS);
 
-  return new Promise<void>((resolve) => {
-    const transition = document.startViewTransition(async () => {
-      resolve();
-      await navigation.complete;
-      // The document scrolls, so the new page can land at another scroll position (Back restores
-      // one). The old page's snapshot moves with it; the shift puts it back where it was on screen.
-      shift = globalThis.scrollY - scrollBefore;
-    });
-    void animateWhenReady(transition, root, () => shift);
-    void finishTurn(transition, root, turn);
+  const { promise, resolve } = createDeferred<void>();
+  const transition = document.startViewTransition(async () => {
+    resolve(undefined);
+    await complete;
+    // The document scrolls, so the new page can land at another scroll position (Back restores
+    // one). The old page's snapshot moves with it; the shift puts it back where it was on screen.
+    shift = globalThis.scrollY - scrollBefore;
   });
-}
+  void animateWhenReady(transition, root, () => shift);
+  void finishTurn(transition, root, turn);
+  await promise;
+};
 
-async function animateWhenReady(
+const animateWhenReady = async (
   transition: ViewTransition,
   root: HTMLElement,
   shift: () => number,
-): Promise<void> {
+): Promise<void> => {
   try {
     await transition.ready;
   } catch {
@@ -57,39 +71,33 @@ async function animateWhenReady(
     return;
   }
   animateTurn(root, shift());
-}
+};
 
-async function finishTurn(
+const finishTurn = async (
   transition: ViewTransition,
   root: HTMLElement,
   turn: number,
-): Promise<void> {
-  try {
-    await transition.finished;
-  } catch {
-    // A navigation that fails reports itself; the turn only needs its styles gone.
-  }
+): Promise<void> => {
+  // A navigation that fails or is replaced reports itself; the turn only needs its styles gone.
+  await Promise.allSettled([transition.updateCallbackDone, transition.finished]);
   // A newer turn has started, and its styles must outlast this one.
-  if (turn === latestTurn) root.classList.remove(TURNING_CLASS);
-}
+  if (turn === latestTurn) {
+    root.classList.remove(TURNING_CLASS);
+  }
+};
 
-function animateTurn(root: HTMLElement, shift: number): void {
+const animateTurn = (root: HTMLElement, shift: number): void => {
   const page = document.querySelector(".book__page");
   const bookWidth = globalThis.matchMedia("(min-width: 48rem) and (min-height: 34rem)").matches;
   const paintedParts = bookWidth && page ? ["book-page", "book-toolbar"] : ["book-page"];
   const pageWidth = page?.getBoundingClientRect().width;
   for (const part of paintedParts) {
-    animatePart(root, part, shift, pageWidth);
+    animatePart(root, part, { pageWidth, shift });
   }
-}
+};
 
-function animatePart(
-  root: HTMLElement,
-  part: string,
-  shift: number,
-  pageWidth: number | undefined,
-): void {
-  const exit = pageWidth === undefined ? "-104%" : `${-1.04 * pageWidth}px`;
+const animatePart = (root: HTMLElement, part: string, { pageWidth, shift }: PageShift): void => {
+  const exit = pageWidth === undefined ? "-104%" : `${-EXIT_SHARE * pageWidth}px`;
   const rise = part === "book-page" ? shift : 0;
   root.animate(
     [
@@ -116,4 +124,6 @@ function animatePart(
       pseudoElement: `::view-transition-new(${part})`,
     },
   );
-}
+};
+
+export { TURNING_CLASS, turnPage };

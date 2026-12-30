@@ -1,4 +1,3 @@
-import * as fontkit from "fontkit";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,11 +12,14 @@ import { fileURLToPath } from "node:url";
 //
 // Nothing is uploaded by this script; see `scripts/upload-locale-fonts.ts`.
 import { parseArgs } from "node:util";
+
+import { create as createFont } from "fontkit";
+import type { Font } from "fontkit";
 import subsetFont from "subset-font";
 
+import { arrayOf, object, parseJson, string } from "../lib/check-json.js";
 import { ASSET_ORIGIN, ASSET_PREFIX, FONTSOURCE_FONTS, SLICED_FONTS } from "./manifest.js";
-
-import type { FontLocale, FontsourceFont, SlicedFont } from "./manifest.js";
+import type { FontLocale, FontsourceFont, SlicedFace, SlicedFont } from "./manifest.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const TOOL_DIR = import.meta.dirname;
@@ -27,150 +29,209 @@ const RANGES_FILE = fileURLToPath(
 );
 
 interface FontFace {
-  family: string;
+  readonly family: string;
   /** R2 key relative to the bucket root. */
-  key: string;
-  style: string;
-  unicodeRange: string;
-  weight: string;
+  readonly key: string;
+  readonly style: string;
+  readonly unicodeRange: string;
+  readonly weight: string;
 }
 
 interface UnicodeRangeTable {
-  ranges: { id: number | string; range: string }[];
+  readonly ranges: readonly { readonly id: number | string; readonly range: string }[];
 }
+
+const unicodeRangeTable = object<UnicodeRangeTable>({
+  ranges: arrayOf(
+    object<UnicodeRangeTable["ranges"][number]>({
+      id: (value, location) => (typeof value === "number" ? value : string(value, location)),
+      range: string,
+    }),
+  ),
+});
 
 const { values: args } = parseArgs({
   options: {
-    input: { type: "string", default: path.join(ROOT, "scripts", "locale-fonts", "input") },
-    out: { type: "string", default: path.join(ROOT, ".locale-fonts-dist") },
-    "skip-sliced": { type: "boolean", default: false },
+    input: { default: path.join(ROOT, "scripts", "locale-fonts", "input"), type: "string" },
+    out: { default: path.join(ROOT, ".locale-fonts-dist"), type: "string" },
+    "skip-sliced": { default: false, type: "boolean" },
   },
 });
 
+/** The first & last code point of one `unicode-range` segment, such as `U+0-FF`. */
+const parseSegment = (segment: string): { end: number; start: number } => {
+  const match = /^U\+(?<start>[0-9a-f]+)(?:-(?<end>[0-9a-f]+))?$/iu.exec(segment);
+  if (!match) {
+    throw new Error(`Unparseable unicode-range segment: ${segment}`);
+  }
+  const start = Number.parseInt(match[1], 16);
+  return { end: match[2] ? Number.parseInt(match[2], 16) : start, start };
+};
+
 /** Expands a CSS `unicode-range` list into the characters the font actually has glyphs for. */
-function coveredText(font: fontkit.Font, range: string): string {
+const coveredText = (font: Readonly<Pick<Font, "hasGlyphForCodePoint">>, range: string): string => {
   let text = "";
-  for (const part of range.split(",")) {
-    const match = /^U\+([0-9a-f]+)(?:-([0-9a-f]+))?$/i.exec(part);
-    if (!match) throw new Error(`Unparseable unicode-range segment: ${part}`);
-    const start = Number.parseInt(match[1], 16);
-    const end = match[2] ? Number.parseInt(match[2], 16) : start;
+  for (const { end, start } of range.split(",").map((segment) => parseSegment(segment))) {
     for (let codePoint = start; codePoint <= end; codePoint += 1) {
-      if (font.hasGlyphForCodePoint(codePoint)) text += String.fromCodePoint(codePoint);
+      if (font.hasGlyphForCodePoint(codePoint)) {
+        text += String.fromCodePoint(codePoint);
+      }
     }
   }
   return text;
-}
+};
 
-async function main(): Promise<void> {
+/** Stages every font file & returns the faces that each locale's stylesheet declares. */
+const stageFonts = async (): Promise<Map<FontLocale, FontFace[]>> => {
   const facesByLocale = new Map<FontLocale, FontFace[]>();
-  const add = (locale: FontLocale, faces: FontFace[]): void => {
+  const add = (locale: FontLocale, faces: readonly FontFace[]): void => {
     facesByLocale.set(locale, [...(facesByLocale.get(locale) ?? []), ...faces]);
   };
-
   for (const font of FONTSOURCE_FONTS) {
     // oxlint-disable-next-line no-await-in-loop -- Stage families in manifest order with bounded I/O.
     add(font.locale, await stageFontsource(font));
   }
   if (!args["skip-sliced"]) {
-    const table = JSON.parse(await readFile(RANGES_FILE, "utf8")) as UnicodeRangeTable;
+    const table = parseJson(await readFile(RANGES_FILE, "utf8"), RANGES_FILE, unicodeRangeTable);
     for (const font of SLICED_FONTS) {
       // oxlint-disable-next-line no-await-in-loop -- Bound memory used by font parsing & subsetting.
       add(font.locale, await stageSliced(font, table));
     }
   }
+  return facesByLocale;
+};
 
+const main = async (): Promise<void> => {
+  const facesByLocale = await stageFonts();
   await mkdir(CSS_DIR, { recursive: true });
-  for (const [locale, faces] of facesByLocale) {
-    const file = path.join(CSS_DIR, `locale-fonts-${locale}.css`);
-    // oxlint-disable-next-line no-await-in-loop -- Write locale outputs in deterministic order.
-    await writeFile(file, renderStylesheet(locale, faces));
-    console.log(`${path.relative(ROOT, file)}: ${faces.length} faces`);
-  }
+  await Promise.all(
+    [...facesByLocale].map(async ([locale, faces]) => {
+      const file = path.join(CSS_DIR, `locale-fonts-${locale}.css`);
+      await writeFile(file, renderStylesheet(locale, faces));
+      console.log(`${path.relative(ROOT, file)}: ${faces.length} faces`);
+    }),
+  );
   console.log(`Staged upload directory: ${path.relative(ROOT, args.out)}`);
-}
+};
 
-function renderStylesheet(locale: FontLocale, faces: FontFace[]): string {
+const renderStylesheet = (locale: FontLocale, faces: readonly FontFace[]): string => {
   const header = `/* Generated by scripts/locale-fonts/build-locale-fonts.ts for lang="${locale}". Do not edit. */\n`;
   const blocks = faces.map(
     (face) =>
       `@font-face{font-family:"${face.family}";font-style:${face.style};font-weight:${face.weight};font-display:swap;src:url(${ASSET_ORIGIN}/${face.key}) format("woff2");unicode-range:${face.unicodeRange}}`,
   );
   return `${header}${blocks.join("\n")}\n`;
-}
+};
 
-async function stageFile(key: string, write: (target: string) => Promise<void>): Promise<void> {
+const stageFile = async (key: string, write: (target: string) => Promise<void>): Promise<void> => {
   const target = path.join(args.out, key);
   await mkdir(path.dirname(target), { recursive: true });
   await write(target);
-}
+};
 
-async function stageFontsource(font: FontsourceFont): Promise<FontFace[]> {
+/** A face before it's staged. `file` is its name in the package's `files` folder. */
+type ParsedFace = { readonly file: string } & Omit<FontFace, "key">;
+
+const parseFontFace = (block: string, label: string): ParsedFace => {
+  const family = /font-family:\s*'(?<family>[^']+)'/u.exec(block)?.[1];
+  const style = /font-style:\s*(?<style>\w+)/u.exec(block)?.[1];
+  const weight = /font-weight:\s*(?<weight>[\d ]+)/u.exec(block)?.[1];
+  const unicodeRange = /unicode-range:\s*(?<range>[^;]+);/u.exec(block)?.[1];
+  const file = /url\(\.\/files\/(?<file>[^)]+\.woff2)\)/u.exec(block)?.[1];
+  if (
+    family === undefined ||
+    style === undefined ||
+    weight === undefined ||
+    unicodeRange === undefined ||
+    file === undefined
+  ) {
+    throw new Error(`Unrecognized @font-face block in ${label}`);
+  }
+  return { family, file, style, unicodeRange: unicodeRange.replaceAll(/\s+/gu, ""), weight };
+};
+
+const stageFace = async (
+  { file, ...face }: ParsedFace,
+  packageDir: string,
+  keyPrefix: string,
+): Promise<FontFace> => {
+  const key = `${keyPrefix}/${file}`;
+  await stageFile(key, (target) => copyFile(path.join(packageDir, "files", file), target));
+  return { ...face, key };
+};
+
+/** The font files' version, which their asset keys carry. */
+const fontsourceVersion = async (name: string): Promise<string> => {
+  const file = path.join(TOOL_DIR, "node_modules", "@fontsource", name, "package.json");
+  const manifest = object<{ version: string }>({ version: string });
+  return parseJson(await readFile(file, "utf8"), `@fontsource/${name}/package.json`, manifest)
+    .version;
+};
+
+const stageFontsource = async (font: FontsourceFont): Promise<FontFace[]> => {
   const packageDir = path.join(TOOL_DIR, "node_modules", "@fontsource", font.package);
-  const { version } = JSON.parse(await readFile(path.join(packageDir, "package.json"), "utf8")) as {
-    version: string;
-  };
-  const keyPrefix = `${ASSET_PREFIX}/${font.package}-${version}`;
+  const version = await fontsourceVersion(font.package);
+  const parsedFaces = await Promise.all(
+    font.faces.map(async (entry) => {
+      const css = await readFile(path.join(packageDir, `${entry}.css`), "utf8");
+      return css
+        .split("@font-face")
+        .slice(1)
+        .map((block) => parseFontFace(block, `@fontsource/${font.package}/${entry}.css`));
+    }),
+  );
   const faces: FontFace[] = [];
-
-  for (const entry of font.faces) {
-    // oxlint-disable-next-line no-await-in-loop -- Read one face stylesheet at a time.
-    const css = await readFile(path.join(packageDir, `${entry}.css`), "utf8");
-    for (const block of css.split("@font-face").slice(1)) {
-      const family = /font-family:\s*'([^']+)'/.exec(block)?.[1];
-      const style = /font-style:\s*(\w+)/.exec(block)?.[1];
-      const weight = /font-weight:\s*([\d ]+)/.exec(block)?.[1];
-      const unicodeRange = /unicode-range:\s*([^;]+);/.exec(block)?.[1];
-      const file = /url\(\.\/files\/([^)]+\.woff2)\)/.exec(block)?.[1];
-      if (!family || !style || !weight || !unicodeRange || !file) {
-        throw new Error(
-          `Unrecognized @font-face block in @fontsource/${font.package}/${entry}.css`,
-        );
-      }
-      const key = `${keyPrefix}/${file}`;
-      // oxlint-disable-next-line no-await-in-loop -- Repeated chunk keys may target the same file.
-      await stageFile(key, (target) => copyFile(path.join(packageDir, "files", file), target));
-      faces.push({ family, key, style, unicodeRange: unicodeRange.replaceAll(/\s+/g, ""), weight });
-    }
+  for (const face of parsedFaces.flat()) {
+    // oxlint-disable-next-line no-await-in-loop -- Repeated chunk keys may target the same file.
+    faces.push(await stageFace(face, packageDir, `${ASSET_PREFIX}/${font.package}-${version}`));
   }
   return faces;
-}
+};
 
-async function stageSliced(font: SlicedFont, table: UnicodeRangeTable): Promise<FontFace[]> {
-  const keyPrefix = `${ASSET_PREFIX}/${font.slug}-${font.version}`;
+const parseSingleFont = (buffer: Buffer, file: string): Font => {
+  const parsed = createFont(buffer);
+  if (!("hasGlyphForCodePoint" in parsed)) {
+    throw new Error(`${file} is a font collection; expected a single face`);
+  }
+  return parsed;
+};
+
+/** Subsets one face into a file per range, skipping the ranges it has no glyphs for. */
+const stageSlicedFace = async (
+  font: SlicedFont,
+  { file, style, weight }: SlicedFace,
+  { ranges }: UnicodeRangeTable,
+): Promise<FontFace[]> => {
+  const buffer = await readFile(path.join(args.input, file));
+  const parsed = parseSingleFont(buffer, file);
   const faces: FontFace[] = [];
-
-  for (const face of font.faces) {
-    const source = path.join(args.input, face.file);
-    // oxlint-disable-next-line no-await-in-loop -- Keep only one source font buffer live at a time.
-    const buffer = await readFile(source);
-    const parsed = fontkit.create(buffer);
-    if (!("hasGlyphForCodePoint" in parsed)) {
-      throw new Error(`${face.file} is a font collection; expected a single face`);
-    }
-    let emitted = 0;
-
-    for (const { id, range } of table.ranges) {
-      const text = coveredText(parsed, range);
-      if (text.length === 0) continue;
+  for (const { id, range } of ranges) {
+    const text = coveredText(parsed, range);
+    if (text.length > 0) {
+      const key = `${ASSET_PREFIX}/${font.slug}-${font.version}/${font.slug}-${id}-${weight}-${style}.woff2`;
       // oxlint-disable-next-line no-await-in-loop -- Subsetting is memory intensive; run sequentially.
-      const woff2 = await subsetFont(buffer, text, { targetFormat: "woff2" });
-      const key = `${keyPrefix}/${font.slug}-${id}-${face.weight}-${face.style}.woff2`;
-      // oxlint-disable-next-line no-await-in-loop -- Flush each chunk before allocating the next one.
-      await stageFile(key, (target) => writeFile(target, woff2));
-      faces.push({
-        family: font.family,
-        key,
-        style: face.style,
-        unicodeRange: range,
-        weight: String(face.weight),
-      });
-      emitted += 1;
+      await stageSubset(key, buffer, text);
+      faces.push({ family: font.family, key, style, unicodeRange: range, weight: String(weight) });
     }
-    console.log(`${font.family} ${face.weight}: ${emitted}/${table.ranges.length} chunks`);
   }
   return faces;
-}
+};
+
+const stageSubset = async (key: string, font: Buffer, text: string): Promise<void> => {
+  const woff2 = await subsetFont(font, text, { targetFormat: "woff2" });
+  await stageFile(key, (target) => writeFile(target, woff2));
+};
+
+const stageSliced = async (font: SlicedFont, table: UnicodeRangeTable): Promise<FontFace[]> => {
+  const faces: FontFace[] = [];
+  for (const face of font.faces) {
+    // oxlint-disable-next-line no-await-in-loop -- Keep only one source font buffer live at a time.
+    const staged = await stageSlicedFace(font, face, table);
+    console.log(`${font.family} ${face.weight}: ${staged.length}/${table.ranges.length} chunks`);
+    faces.push(...staged);
+  }
+  return faces;
+};
 
 try {
   await main();

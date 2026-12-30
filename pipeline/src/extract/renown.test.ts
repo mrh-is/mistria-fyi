@@ -3,19 +3,35 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFiddle as makeFiddleBase, stubLocalizer } from "../test-helpers.js";
 import { extractTownRanks as extractLocalizedTownRanks, extractRenownRewards } from "./renown.js";
 
-describe("extractRenownRewards", () => {
+const rankRequiresPoints = (_value: unknown, index: number) => {
+  if (index === 1) {
+    return { cosmetic: "head_adventurer_hood" };
+  }
+  if (index === 99) {
+    return { item: "essence_stone_large" };
+  }
+  return { purse: 100 };
+};
+
+const crownsWithReward = (
+  reward:
+    | { cosmetic: number; item?: undefined; purse?: undefined }
+    | { cosmetic?: undefined; item: string; purse: number }
+    | { cosmetic?: undefined; item: string; purse?: undefined }
+    | { cosmetic?: undefined; item?: undefined; purse: string }
+    | { cosmetic?: undefined; item?: undefined; purse?: undefined }
+    | undefined,
+) => (reward === undefined ? [{ purse: 100 }] : [{ purse: 100 }, reward]);
+
+describe(extractRenownRewards, () => {
   it("extracts each level from 1 through the cap, preserving every reward type", () => {
-    const rewards = Array.from({ length: 100 }, (_, index) => {
-      if (index === 1) return { cosmetic: "head_adventurer_hood" };
-      if (index === 99) return { item: "essence_stone_large" };
-      return { purse: 100 };
-    });
+    const rewards = Array.from({ length: 100 }, rankRequiresPoints);
     const result = extractRenownRewards(makeFiddleBase({ renown: { rewards } }), 100);
 
     expect(result).toHaveLength(100);
-    expect(result[0]).toEqual({ type: "money", amount: 100 });
-    expect(result[1]).toEqual({ type: "cosmetic", cosmeticId: "head_adventurer_hood" });
-    expect(result[99]).toEqual({ type: "item", itemId: "essence_stone_large" });
+    expect(result[0]).toStrictEqual({ amount: 100, type: "money" });
+    expect(result[1]).toStrictEqual({ cosmeticId: "head_adventurer_hood", type: "cosmetic" });
+    expect(result[99]).toStrictEqual({ itemId: "essence_stone_large", type: "item" });
   });
 
   it.each([
@@ -29,27 +45,27 @@ describe("extractRenownRewards", () => {
       purse: 100,
     },
   ])("rejects an unreadable reward at its level (%j)", (reward) => {
-    const rewards = reward === undefined ? [{ purse: 100 }] : [{ purse: 100 }, reward];
+    const rewards = crownsWithReward(reward);
+
     expect(() => extractRenownRewards(makeFiddleBase({ renown: { rewards } }), 2)).toThrow(
-      /renown reward at level 2/i,
+      /renown reward at level 2/iu,
     );
   });
 });
 
-function extractTownRanks(fiddle: ReturnType<typeof makeFiddleBase>) {
+const extractTownRanks = (fiddle: ReturnType<typeof makeFiddleBase>) => {
   const { localeNames, townRanks } = extractLocalizedTownRanks(fiddle, stubLocalizer());
-  return townRanks.map((rank, index) => ({ ...rank, name: localeNames.en[index.toString()] }));
-}
+  return townRanks.map(({ levels }, index) => ({ levels, name: localeNames.en[index.toString()] }));
+};
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     renown: {
       levels_per_rank: 10,
       ranks: [],
     },
     ...overrides,
   });
-}
 
 describe("extractTownRanks", () => {
   beforeEach(() => {
@@ -58,7 +74,8 @@ describe("extractTownRanks", () => {
 
   it("returns empty array when renown data is absent", () => {
     const fiddle = makeFiddleBase({});
-    expect(extractTownRanks(fiddle)).toEqual([]);
+
+    expect(extractTownRanks(fiddle)).toStrictEqual([]);
   });
 
   it("extracts ranks with level ranges", () => {
@@ -70,10 +87,11 @@ describe("extractTownRanks", () => {
     });
 
     const result = extractTownRanks(fiddle);
-    expect(result).toEqual([
-      { levels: { start: 0, end: 9 }, name: "Newcomer" },
-      { levels: { start: 10, end: 19 }, name: "Resident" },
-      { levels: { start: 20, end: 20 }, name: "Citizen" },
+
+    expect(result).toStrictEqual([
+      { levels: { end: 9, start: 0 }, name: "Newcomer" },
+      { levels: { end: 19, start: 10 }, name: "Resident" },
+      { levels: { end: 20, start: 20 }, name: "Citizen" },
     ]);
   });
 
@@ -86,8 +104,9 @@ describe("extractTownRanks", () => {
     });
 
     const result = extractTownRanks(fiddle);
-    expect(result[0].levels).toEqual({ start: 0, end: 4 });
-    expect(result[1].levels).toEqual({ start: 5, end: 5 });
+
+    expect(result[0].levels).toStrictEqual({ end: 4, start: 0 });
+    expect(result[1].levels).toStrictEqual({ end: 5, start: 5 });
   });
 
   it("defaults to 10 levels per rank when field is missing", () => {
@@ -98,8 +117,9 @@ describe("extractTownRanks", () => {
     });
 
     const result = extractTownRanks(fiddle);
-    expect(result[0].levels).toEqual({ start: 0, end: 9 });
-    expect(result[1].levels).toEqual({ start: 10, end: 10 });
+
+    expect(result[0].levels).toStrictEqual({ end: 9, start: 0 });
+    expect(result[1].levels).toStrictEqual({ end: 10, start: 10 });
   });
 
   it("rejects a rank without an English name", () => {
@@ -117,13 +137,14 @@ describe("extractTownRanks", () => {
     const fiddle = makeFiddle({
       renown: {
         levels_per_rank: 10,
-        ranks: Array.from({ length: 11 }, (_, i) => ({ name: `Rank ${i + 1}` })),
+        ranks: Array.from({ length: 11 }, (_value, index) => ({ name: `Rank ${index + 1}` })),
       },
     });
 
     const result = extractTownRanks(fiddle);
+
     expect(result).toHaveLength(11);
-    expect(result[10].levels).toEqual({ start: 100, end: 100 });
+    expect(result[10].levels).toStrictEqual({ end: 100, start: 100 });
     expect(result[10].name).toBe("Rank 11");
   });
 });

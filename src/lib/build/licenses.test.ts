@@ -2,42 +2,39 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import type { Plugin } from "vite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { toPosixPath } from "#scripts/lib/paths";
 
+import { packageRootOf, readLicenseEntry, uniqueEntries } from "./license-entries.js";
+import type { LicenseEntry } from "./license-entries.js";
 import {
+  LICENSES_FILE_NAME,
   cssImportedPackages,
   describeMissingLicenses,
   findMissingLicenses,
-  LICENSES_FILE_NAME,
   licensesPlugin,
   noticeBlock,
-  packageRootOf,
-  readLicenseEntry,
   renderLicenses,
-  uniqueEntries,
 } from "./licenses.js";
-
-import type { LicenseEntry } from "./licenses.js";
-import type { Plugin } from "vite";
 
 let project: string;
 
-beforeEach(() => {
+const setUp = () => {
   project = mkdtempSync(path.join(tmpdir(), "mfg-licenses-"));
-});
+};
 
-afterEach(() => {
+const tearDown = () => {
   rmSync(project, { force: true, recursive: true });
-});
+};
 
 /** Writes a package under `<project>/node_modules/<name>` & returns its root. */
-function installPackage(
+const installPackage = (
   name: string,
   files: Record<string, string>,
   manifest: Record<string, unknown> = {},
-): string {
+): string => {
   const root = path.join(project, "node_modules", name);
   mkdirSync(root, { recursive: true });
   writeFileSync(
@@ -48,20 +45,28 @@ function installPackage(
     writeFileSync(path.join(root, file), text);
   }
   return root;
-}
+};
 
 /** A licenses plugin resolved against the temporary project. */
-function configured(options: Parameters<typeof licensesPlugin>[0]): Plugin {
+const configured = (options: Parameters<typeof licensesPlugin>[0]): Plugin => {
   const plugin = licensesPlugin(options);
   (plugin.configResolved as (config: { root: string }) => void)({ root: project });
   return plugin;
-}
+};
 
-function entry(overrides: Partial<LicenseEntry> = {}): LicenseEntry {
-  return { declared: "MIT", name: "left-pad", texts: ["MIT text"], version: "1.0.0", ...overrides };
-}
+const entry = (overrides: Partial<LicenseEntry> = {}): LicenseEntry => ({
+  declared: "MIT",
+  name: "left-pad",
+  texts: ["MIT text"],
+  version: "1.0.0",
+  ...overrides,
+});
 
-describe("packageRootOf", () => {
+describe(packageRootOf, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("finds the package inside a pnpm store path", () => {
     expect(
       packageRootOf("/repo/node_modules/.pnpm/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs"),
@@ -89,15 +94,19 @@ describe("packageRootOf", () => {
   });
 });
 
-describe("readLicenseEntry", () => {
+describe(readLicenseEntry, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("reads the declared license & every license or notice file, not other documentation", () => {
     const root = installPackage("has-license", {
       "LICENSE.md": "  Full MIT text\n",
-      "NOTICE": "Attribution notice",
+      NOTICE: "Attribution notice",
       "README.md": "Not a license",
     });
 
-    expect(readLicenseEntry(root)).toEqual({
+    expect(readLicenseEntry(root)).toStrictEqual({
       declared: "MIT",
       name: "has-license",
       texts: ["Full MIT text", "Attribution notice"],
@@ -112,7 +121,10 @@ describe("readLicenseEntry", () => {
       { license: undefined, licenses: [{ type: "MIT" }, { type: "Apache-2.0" }] },
     );
 
-    expect(readLicenseEntry(root)).toMatchObject({ declared: "MIT OR Apache-2.0", texts: ["Text"] });
+    expect(readLicenseEntry(root)).toMatchObject({
+      declared: "MIT OR Apache-2.0",
+      texts: ["Text"],
+    });
   });
 
   it("recognizes suffixed & prose-extension notices but not source files named license", () => {
@@ -124,47 +136,62 @@ describe("readLicenseEntry", () => {
       "licenses.json": "{}",
     });
 
-    expect(readLicenseEntry(root).texts).toEqual(["Apache text", "MIT text", "Plain text"]);
+    expect(readLicenseEntry(root).texts).toStrictEqual(["Apache text", "MIT text", "Plain text"]);
   });
 
   it("reports no texts for a package that ships none, or only blank ones", () => {
     const root = installPackage("bare", { LICENSE: "  \n" });
 
-    expect(readLicenseEntry(root).texts).toEqual([]);
+    expect(readLicenseEntry(root).texts).toStrictEqual([]);
   });
 });
 
-describe("findMissingLicenses", () => {
+describe(findMissingLicenses, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("returns packages with no license text", () => {
     const bare = entry({ name: "bare", texts: [] });
 
-    expect(findMissingLicenses([entry(), bare], {})).toEqual([bare]);
+    expect(findMissingLicenses([entry(), bare], {})).toStrictEqual([bare]);
   });
 
   it("does not treat an inherited object key as an allowlist entry", () => {
     const bare = entry({ name: "constructor", texts: [] });
 
-    expect(findMissingLicenses([bare], {})).toEqual([bare]);
+    expect(findMissingLicenses([bare], {})).toStrictEqual([bare]);
   });
 
   it("skips packages on the reviewed allowlist", () => {
     const bare = entry({ name: "bare", texts: [] });
 
-    expect(findMissingLicenses([bare], { bare: "Public domain; reviewed 2026-10-20." })).toEqual([]);
+    expect(
+      findMissingLicenses([bare], { bare: "Public domain; reviewed 2026-10-20." }),
+    ).toStrictEqual([]);
   });
 
   it("names each offending package & the remedy", () => {
-    const message = describeMissingLicenses([entry({ declared: undefined, name: "bare", texts: [] })]);
+    const message = describeMissingLicenses([
+      entry({ declared: undefined, name: "bare", texts: [] }),
+    ]);
 
     expect(message).toContain("bare@1.0.0 (declares no license)");
     expect(message).toContain("LICENSE_ALLOWLIST");
   });
 });
 
-describe("renderLicenses", () => {
+describe(renderLicenses, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("lists every package with its license text, sorted by name", () => {
     const text = renderLicenses(
-      [entry({ name: "zeta", texts: ["Zeta text"] }), entry({ name: "alpha", texts: ["Alpha text"] })],
+      [
+        entry({ name: "zeta", texts: ["Zeta text"] }),
+        entry({ name: "alpha", texts: ["Alpha text"] }),
+      ],
       {},
     );
 
@@ -181,15 +208,23 @@ describe("renderLicenses", () => {
   });
 });
 
-describe("uniqueEntries", () => {
+describe(uniqueEntries, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("collapses repeat copies of one package version but keeps distinct versions", () => {
     const entries = [entry(), entry(), entry({ version: "2.0.0" })];
 
-    expect(uniqueEntries(entries).map((item) => item.version)).toEqual(["1.0.0", "2.0.0"]);
+    expect(uniqueEntries(entries).map((item) => item.version)).toStrictEqual(["1.0.0", "2.0.0"]);
   });
 });
 
-describe("cssImportedPackages", () => {
+describe(cssImportedPackages, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("lists bare package imports, including scoped ones & subpaths", () => {
     const css = [
       '@import "tailwindcss";',
@@ -200,7 +235,7 @@ describe("cssImportedPackages", () => {
       '@import "tailwindcss/theme.css";',
     ].join("\n");
 
-    expect(cssImportedPackages(css)).toEqual(["@scope/pkg", "tailwindcss", "tw-animate-css"]);
+    expect(cssImportedPackages(css)).toStrictEqual(["@scope/pkg", "tailwindcss", "tw-animate-css"]);
   });
 
   it("skips comments & URL imports", () => {
@@ -212,58 +247,69 @@ describe("cssImportedPackages", () => {
       '@import "real-package";',
     ].join("\n");
 
-    expect(cssImportedPackages(css)).toEqual(["real-package"]);
+    expect(cssImportedPackages(css)).toStrictEqual(["real-package"]);
   });
 });
 
-describe("noticeBlock", () => {
-  const markdown = "# Notices\n\n## One\n\n```\nfirst text\n```\n\n## Two\n\n```\nsecond\ntext\n```\n";
+describe(noticeBlock, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
+  const markdown =
+    "# Notices\n\n## One\n\n```\nfirst text\n```\n\n## Two\n\n```\nsecond\ntext\n```\n";
 
   it("returns the first fenced block under the heading", () => {
     expect(noticeBlock(markdown, "## Two")).toBe("second\ntext");
   });
 
   it("throws when the heading or its block is missing", () => {
-    expect(() => noticeBlock(markdown, "## Three")).toThrow(/No fenced license text/);
-    expect(() => noticeBlock("## Empty\n\nprose only\n", "## Empty")).toThrow(/No fenced/);
+    expect(() => noticeBlock(markdown, "## Three")).toThrow(/No fenced license text/u);
+    expect(() => noticeBlock("## Empty\n\nprose only\n", "## Empty")).toThrow(/No fenced/u);
   });
 });
 
-describe("licensesPlugin", () => {
-  type GenerateBundle = (
-    this: {
-      emitFile: (file: { type: string; fileName: string; source: string }) => void;
-      environment: { name: string };
-      error: (message: string) => never;
-    },
-    options: object,
-    bundle: Record<string, unknown>,
-  ) => void;
+type GenerateBundle = (
+  this: {
+    emitFile: (file: { fileName: string; source: string; type: string }) => void;
+    environment: { name: string };
+    error: (message: string) => never;
+  },
+  options: object,
+  bundle: Record<string, unknown>,
+) => void;
 
-  function run(plugin: Plugin, environment: string, ids: string[]) {
-    const emitted: { fileName: string; source: string }[] = [];
-    const context = {
-      emitFile: (file: { type: string; fileName: string; source: string }) => emitted.push(file),
-      environment: { name: environment },
-      error: (message: string): never => {
-        throw new Error(message);
-      },
-    };
-    const bundle = {
-      "chunk.js": {
-        type: "chunk",
-        modules: Object.fromEntries(ids.map((id) => [id, { renderedLength: 10 }])),
-      },
-    };
-    (plugin.generateBundle as GenerateBundle).call(context, {}, bundle);
-    return emitted;
-  }
+const run = (plugin: Plugin, environment: string, ids: string[]) => {
+  const emitted: { fileName: string; source: string }[] = [];
+  const context = {
+    emitFile: (file: { fileName: string; source: string; type: string }) => emitted.push(file),
+    environment: { name: environment },
+    error: (message: string): never => {
+      throw new Error(message);
+    },
+  };
+  const bundle = {
+    "chunk.js": {
+      modules: Object.fromEntries(ids.map((id) => [id, { renderedLength: 10 }])),
+      type: "chunk",
+    },
+  };
+  (plugin.generateBundle as GenerateBundle).call(context, {}, bundle);
+  return emitted;
+};
+
+describe(licensesPlugin, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("emits licenses.txt for the packages a client chunk rendered", () => {
     const root = installPackage("bundled", { LICENSE: "Bundled license text" });
     installPackage("unbundled", {}, { license: "MIT" });
 
-    const [file] = run(configured({ allowlist: {} }), "client", [toPosixPath(path.join(root, "index.js"))]);
+    const [file] = run(configured({ allowlist: {} }), "client", [
+      toPosixPath(path.join(root, "index.js")),
+    ]);
 
     expect(file.fileName).toBe(LICENSES_FILE_NAME);
     expect(file.source).toContain("bundled 1.2.3");
@@ -274,9 +320,9 @@ describe("licensesPlugin", () => {
   it("fails the build when a bundled package has no license text", () => {
     const root = installPackage("bare", {});
 
-    expect(() => run(configured({ allowlist: {} }), "client", [toPosixPath(path.join(root, "i.js"))])).toThrow(
-      /bare@1\.2\.3/,
-    );
+    expect(() =>
+      run(configured({ allowlist: {} }), "client", [toPosixPath(path.join(root, "i.js"))]),
+    ).toThrow(/bare@1\.2\.3/u);
   });
 
   it("passes an allowlisted package without text", () => {
@@ -287,6 +333,12 @@ describe("licensesPlugin", () => {
 
     expect(file.source).toContain("Reviewed.");
   });
+});
+
+describe("licensesPlugin: CSS, bundled code, & build targets", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("includes packages a listed stylesheet imports", () => {
     installPackage("css-lib", { LICENSE: "CSS lib license" });
@@ -365,7 +417,7 @@ describe("licensesPlugin", () => {
     const plugin = configured({ allowlist: {} });
     const ids = [toPosixPath(path.join(root, "i.js"))];
 
-    expect(run(plugin, "ssr", ids)).toEqual([]);
-    expect(run(plugin, "serviceWorker", ids)).toEqual([]);
+    expect(run(plugin, "ssr", ids)).toStrictEqual([]);
+    expect(run(plugin, "serviceWorker", ids)).toStrictEqual([]);
   });
 });

@@ -1,13 +1,12 @@
+import type { Path } from "$app/types";
+import type { Load } from "@sveltejs/kit";
+
 import { SITE_ORIGIN } from "#lib/data/page-metadata.js";
+import type { RobotsDirective } from "#lib/data/page-metadata.js";
 import { localizeUrl } from "#lib/i18n/locale-path.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
-import type { Load } from "@sveltejs/kit";
-
-import type { RobotsDirective } from "#lib/data/page-metadata.js";
-import type { Path } from "$app/types";
-
-export const prerender = true;
+const prerender = true;
 
 /**
  * What the sitemap reads from each `+page.ts`. It doesn't run `load()`, which needs a real request
@@ -15,8 +14,8 @@ export const prerender = true;
  * `_robots` export instead (SvelteKit reserves unprefixed `+page.ts` exports).
  */
 interface PageModule {
-  _robots?: RobotsDirective;
-  load: Load;
+  readonly _robots?: RobotsDirective;
+  readonly load: Load;
 }
 
 const pageComponents = import.meta.glob("/src/routes/**/+page.svelte");
@@ -26,12 +25,10 @@ const pageModules: Partial<Record<string, () => Promise<PageModule>>> =
   import.meta.glob<PageModule>("/src/routes/**/+page.ts");
 
 /** Every rendered page's route path and `+page.ts` module, in glob order. */
-export function _pageEntries(): Promise<
-  { modulePath: string; pageModule: PageModule; path: Path }[]
-> {
-  return Promise.all(
+const _pageEntries = (): Promise<{ modulePath: string; pageModule: PageModule; path: Path }[]> =>
+  Promise.all(
     Object.keys(pageComponents).map(async (componentPath) => {
-      const modulePath = componentPath.replace(/\.svelte$/, ".ts");
+      const modulePath = componentPath.replace(/\.svelte$/u, ".ts");
       const importPageModule = pageModules[modulePath];
 
       if (!importPageModule) {
@@ -45,9 +42,8 @@ export function _pageEntries(): Promise<
       };
     }),
   );
-}
 
-export async function GET(): Promise<Response> {
+const GET = async (): Promise<Response> => {
   const pageEntries = await _pageEntries();
   const urls = pageEntries
     .filter(({ pageModule }) => pageModule._robots === undefined)
@@ -64,13 +60,13 @@ ${urls}
       headers: { "Content-Type": "application/xml" },
     },
   );
-}
+};
 
 /**
  * One `<url>` entry per locale for `path`, each cross-linked to the other locales' URLs and to the
  * bare path as `x-default`.
  */
-function localizedUrlEntries(path: Path): string[] {
+const localizedUrlEntries = (path: Path): string[] => {
   const canonicalUrl = new URL(path, SITE_ORIGIN);
   const hrefByLocale = new Map(
     LOCALE_CODES.map((locale) => [locale, localizeUrl(canonicalUrl, locale).href]),
@@ -87,14 +83,17 @@ function localizedUrlEntries(path: Path): string[] {
   return LOCALE_CODES.map(
     (locale) => `  <url>\n    <loc>${hrefByLocale.get(locale)}</loc>\n${alternateLinks}\n  </url>`,
   );
-}
+};
 
-function routePathForModule(modulePath: string): Path {
+const routePathForModule = (modulePath: string): Path => {
   const routeSegments = modulePath
-    .replace(/^\/src\/routes\/?/, "")
-    .replace(/(^|\/)\+page\.ts$/, "")
+    .replace(/^\/src\/routes\/?/u, "")
+    .replace(/(?:^|\/)\+page\.ts$/u, "")
     .split("/")
-    .filter((segment) => segment && !(segment.startsWith("(") && segment.endsWith(")")));
+    .filter((segment) => segment !== "" && !(segment.startsWith("(") && segment.endsWith(")")));
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the module path names a page in src/routes, which is what Path lists
   return routeSegments.join("/") as Path;
-}
+};
+
+export { _pageEntries, GET, prerender };

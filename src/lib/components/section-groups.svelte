@@ -1,14 +1,13 @@
 <script lang="ts" generics="Item, Key">
+  import type { Snippet } from "svelte";
+
   import SectionGroupItem from "#lib/components/section-group-item.svelte";
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
   import { getCompletionScope } from "#lib/controllers/completion-scope.svelte.js";
-  import { SHELVES } from "#lib/engine/shelves.js";
-  import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
-
-  import type { Snippet } from "svelte";
-
   import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
+  import { SHELVES } from "#lib/engine/shelves.js";
   import type { Shelf } from "#lib/engine/shelves.js";
+  import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
 
   let {
     forceOpen = false,
@@ -38,42 +37,45 @@
   });
 
   // Everything's two copies drop the page-level headings, except Not now in the outstanding copy.
-  function hasHeading(shelf: Shelf): boolean {
-    if (!completionScope) return true;
+  const hasHeading = (shelf: Shelf): boolean => {
+    if (!completionScope) {
+      return true;
+    }
     return !completionScope.completed && shelf === "notNow";
-  }
+  };
+
+  const sectionEntry = (item: Item, closed = false): Entry => ({
+    closed,
+    item,
+    key: getKey(item),
+    kind: "section",
+  });
+
+  const shelfEntries = (shelf: Shelf, members: readonly Item[]): Entry[] => {
+    const heading = hasHeading(shelf);
+    const closed = heading && !openShelves[shelf];
+    return [
+      ...(heading && members.length > 0
+        ? [{ count: members.length, key: shelf, kind: "heading" as const }]
+        : []),
+      ...members.map((item) => sectionEntry(item, closed)),
+    ];
+  };
 
   // One keyed list, not several, so a section changing shelves is moved rather than remounted and
   // keeps its expansion & rendered rows.
   let entries = $derived.by((): Entry[] => {
     // Search labels the matching rows within each section. The full section's shelf can disagree.
     if (forceOpen || items.length < 2) {
-      return items.map((item) => ({ closed: false, item, key: getKey(item), kind: "section" }));
+      return items.map((item) => sectionEntry(item));
     }
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- A scratch index, rebuilt per run.
-    const shelved = new Map<Shelf | undefined, Item[]>();
-    for (const item of items) {
-      const shelf = grouping.shelfOf(getKey(item));
-      shelved.set(shelf, [...(shelved.get(shelf) ?? []), item]);
-    }
-    const shelfEntries = SHELVES.flatMap((shelf): Entry[] => {
-      const members = shelved.get(shelf) ?? [];
-      if (members.length === 0) return [];
-      const heading = hasHeading(shelf);
-      const closed = heading && !openShelves[shelf];
-      return [
-        ...(heading ? [{ count: members.length, key: shelf, kind: "heading" as const }] : []),
-        ...members.map((item) => ({ closed, item, key: getKey(item), kind: "section" as const })),
-      ];
-    });
-    // Sections on no shelf render nothing, but stay mounted so they can report one later.
-    const unshelved = (shelved.get(undefined) ?? []).map((item) => ({
-      closed: false,
-      item,
-      key: getKey(item),
-      kind: "section" as const,
-    }));
-    return [...shelfEntries, ...unshelved];
+    const onShelf = (shelf?: Shelf): Item[] =>
+      items.filter((item) => grouping.shelfOf(getKey(item)) === shelf);
+    return [
+      ...SHELVES.flatMap((shelf) => shelfEntries(shelf, onShelf(shelf))),
+      // Sections on no shelf render nothing, but stay mounted so they can report one later.
+      ...onShelf().map((item) => sectionEntry(item)),
+    ];
   });
 
   // Moving a node blurs whatever it contains, and a closed fold hides it, so focus is repaired.
@@ -88,7 +90,9 @@
     void entries;
     const restore = restoreFocus;
     restoreFocus = undefined;
-    if (restore) void restore();
+    if (restore) {
+      void restore();
+    }
   });
 </script>
 

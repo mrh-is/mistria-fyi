@@ -1,3 +1,4 @@
+import type { afterNavigate, goto, onNavigate } from "$app/navigation";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,15 +7,19 @@ import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
 // The receiver's surfaces, against a following device that has every reason to show them.
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("$app/navigation", () => ({ afterNavigate: vi.fn(), goto: vi.fn(), onNavigate: vi.fn() }));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("$app/navigation"), () => ({
+  afterNavigate: vi.fn<typeof afterNavigate>(),
+  goto: vi.fn<typeof goto>(),
+  onNavigate: vi.fn<typeof onNavigate>(),
+}));
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const NOW = Date.UTC(2026, 9, 31, 12);
 const DAY = 86_400_000;
 
-function document_(): string {
+const storedProgress = (): string => {
   const progress = {
     almanac: [],
     animalCosmetics: {},
@@ -36,15 +41,15 @@ function document_(): string {
       syncLane: { key: KEY, kind: "following" },
     },
   });
-}
+};
 
-async function loadStore(): Promise<void> {
-  vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: document_() }));
+const loadStore = async (): Promise<void> => {
+  vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: storedProgress() }));
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
-}
+};
 
-async function renderToolbar(): Promise<void> {
+const renderToolbar = async (): Promise<void> => {
   const [{ default: Harness }, { FeedbackContext }] = await Promise.all([
     import("#lib/components/toolbar-footer.test-harness.svelte"),
     import("#lib/feedback/context.svelte.js"),
@@ -58,56 +63,72 @@ async function renderToolbar(): Promise<void> {
     },
   });
   await tick();
-}
+};
 
-async function renderCard(): Promise<void> {
+const renderCard = async (): Promise<void> => {
   const { default: BackupCard } = await import("../../../routes/data/backup-card.svelte");
   render(BackupCard, { open: true });
   await tick();
-}
+};
 
-beforeEach(() => {
+const setUp = () => {
   vi.setSystemTime(NOW);
   pageStub.reset();
   pageStub.navigate("/en");
-});
+};
 
-afterEach(async () => {
+const tearDown = async () => {
   cleanup();
   await tick();
   vi.useRealTimers();
   vi.unstubAllGlobals();
-});
+};
+
+const expectLongSyncGapNotice = async () => {
+  await loadStore();
+  await renderToolbar();
+  const button = screen.getByRole("button", { name: /^Save file sync:/u });
+
+  expect(button).toHaveAccessibleName("Save file sync: no new saves in a while");
+  expect(screen.getByText("Haven’t heard from your game in 5 days")).toBeVisible();
+
+  return button;
+};
 
 describe("the status button", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("appears on a syncing device, with its dot & slip after a long gap", async () => {
-    await loadStore();
-    await renderToolbar();
-    const button = screen.getByRole("button", { name: /^Save file sync:/ });
-    expect(button).toHaveAccessibleName("Save file sync: no new saves in a while");
-    expect(screen.getByText("Haven’t heard from your game in 5 days")).toBeVisible();
+    const button = await expectLongSyncGapNotice();
 
     await fireEvent.click(button);
     await tick();
+
     expect(screen.getByText("Last save file")).toBeVisible();
     expect(button).toHaveAttribute("aria-expanded", "true");
 
     await fireEvent.click(button);
     await tick();
+
     expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
   it("closes its panel when the lane ends (F8)", async () => {
     await loadStore();
     await renderToolbar();
-    await fireEvent.click(screen.getByRole("button", { name: /^Save file sync:/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Save file sync:/u }));
     await tick();
+
     expect(screen.getByText("Last save file")).toBeVisible();
 
     const { userState } = await import("#lib/stores/user-state.svelte.js");
     await userState.stopSyncing();
     await tick();
-    expect(screen.queryByRole("button", { name: /^Save file sync:/ })).toBeNull();
+
+    expect(screen.queryByRole("button", { name: /^Save file sync:/u })).toBeNull();
+
     // The panel animates out.
     await waitFor(() => {
       expect(screen.queryByText("Save file from")).toBeNull();
@@ -116,15 +137,22 @@ describe("the status button", () => {
 });
 
 describe("the farm-switch backup", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("is offered by name, confirms, & restores", async () => {
     await loadStore();
     await renderCard();
-    const offer = screen.getByRole("button", { name: /^Backup of Old Acres, from / });
+    const offer = screen.getByRole("button", { name: /^Backup of Old Acres, from /u });
     await fireEvent.click(offer);
     await tick();
+
     expect(screen.getByText("Restore this backup?")).toBeVisible();
+
     await fireEvent.click(screen.getByRole("button", { name: "Restore it" }));
     await tick();
+
     expect(screen.getAllByText("Restored that backup.").length).toBeGreaterThan(0);
   });
 });

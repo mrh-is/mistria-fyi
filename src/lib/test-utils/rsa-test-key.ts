@@ -5,7 +5,7 @@ export interface TestRsaKey {
 }
 
 /** Generates a throwaway RS256 key pair, so no test ever needs a real GitHub App key. */
-export async function generateTestRsaKey(): Promise<TestRsaKey> {
+export const generateTestRsaKey = async (): Promise<TestRsaKey> => {
   const keyPair = await crypto.subtle.generateKey(
     {
       hash: "SHA-256",
@@ -21,7 +21,7 @@ export async function generateTestRsaKey(): Promise<TestRsaKey> {
   for (const byte of pkcs8) {
     binary += String.fromCodePoint(byte);
   }
-  const lines = btoa(binary).match(/.{1,64}/g) ?? [];
+  const lines = btoa(binary).match(/.{1,64}/gu) ?? [];
   const privateKeyPem = [
     "-----BEGIN PRIVATE KEY-----",
     ...lines,
@@ -29,4 +29,4 @@ export async function generateTestRsaKey(): Promise<TestRsaKey> {
     "",
   ].join("\n");
   return { privateKeyPem, publicKey: keyPair.publicKey };
-}
+};

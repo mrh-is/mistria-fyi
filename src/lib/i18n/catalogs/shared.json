@@ -5044,7 +5044,7 @@
               ],
               [
                 "2",
-                "name"
+                "rewardName(reward, locale)"
               ]
             ]
           }
@@ -9635,7 +9635,6 @@
       {
         "file": "src/lib/components/feedback-panel.svelte",
         "refs": [
-          null,
           null
         ]
       }
@@ -9735,7 +9734,7 @@
             "placeholders": [
               [
                 "0",
-                "question.farmName"
+                "farmName"
               ],
               [
                 "1",
@@ -9768,7 +9767,7 @@
             "placeholders": [
               [
                 "0",
-                "question.farmName"
+                "farmName"
               ]
             ]
           }
@@ -10388,7 +10387,6 @@
       {
         "file": "src/lib/components/feedback-panel.svelte",
         "refs": [
-          null,
           null
         ]
       }
@@ -12944,7 +12942,7 @@
             "placeholders": [
               [
                 "0",
-                "amount"
+                "formatNumber(reward.amount, locale)"
               ]
             ]
           }

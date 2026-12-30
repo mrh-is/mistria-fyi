@@ -2,9 +2,8 @@
   import { Icon } from "#lib/components/icon/index.js";
   import RestrictionBadges from "#lib/components/restriction-badges.svelte";
   import SourceSegmentText from "#lib/components/source-segment-text.svelte";
-
   import type { DisplayBadges } from "#lib/engine/availability-condition.js";
-  import type { SourceSegment } from "#lib/sources/source-segments.js";
+  import type { SourceSegment } from "#lib/sources/source-segments/segments.js";
   import type { Source } from "#lib/types/acquisition.js";
 
   let {
@@ -13,13 +12,12 @@
     sourceSegments,
   }: {
     sourceBadges: DisplayBadges[];
-    sources: Source[];
-    sourceSegments: SourceSegment[][];
+    sources: readonly Source[];
+    sourceSegments: readonly (readonly SourceSegment[])[];
   } = $props();
 
-  function hasTimingContext(b: DisplayBadges): boolean {
-    return Boolean(b.seasons ?? b.weathers ?? b.timeRange);
-  }
+  const hasTimingContext = (badges: DisplayBadges): boolean =>
+    Boolean(badges.seasons ?? badges.weathers ?? badges.timeRange);
 </script>
 
 <div class="source-card" data-testid="source-card">

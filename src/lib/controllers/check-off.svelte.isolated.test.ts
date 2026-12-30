@@ -1,43 +1,50 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { celebrateProgress } from "#lib/controllers/celebration.js";
+import type { captureUndoFocus } from "#lib/effects/undo-toast.js";
 import { showUndoToast } from "#lib/effects/undo-toast.js";
+import type { userState } from "#lib/stores/user-state.svelte.js";
+import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 import { createCheckOff, createRowCheckOff } from "./check-off.svelte.js";
 
-import type { VisibilityCondition } from "#lib/types/visibility.js";
-
-vi.mock("#lib/controllers/celebration.js", () => ({
-  celebrateProgress: vi.fn((_category: string, action: () => unknown) => action()),
+vi.mock(import("#lib/controllers/celebration.js"), () => ({
+  celebrateProgress: vi.fn<typeof celebrateProgress>((_category, action) =>
+    action(),
+  ) as typeof celebrateProgress,
 }));
-vi.mock("#lib/stores/user-state.svelte.js", () => ({
+vi.mock(import("#lib/stores/user-state.svelte.js"), () => ({
   userState: {
     progressionState: {},
     recordInferred: (record: () => void) => {
       record();
     },
     state: { progress: {} },
-  },
+  } as unknown as typeof userState,
 }));
-vi.mock("#lib/effects/undo-toast.js", () => ({
-  captureUndoFocus: vi.fn(),
-  showUndoToast: vi.fn(),
+vi.mock(import("#lib/effects/undo-toast.js"), () => ({
+  captureUndoFocus: vi.fn<typeof captureUndoFocus>(),
+  showUndoToast: vi.fn<typeof showUndoToast>(),
 }));
 // A condition is visible once it's in `revealed`; no condition is always visible.
 const revealed = new Set<unknown>();
-vi.mock("#lib/engine/visibility.js", () => ({
+vi.mock(import("#lib/engine/visibility/conditions.js"), () => ({
   isConditionVisible: (condition: unknown) => condition === undefined || revealed.has(condition),
+}));
+vi.mock(import("#lib/engine/visibility/condition-mutations.js"), () => ({
   planConditionMutations: () => [],
 }));
 
 const hidden = { type: "hasUpperFloor" } as unknown as VisibilityCondition;
 
-function setup(options: { animateLeaving?: boolean } = {}) {
+const setup = (options: { animateLeaving?: boolean } = {}) => {
   const done = new Set<string>();
-  const hold = vi.fn();
-  const toggle = vi.fn((id: string) => {
-    if (!done.delete(id)) done.add(id);
+  const hold = vi.fn<() => void>();
+  const toggle = vi.fn<(id: string) => void>((id) => {
+    if (!done.delete(id)) {
+      done.add(id);
+    }
   });
   const checkOff = createCheckOff<string, string>({
     ...options,
@@ -47,17 +54,30 @@ function setup(options: { animateLeaving?: boolean } = {}) {
     toggle,
   });
   return { checkOff, done, hold, toggle };
-}
+};
 
 const row = { id: "a", name: "Apple", sectionKey: "s", visibility: undefined };
 const spoilered = { ...row, visibility: hidden };
 
-describe("createCheckOff", () => {
+const expectSpoilerGuardBeforeCheckOff = () => {
+  const { checkOff, toggle } = setup();
+  checkOff.onToggle(spoilered, false);
+
+  expect(toggle).not.toHaveBeenCalled();
+  expect(checkOff.guard.open).toBe(true);
+  expect(checkOff.guard.condition).toBe(hidden);
+  expect(checkOff.guard.subject).toStrictEqual({ name: "Apple" });
+
+  return { checkOff, toggle };
+};
+
+describe(createCheckOff, () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     revealed.clear();
   });
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -71,12 +91,12 @@ describe("createCheckOff", () => {
     expect(showUndoToast).toHaveBeenCalledWith(
       "Apple",
       true,
-      expect.any(Function),
-      false,
-      undefined,
+      expect.objectContaining({ covered: false, onUndo: expect.any(Function) as unknown }),
     );
     expect(checkOff.isLeaving("a")).toBe(true);
+
     vi.advanceTimersByTime(ROW_LEAVE_MS);
+
     expect(checkOff.isLeaving("a")).toBe(false);
   });
 
@@ -91,7 +111,7 @@ describe("createCheckOff", () => {
   it("undoes a completed row without leaving state or a second toast", () => {
     const { checkOff, done, toggle } = setup();
     checkOff.onToggle(row, false);
-    vi.mocked(showUndoToast).mock.calls[0][2]();
+    vi.mocked(showUndoToast).mock.calls[0][2].onUndo();
 
     expect(toggle).toHaveBeenCalledTimes(2);
     expect(done.has("a")).toBe(false);
@@ -106,9 +126,7 @@ describe("createCheckOff", () => {
     expect(showUndoToast).toHaveBeenCalledWith(
       "Apple",
       false,
-      expect.any(Function),
-      false,
-      undefined,
+      expect.objectContaining({ covered: false, onUndo: expect.any(Function) as unknown }),
     );
     expect(checkOff.isLeaving("a")).toBe(false);
   });
@@ -119,17 +137,24 @@ describe("createCheckOff", () => {
 
     expect(checkOff.isLeaving("a")).toBe(false);
   });
+});
+
+describe("check-off spoiler guard & row display", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    revealed.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("holds a spoilered check-off behind the guard until it proceeds", () => {
-    const { checkOff, toggle } = setup();
-    checkOff.onToggle(spoilered, false);
-
-    expect(toggle).not.toHaveBeenCalled();
-    expect(checkOff.guard.open).toBe(true);
-    expect(checkOff.guard.condition).toBe(hidden);
-    expect(checkOff.guard.subject).toEqual({ name: "Apple" });
+    const { checkOff, toggle } = expectSpoilerGuardBeforeCheckOff();
 
     checkOff.guard.proceed();
+
     expect(toggle).toHaveBeenCalledWith("a");
     expect(showUndoToast).toHaveBeenCalledTimes(1);
   });
@@ -185,10 +210,10 @@ describe("createCheckOff", () => {
     const shared = first.guard;
     const checkOff = createCheckOff<string, string>({
       category: "mines",
-      grouping: { hold: vi.fn() },
+      grouping: { hold: vi.fn<(key: string) => void>() },
       guard: shared,
       isCompleted: () => false,
-      toggle: vi.fn(),
+      toggle: vi.fn<(id: string) => void>(),
     });
 
     expect(checkOff.guard).toBe(shared);
@@ -197,55 +222,78 @@ describe("createCheckOff", () => {
   it("derives a row's display from completion, spoilers, and leaving", () => {
     const { checkOff, done } = setup();
 
-    expect(checkOff.rowDisplay("a", undefined)).toEqual({ dimmed: false, mode: "incomplete" });
-    expect(checkOff.rowDisplay("a", hidden)).toEqual({ mode: "spoilered" });
+    expect(checkOff.rowDisplay("a", undefined)).toStrictEqual({
+      dimmed: false,
+      mode: "incomplete",
+    });
+    expect(checkOff.rowDisplay("a", hidden)).toStrictEqual({ mode: "spoilered" });
+
     checkOff.onToggle(row, false);
+
     expect(done.has("a")).toBe(true);
-    expect(checkOff.rowDisplay("a", undefined)).toEqual({ leaving: true, mode: "completed" });
+    expect(checkOff.rowDisplay("a", undefined)).toStrictEqual({ leaving: true, mode: "completed" });
   });
 });
 
-describe("createRowCheckOff", () => {
+const runGuardedQuestCheckOff = (completed: boolean) => {
+  const checkOff = createRowCheckOff<string>();
+  const order: string[] = [];
+  const result = { undo: vi.fn<() => void>() };
+  const finish = vi.fn<() => boolean>(() => {
+    order.push("finish");
+    return completed;
+  });
+
+  checkOff.run({
+    category: "quests",
+    covered: true,
+    finish,
+    hold: () => {
+      order.push("hold");
+      return [];
+    },
+    id: "quest",
+    name: "Quest",
+    needsGuard: true,
+    toggle: () => {
+      order.push("toggle");
+      return result;
+    },
+    visibility: hidden,
+  });
+
+  return { checkOff, finish, order, result };
+};
+
+const expectQuestStillGuarded = (
+  checkOff: ReturnType<typeof runGuardedQuestCheckOff>["checkOff"],
+  order: string[],
+) => {
+  expect(checkOff.guard.open).toBe(true);
+  expect(order).toStrictEqual([]);
+  expect(checkOff.isLeaving("quest")).toBe(false);
+};
+
+const expectQuestRowSettled = (checkOff: ReturnType<typeof createRowCheckOff<string>>) => {
+  vi.advanceTimersByTime(ROW_LEAVE_MS);
+
+  expect(checkOff.isLeaving("quest")).toBe(false);
+};
+
+describe(createRowCheckOff, () => {
   it.each([false, true])("waits for confirmation and uses the finish result (%s)", (completed) => {
     vi.useFakeTimers();
     try {
-      const checkOff = createRowCheckOff<string>();
-      const order: string[] = [];
-      const result = { undo: vi.fn() };
-      const finish = vi.fn(() => {
-        order.push("finish");
-        return completed;
-      });
-
-      checkOff.run({
-        category: "quests",
-        covered: true,
-        finish,
-        hold: () => {
-          order.push("hold");
-          return [];
-        },
-        id: "quest",
-        name: "Quest",
-        needsGuard: true,
-        toggle: () => {
-          order.push("toggle");
-          return result;
-        },
-        visibility: hidden,
-      });
-
-      expect(checkOff.guard.open).toBe(true);
-      expect(order).toEqual([]);
-      expect(checkOff.isLeaving("quest")).toBe(false);
+      const { checkOff, finish, order, result } = runGuardedQuestCheckOff(completed);
+      expectQuestStillGuarded(checkOff, order);
 
       checkOff.guard.proceed();
 
-      expect(order).toEqual(["hold", "toggle", "finish"]);
+      expect(order).toStrictEqual(["hold", "toggle", "finish"]);
       expect(finish).toHaveBeenCalledExactlyOnceWith(result);
       expect(checkOff.isLeaving("quest")).toBe(completed);
-      vi.advanceTimersByTime(ROW_LEAVE_MS);
-      expect(checkOff.isLeaving("quest")).toBe(false);
+
+      expectQuestRowSettled(checkOff);
     } finally {
       vi.useRealTimers();
     }

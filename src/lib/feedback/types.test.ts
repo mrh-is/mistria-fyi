@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { isReportCategory, REPORT_CATEGORIES } from "./types.js";
+import { REPORT_CATEGORIES, isReportCategory } from "./types.js";
 
 describe("report categories", () => {
   it("are unique, stable kebab-case keys", () => {
     expect(new Set(REPORT_CATEGORIES).size).toBe(REPORT_CATEGORIES.length);
+
     for (const category of REPORT_CATEGORIES) {
-      expect(category).toMatch(/^[a-z]+(-[a-z]+)*$/u);
+      expect(category).toMatch(/^[a-z]+(?:-[a-z]+)*$/u);
     }
   });
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import PageHeader from "#lib/components/page-header.svelte";
   import PageSearchStatus from "#lib/components/page-search-status.svelte";
   import SearchGuideLink from "#lib/components/search-guide-link.svelte";
@@ -7,7 +9,6 @@
   import { stripLocale } from "#lib/i18n/locale-path.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { page } from "$app/state";
 
   import type { LayoutProps } from "./$types";
 
@@ -16,7 +17,9 @@
   let key = $derived.by(() => {
     const pathname = stripLocale(page.url.pathname);
     const categoryKey = categoryKeyForPathname(pathname);
-    if (!categoryKey) throw new Error(`Unknown category route: ${pathname}`);
+    if (!categoryKey) {
+      throw new Error(`Unknown category route: ${pathname}`);
+    }
     return categoryKey;
   });
   const { color, name } = $derived(categoryForKey(key, data.locale));

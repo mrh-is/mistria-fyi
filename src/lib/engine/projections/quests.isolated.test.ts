@@ -1,70 +1,70 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { projectQuests } from "#lib/engine/projections/quests.js";
-import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-
+import type { trackerData, trackerIndex } from "#lib/data/index.js";
 import type { ProgressContext } from "#lib/engine/progress.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
+import { projectQuests } from "#lib/engine/projections/quests.js";
+import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
+import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import type { ItemId, QuestId, Season, SkillId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 
-vi.mock("#lib/data/index.js", () => ({
+vi.mock(import("#lib/data/index.js"), () => ({
   trackerData: {
     animals: {},
     categoryVisibility: {},
     items: {
       lilac: {
-        sources: [{ type: "forage", availability: { type: "season", seasons: ["spring"] } }],
+        sources: [{ availability: { seasons: ["spring"], type: "season" }, type: "forage" }],
       },
     },
     pregnancyQuestByVillager: {},
     quests: {
       story: {
-        acquired: { sources: [], startCondition: { type: "itemAcquired", itemId: "lilac" } },
+        acquired: { sources: [], startCondition: { itemId: "lilac", type: "itemAcquired" } },
         open: { sources: [] },
         progression: {
           sources: [],
           startCondition: {
-            type: "all",
             conditions: [
-              { type: "skillLevel", level: 2, skillId: "fishing" },
-              { type: "mineFloor", floor: 40 },
-              { type: "quest", questId: "prerequisite", state: "completed" },
+              { level: 2, skillId: "fishing", type: "skillLevel" },
+              { floor: 40, type: "mineFloor" },
+              { questId: "prerequisite", state: "completed", type: "quest" },
             ],
+            type: "all",
           },
         },
-        seasonal: { sources: [], startCondition: { type: "season", seasons: ["summer"] } },
+        seasonal: { sources: [], startCondition: { seasons: ["summer"], type: "season" } },
       },
     },
-  },
-  trackerIndex: { memberToCanonicalAlmanacId: new Map([["lilac", "lilac"]]) },
+  } as unknown as typeof trackerData,
+  trackerIndex: {
+    memberToCanonicalAlmanacId: new Map([["lilac", "lilac"]]),
+  } as unknown as typeof trackerIndex,
 }));
 
-function context(
+const context = (
   season: Season = "spring",
   overrides: Partial<UserProgressionState> = {},
   progress: Partial<ProgressState> = {},
-): ProgressContext {
-  return {
-    progress: makeCompletedState(progress),
-    progressionState: {
-      hasUpperFloor: false,
-      heartLevels: {},
-      isDating: false,
-      knownVillagers: new Set(),
-      marriedVillager: null,
-      mineFloor: 0,
-      questVisibility: { ["prerequisite" as QuestId]: "unavailable" },
-      reachedSeason: "spring",
-      renown: 0,
-      showSpoilers: false,
-      skillLevels: {},
-      unlockedPerks: new Set(),
-      ...overrides,
-    },
-    worldState: { season, weather: "calm" },
-  };
-}
+): ProgressContext => ({
+  progress: makeCompletedState(progress),
+  progressionState: {
+    hasUpperFloor: false,
+    heartLevels: {},
+    isDating: false,
+    knownVillagers: new Set(),
+    marriedVillager: undefined,
+    mineFloor: 0,
+    questVisibility: { ["prerequisite" as QuestId]: "unavailable" },
+    reachedSeason: "spring",
+    renown: 0,
+    showSpoilers: false,
+    skillLevels: {},
+    unlockedPerks: new Set(),
+    ...overrides,
+  },
+  worldState: { season, weather: "calm" },
+});
 
 const row = (id: string, ctx: ProgressContext) =>
   projectQuests(ctx).rows.find((quest) => quest.id === id);
@@ -93,6 +93,7 @@ describe("quest start availability", () => {
       questVisibility: { ["prerequisite" as QuestId]: "completed" as const },
       skillLevels: { ["fishing" as SkillId]: 2 },
     };
+
     expect(row("progression", context())?.doable).toBe(false);
     expect(row("progression", context("spring", unlocked))?.doable).toBe(true);
     expect(row("progression", context("spring", { ...unlocked, mineFloor: 39 }))?.doable).toBe(
@@ -116,10 +117,10 @@ describe("quest start availability", () => {
   });
 
   it("uses recorded acquisition history independently of today's sources", () => {
+    const holding = context("summer", {}, { almanac: new Set(["lilac" as ItemId]) });
+
     expect(row("acquired", context())?.doable).toBe(false);
-    expect(
-      row("acquired", context("summer", {}, { almanac: new Set(["lilac" as ItemId]) }))?.doable,
-    ).toBe(true);
+    expect(row("acquired", holding)?.doable).toBe(true);
   });
 
   it("does not reapply a posting season to an obtained or completed quest", () => {

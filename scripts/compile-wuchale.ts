@@ -1,7 +1,7 @@
 import "#scripts/lib/require-pinned-node";
-
 import { fileURLToPath } from "node:url";
-import { getConfig, Hub } from "wuchale";
+
+import { Hub, getConfig } from "wuchale";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const config = await getConfig(fileURLToPath(new URL("../wuchale.config.ts", import.meta.url)));

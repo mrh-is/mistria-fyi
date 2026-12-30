@@ -1,16 +1,16 @@
-import { getName, nameCollator } from "#lib/data/names.js";
-import { CATEGORIES, CATEGORY_KEYS } from "#lib/engine/categories.js";
-import { inLocale } from "#lib/i18n/locale-runtime.js";
-
-import type { CategoryKey } from "#lib/engine/categories.js";
-import type { LocaleCode } from "#lib/types/locale.js";
 import type { Path } from "$app/types";
 
-export interface CategoryInfo {
-  color: string;
-  description: string;
-  href: Path;
-  name: string;
+import { getName, nameCollator } from "#lib/data/names.js";
+import { CATEGORIES, CATEGORY_KEYS } from "#lib/engine/categories.js";
+import type { CategoryKey } from "#lib/engine/categories.js";
+import { inLocale } from "#lib/i18n/locale-runtime.js";
+import type { LocaleCode } from "#lib/types/locale.js";
+
+interface CategoryInfo {
+  readonly color: string;
+  readonly description: string;
+  readonly href: Path;
+  readonly name: string;
 }
 
 /**
@@ -45,43 +45,43 @@ const CATEGORY_DESCRIPTIONS: Record<CategoryKey, (locale: LocaleCode) => string>
 };
 
 /** A category's color as a CSS `var()` reference; the one lookup that needs no locale. */
-export function categoryColor<Key extends CategoryKey>(key: Key): `var(--color-category-${Key})` {
-  return `var(--color-category-${key})`;
-}
+const categoryColor = <Key extends CategoryKey>(key: Key): `var(--color-category-${Key})` =>
+  `var(--color-category-${key})`;
 
 /** Lookup a single category by key. */
-export function categoryForKey(key: CategoryKey, locale: LocaleCode): CategoryInfo {
-  return inLocale(locale, () => ({
+const categoryForKey = (key: CategoryKey, locale: LocaleCode): CategoryInfo =>
+  inLocale(locale, () => ({
     color: categoryColor(key),
     description: CATEGORY_DESCRIPTIONS[key](locale),
     href: CATEGORIES[key].route,
     name: CATEGORY_NAMES[key](locale),
   }));
-}
 
 /** Look up a category key from its public route. */
-export function categoryKeyForPathname(pathname: string): CategoryKey | undefined {
-  return CATEGORY_KEYS.find((key) => `/${CATEGORIES[key].route}` === pathname);
-}
+const categoryKeyForPathname = (pathname: string): CategoryKey | undefined =>
+  CATEGORY_KEYS.find((key) => `/${CATEGORIES[key].route}` === pathname);
 
 /** Display name for a category, or the raw key when it isn't a known category. */
-export function categoryNameForKey(key: string, locale: LocaleCode): string {
-  return isCategoryKey(key) ? inLocale(locale, () => CATEGORY_NAMES[key](locale)) : key;
-}
+const categoryNameForKey = (key: string, locale: LocaleCode): string =>
+  isCategoryKey(key) ? inLocale(locale, () => CATEGORY_NAMES[key](locale)) : key;
 
-export function sortCategoryKeysByName(
-  keys: readonly CategoryKey[],
-  locale: LocaleCode,
-): CategoryKey[] {
-  return [...keys].toSorted((left, right) => {
+const sortCategoryKeysByName = (keys: readonly CategoryKey[], locale: LocaleCode): CategoryKey[] =>
+  [...keys].toSorted((left, right) => {
     const nameOrder = nameCollator(locale).compare(
       categoryNameForKey(left, locale),
       categoryNameForKey(right, locale),
     );
     return nameOrder === 0 ? left.localeCompare(right) : nameOrder;
   });
-}
 
-function isCategoryKey(key: string): key is CategoryKey {
-  return (CATEGORY_KEYS as readonly string[]).includes(key);
-}
+const isCategoryKey = (key: string): key is CategoryKey =>
+  (CATEGORY_KEYS as readonly string[]).includes(key);
+
+export {
+  categoryColor,
+  categoryForKey,
+  categoryKeyForPathname,
+  categoryNameForKey,
+  sortCategoryKeysByName,
+};
+export type { CategoryInfo };

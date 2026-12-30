@@ -3,13 +3,12 @@
   import { sourceFilterLabel } from "#lib/data/source-filters.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { buildLocationNames, buildWaterNames } from "#lib/sources/source-names.js";
+  import type { Source } from "#lib/types/acquisition.js";
+  import type { LocaleCode } from "#lib/types/locale.js";
   import { formatNumber } from "#lib/utils/format.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
 
   import { projectHomePlaces } from "./home-places.js";
-
-  import type { Source } from "#lib/types/acquisition.js";
-  import type { LocaleCode } from "#lib/types/locale.js";
 
   let {
     locale,
@@ -31,69 +30,98 @@
   let waters: Record<string, string> = $derived(buildWaterNames(locale));
   let stationNames: Record<string, string> = $derived(getNameTable("items", locale));
 
-  function requiredName(names: Record<string, string>, id: string, type: Source["type"]): string {
+  const requiredName = (
+    names: Record<string, string>,
+    id: string,
+    type: Source["type"],
+  ): string => {
     const name = names[id];
-    if (!name) throw new Error(`No Home place name for ${type} ID ${id} in ${locale}`);
+    if (!name) {
+      throw new Error(`No Home place name for ${type} ID ${id} in ${locale}`);
+    }
     return name;
+  };
+
+  interface PlaceLabel {
+    kind: string;
+    name: string;
   }
 
-  function placeLabel(source: Source | undefined): { kind: string; name: string } {
-    if (!source) return { kind: "Quests", name: "Available quests" };
+  const gatheringLabel = (
+    source: Extract<Source, { type: "artifact_dig" | "bug_catch" | "forage" }>,
+  ): PlaceLabel => {
+    const names = { artifact_dig: "Dig sites", bug_catch: "Bug catching", forage: "Foraging" };
+    return {
+      kind: sourceFilterLabel("gathering", locale),
+      name: source.locationIds
+        ? requiredName(locations, source.locationIds[0], source.type)
+        : names[source.type],
+    };
+  };
+
+  const waterLabel = (source: Extract<Source, { type: "dive" | "fish" }>): PlaceLabel => {
+    const kind = source.type === "dive" ? "Diving" : sourceFilterLabel("fishing", locale);
+    return {
+      kind,
+      name: source.waterTypes ? requiredName(waters, source.waterTypes[0], source.type) : kind,
+    };
+  };
+
+  const minesLabel = (
+    source: Extract<Source, { type: "mine_fish" | "mine" | "mines_dig_site" }>,
+  ): PlaceLabel => ({
+    kind: sourceFilterLabel("mines", locale),
+    name:
+      source.biomeId === undefined
+        ? sourceFilterLabel("fishing", locale)
+        : getName("mines", source.biomeId, locale),
+  });
+
+  const sourceLabel = (source: Source): PlaceLabel => {
     switch (source.type) {
       case "festival":
-      case "festival_activity":
+      case "festival_activity": {
         return {
           kind: sourceFilterLabel("festivals", locale),
           name: getName("festivals", source.festivalId, locale),
         };
+      }
       case "scroll_bundle":
       case "store":
-      case "upgrade":
+      case "upgrade": {
         return {
           kind: sourceFilterLabel("stores", locale),
           name: getName("stores", source.storeId, locale),
         };
+      }
       case "artifact_dig":
       case "bug_catch":
       case "forage": {
-        const names = { artifact_dig: "Dig sites", bug_catch: "Bug catching", forage: "Foraging" };
-        return {
-          kind: sourceFilterLabel("gathering", locale),
-          name: source.locationIds
-            ? requiredName(locations, source.locationIds[0], source.type)
-            : names[source.type],
-        };
+        return gatheringLabel(source);
       }
       case "dive":
       case "fish": {
-        const kind = source.type === "dive" ? "Diving" : sourceFilterLabel("fishing", locale);
-        return {
-          kind,
-          name: source.waterTypes ? requiredName(waters, source.waterTypes[0], source.type) : kind,
-        };
+        return waterLabel(source);
       }
       case "mine":
-      case "mines_dig_site":
-        return {
-          kind: sourceFilterLabel("mines", locale),
-          name: getName("mines", source.biomeId, locale),
-        };
       case "mine_fish":
-        return {
-          kind: sourceFilterLabel("mines", locale),
-          name: source.biomeId
-            ? getName("mines", source.biomeId, locale)
-            : sourceFilterLabel("fishing", locale),
-        };
-      case "station":
+      case "mines_dig_site": {
+        return minesLabel(source);
+      }
+      case "station": {
         return {
           kind: sourceFilterLabel("crafting", locale),
           name: requiredName(stationNames, source.stationId, source.type),
         };
-      default:
+      }
+      default: {
         throw new Error(`Unexpected Home place source type: ${source.type}`);
+      }
     }
-  }
+  };
+
+  const placeLabel = (source: Source | undefined): PlaceLabel =>
+    source ? sourceLabel(source) : { kind: "Quests", name: "Available quests" };
 </script>
 
 <section aria-labelledby="places-heading">
@@ -114,12 +142,14 @@
   {#if places.length > 0}
     <ol class="places">
       {#each places.slice(0, 8) as { id, source, count } (id)}
-        {@const { name, kind } = placeLabel(source)}
+        {const { name, kind } = $derived(placeLabel(source))}
         <li>
           <a
-            href={source
-              ? `${everything}?group=source#${id}`
-              : `${everything}?group=category#category-quests`}
+            href={
+              source
+                ? `${everything}?group=source#${id}`
+                : `${everything}?group=category#category-quests`
+            }
           >
             <span>
               <span>{name}</span>

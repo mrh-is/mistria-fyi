@@ -8,16 +8,20 @@ describe("data effects", () => {
     const events: string[] = [];
 
     const completed = openThenScroll(
-      () => events.push("open"),
-      () => events.push("scroll"),
+      () => {
+        events.push("open");
+      },
+      () => {
+        events.push("scroll");
+      },
       () => settled,
     );
 
-    expect(events).toEqual(["open"]);
+    expect(events).toStrictEqual(["open"]);
 
     release(undefined);
     await completed;
 
-    expect(events).toEqual(["open", "scroll"]);
+    expect(events).toStrictEqual(["open", "scroll"]);
   });
 });

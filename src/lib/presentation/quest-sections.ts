@@ -1,20 +1,20 @@
 import { trackerData } from "#lib/data/index.js";
 import { getName, nameCollator } from "#lib/data/names.js";
-import { getCravingQuest, PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
+import { PREGNANCY_QUEST_IDS, getCravingQuest } from "#lib/engine/craving-quest.js";
 import { questSources } from "#lib/engine/projections/quests.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-import { displayQuestName } from "#lib/utils/en-grammar.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { QuestId, QuestType, VillagerId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { displayQuestName } from "#lib/utils/en-grammar.js";
+import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 /** The quests page's section order. */
-export const QUEST_TYPE_ORDER: readonly QuestType[] = [
+const QUEST_TYPE_ORDER: readonly QuestType[] = [
   "story",
   "heart",
   "fetch",
@@ -24,43 +24,44 @@ export const QUEST_TYPE_ORDER: readonly QuestType[] = [
 ];
 
 /** The synthetic craving row's key before marriage, when no pregnancy quest backs it. */
-export const CRAVING_PLACEHOLDER_ID = "craving_synthetic" as QuestId;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a row key that no quest uses, typed as the quest IDs it sits beside
+const CRAVING_PLACEHOLDER_ID = "craving_synthetic" as QuestId;
 
 /** One quest from tracker data. Its state comes from the store at render time. */
-export interface QuestEntryRow {
-  displayName: string;
-  id: QuestId;
-  kind: "quest";
-  sources: Source[];
-  subtitle?: string;
-  visibility?: VisibilityCondition;
+interface QuestEntryRow {
+  readonly displayName: string;
+  readonly id: QuestId;
+  readonly kind: "quest";
+  readonly sources: readonly Source[];
+  readonly subtitle?: string;
+  readonly visibility?: VisibilityCondition;
 }
 
 /** The craving quest, standing in for the spouse's pregnancy quest. */
-export interface CravingQuestRow {
-  completed: boolean;
-  displayName: string;
+interface CravingQuestRow {
+  readonly completed: boolean;
+  readonly displayName: string;
   /** The row's key: the spouse's pregnancy quest, or `CRAVING_PLACEHOLDER_ID` before marriage. */
-  id: QuestId;
-  kind: "craving";
+  readonly id: QuestId;
+  readonly kind: "craving";
   /** The pregnancy quest the row toggles; absent before marriage, when the row is inert. */
-  questId?: QuestId;
-  subtitle?: string;
-  villagerId?: VillagerId;
+  readonly questId?: QuestId;
+  readonly subtitle?: string;
+  readonly villagerId?: VillagerId;
 }
 
-export type QuestRow = CravingQuestRow | QuestEntryRow;
+type QuestRow = CravingQuestRow | QuestEntryRow;
 
-export interface QuestSection {
-  questType: QuestType;
-  rows: QuestRow[];
+interface QuestSection {
+  readonly questType: QuestType;
+  readonly rows: readonly QuestRow[];
 }
 
 /** Sort keys that the section comparator reads but that the rendered rows don't need. */
 interface SortableRow {
-  heartLevel?: number;
-  row: QuestRow;
-  villager?: VillagerId;
+  readonly heartLevel?: number;
+  readonly row: CravingQuestRow | Stateful<QuestEntryRow>;
+  readonly villager?: VillagerId;
 }
 
 /**
@@ -68,74 +69,83 @@ interface SortableRow {
  * their own; the craving row stands in for them at the end of the heart section, and it drops out
  * when it doesn't apply. Sections with no rows are omitted.
  */
-export function buildQuestSections(
-  completed: DeepReadonly<ProgressState>,
-  locale: LocaleCode,
-): QuestSection[] {
-  const sections: QuestSection[] = [];
-  for (const questType of QUEST_TYPE_ORDER) {
-    const sortable = recordEntries(trackerData.quests[questType])
-      .filter(([id]) => !PREGNANCY_QUEST_IDS.has(id))
-      .map(([id]) => questRow(questType, id, locale));
-    if (questType === "heart") {
-      const craving = inLocale(locale, () => cravingRow(completed, locale));
-      if (craving) sortable.push(craving);
-    }
-    if (sortable.length === 0) continue;
+const buildQuestSections = (completed: ProgressState, locale: LocaleCode): QuestSection[] =>
+  QUEST_TYPE_ORDER.map((questType) => ({
+    questType,
+    rows: sectionRows(questType, completed, locale),
+  })).filter(({ rows }) => rows.length > 0);
 
-    sortable.sort(comparator(questType, locale));
-    const duplicateNames = findDuplicateNames(sortable.map(({ row }) => row.displayName));
-    const rows = sortable.map(({ row, villager }) =>
-      row.kind === "quest"
-        ? {
-            ...row,
-            subtitle: inLocale(locale, () =>
-              questSubtitle(row, villager, questType, duplicateNames, locale),
-            ),
-          }
-        : row,
-    );
-    sections.push({ questType, rows });
-  }
-  return sections;
-}
-
-function comparator(
+/** One section's rows, sorted & labeled. */
+const sectionRows = (
   questType: QuestType,
+  completed: ProgressState,
   locale: LocaleCode,
-): (a: SortableRow, b: SortableRow) => number {
-  const chainOrder = trackerData.questOrder[questType];
+): QuestRow[] => {
+  const quests = recordEntries(trackerData.quests[questType])
+    .filter(([id]) => !PREGNANCY_QUEST_IDS.has(id))
+    .map(([id]) => questRow(questType, id, locale));
+  const craving =
+    questType === "heart" ? inLocale(locale, () => cravingRow(completed, locale)) : undefined;
+  const sortable = [...quests, ...(craving ? [craving] : [])].toSorted(
+    comparator(questType, locale),
+  );
+  const duplicateNames = findDuplicateNames(sortable.map(({ row }) => row.displayName));
+  for (const { row, villager } of sortable) {
+    if (row.kind === "quest") {
+      row.subtitle = inLocale(locale, () =>
+        questSubtitle(row, villager, { duplicateNames, locale, questType }),
+      );
+    }
+  }
+  return sortable.map(({ row }) => row);
+};
+
+type RowComparator = (left: SortableRow, right: SortableRow) => number;
+
+/** Where the game's chain puts a quest; one it doesn't list goes last. */
+const chainPosition = (chainOrder: readonly QuestId[], { row }: SortableRow): number => {
+  const index = chainOrder.indexOf(row.id);
+  return index === -1 ? chainOrder.length : index;
+};
+
+const compareVillagers = (locale: LocaleCode): RowComparator => {
   const collator = nameCollator(locale);
-  const villagerName = (villager?: VillagerId): string =>
-    villager ? getName("villagers", villager, locale) : "";
+  const villagerName = ({ villager }: SortableRow): string =>
+    villager === undefined ? "" : getName("villagers", villager, locale);
+  return (left, right) => collator.compare(villagerName(left), villagerName(right));
+};
 
-  return (a, b) => {
-    if (chainOrder) {
-      const aIdx = chainOrder.indexOf(a.row.id);
-      const bIdx = chainOrder.indexOf(b.row.id);
-      if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
-      if (aIdx !== -1) return -1;
-      if (bIdx !== -1) return 1;
-    }
-    if (questType === "heart") {
-      const aCraving = a.row.kind === "craving";
-      if (aCraving !== (b.row.kind === "craving")) return aCraving ? 1 : -1;
-      const villagerCmp = collator.compare(villagerName(a.villager), villagerName(b.villager));
-      if (villagerCmp !== 0) return villagerCmp;
-      return (a.heartLevel ?? 0) - (b.heartLevel ?? 0);
-    }
-    const nameCmp = collator.compare(a.row.displayName, b.row.displayName);
-    if (nameCmp !== 0 || questType !== "fetch") return nameCmp;
-    return collator.compare(villagerName(a.villager), villagerName(b.villager));
-  };
-}
+/** The craving last, then by villager & heart level. */
+const compareHeartQuests = (locale: LocaleCode): RowComparator => {
+  const byVillager = compareVillagers(locale);
+  return (left, right) =>
+    Number(left.row.kind === "craving") - Number(right.row.kind === "craving") ||
+    byVillager(left, right) ||
+    (left.heartLevel ?? 0) - (right.heartLevel ?? 0);
+};
 
-function cravingRow(
-  completed: DeepReadonly<ProgressState>,
-  locale: LocaleCode,
-): SortableRow | undefined {
+/** By name, & by villager as well where many quests share a name. */
+const compareNames = (questType: QuestType, locale: LocaleCode): RowComparator => {
+  const collator = nameCollator(locale);
+  const byVillager = compareVillagers(locale);
+  return (left, right) =>
+    collator.compare(left.row.displayName, right.row.displayName) ||
+    (questType === "fetch" ? byVillager(left, right) : 0);
+};
+
+const comparator = (questType: QuestType, locale: LocaleCode): RowComparator => {
+  const chainOrder = trackerData.questOrder[questType] ?? [];
+  const byDetails =
+    questType === "heart" ? compareHeartQuests(locale) : compareNames(questType, locale);
+  return (left, right) =>
+    chainPosition(chainOrder, left) - chainPosition(chainOrder, right) || byDetails(left, right);
+};
+
+const cravingRow = (completed: ProgressState, locale: LocaleCode): SortableRow | undefined => {
   const craving = getCravingQuest(completed);
-  if (!craving.applicable) return undefined;
+  if (!craving.applicable) {
+    return undefined;
+  }
   return {
     heartLevel: 99,
     row: {
@@ -145,22 +155,24 @@ function cravingRow(
       kind: "craving",
       questId: craving.questId,
       subtitle:
-        craving.questId && craving.villagerId
+        craving.questId !== undefined && craving.villagerId !== undefined
           ? getName("villagers", craving.villagerId, locale)
           : undefined,
       villagerId: craving.villagerId,
     },
     villager: craving.villagerId,
   };
-}
+};
 
-function findDuplicateNames(names: string[]): Set<string> {
+const findDuplicateNames = (names: readonly string[]): Set<string> => {
   const counts = new Map<string, number>();
-  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  for (const name of names) {
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
   return new Set([...counts].filter(([, count]) => count > 1).map(([name]) => name));
-}
+};
 
-function questRow(questType: QuestType, id: QuestId, locale: LocaleCode): SortableRow {
+const questRow = (questType: QuestType, id: QuestId, locale: LocaleCode): SortableRow => {
   const base = {
     id,
     kind: "quest" as const,
@@ -184,31 +196,42 @@ function questRow(questType: QuestType, id: QuestId, locale: LocaleCode): Sortab
     };
   }
   return { row: { ...base, displayName } };
+};
+
+interface QuestSubtitleContext {
+  readonly duplicateNames: ReadonlySet<string>;
+  readonly locale: LocaleCode;
+  readonly questType: QuestType;
 }
 
 /**
  * Fetch & heart quests name their Villager; so does any quest whose name repeats within its
  * section, with the reward recipe added when that alone doesn't tell the rows apart.
  */
-function questSubtitle(
+const questSubtitle = (
   row: QuestEntryRow,
   villager: undefined | VillagerId,
-  questType: QuestType,
-  duplicateNames: Set<string>,
-  locale: LocaleCode,
-): string | undefined {
-  if (!villager) return undefined;
+  { questType, duplicateNames, locale }: QuestSubtitleContext,
+): string | undefined => {
+  if (villager === undefined) {
+    return undefined;
+  }
   const duplicated = duplicateNames.has(row.displayName);
-  if (questType !== "fetch" && questType !== "heart" && !duplicated) return undefined;
+  if (questType !== "fetch" && questType !== "heart" && !duplicated) {
+    return undefined;
+  }
   const villagerName = getName("villagers", villager, locale);
   const rewardRecipeName =
     questType === "fetch" ? fetchRewardRecipeName(row.id, locale) : undefined;
-  return duplicated && rewardRecipeName
+  return duplicated && hasText(rewardRecipeName)
     ? /* @wc-include */ `${villagerName} · ${rewardRecipeName}`
     : villagerName;
-}
+};
 
-function fetchRewardRecipeName(id: QuestId, locale: LocaleCode): string | undefined {
+const fetchRewardRecipeName = (id: QuestId, locale: LocaleCode): string | undefined => {
   const { rewardRecipeId } = trackerData.quests.fetch[id];
-  return rewardRecipeId ? getName("recipes", rewardRecipeId, locale) : undefined;
-}
+  return rewardRecipeId === undefined ? undefined : getName("recipes", rewardRecipeId, locale);
+};
+
+export { buildQuestSections, CRAVING_PLACEHOLDER_ID, QUEST_TYPE_ORDER };
+export type { CravingQuestRow, QuestEntryRow, QuestRow, QuestSection };

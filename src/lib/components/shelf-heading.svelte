@@ -1,14 +1,18 @@
+<script lang="ts" module>
+  /** `h2` through `h4`; the page's own title is the `h1`. */
+  export type HeadingLevel = 2 | 3 | 4;
+</script>
+
 <script lang="ts">
+  import { page } from "$app/state";
   import IconInfoCircle from "@tabler/icons-svelte-runes/icons/info-circle";
 
   import { Icon } from "#lib/components/icon/index.js";
   import ShelfExplainer from "#lib/components/shelf-explainer.svelte";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
 
   /**
    * A shelf's name. Given `onToggle` it's the disclosure of a fold; without it, a plain heading, as
@@ -31,7 +35,7 @@
     expanded?: boolean;
     /** Offers the explainer. Folds inside a section leave it to the page's own headings. */
     explains?: boolean;
-    level?: 2 | 3 | 4;
+    level?: HeadingLevel;
     matchCount?: number;
     /** Text in the count's place, such as the running head's “11 sections”. */
     note?: string;
@@ -70,7 +74,7 @@
     {/if}
   </svelte:element>
   {#if matchCount !== undefined}
-    {@const countLabel = formatNumber(matchCount, page.data.locale)}
+    {const countLabel = $derived(formatNumber(matchCount, page.data.locale))}
     <span class="shelf-heading__count">
       {plural(matchCount, [`${countLabel} match`, `${countLabel} matches`])}
     </span>
@@ -85,8 +89,10 @@
       class="shelf-heading__info"
       type="button"
       aria-label={`About the ${label} shelf`}
-      onclick={() => (explainerOpen = true)}><IconInfoCircle class="size-3.5" /></button
+      onclick={() => (explainerOpen = true)}
     >
+      <IconInfoCircle class="size-3.5" />
+    </button>
   {/if}
 </div>
 

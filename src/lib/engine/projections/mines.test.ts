@@ -4,31 +4,30 @@ import { trackerData } from "#lib/data/index.js";
 import { mineFloorProgress, sealsBefore } from "#lib/engine/projections/mines.js";
 import { progressShelf } from "#lib/engine/shelves.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-
 import type { QuestId } from "#lib/types/tracker-data.js";
 import type { QuestState } from "#lib/types/user-progress.js";
 
 const MAX_FLOOR = 100;
 
-function sealQuest(id: string): QuestId {
+const sealQuest = (id: string): QuestId => {
   const seal = trackerData.mines.seals.find((candidate) => candidate.id === id);
-  if (!seal) throw new Error(`No seal ${id}`);
+  if (!seal) {
+    throw new Error(`No seal ${id}`);
+  }
   return seal.questId;
-}
+};
 
-function floors(mineFloor: number, ...brokenSeals: string[]) {
+const floors = (mineFloor: number, ...brokenSeals: string[]) => {
   const questStates: Partial<Record<QuestId, QuestState>> = Object.fromEntries(
     brokenSeals.map((id) => [sealQuest(id), "completed"]),
   );
   return mineFloorProgress({ ...makeCompletedState(), mineFloor, questStates });
-}
+};
 
-function quest(id: string) {
-  return { type: "questCompleted", questId: sealQuest(id) };
-}
+const quest = (id: string) => ({ questId: sealQuest(id), type: "questCompleted" });
 
-function before(mineFloor: number, target: number, ...brokenSeals: string[]) {
-  return sealsBefore(
+const before = (mineFloor: number, target: number, ...brokenSeals: string[]) =>
+  sealsBefore(
     {
       ...makeCompletedState(),
       mineFloor,
@@ -36,11 +35,10 @@ function before(mineFloor: number, target: number, ...brokenSeals: string[]) {
     },
     target,
   );
-}
 
-describe("sealsBefore", () => {
+describe(sealsBefore, () => {
   it("asks for the seal's quest when the next floor is past it", () => {
-    expect(before(20, 21)).toEqual(quest("water"));
+    expect(before(20, 21)).toStrictEqual(quest("water"));
   });
 
   it("lets a player walk up to a seal, and past a broken one", () => {
@@ -54,20 +52,21 @@ describe("sealsBefore", () => {
   });
 
   it("asks for every seal a jump crosses", () => {
-    expect(before(5, 50)).toEqual({
-      type: "and",
+    expect(before(5, 50)).toStrictEqual({
       conditions: [quest("water"), quest("earth")],
+      type: "and",
     });
   });
 });
 
-describe("mineFloorProgress", () => {
+describe(mineFloorProgress, () => {
   it("counts floors down to the first seal as doable", () => {
     expect(floors(5)).toMatchObject({ completed: 5, todo: 15, total: MAX_FLOOR, waiting: 80 });
   });
 
   it("has no doable floors for a player at an unbroken seal", () => {
     const progress = floors(20);
+
     expect(progress).toMatchObject({ todo: 0, waiting: 80 });
     expect(progressShelf(progress)).toBe("notNow");
   });
@@ -87,6 +86,7 @@ describe("mineFloorProgress", () => {
 
   it("has nothing left at the last floor", () => {
     const progress = floors(MAX_FLOOR);
+
     expect(progress).toMatchObject({ completed: MAX_FLOOR, todo: 0, waiting: 0 });
     expect(progressShelf(progress)).toBe("completed");
   });
@@ -94,6 +94,7 @@ describe("mineFloorProgress", () => {
   it("keeps every floor in the total", () => {
     for (const mineFloor of [0, 19, 20, 21, 80, 99]) {
       const { completed, todo, total, waiting } = floors(mineFloor);
+
       expect(completed + todo + waiting).toBe(total);
     }
   });

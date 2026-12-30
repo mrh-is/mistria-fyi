@@ -6,9 +6,8 @@
   import { MediaQuery } from "svelte/reactivity";
 
   import RenownPole from "#lib/components/renown-pole.svelte";
-  import { itemSpriteUrl } from "#lib/sprites/sprite-url.js";
-
   import type { RenownRewardDisplay } from "#lib/presentation/renown-rewards-messages.js";
+  import { itemSpriteUrl } from "#lib/sprites/sprite-url.js";
   import type { LocaleCode } from "#lib/types/locale.js";
 
   let {
@@ -23,12 +22,14 @@
 
   const phone = new MediaQuery("max-width: 47.99rem", false);
   const id = $props.id();
+  const RANK_LEVELS = 10;
+  const PHONE_COLUMNS = RANK_LEVELS / 2;
   let mounted = $state(false);
-  let columns = $derived(mounted && phone.current ? 5 : 10);
+  let columns = $derived(mounted && phone.current ? PHONE_COLUMNS : RANK_LEVELS);
   let selected = $state(1);
   let reward = $derived(rewards[selected - 1]);
   let rows = $derived(
-    Array.from({ length: Math.ceil(rewards.length / columns) }, (_, index) => {
+    Array.from({ length: Math.ceil(rewards.length / columns) }, (_value, index) => {
       const start = index * columns;
       return rewards.slice(start, start + columns);
     }).toReversed(),
@@ -39,7 +40,7 @@
     mounted = true;
   });
 
-  async function move(event: KeyboardEvent, current: number): Promise<void> {
+  const destination = (event: KeyboardEvent, current: number): number | undefined => {
     const first = Math.floor((current - 1) / columns) * columns + 1;
     const last = Math.min(first + columns - 1, rewards.length);
     const top = rows[0]?.[0].level ?? 1;
@@ -51,14 +52,22 @@
       End: event.ctrlKey ? Math.min(columns, rewards.length) : last,
       Home: event.ctrlKey ? top : first,
     };
-    const next = destinations[event.key];
-    if (typeof next !== "number" || event.altKey || event.metaKey) return;
+    return event.altKey || event.metaKey ? undefined : destinations[event.key];
+  };
+
+  const move = async (event: KeyboardEvent, current: number): Promise<void> => {
+    const next = destination(event, current);
+    if (next === undefined) {
+      return;
+    }
     event.preventDefault();
-    if (next === current || next < 1 || next > rewards.length) return;
+    if (next === current || next < 1 || next > rewards.length) {
+      return;
+    }
     selected = next;
     await tick();
-    document.getElementById(`${id}-reward-${next}`)?.focus();
-  }
+    document.querySelector<HTMLElement>(`#${CSS.escape(`${id}-reward-${next}`)}`)?.focus();
+  };
 </script>
 
 <div class="reward-sheet">

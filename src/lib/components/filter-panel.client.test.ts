@@ -1,89 +1,127 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import FilterPanel from "#lib/components/filter-panel.svelte";
 import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
+import type { SourceFilter, SourceFilterId } from "#lib/data/source-filters.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
-import type { SourceFilter, SourceFilterId } from "#lib/data/source-filters.js";
-
-function sourceFilter(id: SourceFilterId): SourceFilter {
+const sourceFilter = (id: SourceFilterId): SourceFilter => {
   const filter = SOURCE_FILTERS.find((candidate) => candidate.id === id);
-  if (!filter) throw new Error(`Missing source filter: ${id}`);
+  if (!filter) {
+    throw new Error(`Missing source filter: ${id}`);
+  }
   return filter;
-}
+};
 
 const gatheringFilter = sourceFilter("gathering");
 const storesFilter = sourceFilter("stores");
 
-function emulatePhone(): void {
+const emulatePhone = (): void => {
   vi.spyOn(globalThis, "matchMedia").mockImplementation(
     (query: string) =>
       ({
-        addEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
+        addEventListener: vi.fn<() => void>(),
+        dispatchEvent: vi.fn<() => void>(),
         matches: true,
         media: query,
         onchange: null,
-        removeEventListener: vi.fn(),
+        removeEventListener: vi.fn<() => void>(),
       }) as unknown as MediaQueryList,
   );
-}
+};
 
-describe("FilterPanel interactions", () => {
+const unobtainable = (): HTMLElement | null =>
+  screen.queryByRole("switch", { name: "Unobtainable" });
+
+/** Renders the panel offering the source filters, in the order given. */
+const renderSources = (...filters: SourceFilter[]): void => {
+  toolbarState.registerSourceFilters("test", filters);
+  render(FilterPanel);
+};
+
+const sourceSwitches = (gathering: string, stores: string) => ({
+  gathering: screen.getByRole("switch", { name: gathering }),
+  stores: screen.getByRole("switch", { name: stores }),
+});
+
+const sourceTypesButton = (): HTMLElement => screen.getByRole("button", { name: /^Source types/u });
+
+/** The body the button folds away. */
+const foldedBy = (button: HTMLElement): Element | null =>
+  document.querySelector(`#${button.getAttribute("aria-controls")}`);
+
+const collapsedText = (element: HTMLElement): string =>
+  element.textContent.replaceAll(/\s+/gu, " ").trim();
+
+describe("filterPanel interactions", () => {
   it("offers the unobtainable filter only while the almanac is mounted", async () => {
     render(FilterPanel);
-    expect(screen.queryByRole("switch", { name: "Unobtainable" })).toBeNull();
+
+    expect(unobtainable()).toBeNull();
+
     toolbarState.registerSourceFilters("almanac", []);
     await tick();
-    const toggle = screen.getByRole("switch", { name: "Unobtainable" });
-    await fireEvent.click(toggle);
-    expect(toolbarState.showUnobtainable).toBe(true);
-    await fireEvent.click(toggle);
-    expect(toolbarState.showUnobtainable).toBe(false);
+
+    expect(unobtainable()).toBeInTheDocument();
+
     toolbarState.unregisterSourceFilters("almanac");
     await tick();
-    expect(screen.queryByRole("switch", { name: "Unobtainable" })).toBeNull();
+
+    expect(unobtainable()).toBeNull();
+  });
+
+  it("toggles the unobtainable filter", async () => {
+    toolbarState.registerSourceFilters("almanac", []);
+    render(FilterPanel);
+    const toggle = screen.getByRole("switch", { name: "Unobtainable" });
+    await fireEvent.click(toggle);
+
+    expect(toolbarState.showUnobtainable).toBe(true);
+
+    await fireEvent.click(toggle);
+
+    expect(toolbarState.showUnobtainable).toBe(false);
+  });
+
+  it("starts with every source group on", () => {
+    renderSources(gatheringFilter, storesFilter);
+    const { gathering, stores } = sourceSwitches("Gathering", "Stores");
+
+    expect(gathering).toBeChecked();
+    expect(stores).toBeChecked();
+    expect(toolbarState.isSourceFilterNarrowing).toBe(false);
   });
 
   it("toggles source groups and reflects the pressed state", async () => {
-    toolbarState.registerSourceFilters("test", [gatheringFilter, storesFilter]);
-    render(FilterPanel);
-
-    const gathering = screen.getByRole("switch", { name: "Gathering" });
-    const stores = screen.getByRole("switch", { name: "Stores" });
-    expect(gathering).toHaveAttribute("aria-checked", "true");
-    expect(stores).toHaveAttribute("aria-checked", "true");
-    expect(toolbarState.isSourceFilterNarrowing).toBe(false);
-
+    renderSources(gatheringFilter, storesFilter);
+    const { gathering, stores } = sourceSwitches("Gathering", "Stores");
     await fireEvent.click(gathering);
 
-    expect(gathering).toHaveAttribute("aria-checked", "false");
-    expect(stores).toHaveAttribute("aria-checked", "true");
+    expect(gathering).not.toBeChecked();
+    expect(stores).toBeChecked();
     expect(toolbarState.isSourceFilterNarrowing).toBe(true);
 
     await fireEvent.click(gathering);
-    expect(gathering).toHaveAttribute("aria-checked", "true");
+
+    expect(gathering).toBeChecked();
     expect(toolbarState.isSourceFilterNarrowing).toBe(false);
   });
 
   it("labels source groups in the page locale and keys their state on IDs", async () => {
-    pageStub.data = { locale: "ja" };
-    toolbarState.registerSourceFilters("test", [gatheringFilter, storesFilter]);
-    render(FilterPanel);
+    pageStub.data = { ...pageStub.data, locale: "ja" };
+    renderSources(gatheringFilter, storesFilter);
+    const { gathering, stores } = sourceSwitches("採集", "ショップ");
+    await fireEvent.click(gathering);
 
-    const gathering = screen.getByRole("switch", { name: "採集" });
-    const stores = screen.getByRole("switch", { name: "ショップ" });
-    expect(gathering).toHaveAttribute("aria-checked", "true");
-    expect(stores).toHaveAttribute("aria-checked", "true");
+    expect(gathering).not.toBeChecked();
+    expect(stores).toBeChecked();
+    expect([...toolbarState.enabledSourceFilterIds]).toStrictEqual(["stores"]);
 
     await fireEvent.click(gathering);
-    expect(gathering).toHaveAttribute("aria-checked", "false");
-    expect([...toolbarState.enabledSourceFilterIds]).toEqual(["stores"]);
 
-    await fireEvent.click(gathering);
     expect(toolbarState.enabledSourceFilterIds.has("gathering")).toBe(true);
   });
 
@@ -94,6 +132,7 @@ describe("FilterPanel interactions", () => {
     await fireEvent.click(screen.getByRole("button", { name: "About source types" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Source types" });
+
     expect(within(dialog).getByText("Gathering")).toBeInTheDocument();
     expect(
       within(dialog).getByText("Foraging, Bug catching, Artifact digs, and Equipment"),
@@ -107,68 +146,11 @@ describe("FilterPanel interactions", () => {
   });
 
   it("keeps every section expanded without a disclosure control on wide screens", () => {
-    toolbarState.registerSourceFilters("test", [gatheringFilter, storesFilter]);
-    render(FilterPanel);
+    renderSources(gatheringFilter, storesFilter);
 
     expect(screen.getByRole("heading", { name: "Source types" })).toBeInTheDocument();
     expect(document.querySelector("[aria-expanded]")).toBeNull();
     expect(screen.getByRole("switch", { name: "Gathering" })).toBeVisible();
-  });
-
-  it("collapses source types into a summarized disclosure on phones", async () => {
-    emulatePhone();
-    toolbarState.registerSourceFilters("test", [gatheringFilter, storesFilter]);
-    render(FilterPanel);
-
-    const sourceTypes = screen.getByRole("button", { name: /^Source types/ });
-    expect(sourceTypes).toHaveAttribute("aria-expanded", "false");
-    expect(sourceTypes).toHaveTextContent("Source types All types");
-
-    const body = document.getElementById(sourceTypes.getAttribute("aria-controls") ?? "");
-    // A collapsed body is inert at once & hidden by CSS once its closing transition ends.
-    expect(body).toHaveAttribute("inert");
-    expect(screen.queryByRole("button", { name: "About source types" })).toBeNull();
-
-    await fireEvent.click(sourceTypes);
-    expect(sourceTypes).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: "About source types" })).toBeVisible();
-    // The summary stays mounted to fade out; CSS hides it, & drops it from the name, once faded.
-    const summary = sourceTypes.querySelector(".disclosure__summary");
-    expect(summary).toHaveClass("disclosure__summary--hidden");
-    expect(body).not.toHaveAttribute("inert");
-    await fireEvent.click(screen.getByRole("switch", { name: "Gathering" }));
-
-    await fireEvent.click(sourceTypes);
-    expect(sourceTypes).toHaveAttribute("aria-expanded", "false");
-    expect(sourceTypes).toHaveTextContent("Source types Only stores");
-    expect(summary).not.toHaveClass("disclosure__summary--hidden");
-    expect(body).toHaveAttribute("inert");
-  });
-
-  it("lists up to three enabled source types, then counts them", () => {
-    emulatePhone();
-    const ids: SourceFilterId[] = ["chests", "fishing", "gathering", "museum", "stores"];
-    toolbarState.registerSourceFilters(
-      "test",
-      ids.map((id) => sourceFilter(id)),
-    );
-    render(FilterPanel);
-    const sourceTypes = screen.getByRole("button", { name: /^Source types/ });
-    expect(sourceTypes).toHaveTextContent("Source types All types");
-
-    const summaries: string[] = [];
-    for (const id of ids) {
-      toolbarState.toggleSourceFilter(sourceFilter(id));
-      flushSync();
-      summaries.push(sourceTypes.textContent.replaceAll(/\s+/g, " ").trim());
-    }
-    expect(summaries).toEqual([
-      "Source types 4 of 5",
-      "Source types Gathering, museum, & stores",
-      "Source types Museum & stores",
-      "Source types Only stores",
-      "Source types No types",
-    ]);
   });
 
   it("offers no Completed switch or availability windows", () => {
@@ -178,36 +160,108 @@ describe("FilterPanel interactions", () => {
     expect(screen.queryByRole("switch", { name: "Completed" })).toBeNull();
     expect(screen.queryByText("When to find")).toBeNull();
   });
+});
+
+describe("filterPanel on phones", () => {
+  beforeEach(() => {
+    emulatePhone();
+  });
+
+  it("collapses source types into a summarized disclosure", () => {
+    renderSources(gatheringFilter, storesFilter);
+    const sourceTypes = sourceTypesButton();
+
+    expect(sourceTypes).toHaveAttribute("aria-expanded", "false");
+    expect(sourceTypes).toHaveTextContent("Source types All types");
+    // A collapsed body is inert at once & hidden by CSS once its closing transition ends.
+    expect(foldedBy(sourceTypes)).toHaveAttribute("inert");
+    expect(screen.queryByRole("button", { name: "About source types" })).toBeNull();
+  });
+
+  it("expands source types, fading the summary out", async () => {
+    renderSources(gatheringFilter, storesFilter);
+    const sourceTypes = sourceTypesButton();
+    await fireEvent.click(sourceTypes);
+
+    expect(sourceTypes).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "About source types" })).toBeVisible();
+    // The summary stays mounted to fade out; CSS hides it, & drops it from the name, once faded.
+    expect(sourceTypes.querySelector(".disclosure__summary")).toHaveClass(
+      "disclosure__summary--hidden",
+    );
+    expect(foldedBy(sourceTypes)).not.toHaveAttribute("inert");
+  });
+
+  it("summarizes what's left on when source types collapse again", async () => {
+    renderSources(gatheringFilter, storesFilter);
+    const sourceTypes = sourceTypesButton();
+    await fireEvent.click(sourceTypes);
+    await fireEvent.click(screen.getByRole("switch", { name: "Gathering" }));
+    await fireEvent.click(sourceTypes);
+
+    expect(sourceTypes).toHaveAttribute("aria-expanded", "false");
+    expect(sourceTypes).toHaveTextContent("Source types Only stores");
+    expect(sourceTypes.querySelector(".disclosure__summary")).not.toHaveClass(
+      "disclosure__summary--hidden",
+    );
+    expect(foldedBy(sourceTypes)).toHaveAttribute("inert");
+  });
+
+  it("lists up to three enabled source types, then counts them", () => {
+    const ids: SourceFilterId[] = ["chests", "fishing", "gathering", "museum", "stores"];
+    const filters = ids.map((id) => sourceFilter(id));
+    renderSources(...filters);
+    const sourceTypes = sourceTypesButton();
+    const summaries = filters.map((filter) => {
+      toolbarState.toggleSourceFilter(filter);
+      flushSync();
+      return collapsedText(sourceTypes);
+    });
+
+    expect(summaries).toStrictEqual([
+      "Source types 4 of 5",
+      "Source types Gathering, museum, & stores",
+      "Source types Museum & stores",
+      "Source types Only stores",
+      "Source types No types",
+    ]);
+  });
 
   it("names what the show toggle leaves in view", async () => {
-    emulatePhone();
     toolbarState.registerSourceFilters("almanac", []);
     render(FilterPanel);
-    await tick();
+    const show = screen.getByRole("button", { name: /^Show/u });
 
-    const show = screen.getByRole("button", { name: /^Show/ });
     expect(show).toHaveAttribute("aria-expanded", "false");
     expect(show).toHaveTextContent("Show Obtainable");
-    expect(document.getElementById("show-filter-body")).toHaveAttribute("inert");
+    expect(document.querySelector("#show-filter-body")).toHaveAttribute("inert");
 
     toolbarState.showUnobtainable = true;
     await tick();
-    expect(show).toHaveTextContent("Show Everything");
 
+    expect(show).toHaveTextContent("Show Everything");
+  });
+
+  it("expands the show section with its switch in the saved state", async () => {
+    toolbarState.registerSourceFilters("almanac", []);
+    toolbarState.showUnobtainable = true;
+    render(FilterPanel);
+    const show = screen.getByRole("button", { name: /^Show/u });
     await fireEvent.click(show);
+
     expect(show).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("switch", { name: "Unobtainable" })).toBeChecked();
+    expect(unobtainable()).toBeChecked();
   });
 
   it("remembers expanded sections for the session across panel openings", async () => {
-    emulatePhone();
     toolbarState.registerSourceFilters("test", [gatheringFilter]);
     const first = render(FilterPanel);
-    await fireEvent.click(screen.getByRole("button", { name: /^Source types/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Source types/u }));
     first.unmount();
 
     render(FilterPanel);
-    expect(screen.getByRole("button", { name: /^Source types/ })).toHaveAttribute(
+
+    expect(screen.getByRole("button", { name: /^Source types/u })).toHaveAttribute(
       "aria-expanded",
       "true",
     );

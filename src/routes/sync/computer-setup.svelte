@@ -7,15 +7,14 @@
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { stampOf } from "#lib/sync/read-save.js";
+  import type { ReadSave } from "#lib/sync/read-save.js";
+  import type { SaveSource } from "#lib/sync/save-source.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
   import { messageParts } from "#lib/utils/message-parts.js";
 
   import CodeArea from "./code-area.svelte";
   import FindSaveStep from "./find-save-step.svelte";
   import SetupStep from "./setup-step.svelte";
-
-  import type { ReadSave } from "#lib/sync/read-save.js";
-  import type { SaveSource } from "#lib/sync/save-source.js";
 
   let { announce, linkOrigin }: { announce: (message: string) => void; linkOrigin: string } =
     $props();
@@ -24,9 +23,9 @@
 
   // A device already in the computer lane resumes at the code.
   let step = $state<Step>(userState.syncLane?.kind === "computer" ? "share" : "find");
-  let save = $state.raw<null | ReadSave>(null);
-  let source = $state.raw<null | SaveSource>(null);
-  let retryHint = $state<null | string>(null);
+  let save = $state.raw<ReadSave>();
+  let source = $state.raw<SaveSource>();
+  let retryHint = $state<string>();
   let paused = $state(false);
   let farmTitle = $state<HTMLElement>();
   let shareTitle = $state<HTMLElement>();
@@ -49,48 +48,49 @@
   );
   const fileSummary = $derived(save?.fileName);
 
-  async function focusStep(target: () => HTMLElement | undefined): Promise<void> {
+  const focusStep = async (target: () => HTMLElement | undefined): Promise<void> => {
     await tick();
     target()?.focus();
-  }
+  };
 
-  function handleRead(read: ReadSave, from: SaveSource): void {
+  const handleRead = (read: ReadSave, from: SaveSource): void => {
     save = read;
     source = from;
-    retryHint = null;
+    retryHint = undefined;
     step = "farm";
     void focusStep(() => farmTitle);
-  }
+  };
 
-  function confirmFarm(): void {
-    if (!save) return;
+  const confirmFarm = (): void => {
+    if (!save) {
+      return;
+    }
     // “Yep!” applies the save here, in the write that starts the computer lane.
     const chosen = source;
     void (async () => {
-      const started = await userState.startSyncLane(
-        { kind: "computer" },
-        save,
-        undefined,
-        stampOf(save),
-      );
-      if (started && chosen) await syncCourier.take(chosen);
+      const started = await userState.startSyncLane({ kind: "computer" }, save, {
+        stamp: stampOf(save),
+      });
+      if (started && chosen) {
+        await syncCourier.take(chosen);
+      }
     })();
     step = "share";
     announce("Is this your farm?");
     void focusStep(() => shareTitle);
-  }
+  };
 
-  function rejectFarm(): void {
-    save = null;
-    source = null;
+  const rejectFarm = (): void => {
+    save = undefined;
+    source = undefined;
     retryHint = "No worries! Pick the newest file that ends in “autosave”.";
     step = "find";
-  }
+  };
 
-  function skipSharing(): void {
+  const skipSharing = (): void => {
     step = "done";
     void focusStep(() => doneTitle);
-  }
+  };
 
   const doneCopy = $derived(
     watched
@@ -129,8 +129,13 @@
   >
     <p class="farm-question">
       {#if save?.metadata.playerName && save.metadata.farmName}
-        {@const names = { farm: save.metadata.farmName, farmer: save.metadata.playerName }}
-        {#each messageParts<"farm" | "farmer">((slot) => `Perfect! Looks like that save file is for ${slot("farmer")} on ${slot("farm")}, is that right?`) as part, index (index)}
+        {const names = $derived({ farm: save.metadata.farmName, farmer: save.metadata.playerName })}
+        {#each
+          messageParts<"farm" | "farmer">(
+            (slot) =>
+              `Perfect! Looks like that save file is for ${slot("farmer")} on ${slot("farm")}, is that right?`,
+          ) as part, index (index)
+        }
           {#if typeof part === "string"}{part}{:else}<strong>{names[part.slot]}</strong>{/if}
         {/each}
       {:else}

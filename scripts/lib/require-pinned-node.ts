@@ -9,6 +9,5 @@ import { pinnedNodeMismatch, readPinnedNodeVersion } from "#scripts/lib/pinned-n
 const mismatch = pinnedNodeMismatch(process.version, readPinnedNodeVersion());
 if (mismatch !== undefined) {
   process.stderr.write(`${mismatch}\n`);
-  // oxlint-disable-next-line unicorn/no-process-exit -- a thrown error would print a stack trace over the message, and nothing else may run first
   process.exit(1);
 }

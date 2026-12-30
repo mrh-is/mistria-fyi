@@ -14,142 +14,201 @@ interface MeterInputOptions {
   reverse?: boolean;
 }
 
-/** Attach to the focusable slider spanning the meter's value range. Set touch-action to pan
- * perpendicular to the meter so scrolling can cancel a gesture without committing. */
-export function meterInput({
-  discreteMarks = false,
-  getValue,
-  majorStep,
-  max,
-  min,
-  onCommit,
-  onPreview,
-  orientation = "horizontal",
-  reverse = false,
-}: MeterInputOptions): Attachment<HTMLElement> {
-  const bound = (value: number): number => Math.min(max, Math.max(min, value));
+type PointerEventType =
+  | "lostpointercapture"
+  | "pointercancel"
+  | "pointerdown"
+  | "pointermove"
+  | "pointerup";
 
-  function valueAt(fraction: number): number {
-    if (!Number.isFinite(fraction)) return getValue();
-    const position = (reverse ? 1 - fraction : fraction) * (max - min);
-    if (discreteMarks) return bound(min + Math.max(1, Math.floor(position) + 1));
-    return bound(min + Math.round(position));
+type MeterRange = Readonly<
+  Pick<MeterInputOptions, "discreteMarks" | "getValue" | "max" | "min" | "reverse">
+>;
+
+const isOnTrack = (fraction: number): boolean => fraction >= 0 && fraction <= 1;
+
+const bound = ({ max, min }: MeterRange, value: number): number =>
+  Math.min(max, Math.max(min, value));
+
+const valueAt = (range: MeterRange, fraction: number): number => {
+  if (!Number.isFinite(fraction)) {
+    return range.getValue();
+  }
+  const position = (range.reverse === true ? 1 - fraction : fraction) * (range.max - range.min);
+  return range.discreteMarks === true
+    ? bound(range, range.min + Math.max(1, Math.floor(position) + 1))
+    : bound(range, range.min + Math.round(position));
+};
+
+/** The value a key moves the meter to, or `undefined` for a key it leaves alone. */
+const keyTarget = (
+  key: string,
+  { getValue, majorStep, max, min }: Readonly<MeterInputOptions>,
+): number | undefined => {
+  const current = getValue();
+  const targets: Partial<Record<string, number>> = {
+    ArrowDown: current - 1,
+    ArrowLeft: current - 1,
+    ArrowRight: current + 1,
+    ArrowUp: current + 1,
+    End: max,
+    Home: min,
+    PageDown: majorStep === undefined ? undefined : current - majorStep,
+    PageUp: majorStep === undefined ? undefined : current + majorStep,
+  };
+  return targets[key];
+};
+
+/** One pointer gesture at a time: it previews as it moves and commits on release. */
+class MeterGesture {
+  readonly #element: HTMLElement;
+  readonly #options: Readonly<MeterInputOptions>;
+  #pointer: number | undefined;
+  #pressedTopMark: number | undefined;
+
+  constructor(element: HTMLElement, options: Readonly<MeterInputOptions>) {
+    this.#element = element;
+    this.#options = options;
   }
 
-  return (element) => {
+  get active(): boolean {
+    return this.#pointer !== undefined;
+  }
+
+  cancel(event: PointerEvent): void {
+    if (event.pointerId === this.#pointer) {
+      this.#finish();
+    }
+  }
+
+  move(event: PointerEvent): void {
+    if (event.pointerId !== this.#pointer) {
+      return;
+    }
+    const fraction = this.#fractionAt(event);
+    const target = valueAt(this.#options, fraction);
+    if (target !== this.#pressedTopMark || !isOnTrack(fraction)) {
+      this.#pressedTopMark = undefined;
+    }
+    this.#options.onPreview?.(target);
+  }
+
+  press(event: PointerEvent): void {
+    if (this.active || !event.isPrimary || event.button !== 0) {
+      return;
+    }
+    this.#capture(event.pointerId);
+    const { discreteMarks, getValue, onPreview } = this.#options;
+    const fraction = this.#fractionAt(event);
+    const target = valueAt(this.#options, fraction);
+    if (discreteMarks === true && isOnTrack(fraction) && target === getValue()) {
+      this.#pressedTopMark = target;
+    }
+    onPreview?.(target);
+  }
+
+  release(event: PointerEvent): void {
+    if (event.pointerId !== this.#pointer) {
+      return;
+    }
+    const current = this.#options.getValue();
+    const fraction = this.#fractionAt(event);
+    const target = valueAt(this.#options, fraction);
+    const reselected = target === this.#pressedTopMark && target === current && isOnTrack(fraction);
+    const value = reselected ? bound(this.#options, target - 1) : target;
+    this.#finish();
+    if (value !== current) {
+      this.#options.onCommit(value);
+    }
+  }
+
+  stop(): void {
+    if (this.#pointer === undefined) {
+      return;
+    }
+    if (this.#element.hasPointerCapture(this.#pointer)) {
+      this.#element.releasePointerCapture(this.#pointer);
+    }
+    this.#finish();
+  }
+
+  #capture(pointer: number): void {
+    this.#element.setPointerCapture(pointer);
+    this.#pointer = pointer;
+    this.#element.focus({ preventScroll: true });
+  }
+
+  #finish(): void {
+    this.#pointer = undefined;
+    this.#pressedTopMark = undefined;
+    this.#options.onPreview?.(undefined);
+  }
+
+  #fractionAt({ clientX, clientY }: PointerEvent): number {
+    const { bottom, height, left, width } = this.#element.getBoundingClientRect();
+    return this.#options.orientation === "vertical"
+      ? (bottom - clientY) / height
+      : (clientX - left) / width;
+  }
+}
+
+const listenForGesture = (
+  element: HTMLElement,
+  gesture: Readonly<Pick<MeterGesture, "cancel" | "move" | "press" | "release">>,
+  signal: AbortSignal,
+): void => {
+  const on = (type: PointerEventType, handle: (event: PointerEvent) => void): void => {
+    element.addEventListener(type, handle, { signal });
+  };
+  on("pointerdown", (event) => {
+    gesture.press(event);
+  });
+  on("pointermove", (event) => {
+    gesture.move(event);
+  });
+  on("pointerup", (event) => {
+    gesture.release(event);
+  });
+  on("pointercancel", (event) => {
+    gesture.cancel(event);
+  });
+  on("lostpointercapture", (event) => {
+    gesture.cancel(event);
+  });
+};
+
+const pressKey = (event: KeyboardEvent, options: Readonly<MeterInputOptions>): void => {
+  const target = keyTarget(event.key, options);
+  if (event.altKey || event.ctrlKey || event.metaKey || target === undefined) {
+    return;
+  }
+  event.preventDefault();
+  const next = bound(options, target);
+  if (next !== options.getValue()) {
+    options.onCommit(next);
+  }
+};
+
+/** Attach to the focusable slider spanning the meter's value range. Set touch-action to pan
+ * perpendicular to the meter so scrolling can cancel a gesture without committing. */
+export const meterInput =
+  (options: Readonly<MeterInputOptions>): Attachment<HTMLElement> =>
+  (element) => {
+    const gesture = new MeterGesture(element, options);
     const listeners = new AbortController();
     const { signal } = listeners;
-    let pointer: number | undefined;
-    let pressedTopMark: number | undefined;
-
-    function pointerFraction(event: PointerEvent): number {
-      const rect = element.getBoundingClientRect();
-      return orientation === "vertical"
-        ? (rect.bottom - event.clientY) / rect.height
-        : (event.clientX - rect.left) / rect.width;
-    }
-
-    function finish(): void {
-      pointer = undefined;
-      pressedTopMark = undefined;
-      onPreview?.(undefined);
-    }
-
-    element.addEventListener(
-      "pointerdown",
-      (event) => {
-        if (pointer !== undefined || !event.isPrimary || event.button !== 0) return;
-        element.setPointerCapture(event.pointerId);
-        pointer = event.pointerId;
-        element.focus({ preventScroll: true });
-        const fraction = pointerFraction(event);
-        const target = valueAt(fraction);
-        if (discreteMarks && fraction >= 0 && fraction <= 1 && target === getValue()) {
-          pressedTopMark = target;
-        }
-        onPreview?.(target);
-      },
-      { signal },
-    );
-    element.addEventListener(
-      "pointermove",
-      (event) => {
-        if (event.pointerId !== pointer) return;
-        const fraction = pointerFraction(event);
-        const target = valueAt(fraction);
-        if (target !== pressedTopMark || !(fraction >= 0 && fraction <= 1)) {
-          pressedTopMark = undefined;
-        }
-        onPreview?.(target);
-      },
-      { signal },
-    );
-    element.addEventListener(
-      "pointerup",
-      (event) => {
-        if (event.pointerId !== pointer) return;
-        const current = getValue();
-        const fraction = pointerFraction(event);
-        const target = valueAt(fraction);
-        const reselected =
-          target === pressedTopMark && target === current && fraction >= 0 && fraction <= 1;
-        const value = reselected ? bound(target - 1) : target;
-        finish();
-        if (value !== current) onCommit(value);
-      },
-      { signal },
-    );
-    const cancel = (event: PointerEvent): void => {
-      if (event.pointerId === pointer) finish();
-    };
-    element.addEventListener("pointercancel", cancel, { signal });
-    element.addEventListener("lostpointercapture", cancel, { signal });
-
     element.addEventListener(
       "keydown",
       (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey || pointer !== undefined) return;
-        const current = getValue();
-        let value: number;
-        switch (event.key) {
-          case "ArrowRight":
-          case "ArrowUp":
-            value = current + 1;
-            break;
-          case "ArrowLeft":
-          case "ArrowDown":
-            value = current - 1;
-            break;
-          case "PageUp":
-            if (majorStep === undefined) return;
-            value = current + majorStep;
-            break;
-          case "PageDown":
-            if (majorStep === undefined) return;
-            value = current - majorStep;
-            break;
-          case "Home":
-            value = min;
-            break;
-          case "End":
-            value = max;
-            break;
-          default:
-            return;
+        if (!gesture.active) {
+          pressKey(event, options);
         }
-        event.preventDefault();
-        const next = bound(value);
-        if (next !== current) onCommit(next);
       },
       { signal },
     );
-
+    listenForGesture(element, gesture, signal);
     return () => {
       listeners.abort();
-      if (pointer !== undefined) {
-        if (element.hasPointerCapture(pointer)) element.releasePointerCapture(pointer);
-        finish();
-      }
+      gesture.stop();
     };
   };
-}

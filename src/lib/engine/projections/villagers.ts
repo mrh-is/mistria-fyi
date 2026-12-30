@@ -1,45 +1,44 @@
 import { trackerData } from "#lib/data/index.js";
 import {
+  MAX_HEART_LEVEL,
   isRelationshipSettled,
   isVillagerComplete,
-  MAX_HEART_LEVEL,
 } from "#lib/engine/progress.js";
-import { isSpoilered } from "#lib/engine/projections/category-projection.js";
-import { addProgress, alwaysToDo } from "#lib/engine/shelves.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { ProgressContext } from "#lib/engine/progress.js";
+import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import type {
   CategoryProjection,
   CategoryProjectionOptions,
 } from "#lib/engine/projections/category-projection.js";
+import { addProgress, alwaysToDo } from "#lib/engine/shelves.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
 import type { VillagerId } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
-export interface VillagerRow {
-  completed: boolean;
-  dateable: boolean;
+interface VillagerRow {
+  readonly completed: boolean;
+  readonly dateable: boolean;
   /** Heart level, capped at `MAX_HEART_LEVEL`. */
-  hearts: number;
-  id: VillagerId;
+  readonly hearts: number;
+  readonly id: VillagerId;
   /** The player hasn't met this Villager yet, whatever "Show spoilers" reveals. */
-  locked: boolean;
-  settled: boolean;
-  spoilered: boolean;
+  readonly locked: boolean;
+  readonly settled: boolean;
+  readonly spoilered: boolean;
 }
 
-export interface VillagersProjection extends CategoryProjection {
-  rows: VillagerRow[];
+interface VillagersProjection extends CategoryProjection {
+  readonly rows: readonly VillagerRow[];
 }
 
 /**
  * Each Villager contributes their heart levels; a dateable Villager also contributes one step for
  * a settled relationship, so the category reaches 100% exactly when every Villager is complete.
  */
-export function projectVillagers(
+const projectVillagers = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
-): VillagersProjection {
+): VillagersProjection => {
   const rows = recordEntries(trackerData.villagers).map(([id, villager]): VillagerRow => ({
     completed: isVillagerComplete(id, ctx.progress),
     dateable: villager.dateable === true,
@@ -59,4 +58,7 @@ export function projectVillagers(
     }),
   );
   return { rows, totals };
-}
+};
+
+export { projectVillagers };
+export type { VillagerRow, VillagersProjection };

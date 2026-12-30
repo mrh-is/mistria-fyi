@@ -1,9 +1,8 @@
 <script lang="ts" generics="T">
-  import ExpandableSection from "#lib/components/expandable-section.svelte";
-  import ShelfRows from "#lib/components/shelf-rows.svelte";
-
   import type { ComponentProps, Snippet } from "svelte";
 
+  import ExpandableSection from "#lib/components/expandable-section.svelte";
+  import ShelfRows from "#lib/components/shelf-rows.svelte";
   import type { Shelf } from "#lib/engine/shelves.js";
 
   let {

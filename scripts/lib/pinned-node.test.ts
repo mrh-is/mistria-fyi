@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { pinnedNodeMismatch, readPinnedNodeVersion } from "#scripts/lib/pinned-node";
@@ -20,31 +21,33 @@ const configEntries = ["vite.config.ts", "playwright.config.ts", "playwright.pwa
 const guardImport =
   /^import "(?:#scripts\/lib\/require-pinned-node|(?:\.\.\/)+scripts\/lib\/require-pinned-node\.js)";$/mu;
 
-function listFiles(directory: string): string[] {
-  return readdirSync(directory).map((name) => posix.join(directory, name));
-}
+const listFiles = (directory: string): string[] =>
+  readdirSync(directory).map((name) => posix.join(directory, name));
 
 /** Collects `node <file>` & `tsx <file>` targets from a command string, relative to the root. */
-function commandTargets(command: string): string[] {
+const commandTargets = (command: string): string[] => {
   const targets: string[] = [];
   let cwd = ".";
-  for (const part of command.split(/&&|;|\n/u)) {
-    const cd = /^\s*cd\s+(\S+)\s*$/u.exec(part);
+  const readPart = (part: string): void => {
+    const cd = /^\s*cd\s+(?<directory>\S+)\s*$/u.exec(part);
     if (cd) {
-      cwd = cd[1];
-      continue;
+      [, cwd] = cd;
+      return;
     }
     for (const match of part.matchAll(
-      /\b(?:node|tsx)\s+\\?"?(?:\$CLAUDE_PROJECT_DIR\/)?([\w./-]+\.ts)\b/gu,
+      /\b(?:node|tsx)\s+\\?"?(?:\$CLAUDE_PROJECT_DIR\/)?(?<script>[\w./-]+\.ts)\b/gu,
     )) {
       // POSIX separators on every platform, so targets match the forward-slash paths above.
       targets.push(posix.normalize(posix.join(cwd, match[1])));
     }
+  };
+  for (const part of command.split(/&&|;|\n/u)) {
+    readPart(part);
   }
   return targets;
-}
+};
 
-function entryPoints(): string[] {
+const entryPoints = (): string[] => {
   const packageJson = JSON.parse(readFileSync("package.json", "utf8")) as {
     scripts: Record<string, string>;
   };
@@ -63,9 +66,9 @@ function entryPoints(): string[] {
   return [
     ...new Set([...sources.flatMap((source) => commandTargets(source)), ...configEntries]),
   ].toSorted();
-}
+};
 
-describe("pinnedNodeMismatch", () => {
+describe(pinnedNodeMismatch, () => {
   it("accepts the pinned release with or without the v prefix", () => {
     expect(pinnedNodeMismatch("v24.21.0", "24.21.0")).toBeUndefined();
     expect(pinnedNodeMismatch("24.21.0", "24.21.0")).toBeUndefined();
@@ -73,6 +76,7 @@ describe("pinnedNodeMismatch", () => {
 
   it("names both versions and the pnpm fix on a mismatch", () => {
     const message = pinnedNodeMismatch("v26.5.0", "24.21.0");
+
     expect(message).toContain("Node 26.5.0");
     expect(message).toContain("pins 24.21.0");
     expect(message).toContain("pnpm exec node");
@@ -97,6 +101,7 @@ describe("require-pinned-node coverage", () => {
     (entry) => {
       const source = readFileSync(entry, "utf8");
       const firstImport = /^import .*$/mu.exec(source)?.[0];
+
       expect(firstImport).toMatch(guardImport);
     },
   );

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 /**
@@ -9,17 +10,22 @@ import { describe, expect, it } from "vitest";
 
 const NOT_ALLOWED: Record<string, string> = {
   "check:watch": "never exits",
+  "cloudflare:deploy": "deploys to production",
   "cloudflare:logs": "reads production logs with stored Cloudflare credentials",
+  "cloudflare:preview": "publishes a public Preview",
+  "dev:feedback": "reads local feedback secrets through 1Password",
   "fonts:build": "regenerates committed font subsets",
   "fonts:install": "installs a separate dependency tree",
   "fonts:upload": "publishes to production storage",
-  "game-assets:share": "copies licensed game files & saves to the maintainer’s Google Drive",
+  "game-assets:share": "copies licensed game files & saves outside the repository",
   "generate:brand-assets": "rewrites committed brand assets",
   "housekeeping:install": "installs a persistent launchd agent that deletes merged worktrees",
+  "issue-fields": "changes GitHub issue statuses, types, and fields",
   "optimize-icons": "rewrites committed icon files",
   "r2:check": "writes & deletes a probe object in production storage",
   "saves:fetch": "downloads private player saves with stored Cloudflare credentials",
   "saves:upload": "publishes private player saves to storage",
+  "sprites:report": "with --remote, requests every sprite from production storage",
   "sprites:upload": "publishes to production storage",
   "sprites:villagers": "rewrites generated sprites from game assets",
   "start-work": "changes GitHub issue and pull request ownership",
@@ -45,93 +51,124 @@ const scripts = Object.keys(
   (JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> }).scripts,
 );
 
-function claudeAllowed(kind: "exec" | "run"): string[] {
+const claudeAllowed = (kind: "exec" | "run"): string[] => {
   const { permissions } = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as {
     permissions: { allow: string[] };
   };
   return permissions.allow.flatMap((entry) => {
-    const match = new RegExp(`^Bash\\(pnpm ${kind} (\\S+) \\*\\)$`).exec(entry);
+    const match = new RegExp(`^Bash\\(pnpm ${kind} (\\S+) \\*\\)$`, "u").exec(entry);
     return match ? [match[1]] : [];
   });
-}
+};
 
-function codexAllowed(kind: "exec" | "run"): string[] {
+const codexAllowed = (kind: "exec" | "run"): string[] => {
   const rules = readFileSync(".codex/rules/default.rules", "utf8");
-  const match = new RegExp(`"pnpm",\\s*"${kind}",\\s*\\[([^\\]]*)\\]`).exec(rules);
-  return [...(match?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((quoted) => quoted[1]);
-}
+  const match = new RegExp(`"pnpm",\\s*"${kind}",\\s*\\[([^\\]]*)\\]`, "u").exec(rules);
+  return [...(match?.[1] ?? "").matchAll(/"(?<item>[^"]+)"/gu)].map((quoted) => quoted[1]);
+};
 
 const sources = { claude: claudeAllowed, codex: codexAllowed };
+const isUnclassifiedScript = (allowed: (kind: "exec" | "run") => string[], script: string) =>
+  !allowed("run").includes(script) && !(script in NOT_ALLOWED);
 
 describe.each(Object.entries(sources))("%s permission allowlist", (_name, allowed) => {
   it("allows every package.json script unless NOT_ALLOWED says why not", () => {
-    const missing = scripts.filter(
-      (script) => !allowed("run").includes(script) && !(script in NOT_ALLOWED),
-    );
-    expect(missing).toEqual([]);
+    const missing = scripts.filter((script) => isUnclassifiedScript(allowed, script));
+
+    expect(missing).toStrictEqual([]);
   });
 
   it("names no script that package.json lacks, or that NOT_ALLOWED excludes", () => {
     const stale = allowed("run").filter((script) => !scripts.includes(script));
     const excluded = allowed("run").filter((script) => script in NOT_ALLOWED);
-    expect({ excluded, stale }).toEqual({ excluded: [], stale: [] });
+
+    expect({ excluded, stale }).toStrictEqual({ excluded: [], stale: [] });
   });
 
   it("allows the documented pnpm exec tools", () => {
-    expect(REQUIRED_EXEC.filter((tool) => !allowed("exec").includes(tool))).toEqual([]);
+    expect(REQUIRED_EXEC.filter((tool) => !allowed("exec").includes(tool))).toStrictEqual([]);
   });
 });
 
-describe("NOT_ALLOWED", () => {
+describe("commands that aren't allowed", () => {
   it("lists only scripts that exist", () => {
-    expect(Object.keys(NOT_ALLOWED).filter((script) => !scripts.includes(script))).toEqual([]);
+    expect(Object.keys(NOT_ALLOWED).filter((script) => !scripts.includes(script))).toStrictEqual(
+      [],
+    );
   });
 });
 
 describe("the two allowlists", () => {
   it("agree on scripts & exec tools", () => {
-    expect(codexAllowed("run").toSorted()).toEqual(claudeAllowed("run").toSorted());
-    expect(codexAllowed("exec").toSorted()).toEqual(claudeAllowed("exec").toSorted());
+    expect(codexAllowed("run").toSorted()).toStrictEqual(claudeAllowed("run").toSorted());
+    expect(codexAllowed("exec").toSorted()).toStrictEqual(claudeAllowed("exec").toSorted());
   });
 });
+
+const nestedScriptNames = (entry: string) => {
+  const match = /^Bash\((?<tool>\S+) \*\)$/u.exec(entry);
+  return match ? [match[1]] : [];
+};
+
+const firstForbiddenScript = (forbidden: null | RegExpExecArray) => forbidden?.[1] ?? "";
 
 describe("package-manager deny lists", () => {
   it("denies every alternative package manager in both clients", () => {
     const { permissions } = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as {
       permissions: { deny: string[] };
     };
-    const claudeDenied = permissions.deny.flatMap((entry) => {
-      const match = /^Bash\((\S+) \*\)$/.exec(entry);
-      return match ? [match[1]] : [];
-    });
+    const claudeDenied = permissions.deny.flatMap(nestedScriptNames);
     const rules = readFileSync(".codex/rules/default.rules", "utf8");
-    const forbidden = /pattern\s*=\s*\[\[([^\]]*)\]\],\s*decision\s*=\s*"forbidden"/.exec(rules);
-    const codexDenied = [...(forbidden?.[1] ?? "").matchAll(/"([^"]+)"/g)].map(
+    const forbidden = /pattern\s*=\s*\[\[(?<tools>[^\]]*)\]\],\s*decision\s*=\s*"forbidden"/u.exec(
+      rules,
+    );
+    const codexDenied = [...firstForbiddenScript(forbidden).matchAll(/"(?<item>[^"]+)"/gu)].map(
       (quoted) => quoted[1],
     );
     const required = ["bun", "npm", "npx", "pnpx", "yarn"];
 
-    expect(claudeDenied.toSorted()).toEqual(required);
-    expect(codexDenied.toSorted()).toEqual(required);
+    expect(claudeDenied.toSorted()).toStrictEqual(required);
+    expect(codexDenied.toSorted()).toStrictEqual(required);
   });
 });
 
-describe("Claude Code file deny rules", () => {
+describe("file deny rules for Claude Code", () => {
   // Claude Code applies Read deny rules to Grep & Glob, and Edit deny rules to every file-editing
   // tool. Shell commands aren't covered unless the sandbox is enabled; Codex has no equivalent rule.
-  it("denies the R2 token and tracker-data reads & edits", () => {
+  it("denies tracker-data reads & edits", () => {
     const { permissions } = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as {
       permissions: { deny: string[] };
     };
-    expect(permissions.deny).toEqual(
+
+    expect(permissions.deny).toStrictEqual(
       expect.arrayContaining([
-        "Read(**/.env.r2-upload)",
         "Read(**/src/lib/data/tracker-data.json)",
         "Edit(**/src/lib/data/tracker-data.json)",
       ]),
     );
   });
 });
+
+const formatterPermissionPattern = (
+  find: (
+    event: string,
+    script: string,
+  ) => { hooks: { command: string; onFailure?: string }[]; matcher?: string } | undefined,
+  formatter: "agent-tool-hook.ts",
+) => find("PostToolUse", formatter)?.matcher ?? "";
+
+const expectedHookNames = (file: string) =>
+  file.startsWith(".claude") ? ["PostToolUse", "SessionStart"] : ["PostToolUse"];
+
+const hookEntries = (
+  entries: { hooks: { command: string; onFailure?: string }[]; matcher?: string }[] | undefined,
+) => entries ?? [];
+
+const postToolHooks = (
+  hooks: Partial<
+    Record<string, { hooks: { command: string; onFailure?: string }[]; matcher?: string }[]>
+  >,
+) => hooks.PostToolUse ?? [];
 
 describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", (file) => {
   const { hooks } = JSON.parse(readFileSync(file, "utf8")) as {
@@ -144,32 +181,36 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
   const formatter = "agent-tool-hook.ts";
 
   it("formats file-tool edits & patches, but not shell commands", () => {
-    const matcher = new RegExp(`^(?:${find("PostToolUse", formatter)?.matcher ?? ""})$`);
+    const matcher = new RegExp(`^(?:${formatterPermissionPattern(find, formatter)})$`, "u");
     for (const tool of ["apply_patch", "Edit", "Write", "MultiEdit", "NotebookEdit"]) {
       expect(matcher.test(tool), `PostToolUse: ${tool}`).toBe(true);
     }
+
     expect(matcher.test("Bash")).toBe(false);
   });
 
   it("registers only edit formatting & the cloud runtime, and never worktree setup", () => {
-    expect(Object.keys(hooks).toSorted()).toEqual(
-      file.startsWith(".claude") ? ["PostToolUse", "SessionStart"] : ["PostToolUse"],
-    );
+    expect(Object.keys(hooks).toSorted()).toStrictEqual(expectedHookNames(file));
     expect(JSON.stringify(hooks)).not.toContain("setup-worktree");
   });
 
   it("registers no blocking hooks: upkeep failures never stop a tool call", () => {
     const all = Object.values(hooks)
-      .flatMap((entries) => entries ?? [])
+      .flatMap((entry) => hookEntries(entry))
       .flatMap((entry) => entry.hooks);
+
     expect(all.length).toBeGreaterThan(0);
-    for (const hook of all) expect(hook.onFailure).toBeUndefined();
+
+    for (const hook of all) {
+      expect(hook.onFailure).toBeUndefined();
+    }
   });
 
   it("has exactly one formatting handler", () => {
-    const handlers = (hooks.PostToolUse ?? [])
+    const handlers = postToolHooks(hooks)
       .flatMap((entry) => entry.hooks)
-      .filter((hook) => /(?:format-agent-edit|agent-tool-hook)\.ts/.test(hook.command));
+      .filter((hook) => /(?:format-agent-edit|agent-tool-hook)\.ts/u.test(hook.command));
+
     expect(handlers).toHaveLength(1);
     expect(handlers[0].command).toContain(formatter);
   });

@@ -1,31 +1,28 @@
+import type { AxeResults, Result } from "axe-core";
 import { describe, expect, it } from "vitest";
 
 import { assessAxeResults, formatAxeFailures, validateAxeExceptions } from "./axe.js";
 
-import type { AxeResults, Result } from "axe-core";
-
 const context = { route: "/villagers", state: "initial", theme: "light" } as const;
 
-function axeResults(violations: Result[]): AxeResults {
-  return {
-    inapplicable: [],
-    incomplete: [],
-    passes: [],
-    testEngine: { name: "axe-core", version: "4.13.0" },
-    testEnvironment: {
-      orientationAngle: 0,
-      orientationType: "landscape-primary",
-      userAgent: "test",
-      windowHeight: 720,
-      windowWidth: 1280,
-    },
-    testRunner: { name: "axe" },
-    timestamp: "2026-09-02T00:00:00.000Z",
-    toolOptions: {},
-    url: "http://localhost/villagers",
-    violations,
-  };
-}
+const axeResults = (violations: Result[]): AxeResults => ({
+  inapplicable: [],
+  incomplete: [],
+  passes: [],
+  testEngine: { name: "axe-core", version: "4.13.0" },
+  testEnvironment: {
+    orientationAngle: 0,
+    orientationType: "landscape-primary",
+    userAgent: "test",
+    windowHeight: 720,
+    windowWidth: 1280,
+  },
+  testRunner: { name: "axe" },
+  timestamp: "2026-09-02T00:00:00.000Z",
+  toolOptions: {},
+  url: "http://localhost/villagers",
+  violations,
+});
 
 const unnamedButton: Result = {
   description: "Ensure buttons have discernible text",
@@ -74,7 +71,7 @@ describe("axe violation policy", () => {
     };
     const assessment = assessAxeResults(axeResults([moderate]), context, []);
 
-    expect(assessment.failures).toEqual([]);
+    expect(assessment.failures).toStrictEqual([]);
     expect(assessment.reported).toHaveLength(1);
   });
 

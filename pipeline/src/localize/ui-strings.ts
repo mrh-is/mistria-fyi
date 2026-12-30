@@ -1,14 +1,15 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { compareStrings } from "../ordering.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
+import type { Mutable } from "#lib/utils/mutable.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
+import { tableAt } from "../data-shapes.js";
+import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { Localizer } from "./localize.js";
 
-export interface UiStringExtraction {
-  localeNames: Record<LocaleCode, Record<string, string>>;
+interface UiStringExtraction {
+  readonly localeNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>;
 }
 
 /**
@@ -16,14 +17,16 @@ export interface UiStringExtraction {
  * `misc_local` key (an almanac category's `local_key`, or a menu title whose leading article the
  * app drops when it lists the category among others).
  */
-export type UiStringRequest = string | { id: string; miscLocalKey: string; stripArticle?: true };
+type UiStringRequest =
+  | { readonly id: string; readonly miscLocalKey: string; readonly stripArticle?: true }
+  | string;
 
 /**
  * The game vocabulary MFG's own chrome displays (category names, seasons, quest types,
  * relationship statuses, …), keyed by the id the app passes to `getName("ui", id, locale)`.
  * Almanac categories and `tier_<n>` are added per data set by the pipeline.
  */
-export const APP_UI_STRINGS: readonly UiStringRequest[] = [
+const APP_UI_STRINGS: readonly UiStringRequest[] = [
   { id: "almanac", miscLocalKey: "the_almanac", stripArticle: true },
   { id: "museum", miscLocalKey: "the_museum", stripArticle: true },
   "animals",
@@ -59,36 +62,16 @@ export const APP_UI_STRINGS: readonly UiStringRequest[] = [
  * languages that write one are listed; the rest pass through untouched.
  */
 const LEADING_ARTICLE: Partial<Record<LocaleCode, RegExp>> = {
-  en: /^The\s+/i,
-  es: /^(?:El|La|Los|Las)\s+/i,
-  fr: /^(?:Le|La|Les)\s+|^L'/i,
+  en: /^The\s+/iu,
+  es: /^(?:El|La|Los|Las)\s+/iu,
+  fr: /^(?:Le|La|Les)\s+|^L'/iu,
 };
 
 /** Player-gender variants: `<he>…</he><she>…</she><they>…</they>`. */
-const GENDER_VARIANT = /<(he|she|they)>(.*?)<\/\1>/g;
-const ANY_TAG = /<[a-z_]+>/;
+const GENDER_VARIANT = /<(?<pronoun>he|she|they)>(?<text>.*?)<\/\k<pronoun>>/gu;
+const ANY_TAG = /<[a-z_]+>/u;
 
-/**
- * Game UI vocabulary the app displays verbatim: almanac category labels, animal variant tier
- * labels, and any other label whose in-game text lives in `fiddle/misc_local.toml`. English is
- * the bare `misc_local` entry; every other locale is keyed `misc_local/<key>` in its translation
- * table. Only the requested keys are emitted, so the `ui` chunk stays small.
- *
- * Player-gendered strings collapse to their `<they>` form; a string with any other inline markup
- * throws, since the app renders these as plain text.
- */
-export function extractUiStrings(
-  fiddle: ParsedGameData,
-  localizer: Localizer,
-  requests: readonly UiStringRequest[],
-): UiStringExtraction {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<string, string>
-  >;
-  const miscLocal = fiddle.misc_local as Record<string, unknown> | undefined;
-  if (!miscLocal) throw new Error("fiddle/misc_local.toml is missing; UI strings need it");
-
+const indexUiStringRequests = (requests: readonly UiStringRequest[]) => {
   const byId = new Map<string, { miscLocalKey: string; stripArticle: boolean }>();
   for (const request of requests) {
     const { id, miscLocalKey, stripArticle } =
@@ -103,38 +86,85 @@ export function extractUiStrings(
     }
     byId.set(id, { miscLocalKey, stripArticle });
   }
+  return byId;
+};
 
-  for (const [id, { miscLocalKey, stripArticle }] of [...byId].toSorted(([a], [b]) =>
-    compareStrings(a, b),
+const localizeUiString = (
+  miscLocalKey: string,
+  miscLocal: Readonly<Record<string, unknown>>,
+  localizer: Localizer,
+) => {
+  const english = miscLocal[miscLocalKey];
+  if (typeof english !== "string" || english.length === 0) {
+    throw new Error(`misc_local has no English string for UI key "${miscLocalKey}"`);
+  }
+  return localizer.localizeField({
+    category: "misc_local",
+    classification: "localizable",
+    englishValue: english,
+    id: miscLocalKey,
+  }).values;
+};
+
+const addUiString = (
+  [id, { miscLocalKey, stripArticle }]: readonly [
+    string,
+    Readonly<{ miscLocalKey: string; stripArticle: boolean }>,
+  ],
+  {
+    miscLocal,
+    localizer,
+  }: Readonly<{ localizer: Localizer; miscLocal: Readonly<Record<string, unknown>> }>,
+  localeNames: Mutable<UiStringExtraction["localeNames"]>,
+): void => {
+  const values = localizeUiString(miscLocalKey, miscLocal, localizer);
+  for (const locale of LOCALE_CODES) {
+    let value = resolvePlayerGender(values[locale], miscLocalKey, locale);
+    if (stripArticle) {
+      value = stripLeadingArticle(value, locale);
+    }
+    localeNames[locale][id] = value;
+  }
+};
+
+/**
+ * Game UI vocabulary the app displays verbatim: almanac category labels, animal variant tier
+ * labels, and any other label whose in-game text lives in `fiddle/misc_local.toml`. English is
+ * the bare `misc_local` entry; every other locale is keyed `misc_local/<key>` in its translation
+ * table. Only the requested keys are emitted, so the `ui` chunk stays small.
+ *
+ * Player-gendered strings collapse to their `<they>` form; a string with any other inline markup
+ * throws, since the app renders these as plain text.
+ */
+const extractUiStrings = (
+  fiddle: ParsedGameData,
+  localizer: Localizer,
+  requests: readonly UiStringRequest[],
+): UiStringExtraction => {
+  const localeNames = recordFromKeys<LocaleCode, Record<string, string>>(LOCALE_CODES, () => ({}));
+  const miscLocal = tableAt(fiddle, "misc_local");
+  if (!miscLocal) {
+    throw new Error("fiddle/misc_local.toml is missing; UI strings need it");
+  }
+
+  const byId = indexUiStringRequests(requests);
+
+  for (const [id, { miscLocalKey, stripArticle }] of [...byId].toSorted(([left], [right]) =>
+    compareStrings(left, right),
   )) {
-    const english = miscLocal[miscLocalKey];
-    if (typeof english !== "string" || english.length === 0) {
-      throw new Error(`misc_local has no English string for UI key "${miscLocalKey}"`);
-    }
-    const { values } = localizer.localizeField({
-      category: "misc_local",
-      classification: "localizable",
-      englishValue: english,
-      id: miscLocalKey,
-    });
-    for (const locale of LOCALE_CODES) {
-      let value = resolvePlayerGender(values[locale], miscLocalKey, locale);
-      if (stripArticle) value = stripLeadingArticle(value, locale);
-      localeNames[locale][id] = value;
-    }
+    addUiString([id, { miscLocalKey, stripArticle }], { localizer, miscLocal }, localeNames);
   }
 
   console.log(`  UI strings: ${byId.size.toString()} misc_local keys`);
   return { localeNames };
-}
+};
 
 /** `tier_1` … `tier_<count>`, the game's labels for animal variant tiers. */
-export function tierKeys(count: number): string[] {
-  return Array.from({ length: count }, (_, index) => `tier_${(index + 1).toString()}`);
-}
+const tierKeys = (count: number): string[] =>
+  Array.from({ length: count }, (_value, index) => `tier_${(index + 1).toString()}`);
 
 /** Keeps the `<they>` branch of each gender variant, as the game does for a non-binary player. */
-function resolvePlayerGender(value: string, miscLocalKey: string, locale: LocaleCode): string {
+const resolvePlayerGender = (value: string, miscLocalKey: string, locale: LocaleCode): string => {
   const resolved = value.replaceAll(GENDER_VARIANT, (_match, gender: string, text: string) =>
     gender === "they" ? text : "",
   );
@@ -144,12 +174,17 @@ function resolvePlayerGender(value: string, miscLocalKey: string, locale: Locale
     );
   }
   return resolved;
-}
+};
 
 /** Drops a leading definite article and re-capitalizes what follows ("Le musée" → "Musée"). */
-function stripLeadingArticle(value: string, locale: LocaleCode): string {
+const stripLeadingArticle = (value: string, locale: LocaleCode): string => {
   const article = LEADING_ARTICLE[locale];
-  if (!article) return value;
+  if (!article) {
+    return value;
+  }
   const stripped = value.replace(article, "");
   return stripped.charAt(0).toLocaleUpperCase(locale) + stripped.slice(1);
-}
+};
+
+export { APP_UI_STRINGS, extractUiStrings, tierKeys };
+export type { UiStringExtraction, UiStringRequest };

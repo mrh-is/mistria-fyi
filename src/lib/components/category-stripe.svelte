@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { page } from "$app/state";
+  import type { Path } from "$app/types";
+
   import { Icon } from "#lib/components/icon/index.js";
+  import type { CategoryKey } from "#lib/engine/categories.js";
   import { formatNumber } from "#lib/utils/format.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { page } from "$app/state";
-
-  import type { CategoryKey } from "#lib/engine/categories.js";
-  import type { Path } from "$app/types";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   /**
    * The presentational category stripe: a link with a name, note, count, ribbon icon, and progress
@@ -42,16 +43,20 @@
     todo?: number;
   } = $props();
 
-  let pct = $derived(categoryTotal > 0 ? (completed / categoryTotal) * 100 : 0);
-  let todoPct = $derived(categoryTotal > 0 ? (todo / categoryTotal) * 100 : 0);
+  let pct = $derived(categoryTotal > 0 ? (completed / categoryTotal) * FULL_PERCENT : 0);
+  let todoPct = $derived(categoryTotal > 0 ? (todo / categoryTotal) * FULL_PERCENT : 0);
   let isComplete = $derived(categoryTotal > 0 && completed >= categoryTotal);
 </script>
 
 <a
-  class="category-stripe"
-  class:category-stripe--complete={isComplete}
-  class:category-stripe--quiet={quiet}
-  class:category-stripe--mobile-ribbon={mobileRibbon}
+  class={[
+    "category-stripe",
+    {
+      "category-stripe--complete": isComplete,
+      "category-stripe--quiet": quiet,
+      "category-stripe--mobile-ribbon": mobileRibbon,
+    },
+  ]}
   data-category-stripe
   href={localizedHref(href)}
   aria-label={`${name}, ${formatNumber(completed, page.data.locale)} of ${formatNumber(categoryTotal, page.data.locale)} completed`}

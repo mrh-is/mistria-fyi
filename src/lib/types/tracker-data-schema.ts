@@ -1,218 +1,73 @@
-import * as v from "valibot";
-
 import {
-  CUTSCENE_SOURCE_IDS,
-  DATE_INSPIRATION_DROP_ACTIVITIES,
-  UPGRADE_IDS,
-} from "./acquisition.js";
+  array,
+  check,
+  literal,
+  never,
+  optional,
+  picklist,
+  pipe,
+  record,
+  strictObject,
+  strictTuple,
+  string,
+  variant,
+} from "valibot";
+
+import { AvailabilitySchema, VisibilitySchema } from "./tracker-data-schema/conditions.js";
 import {
-  CRAFTING_STATION_IDS,
-  ITEM_VARIANTS,
-  SEASONS,
-  STORE_UPGRADE_ACTIONS,
-  WEATHERS,
-} from "./tracker-data.js";
-
-import type { AvailabilityCondition, JsonValue } from "./acquisition.js";
-import type { VisibilityCondition } from "./visibility.js";
-
-const id = <const Name extends string>(name: Name) => v.pipe(v.string(), v.brand(name));
-const number = v.pipe(v.number(), v.finite());
-const nonEmpty = <T extends v.GenericSchema>(schema: T) => v.tupleWithRest([schema], schema);
-const season = v.picklist(SEASONS);
-const weather = v.picklist(WEATHERS);
-const questType = v.picklist(["cooking", "crown", "fetch", "heart", "mission", "story"]);
-const craftingStationId = v.picklist(CRAFTING_STATION_IDS);
-
-export const DaySchema = v.strictObject({ day: number, season });
-export const LevelRangeSchema = v.strictObject({ start: number, end: number });
-
-// Only the recursive edges need explicit types (TypeScript cannot infer a lazy cycle).
-// Leaf fields and every nonrecursive entity are inferred directly from their schemas.
-export const VisibilityLeafSchema = v.variant("type", [
-  v.strictObject({ type: v.literal("always") }),
-  v.strictObject({ type: v.literal("hasUpperFloor") }),
-  v.strictObject({ type: v.literal("heartLevel"), level: number, villagerId: id("VillagerId") }),
-  v.strictObject({ type: v.literal("isDating") }),
-  v.strictObject({ type: v.literal("married"), villagerId: id("VillagerId") }),
-  v.strictObject({ type: v.literal("mineFloor"), floor: number }),
-  v.strictObject({ type: v.literal("perkUnlocked"), perkId: id("PerkId") }),
-  v.strictObject({ type: v.literal("questAvailable"), questId: id("QuestId") }),
-  v.strictObject({ type: v.literal("questCompleted"), questId: id("QuestId") }),
-  v.strictObject({ type: v.literal("reachedSeason"), season }),
-  v.strictObject({ type: v.literal("renownLevel"), level: number }),
-  v.strictObject({ type: v.literal("skillLevel"), level: number, skillId: id("SkillId") }),
-  v.strictObject({ type: v.literal("station"), stationId: craftingStationId }),
-  v.strictObject({ type: v.literal("villagerKnown"), villagerId: id("VillagerId") }),
-]);
-const VisibilitySchema: v.GenericSchema<unknown, VisibilityCondition> = v.lazy(() =>
-  v.variant("type", [
-    VisibilityLeafSchema,
-    v.strictObject({ type: v.literal("and"), conditions: nonEmpty(VisibilitySchema) }),
-    v.strictObject({ type: v.literal("or"), conditions: nonEmpty(VisibilitySchema) }),
-  ]),
-);
-
-const JsonValueSchema: v.GenericSchema<unknown, JsonValue> = v.lazy(() =>
-  v.union([
-    v.null(),
-    v.boolean(),
-    number,
-    v.string(),
-    v.array(JsonValueSchema),
-    v.record(v.string(), JsonValueSchema),
-  ]),
-);
-export const AvailabilityLeafSchema = v.variant("type", [
-  v.strictObject({ type: v.literal("always") }),
-  v.strictObject({ type: v.literal("renownLevel"), level: number }),
-  v.strictObject({ type: v.literal("dateUnlocked"), dateId: v.optional(id("DateId")) }),
-  v.strictObject({
-    type: v.literal("gamePredicate"),
-    predicate: v.string(),
-    value: JsonValueSchema,
-  }),
-  v.strictObject({ type: v.literal("hasUpperFloor") }),
-  v.strictObject({ type: v.literal("heartLevel"), level: number, villagerId: id("VillagerId") }),
-  v.strictObject({ type: v.literal("isDating") }),
-  v.strictObject({ type: v.literal("itemAcquired"), itemId: id("ItemId") }),
-  v.strictObject({ type: v.literal("mineFloor"), floor: number }),
-  v.strictObject({ type: v.literal("perkUnlocked"), perkId: id("PerkId") }),
-  v.strictObject({
-    type: v.literal("quest"),
-    questId: id("QuestId"),
-    state: v.picklist(["available", "completed"]),
-  }),
-  v.strictObject({ type: v.literal("reachedSeason"), season }),
-  v.strictObject({ type: v.literal("season"), seasons: nonEmpty(season) }),
-  v.strictObject({ type: v.literal("skillLevel"), level: number, skillId: id("SkillId") }),
-  v.strictObject({ type: v.literal("time"), start: number, end: number }),
-  v.strictObject({ type: v.literal("weather"), weathers: v.array(weather) }),
-]);
-const AvailabilitySchema: v.GenericSchema<unknown, AvailabilityCondition> = v.lazy(() =>
-  v.variant("type", [
-    AvailabilityLeafSchema,
-    v.strictObject({ type: v.literal("all"), conditions: nonEmpty(AvailabilitySchema) }),
-    v.strictObject({ type: v.literal("any"), conditions: nonEmpty(AvailabilitySchema) }),
-    v.strictObject({ type: v.literal("not"), condition: AvailabilitySchema }),
-  ]),
-);
-export const SourceDetailsSchema = v.strictObject({
-  availability: v.optional(AvailabilitySchema),
-  visibility: v.optional(VisibilitySchema),
-});
-const source = <const Type extends string, const Entries extends v.ObjectEntries>(
-  type: Type,
-  entries: Entries,
-) => v.strictObject({ ...SourceDetailsSchema.entries, ...entries, type: v.literal(type) });
-export const SourceSchema = v.variant("type", [
-  source("animal_product", { animalId: v.optional(id("AnimalId")) }),
-  source("artifact_dig", { locationIds: v.optional(nonEmpty(id("LocationId"))) }),
-  source("artifact_replicator", { originalItemId: id("ItemId") }),
-  source("bait_fish", { baitItemIds: nonEmpty(id("ItemId")) }),
-  source("breed", {}),
-  source("bug_catch", { locationIds: v.optional(nonEmpty(id("LocationId"))) }),
-  source("chicken_statue", { cost: number }),
-  source("chicken_statue", { unlockCondition: v.literal("breed_all_chicken_tiers") }),
-  source("crop", { greenhouse: v.optional(v.literal(true)), seedItemId: id("ItemId") }),
-  source("cutscene", { cutsceneId: v.picklist(CUTSCENE_SOURCE_IDS) }),
-  source("date", { dateId: id("DateId") }),
-  source("date_inspiration", { itemId: id("ItemId") }),
-  source("date_inspiration_drop", { activity: v.literal("mines_chest"), dateId: id("DateId") }),
-  source("date_inspiration_drop", {
-    activity: v.picklist(
-      DATE_INSPIRATION_DROP_ACTIVITIES.filter((activity) => activity !== "mines_chest"),
-    ),
-    dateId: id("DateId"),
-    locationId: id("LocationId"),
-  }),
-  v.strictObject({ type: v.literal("default") }),
-  source("dive", { waterTypes: v.optional(nonEmpty(id("WaterType"))) }),
-  source("donate_item", { triggerItemId: id("ItemId") }),
-  source("engagement", {}),
-  source("equipment", { itemId: id("ItemId") }),
-  source("festival", { festivalId: id("FestivalId"), storeId: v.optional(id("StoreId")) }),
-  source("festival_activity", { activityId: id("ActivityId"), festivalId: id("FestivalId") }),
-  source("fish", { waterTypes: v.optional(nonEmpty(id("WaterType"))) }),
-  source("fish_trap", { baitItemIds: nonEmpty(id("ItemId")) }),
-  source("forage", { locationIds: v.optional(nonEmpty(id("LocationId"))) }),
-  source("horse_statue", { cost: number, questId: id("QuestId") }),
-  source("horse_statue", { cost: number, mountAppearanceId: id("MountAppearanceId") }),
-  source("letter", { letterId: v.string(), trigger: v.picklist(["birthday", "condition"]) }),
-  source("lost_and_found", {}),
-  source("mine", { biomeId: id("MinesBiomeId") }),
-  source("mine_fish", { biomeId: v.optional(id("MinesBiomeId")) }),
-  source("mine_floor", { floor: number }),
-  source("mines_chest", {
-    biomeId: id("MinesBiomeId"),
-    lootGroup: v.optional(id("DungeonLootGroup")),
-    perkId: v.optional(id("PerkId")),
-  }),
-  source("mines_dig_site", { biomeId: id("MinesBiomeId"), perkId: id("PerkId") }),
-  source("monster", { monsterId: id("MonsterId") }),
-  source("monster_feed", { monsterId: id("MonsterId") }),
-  source("museum_donation", { setCount: number, wingId: id("MuseumWingId") }),
-  source("perk", { perkId: id("PerkId") }),
-  source("perk_drop", { activity: v.literal("crop_harvest"), perkId: id("PerkId") }),
-  source("proposal", { villagerId: id("VillagerId") }),
-  source("quest", {
-    challengeRecipeId: v.optional(id("RecipeId")),
-    choiceId: v.optional(id("DialogueChoiceId")),
-    questId: id("QuestId"),
-    questType: v.optional(questType),
-    requestedItemId: v.optional(id("ItemId")),
-    trigger: v.picklist(["completion", "dialogue_choice"]),
-  }),
-  source("reach_day", {
-    triggerDate: v.strictObject({ ...DaySchema.entries, year: v.optional(number) }),
-  }),
-  source("recipe", { recipeId: id("RecipeId") }),
-  source("renown", { level: number }),
-  source("ritual_chamber", { perkId: id("PerkId") }),
-  source("scroll_bundle", { bundleItemId: id("ItemId"), storeId: id("StoreId") }),
-  source("secret_chest", { locationId: id("LocationId") }),
-  source("ship_item", { triggerItemId: id("ItemId") }),
-  source("spouseGift", { villagerId: id("VillagerId") }),
-  source("station", { stationId: id("StationId") }),
-  source("store", { storeId: id("StoreId") }),
-  source("treasure_chest", { tier: id("TreasureChestTierId") }),
-  source("tree", { saplingItemId: id("ItemId") }),
-  source("upgrade", { storeId: id("StoreId"), upgradeId: v.picklist(UPGRADE_IDS) }),
-  source("wedding", {}),
-  source("wishing_well", { cost: number }),
-]);
+  DaySchema,
+  LevelRangeSchema,
+  craftingStationId,
+  finiteNumber,
+  id,
+  nonEmpty,
+  questType,
+} from "./tracker-data-schema/fields.js";
+import { DefaultSourceSchema, SourceSchema, source } from "./tracker-data-schema/sources.js";
+import { CRAFTING_STATION_IDS, ITEM_VARIANTS, STORE_UPGRADE_ACTIONS } from "./tracker-data.js";
 
 /** Quests and spells may have no source; the other tracked entities require at least one. */
-export const TrackerEntitySchema = v.strictObject({
-  sources: v.array(SourceSchema),
-  visibility: v.optional(VisibilitySchema),
+const TrackerEntitySchema = strictObject({
+  sources: array(SourceSchema),
+  visibility: optional(VisibilitySchema),
 });
-export const SourcedEntitySchema = v.strictObject({
+
+const SourcedEntitySchema = strictObject({
   ...TrackerEntitySchema.entries,
   sources: nonEmpty(SourceSchema),
 });
-export const RecipeSchema = v.strictObject({
+
+const RecipeSchema = strictObject({
   ...SourcedEntitySchema.entries,
   stationId: craftingStationId,
 });
+
 /** Labels resolve through getName("ui", id, locale), so categories store no name. */
-export const AlmanacEntrySchema = v.strictObject({
-  itemIds: v.array(id("ItemId")),
-  recipeId: v.optional(id("RecipeId")),
+const AlmanacEntrySchema = strictObject({
+  itemIds: array(id("ItemId")),
+  recipeId: optional(id("RecipeId")),
   /** Tells this row apart from same-named rows in its category; absent when no name differs. */
-  variant: v.optional(v.picklist(ITEM_VARIANTS)),
+  variant: optional(picklist(ITEM_VARIANTS)),
 });
-export const AlmanacCategorySchema = v.strictObject({ items: v.array(AlmanacEntrySchema) });
-export const AnimalVariantSchema = v.strictObject({
-  source: v.variant("type", [source("breed", {}), v.strictObject({ type: v.literal("default") })]),
+
+const AlmanacCategorySchema = strictObject({
+  items: array(AlmanacEntrySchema),
+  visibility: optional(VisibilitySchema),
 });
-export const AnimalVariantTierSchema = v.record(id("AnimalVariantId"), AnimalVariantSchema);
-export const AnimalSchema = v.strictObject({
-  cosmetics: v.record(id("CosmeticId"), SourcedEntitySchema),
-  variantTiers: v.array(AnimalVariantTierSchema),
-  visibility: v.optional(VisibilitySchema),
+
+const AnimalVariantSchema = strictObject({
+  source: variant("type", [source("breed", {}), DefaultSourceSchema]),
 });
-const cosmeticSlot = v.picklist([
+
+const AnimalVariantTierSchema = record(id("AnimalVariantId"), AnimalVariantSchema);
+
+const AnimalSchema = strictObject({
+  cosmetics: record(id("CosmeticId"), SourcedEntitySchema),
+  variantTiers: array(AnimalVariantTierSchema),
+  visibility: optional(VisibilitySchema),
+});
+
+const cosmeticSlot = picklist([
   "back",
   "bottom",
   "eyes",
@@ -224,75 +79,94 @@ const cosmeticSlot = v.picklist([
   "skin",
   "top",
 ]);
-export const CosmeticSchema = v.strictObject({
+
+const CosmeticSchema = strictObject({
   ...SourcedEntitySchema.entries,
   /** A ui/character_customization.toml section; the wardrobe menu's slot. */
   slot: cosmeticSlot,
   /** A ui_sub_category key; its label lives in the cosmetics/subcategories locale chunk. */
-  subCategory: v.string(),
+  subCategory: string(),
 });
-export const CosmeticSlotMetaSchema = v.strictObject({ subCategories: v.array(v.string()) });
-export const FestivalSchema = v.strictObject({ date: DaySchema });
-export const HeartLevelChangeSchema = v.strictObject({
-  level: number,
+
+const CosmeticSlotMetaSchema = strictObject({ subCategories: array(string()) });
+
+const FestivalSchema = strictObject({ date: DaySchema });
+
+const HeartLevelChangeSchema = strictObject({
+  level: finiteNumber,
   villagerId: id("VillagerId"),
 });
-export const QuestEntitySchema = v.strictObject({
+
+const QuestEntitySchema = strictObject({
   ...TrackerEntitySchema.entries,
   /** What must be true before the quest can start. Absent means unconstrained. */
-  startCondition: v.optional(AvailabilitySchema),
+  startCondition: optional(AvailabilitySchema),
 });
-export const CookingQuestSchema = v.strictObject({
+
+const CookingQuestSchema = strictObject({
   ...QuestEntitySchema.entries,
   recipeId: id("RecipeId"),
 });
-export const FetchQuestSchema = v.strictObject({
+
+const FetchQuestSchema = strictObject({
   ...QuestEntitySchema.entries,
   itemId: id("ItemId"),
-  rewardRecipeId: v.optional(id("RecipeId")),
+  rewardRecipeId: optional(id("RecipeId")),
   villager: id("VillagerId"),
 });
-export const HeartQuestSchema = v.strictObject({
+
+const HeartQuestSchema = strictObject({
   ...QuestEntitySchema.entries,
-  heartLevel: number,
+  heartLevel: finiteNumber,
   villager: id("VillagerId"),
 });
-export const StoryQuestSchema = v.strictObject({
+
+const StoryQuestSchema = strictObject({
   ...QuestEntitySchema.entries,
-  heartLevelChanges: v.optional(v.array(HeartLevelChangeSchema)),
+  heartLevelChanges: optional(array(HeartLevelChangeSchema)),
   /** Completion threshold for native Reach Town Rank quests, validated against townRanks. */
-  townRankLevel: v.optional(number),
+  townRankLevel: optional(finiteNumber),
 });
-export const ItemSchema = v.strictObject({
+
+const RecipeIdsSchema = array(id("RecipeId"));
+
+const ItemSchema = strictObject({
   ...SourcedEntitySchema.entries,
-  category: v.string(),
+  category: string(),
   /** Fixed grants from native set_unlock tags; absent for runtime-target scrolls. */
-  recipeUnlocks: v.optional(v.array(id("RecipeId"))),
+  recipeUnlocks: optional(RecipeIdsSchema),
 });
-export const MinesBiomeSchema = v.strictObject({
+
+const MinesBiomeSchema = strictObject({
   floors: LevelRangeSchema,
   id: id("MinesBiomeId"),
 });
 
 /** A seal on a mine floor. Completing `questId` opens the way down; `stage` is where it's offered. */
-export const MineSealSchema = v.strictObject({
-  floor: number,
+const MineSealSchema = strictObject({
+  floor: finiteNumber,
   id: id("MineSealId"),
   questId: id("QuestId"),
-  stage: number,
+  stage: finiteNumber,
 });
-export const MountSchema = v.strictObject({
-  appearances: v.record(id("MountAppearanceId"), SourcedEntitySchema),
-  perks: v.record(id("PerkId"), SourcedEntitySchema),
+
+const MountSchema = strictObject({
+  appearances: record(id("MountAppearanceId"), SourcedEntitySchema),
+  perks: record(id("PerkId"), SourcedEntitySchema),
 });
-export const MuseumWingSetSchema = v.strictObject({ items: v.array(id("ItemId")) });
-export const MuseumWingSchema = v.strictObject({
-  sets: v.record(id("MuseumWingSetId"), MuseumWingSetSchema),
+
+const MuseumWingSetSchema = strictObject({ items: array(id("ItemId")) });
+
+const MuseumWingSchema = strictObject({
+  sets: record(id("MuseumWingSetId"), MuseumWingSetSchema),
 });
-const emptyEntry = v.record(v.string(), v.never());
-export const PerkTierSchema = v.record(id("PerkId"), emptyEntry);
-export const SkillSchema = v.strictObject({
-  perkTiers: v.strictTuple([
+
+const emptyEntry = record(string(), never());
+
+const PerkTierSchema = record(id("PerkId"), emptyEntry);
+
+const SkillSchema = strictObject({
+  perkTiers: strictTuple([
     PerkTierSchema,
     PerkTierSchema,
     PerkTierSchema,
@@ -300,75 +174,129 @@ export const SkillSchema = v.strictObject({
     PerkTierSchema,
   ]),
 });
-export const StoreSchema = v.strictObject({
-  upgradeAction: v.optional(v.picklist(STORE_UPGRADE_ACTIONS)),
-  visibility: v.optional(VisibilitySchema),
-});
-export const TownRankSchema = v.strictObject({ levels: LevelRangeSchema });
-const RenownRewardSchema = v.variant("type", [
-  v.strictObject({ type: v.literal("money"), amount: number }),
-  v.strictObject({ type: v.literal("item"), itemId: id("ItemId") }),
-  v.strictObject({ type: v.literal("cosmetic"), cosmeticId: id("CosmeticId") }),
-]);
-export const VillagerSchema = v.strictObject({
-  // Player-facing names live in per-locale chunks; strictObject rejects untranslated names here.
-  birthday: DaySchema,
-  dateable: v.optional(v.literal(true)),
-  visibility: v.optional(VisibilitySchema),
+
+const StoreSchema = strictObject({
+  upgradeAction: optional(picklist(STORE_UPGRADE_ACTIONS)),
+  visibility: optional(VisibilitySchema),
 });
 
+const TownRankSchema = strictObject({ levels: LevelRangeSchema });
+
+const RenownRewardSchema = variant("type", [
+  strictObject({ amount: finiteNumber, type: literal("money") }),
+  strictObject({ itemId: id("ItemId"), type: literal("item") }),
+  strictObject({ cosmeticId: id("CosmeticId"), type: literal("cosmetic") }),
+]);
+
+const VillagerSchema = strictObject({
+  // Player-facing names live in per-locale chunks; strictObject rejects untranslated names here.
+  birthday: DaySchema,
+  dateable: optional(literal(true)),
+  visibility: optional(VisibilitySchema),
+});
+
+const MonsterSchema = strictObject({ biomes: nonEmpty(id("MinesBiomeId")) });
+
+const MinesSchema = strictObject({
+  /** In floor order. */
+  biomes: array(MinesBiomeSchema),
+  monsters: record(id("MonsterId"), MonsterSchema),
+  /** In floor order. */
+  seals: array(MineSealSchema),
+  spells: record(id("SpellId"), TrackerEntitySchema),
+});
+
+const PetsSchema = strictObject({
+  cosmetics: record(id("PetCosmeticSetId"), SourcedEntitySchema),
+  skins: record(id("PetSkinId"), SourcedEntitySchema),
+});
+
+const QuestsSchema = strictObject({
+  cooking: record(id("QuestId"), CookingQuestSchema),
+  crown: record(id("QuestId"), QuestEntitySchema),
+  fetch: record(id("QuestId"), FetchQuestSchema),
+  heart: record(id("QuestId"), HeartQuestSchema),
+  mission: record(id("QuestId"), QuestEntitySchema),
+  story: record(id("QuestId"), StoryQuestSchema),
+});
+
+const StationSchema = strictObject({ unlockQuestId: optional(id("QuestId")) });
+
+const questId = id("QuestId");
+
 /** The generated JSON contract. Runtime imports belong to the pipeline, never the client loader. */
-export const TrackerDataSchema = v.strictObject({
-  almanac: v.record(id("AlmanacCategoryId"), AlmanacCategorySchema),
-  animals: v.record(id("AnimalId"), AnimalSchema),
-  categoryVisibility: v.record(questType, VisibilitySchema),
-  cosmetics: v.record(id("CosmeticId"), CosmeticSchema),
+const TrackerDataSchema = strictObject({
+  almanac: record(id("AlmanacCategoryId"), AlmanacCategorySchema),
+  animals: record(id("AnimalId"), AnimalSchema),
+  categoryVisibility: record(questType, VisibilitySchema),
   /** Wardrobe slots and subcategories retain the game's menu order. */
-  cosmeticSlots: v.record(cosmeticSlot, CosmeticSlotMetaSchema),
-  dates: v.record(id("DateId"), SourcedEntitySchema),
-  festivals: v.record(id("FestivalId"), FestivalSchema),
-  items: v.record(id("ItemId"), ItemSchema),
-  mines: v.strictObject({
-    /** In floor order. */
-    biomes: v.array(MinesBiomeSchema),
-    monsters: v.record(id("MonsterId"), v.strictObject({ biomes: nonEmpty(id("MinesBiomeId")) })),
-    /** In floor order. */
-    seals: v.array(MineSealSchema),
-    spells: v.record(id("SpellId"), TrackerEntitySchema),
-  }),
+  cosmeticSlots: record(cosmeticSlot, CosmeticSlotMetaSchema),
+  cosmetics: record(id("CosmeticId"), CosmeticSchema),
+  dates: record(id("DateId"), SourcedEntitySchema),
+  festivals: record(id("FestivalId"), FestivalSchema),
+  items: record(id("ItemId"), ItemSchema),
+  mines: MinesSchema,
   mount: MountSchema,
-  museum: v.record(id("MuseumWingId"), MuseumWingSchema),
-  perkTierLevels: v.strictTuple([number, number, number, number, number]),
-  pets: v.strictObject({
-    cosmetics: v.record(id("PetCosmeticSetId"), SourcedEntitySchema),
-    skins: v.record(id("PetSkinId"), SourcedEntitySchema),
-  }),
-  pregnancyQuestByVillager: v.record(id("VillagerId"), v.optional(id("QuestId"))),
-  questOrder: v.record(questType, v.array(id("QuestId"))),
-  quests: v.strictObject({
-    cooking: v.record(id("QuestId"), CookingQuestSchema),
-    crown: v.record(id("QuestId"), QuestEntitySchema),
-    fetch: v.record(id("QuestId"), FetchQuestSchema),
-    heart: v.record(id("QuestId"), HeartQuestSchema),
-    mission: v.record(id("QuestId"), QuestEntitySchema),
-    story: v.record(id("QuestId"), StoryQuestSchema),
-  }),
-  recipes: v.record(id("RecipeId"), RecipeSchema),
-  renown: v.strictObject({
+  museum: record(id("MuseumWingId"), MuseumWingSchema),
+  perkTierLevels: strictTuple([
+    finiteNumber,
+    finiteNumber,
+    finiteNumber,
+    finiteNumber,
+    finiteNumber,
+  ]),
+  pets: PetsSchema,
+  pregnancyQuestByVillager: record(id("VillagerId"), optional(questId)),
+  questOrder: record(questType, array(questId)),
+  quests: QuestsSchema,
+  recipes: record(id("RecipeId"), RecipeSchema),
+  renown: strictObject({
     /** Ordered by level. Index 0 is level 1. */
-    rewards: v.array(RenownRewardSchema),
-    townRanks: v.array(TownRankSchema),
+    rewards: array(RenownRewardSchema),
+    townRanks: array(TownRankSchema),
   }),
-  skills: v.record(id("SkillId"), SkillSchema),
-  stations: v.pipe(
-    v.record(craftingStationId, v.strictObject({ unlockQuestId: v.optional(id("QuestId")) })),
-    v.check(
+  skills: record(id("SkillId"), SkillSchema),
+  stations: pipe(
+    record(craftingStationId, StationSchema),
+    check(
       (stations) => CRAFTING_STATION_IDS.every((stationId) => Object.hasOwn(stations, stationId)),
       "Missing crafting station",
     ),
   ),
-  stores: v.record(id("StoreId"), StoreSchema),
-  treasureChestTiers: v.record(id("TreasureChestTierId"), emptyEntry),
-  version: v.string(),
-  villagers: v.record(id("VillagerId"), VillagerSchema),
+  stores: record(id("StoreId"), StoreSchema),
+  treasureChestTiers: record(id("TreasureChestTierId"), emptyEntry),
+  version: string(),
+  villagers: record(id("VillagerId"), VillagerSchema),
 });
+
+export {
+  AlmanacCategorySchema,
+  AlmanacEntrySchema,
+  AnimalSchema,
+  AnimalVariantSchema,
+  AnimalVariantTierSchema,
+  CookingQuestSchema,
+  CosmeticSchema,
+  CosmeticSlotMetaSchema,
+  FestivalSchema,
+  FetchQuestSchema,
+  HeartLevelChangeSchema,
+  HeartQuestSchema,
+  ItemSchema,
+  MinesBiomeSchema,
+  MineSealSchema,
+  MountSchema,
+  MuseumWingSchema,
+  MuseumWingSetSchema,
+  PerkTierSchema,
+  QuestEntitySchema,
+  RecipeSchema,
+  SkillSchema,
+  SourcedEntitySchema,
+  StoreSchema,
+  StoryQuestSchema,
+  TownRankSchema,
+  TrackerDataSchema,
+  TrackerEntitySchema,
+  VillagerSchema,
+};

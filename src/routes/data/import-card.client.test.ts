@@ -13,18 +13,20 @@ import { recordKeys } from "#lib/utils/record.js";
 
 import ImportCard from "./import-card.svelte";
 
-beforeEach(async () => {
+const setUp = async () => {
   await userState.startTrackingByHand();
-});
+};
 
-async function importFiles(files: File[]) {
+const importFiles = async (files: File[]) => {
   renderWithFeedback(ImportCard, { open: true });
   await fireEvent.change(screen.getByLabelText("Choose save files to import"), {
     target: { files },
   });
-}
+};
 
 describe("finding the save file", () => {
+  beforeEach(setUp);
+
   it("keeps the key caps & file suffix inside each step's sentence", async () => {
     renderWithFeedback(ImportCard, { open: true });
     await fireEvent.click(screen.getByRole("button", { name: "Where is my save file?" }));
@@ -33,55 +35,85 @@ describe("finding the save file", () => {
     const steps = within(dialog)
       .getAllByRole("listitem")
       .map((step) => step.textContent.replaceAll(/\s+/gu, " ").trim());
+
     expect(steps).toContain("Press Win + R to open the Run dialog");
     expect(steps).toContain("Drag the file ending in -autosave.sav onto the drop zone above.");
   });
 });
 
-describe("save import", () => {
+const dropFiles = async (files: File[]) => {
+  renderWithFeedback(ImportCard, { open: true });
+  await fireEvent.drop(screen.getByRole("button", { name: "browse files" }), {
+    dataTransfer: { files },
+  });
+};
+
+const openDifferentFarmConfirmation = async () => {
+  const save = buildSavFile(
+    { player: { items_acquired: ["animated_waterfall_v2"] } },
+    "game-456-autosave.sav",
+  );
+
+  await userState.mergeFromSave(
+    { renown: 7 },
+    {
+      metadata: {
+        farmName: "Fern",
+        identity: { creationVersion: null, saveNumber: "123" },
+        importedAt: Date.now(),
+        playerName: null,
+      },
+    },
+  );
+  const before = userState.exportBackup();
+  await importFiles([save]);
+  const dialog = await screen.findByRole("dialog", { name: "This save is for a different farm" });
+  return { before, dialog, save };
+};
+
+const cancelDifferentFarmImport = async (before: string, dialog: HTMLElement) => {
+  expect(userState.exportBackup()).toBe(before);
+
+  await fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => {
+    expect(dialog).not.toBeInTheDocument();
+  });
+
+  expect(userState.exportBackup()).toBe(before);
+};
+
+const retryAndMergeDifferentFarm = async (save: File) => {
+  await fireEvent.change(screen.getByLabelText("Choose save files to import"), {
+    target: { files: [save] },
+  });
+  const retry = await screen.findByRole("dialog");
+  await fireEvent.click(within(retry).getByRole("button", { name: "Merge progress" }));
+  await waitFor(() => {
+    expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
+  });
+
+  expect(userState.state.progress.renown).toBe(7);
+  expect(userState.state.lastImport?.identity.saveNumber).toBe("456");
+};
+
+describe("save import next steps & explicit merging", () => {
+  beforeEach(setUp);
+
   it("offers a next step after success without a desktop transfer callback", async () => {
     await importFiles([buildSavFile({ player: { items_acquired: [] } })]);
     const next = await screen.findByRole("link", { name: "See what’s left" });
+
     expect(next).toBeVisible();
     expect(next).toHaveAttribute("href", "/en/everything");
   });
 
   it("can cancel a different farm, then explicitly merge it without losing progress", async () => {
-    const save = buildSavFile(
-      { player: { items_acquired: ["animated_waterfall_v2"] } },
-      "game-456-autosave.sav",
-    );
+    const { before, dialog, save } = await openDifferentFarmConfirmation();
+    await cancelDifferentFarmImport(before, dialog);
+    await retryAndMergeDifferentFarm(save);
 
-    await userState.mergeFromSave(
-      { renown: 7 },
-      {
-        metadata: {
-          farmName: "Fern",
-          identity: { creationVersion: null, saveNumber: "123" },
-          importedAt: Date.now(),
-          playerName: null,
-        },
-      },
-    );
-    const before = userState.exportBackup();
-    await importFiles([save]);
-    const dialog = await screen.findByRole("dialog", { name: "This save is for a different farm" });
-    expect(userState.exportBackup()).toBe(before);
-    await fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(userState.exportBackup()).toBe(before);
-
-    await fireEvent.change(screen.getByLabelText("Choose save files to import"), {
-      target: { files: [save] },
-    });
-    const retry = await screen.findByRole("dialog");
-    await fireEvent.click(within(retry).getByRole("button", { name: "Merge progress" }));
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
-    });
-    expect(userState.state.progress.renown).toBe(7);
-    expect(userState.state.lastImport?.identity.saveNumber).toBe("456");
     const source = screen.getByText("Imported from game-456-autosave.sav");
+
     expect(source).not.toBeVisible();
     expect(screen.queryByText("Imported from player.json")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See what’s left" })).toHaveAttribute(
@@ -89,42 +121,62 @@ describe("save import", () => {
       "/en/everything",
     );
   });
+});
+
+const openRenamedSaveConfirmation = async () => {
+  const save = buildSavFile(
+    { player: { farm_name: "Moss", items_acquired: ["animated_waterfall_v2"] } },
+    "renamed.sav",
+  );
+  await userState.mergeFromSave(
+    { renown: 7 },
+    {
+      metadata: {
+        farmName: "Fern",
+        identity: { creationVersion: null, saveNumber: "123" },
+        importedAt: Date.now(),
+        playerName: null,
+      },
+    },
+  );
+  const before = userState.exportBackup();
+  const stored = localStorage.getItem(PROGRESS_STORAGE_KEY);
+
+  await importFiles([save]);
+  const dialog = await screen.findByRole("dialog", {
+    name: "Is this the farm you’ve been tracking?",
+  });
+  return { before, dialog, stored };
+};
+
+const dismissRenamedSaveConfirmation = async (before: string, dialog: HTMLElement) => {
+  expect(userState.exportBackup()).toBe(before);
+
+  await fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+  expect(dialog).toBeInTheDocument();
+  expect(dialog).toHaveAttribute("data-state", "closed");
+  expect(dialog).toHaveTextContent("Is this the farm you’ve been tracking?");
+  expect(dialog).toHaveTextContent(
+    "We can’t tell which farm this save belongs to. If you merge it, we’ll add its progress to what you’ve already tracked.",
+  );
+};
+
+describe("save import farm confirmation", () => {
+  beforeEach(setUp);
 
   it("can cancel a renamed save without changing the tracked farm or its progress", async () => {
-    const save = buildSavFile(
-      { player: { farm_name: "Moss", items_acquired: ["animated_waterfall_v2"] } },
-      "renamed.sav",
-    );
-    await userState.mergeFromSave(
-      { renown: 7 },
-      {
-        metadata: {
-          farmName: "Fern",
-          identity: { creationVersion: null, saveNumber: "123" },
-          importedAt: Date.now(),
-          playerName: null,
-        },
-      },
-    );
-    const before = userState.exportBackup();
-    const stored = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    const { before, dialog, stored } = await openRenamedSaveConfirmation();
+    await dismissRenamedSaveConfirmation(before, dialog);
 
-    await importFiles([save]);
-    const dialog = await screen.findByRole("dialog", {
-      name: "Is this the farm you’ve been tracking?",
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
     });
-    expect(userState.exportBackup()).toBe(before);
-    await fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(dialog).toBeInTheDocument();
-    expect(dialog).toHaveAttribute("data-state", "closed");
-    expect(dialog).toHaveTextContent("Is this the farm you’ve been tracking?");
-    expect(dialog).toHaveTextContent(
-      "We can’t tell which farm this save belongs to. If you merge it, we’ll add its progress to what you’ve already tracked.",
-    );
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
 
     expect(localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe(stored);
+
     userState.loadFromStorage();
+
     expect(userState.exportBackup()).toBe(before);
   });
 
@@ -136,16 +188,39 @@ describe("save import", () => {
       ),
     ]);
     const history = await screen.findByTestId("last-import");
-    expect(history).toHaveTextContent("Fern · Ada");
-    expect(history).toHaveTextContent("Last imported now");
-    expect(history).toHaveTextContent("unknown version");
-    expect(screen.getByText(/Created in unknown version/)).not.toBeVisible();
+
+    for (const label of ["Fern · Ada", "Last imported now", "unknown version"]) {
+      expect(history).toHaveTextContent(label);
+    }
+
+    expect(screen.getByText(/Created in unknown version/u)).not.toBeVisible();
     expect(history.querySelector("summary")).toHaveTextContent("Save details");
-    expect(userState.state.lastImport?.identity).toEqual({
+    expect(userState.state.lastImport?.identity).toStrictEqual({
       creationVersion: null,
       saveNumber: null,
     });
   });
+});
+
+const importSaveAndCheckSourceSummary = async () => {
+  renderWithFeedback(ImportCard, { open: true });
+  const input = screen.getByLabelText("Choose save files to import");
+  const files = [buildSavFile({ player: { items_acquired: [] } })];
+
+  await fireEvent.change(input, { target: { files } });
+  await waitFor(() => {
+    expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
+  });
+
+  expect(screen.getByText("Imported from game-1315159680-autosave.sav")).toBeInTheDocument();
+  expect(screen.getByText("Imported from game-1315159680-autosave.sav")).not.toBeVisible();
+  expect(screen.getByRole("link", { name: "See what’s left" })).toBeVisible();
+
+  return { files, input };
+};
+
+describe("save import history & summaries", () => {
+  beforeEach(setUp);
 
   it("shows persisted import history and preserves it after an unsuccessful import", async () => {
     const metadata = {
@@ -159,33 +234,28 @@ describe("save import", () => {
     };
     await userState.mergeFromSave({}, { metadata });
     renderWithFeedback(ImportCard, { open: true });
+
     expect(screen.getByTestId("last-import")).toHaveTextContent("Save #123456 · Created in 0.11.7");
     expect(screen.getByTestId("last-import")).toHaveTextContent("Last imported 2 minutes ago");
+
     await fireEvent.change(screen.getByLabelText("Choose save files to import"), {
       target: { files: [new File(["{"], "player.json")] },
     });
     await screen.findByRole("alert");
-    expect(userState.state.lastImport).toEqual(metadata);
+
+    expect(userState.state.lastImport).toStrictEqual(metadata);
   });
 
   it("announces no new data on a repeated import after a successful source-file summary", async () => {
-    renderWithFeedback(ImportCard, { open: true });
-    const input = screen.getByLabelText("Choose save files to import");
-    const files = [buildSavFile({ player: { items_acquired: [] } })];
+    const { files, input } = await importSaveAndCheckSourceSummary();
 
-    await fireEvent.change(input, { target: { files } });
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
-    });
-    expect(screen.getByText("Imported from game-1315159680-autosave.sav")).toBeInTheDocument();
-    expect(screen.getByText("Imported from game-1315159680-autosave.sav")).not.toBeVisible();
-    expect(screen.getByRole("link", { name: "See what’s left" })).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
 
     await fireEvent.change(input, { target: { files } });
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("No new data to import");
     });
+
     expect(screen.getByText("No new data to import", { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -200,13 +270,18 @@ describe("save import", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
     });
+
     expect(screen.getByText("Imported from game-1315159680-autosave.sav")).toBeInTheDocument();
     expect(screen.getByText("1 warnings", { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+});
+
+describe("save import provenance, warnings, & file errors", () => {
+  beforeEach(setUp);
 
   it("records what the save adds with the save's playtime", async () => {
-    const cosmeticId = recordKeys(trackerData.cosmetics)[0];
+    const [cosmeticId] = recordKeys(trackerData.cosmetics);
 
     await importFiles([
       buildSavFile({ header: { playtime: 3600.25 }, player: { cosmetic_unlocks: [cosmeticId] } }),
@@ -215,41 +290,37 @@ describe("save import", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
     });
+
     expect(userState.lastSavePlaytime).toBe(3600.25);
-    expect(userState.provenanceOf(`cosmetics/${cosmeticId}`)).toEqual({
+    expect(userState.provenanceOf(`cosmetics/${cosmeticId}`)).toStrictEqual({
       playtime: 3600.25,
       source: "save",
     });
   });
 
   it("renders repeated warnings from the same save", async () => {
-    const cosmeticId = recordKeys(trackerData.cosmetics)[0];
+    const [cosmeticId] = recordKeys(trackerData.cosmetics);
     await importFiles([
       buildSavFile({
         player: { cosmetic_unlocks: [cosmeticId, "not_a_cosmetic", "not_a_cosmetic"] },
       }),
     ]);
 
-    expect(
-      await screen.findAllByText(
-        "player.cosmetic_unlocks: unrecognized ID not_a_cosmetic; skipped",
-      ),
-    ).toHaveLength(2);
+    await expect(
+      screen.findAllByText("player.cosmetic_unlocks: unrecognized ID not_a_cosmetic; skipped"),
+    ).resolves.toHaveLength(2);
     expect(userState.state.progress.cosmetics.has(cosmeticId)).toBe(true);
   });
 
-  it.each(["picker", "drop"])("rejects extracted JSON through the %s", async (entry) => {
+  it.each([
+    { entry: "picker", submit: importFiles },
+    { entry: "drop", submit: dropFiles },
+  ])("rejects extracted JSON through the $entry", async ({ submit }) => {
     const before = userState.exportBackup();
     const files = [new File(['{"items_acquired":["turnip"]}'], "player.json")];
-    if (entry === "picker") {
-      await importFiles(files);
-    } else {
-      renderWithFeedback(ImportCard, { open: true });
-      await fireEvent.drop(screen.getByRole("button", { name: "browse files" }), {
-        dataTransfer: { files },
-      });
-    }
-    expect(await screen.findByRole("alert")).toHaveTextContent(/^Choose a \.sav file\.$/);
+    await submit(files);
+
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(/^Choose a \.sav file\.$/u);
     expect(userState.exportBackup()).toBe(before);
   });
 
@@ -264,31 +335,40 @@ describe("save import", () => {
         "Hmm, we can’t read this as a Fields of Mistria save. It might be damaged, or a different file. Try the newest file that ends in “autosave”.",
       );
     });
+
     expect(userState.exportBackup()).toBe(before);
   });
 });
 
 describe("save import atomicity", () => {
-  it.each([true, false])(
-    "asks the player to update when newer data blocks import (loaded before import: %s)",
-    async (loaded) => {
-      const newer = JSON.stringify({
-        progress: { renown: 17 },
-        version: CURRENT_SERIALIZATION_VERSION + 1,
-      });
-      const quarantine = localStorage.getItem(QUARANTINE_STORAGE_KEY);
-      localStorage.setItem(PROGRESS_STORAGE_KEY, newer);
-      if (loaded) userState.loadFromStorage();
+  beforeEach(setUp);
 
-      await importFiles([buildSavFile({ player: { items_acquired: ["turnip"] } })]);
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Your progress is safe! A newer version of the field guide saved it, so reload this page to get the latest update.",
-      );
-      expect(localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe(newer);
-      expect(localStorage.getItem(QUARANTINE_STORAGE_KEY)).toBe(quarantine);
-      expect(userState.state.progress.almanac.size).toBe(0);
+  it.each([
+    {
+      load: () => {
+        userState.loadFromStorage();
+      },
+      timing: "when already loaded",
     },
-  );
+    { load: () => {}, timing: "when found during import" },
+  ])("asks the player to update when newer data blocks import $timing", async ({ load }) => {
+    const newer = JSON.stringify({
+      progress: { renown: 17 },
+      version: CURRENT_SERIALIZATION_VERSION + 1,
+    });
+    const quarantine = localStorage.getItem(QUARANTINE_STORAGE_KEY);
+    localStorage.setItem(PROGRESS_STORAGE_KEY, newer);
+    load();
+
+    await importFiles([buildSavFile({ player: { items_acquired: ["turnip"] } })]);
+
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+      "Your progress is safe! A newer version of the field guide saved it, so reload this page to get the latest update.",
+    );
+    expect(localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe(newer);
+    expect(localStorage.getItem(QUARANTINE_STORAGE_KEY)).toBe(quarantine);
+    expect(userState.state.progress.almanac.size).toBe(0);
+  });
 
   it("rejects an oversized save before reading it and preserves tracker state", async () => {
     enableSpoilers();
@@ -304,14 +384,18 @@ describe("save import atomicity", () => {
         "Mamma mia, that’s a big file. This app can only read save files up to 8 MB, and that file is 8 MB. Maybe double-check you picked the right one?",
       );
     });
+
     expect(arrayBuffer).not.toHaveBeenCalled();
     expect(userState.exportBackup()).toBe(before);
   });
 });
 
 describe("save import file picker", () => {
+  beforeEach(setUp);
+
   it("filters the picker to save files on desktop", () => {
     renderWithFeedback(ImportCard, { open: true });
+
     expect(screen.getByLabelText("Choose save files to import")).toHaveAttribute("accept", ".sav");
   });
 
@@ -334,12 +418,15 @@ describe("save import file picker", () => {
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
     });
     await importFiles([new File(["not a save"], "photo.png")]);
-    expect(await screen.findByRole("alert")).toHaveTextContent(".sav");
+
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(".sav");
   });
 
   it("shows the picker hint on iOS only", async () => {
     const { unmount } = renderWithFeedback(ImportCard, { open: true });
+
     expect(screen.queryByTestId("ios-picker-hint")).toBeNull();
+
     unmount();
 
     vi.stubGlobal("navigator", {
@@ -348,6 +435,7 @@ describe("save import file picker", () => {
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
     });
     renderWithFeedback(ImportCard, { open: true });
-    expect(await screen.findByTestId("ios-picker-hint")).toHaveTextContent(".sav");
+
+    await expect(screen.findByTestId("ios-picker-hint")).resolves.toHaveTextContent(".sav");
   });
 });

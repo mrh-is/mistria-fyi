@@ -5,18 +5,18 @@ import { extractMuseum } from "./museum.js";
 
 const localizer = stubLocalizer();
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ museum_wings: {}, ui: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ museum_wings: {}, ui: {}, ...overrides });
 
-describe("extractMuseum", () => {
+describe("extractMuseum: wing & set records", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("returns empty record when museum_wings is absent", () => {
     const fiddle = makeFiddleBase({ ui: {} });
-    expect(extractMuseum(fiddle, localizer).museum).toEqual({});
+
+    expect(extractMuseum(fiddle, localizer).museum).toStrictEqual({});
   });
 
   it("extracts wings and sets as records", () => {
@@ -35,7 +35,8 @@ describe("extractMuseum", () => {
     });
 
     const { localeNames, museum } = extractMuseum(fiddle, localizer);
-    expect(museum).toEqual({
+
+    expect(museum).toStrictEqual({
       archaeology: {
         sets: {
           aldarian: {
@@ -80,6 +81,12 @@ describe("extractMuseum", () => {
       "Expected nonempty string for museum_wings.archaeology.sets.fossils.name in museum_wings.toml",
     );
   });
+});
+
+describe("extractMuseum: menu order", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+  });
 
   it("respects wing ordering from UI menus", () => {
     const fiddle = makeFiddle({
@@ -110,7 +117,7 @@ describe("extractMuseum", () => {
       },
     });
 
-    expect(Object.keys(extractMuseum(fiddle, localizer).museum)).toEqual(["gamma", "beta"]);
+    expect(Object.keys(extractMuseum(fiddle, localizer).museum)).toStrictEqual(["gamma", "beta"]);
   });
 
   it("skips wings referenced in UI order but missing from data", () => {
@@ -134,7 +141,7 @@ describe("extractMuseum", () => {
       },
     });
 
-    expect(Object.keys(extractMuseum(fiddle, localizer).museum)).toEqual(["alpha"]);
+    expect(Object.keys(extractMuseum(fiddle, localizer).museum)).toStrictEqual(["alpha"]);
   });
 
   it("respects set ordering from UI menus", () => {
@@ -163,11 +170,18 @@ describe("extractMuseum", () => {
 
     const { museum: result } = extractMuseum(fiddle, localizer);
     const sets = result[Object.keys(result)[0] as keyof typeof result];
-    expect(Object.keys((sets as { sets: Record<string, unknown> }).sets)).toEqual([
+
+    expect(Object.keys((sets as { sets: Record<string, unknown> }).sets)).toStrictEqual([
       "relics",
       "aldarian",
       "fossils",
     ]);
+  });
+});
+
+describe("extractMuseum: wing membership", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("skips wings with no sets", () => {
@@ -179,7 +193,7 @@ describe("extractMuseum", () => {
       },
     });
 
-    expect(extractMuseum(fiddle, localizer).museum).toEqual({});
+    expect(extractMuseum(fiddle, localizer).museum).toStrictEqual({});
   });
 
   it("handles multiple wings with multiple sets", () => {
@@ -201,7 +215,7 @@ describe("extractMuseum", () => {
       },
     });
 
-    expect(extractMuseum(fiddle, localizer).museum).toEqual({
+    expect(extractMuseum(fiddle, localizer).museum).toStrictEqual({
       archaeology: {
         sets: {
           aldarian: { items: ["sword"] },

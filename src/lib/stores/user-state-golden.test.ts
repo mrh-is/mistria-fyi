@@ -71,11 +71,11 @@ const MIGRATED_HISTORY = {
   resolutions: {},
 };
 
-afterEach(() => {
-  userState.resetAll();
-});
-
 describe("persisted format contract", () => {
+  afterEach(() => {
+    userState.resetAll();
+  });
+
   it("keeps the storage keys players' data lives under", () => {
     expect(PROGRESS_STORAGE_KEY).toBe("mistria-fyi:progress");
     expect(QUARANTINE_STORAGE_KEY).toBe("mistria-fyi:progress-quarantine");
@@ -84,12 +84,13 @@ describe("persisted format contract", () => {
   });
 
   it("restores launch progress while dropping the retired Dates checklist", () => {
-    expect(userState.restoreBackup(JSON.stringify(GOLDEN_BACKUP))).toEqual({ ok: true });
+    expect(userState.restoreBackup(JSON.stringify(GOLDEN_BACKUP))).toStrictEqual({ ok: true });
 
     // Every animal gets an entry on load; animals added by later game data appear as empty lists.
     // Fields added after launch are optional on read and written empty.
     const { animalCosmetics, animals, dates: _dates, ...progress } = GOLDEN_BACKUP.progress;
-    expect(JSON.parse(userState.exportBackup())).toEqual({
+
+    expect(JSON.parse(userState.exportBackup())).toStrictEqual({
       ...GOLDEN_BACKUP,
       lastImport: null,
       progress: {
@@ -108,9 +109,10 @@ describe("persisted format contract", () => {
       ...GOLDEN_BACKUP,
       progress: { ...GOLDEN_BACKUP.progress, mountAppearances: ["mistmare"] },
     };
-    expect(userState.restoreBackup(JSON.stringify(backup))).toEqual({ ok: true });
 
-    expect(userState.state.progress.mountAppearances).toEqual(new Set(["mistmare"]));
+    expect(userState.restoreBackup(JSON.stringify(backup))).toStrictEqual({ ok: true });
+
+    expect(userState.state.progress.mountAppearances).toStrictEqual(new Set(["mistmare"]));
     expect(JSON.parse(userState.exportBackup())).toMatchObject({
       progress: { mountAppearances: ["mistmare"] },
     });

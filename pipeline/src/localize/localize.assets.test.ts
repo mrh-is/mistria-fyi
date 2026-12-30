@@ -78,7 +78,7 @@ describe("generateLocaleManifest — real assets", () => {
   it("marks English stable and the rest beta", () => {
     const manifest = generateLocaleManifest(requireGameAssetsDir());
 
-    expect(manifest).toEqual(
+    expect(manifest).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({ displayName: "English", status: "stable", tag: "en" }),
         expect.objectContaining({ displayName: "日本語", status: "beta", tag: "ja" }),

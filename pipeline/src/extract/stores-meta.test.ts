@@ -1,17 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { StoreId } from "#lib/types/tracker-data.js";
+
 import { makeFiddle as makeFiddleBase, stubLocalizer } from "../test-helpers.js";
 import { extractStoresMeta } from "./stores-meta.js";
 
-import type { StoreId } from "#lib/types/tracker-data.js";
-
 const localizer = stubLocalizer();
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ stores: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ stores: {}, ...overrides });
 
-describe("extractStoresMeta", () => {
+describe(extractStoresMeta, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -30,11 +29,18 @@ describe("extractStoresMeta", () => {
     });
 
     const { localeNames, stores } = extractStoresMeta(fiddle, localizer);
-    expect(stores).toEqual({
+
+    expect(stores).toStrictEqual({
       general: { upgradeAction: "repair" },
       merri: {},
     });
     expect(localeNames.ja["general" as StoreId]).toBe("General Store");
+  });
+
+  it("rejects a store that is an array of tables", () => {
+    const fiddle = makeFiddle({ stores: { new_shop: [{ name: "New Shop" }] } });
+
+    expect(() => extractStoresMeta(fiddle, localizer)).toThrow("Expected record for new_shop");
   });
 
   it("uses the canonical store name from game data", () => {
@@ -44,7 +50,7 @@ describe("extractStoresMeta", () => {
       },
     });
 
-    expect(extractStoresMeta(fiddle, localizer).stores).toEqual({
+    expect(extractStoresMeta(fiddle, localizer).stores).toStrictEqual({
       general: { upgradeAction: "repair" },
     });
   });
@@ -58,7 +64,7 @@ describe("extractStoresMeta", () => {
       },
     });
 
-    expect(extractStoresMeta(fiddle, localizer).stores).toEqual({
+    expect(extractStoresMeta(fiddle, localizer).stores).toStrictEqual({
       blacksmith: {},
       darcy: {},
       inn: {},
@@ -74,8 +80,9 @@ describe("extractStoresMeta", () => {
     });
 
     const { stores } = extractStoresMeta(fiddle, localizer);
-    expect(stores["general" as StoreId]).toEqual({ upgradeAction: "repair" });
-    expect(stores["inn" as StoreId]).toEqual({});
+
+    expect(stores["general" as StoreId]).toStrictEqual({ upgradeAction: "repair" });
+    expect(stores["inn" as StoreId]).toStrictEqual({});
   });
 
   it("throws on unknown store ID", () => {
@@ -105,6 +112,7 @@ describe("extractStoresMeta", () => {
   it("returns empty when no stores data", () => {
     const fiddle = makeFiddle({ stores: undefined });
     const { stores } = extractStoresMeta(fiddle, localizer);
-    expect(Object.keys(stores)).toEqual([]);
+
+    expect(Object.keys(stores)).toStrictEqual([]);
   });
 });

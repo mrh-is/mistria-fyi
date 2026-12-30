@@ -10,11 +10,10 @@
   import { isSkillComplete } from "#lib/engine/projections/skills.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
+  import type { LocaleCode } from "#lib/types/locale.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
   import { matchesName } from "#lib/utils/name-match.js";
   import { recordKeys } from "#lib/utils/record.js";
-
-  import type { LocaleCode } from "#lib/types/locale.js";
 
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();
   const spoilerGuard = createSpoilerGuard();

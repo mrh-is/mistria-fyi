@@ -4,11 +4,10 @@
   import IconRefresh from "@tabler/icons-svelte-runes/icons/refresh";
 
   import PeekSlip from "#lib/components/feedback/peek-slip.svelte";
+  import type { Preview } from "#lib/components/feedback/preview-sheet.svelte";
   import VisibilityTag from "#lib/components/feedback/visibility-tag.svelte";
   import TagDialog from "#lib/components/tag-dialog.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
-
-  import type { Preview } from "#lib/components/feedback/preview-sheet.svelte";
+  import { DialogClose, DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
 
   let {
     allowSyncLog,
@@ -25,18 +24,18 @@
 <TagDialog bind:open>
   <div class="extras-card__body">
     <div class="extras-card__heading">
-      <Dialog.Title>What the extras send</Dialog.Title>
+      <DialogTitle>What the extras send</DialogTitle>
     </div>
-    <Dialog.Description class="extras-card__lead"
-      >Only what you switch on goes with your message. Peeking doesn’t count!</Dialog.Description
-    >
+    <DialogDescription class="extras-card__lead">
+      Only what you switch on goes with your message. Peeking doesn’t count!
+    </DialogDescription>
     <dl class="extras-card__list">
       <div class="extras-card__entry">
         <dt>
           <IconPaperclip class="size-3.5 shrink-0" aria-hidden="true" />
-          <span class="extras-card__name"
-            ><!-- @wc-context: feedback extra progress name -->Progress</span
-          >
+          <span class="extras-card__name">
+            <!-- @wc-context: feedback extra progress name -->Progress
+          </span>
           <PeekSlip label="Peek at my progress" onclick={() => onPeek("progress")} />
           <VisibilityTag visibility="public" />
         </dt>
@@ -70,7 +69,7 @@
     </dl>
   </div>
   <div class="extras-card__footer">
-    <Dialog.Close class="inventory-tag__close">Got it</Dialog.Close>
+    <DialogClose class="inventory-tag__close">Got it</DialogClose>
   </div>
 </TagDialog>
 

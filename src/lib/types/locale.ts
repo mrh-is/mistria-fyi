@@ -2,7 +2,7 @@
  * The 8 BCP 47 locale tags the game ships translations for. `en` is the only "stable" locale;
  * the other 7 are machine/community translations the game itself ships as "beta".
  */
-export const LOCALE_CODES = ["en", "ja", "zh-Hans", "zh-Hant", "es", "fr", "ko", "ru"] as const;
+const LOCALE_CODES = ["en", "ja", "zh-Hans", "zh-Hant", "es", "fr", "ko", "ru"] as const;
 
 /**
  * Word order and spacing for composed phrases like an animal name + cosmetic name: `order:
@@ -10,20 +10,23 @@ export const LOCALE_CODES = ["en", "ja", "zh-Hans", "zh-Hant", "es", "fr", "ko",
  * (e.g. "Crown Golden Retriever"). `space` is the separator between the two parts; some locales
  * use no space at all.
  */
-export interface InfusionFormat {
-  order: "Adjective" | "Noun";
-  space: string;
+interface InfusionFormat {
+  readonly order: "Adjective" | "Noun";
+  readonly space: string;
 }
 
-export type LocaleCode = (typeof LOCALE_CODES)[number];
+type LocaleCode = (typeof LOCALE_CODES)[number];
 
-export type LocaleManifest = LocaleManifestEntry[];
+type LocaleManifest = readonly LocaleManifestEntry[];
 
-export interface LocaleManifestEntry {
-  displayName: string;
-  infusion: InfusionFormat;
-  status: LocaleStatus;
-  tag: LocaleCode;
+interface LocaleManifestEntry {
+  readonly displayName: string;
+  readonly infusion: InfusionFormat;
+  readonly status: LocaleStatus;
+  readonly tag: LocaleCode;
 }
 
-export type LocaleStatus = "beta" | "stable";
+type LocaleStatus = "beta" | "stable";
+
+export { LOCALE_CODES };
+export type { InfusionFormat, LocaleCode, LocaleManifest, LocaleManifestEntry, LocaleStatus };

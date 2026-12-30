@@ -10,16 +10,15 @@
   import { getName } from "#lib/data/names.js";
   import { isVillagerComplete } from "#lib/engine/progress.js";
   import { SHELVES } from "#lib/engine/shelves.js";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import { birthdayOffset, buildVillagerRoster } from "#lib/engine/villager-roster.js";
+  import type { VillagerRosterEntry } from "#lib/engine/villager-roster.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
+  import type { LocaleCode } from "#lib/types/locale.js";
   import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
   import { formatNumber, seasonLabelAbbr } from "#lib/utils/format.js";
   import { matchesName } from "#lib/utils/name-match.js";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
-  import type { VillagerRosterEntry } from "#lib/engine/villager-roster.js";
-  import type { LocaleCode } from "#lib/types/locale.js";
 
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();
   const wide = new MediaQuery("min-width: 64rem", false);
@@ -56,53 +55,62 @@
     visible: visibleVillagers.length,
   }));
 
-  function byBirthday(a: VillagerRosterEntry, b: VillagerRosterEntry): number {
-    return birthdayOffset(a.birthday, today) - birthdayOffset(b.birthday, today);
-  }
+  const byBirthday = (left: VillagerRosterEntry, right: VillagerRosterEntry): number =>
+    birthdayOffset(left.birthday, today) - birthdayOffset(right.birthday, today);
 
+  const UPCOMING_BIRTHDAYS = 7;
   let birthdays = $derived(
     visibleVillagers
       .filter((villager) => userState.progressionState.knownVillagers.has(villager.id))
       .toSorted(byBirthday)
-      .slice(0, 7),
+      .slice(0, UPCOMING_BIRTHDAYS),
   );
 
   type LedgerEntry =
     | { count: number; key: string; shelf: Shelf; villager?: undefined }
     | { key: string; shelf: Shelf; villager: VillagerRosterEntry };
 
+  const villagerShelf = (id: VillagerRosterEntry["id"]): Shelf => {
+    if (!userState.progressionState.knownVillagers.has(id)) {
+      return "notNow";
+    }
+    return isVillagerComplete(id, userState.state.progress) ? "completed" : "todo";
+  };
+
+  const villagerEntry = (villager: VillagerRosterEntry, shelf: Shelf): LedgerEntry => ({
+    key: `villager-${villager.id}`,
+    shelf,
+    villager,
+  });
+
+  const shelfEntries = (shelf: Shelf): LedgerEntry[] => {
+    const onShelf = visibleVillagers.filter(({ id }) => villagerShelf(id) === shelf);
+    const ordered = shelf === "todo" ? onShelf.toSorted(byBirthday) : onShelf;
+    const rows = ordered.map((villager) => villagerEntry(villager, shelf));
+    return rows.length > 0 ? [{ count: rows.length, key: shelf, shelf }, ...rows] : [];
+  };
+
   // One keyed list lets an edited row keep its meter and animation when it changes shelves.
   let ledger = $derived.by(() => {
-    if (compact) return [];
-    const groups: Record<Shelf, VillagerRosterEntry[]> = { completed: [], notNow: [], todo: [] };
-    for (const villager of visibleVillagers) {
-      const known = userState.progressionState.knownVillagers.has(villager.id);
-      let shelf: Shelf = "notNow";
-      if (known) {
-        shelf = isVillagerComplete(villager.id, userState.state.progress) ? "completed" : "todo";
-      }
-      groups[shelf].push(villager);
+    if (compact) {
+      return [];
     }
-    groups.todo.sort(byBirthday);
-    return SHELVES.flatMap((shelf): LedgerEntry[] => {
-      const rows = groups[shelf];
-      if (rows.length === 0) return [];
-      return [
-        { count: rows.length, key: shelf, shelf },
-        ...rows.map((villager) => ({ key: `villager-${villager.id}`, shelf, villager })),
-      ];
-    });
+    return SHELVES.flatMap((shelf) => shelfEntries(shelf));
   });
 
   let restoreFocus: (() => Promise<void>) | undefined;
   $effect.pre(() => {
-    if (compact) return;
+    if (compact) {
+      return;
+    }
     void ledger;
     restoreFocus = captureFocusFallback();
   });
   $effect(() => {
     void ledger;
-    if (restoreFocus) void restoreFocus();
+    if (restoreFocus) {
+      void restoreFocus();
+    }
     restoreFocus = undefined;
   });
 </script>
@@ -172,7 +180,7 @@
     >
       {#each ledger as entry (entry.key)}
         {#if entry.villager}
-          {@const villager = entry.villager}
+          {const villager = $derived(entry.villager)}
           <VillagerRecord
             birthdaySoon={today.day !== undefined && birthdayOffset(villager.birthday, today) <= 7}
             id={villager.id}

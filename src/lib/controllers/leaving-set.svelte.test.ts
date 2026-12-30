@@ -4,10 +4,11 @@ import { ROW_LEAVE_DELAY_MS, ROW_LEAVE_FADE_MS, ROW_LEAVE_MS } from "#lib/utils/
 
 import { createLeavingSet } from "./leaving-set.svelte.js";
 
-describe("createLeavingSet", () => {
+describe(createLeavingSet, () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -18,9 +19,13 @@ describe("createLeavingSet", () => {
 
     expect(set.has("a")).toBe(true);
     expect(set.ids.has("a")).toBe(true);
+
     vi.advanceTimersByTime(ROW_LEAVE_MS - 1);
+
     expect(set.has("a")).toBe(true);
+
     vi.advanceTimersByTime(1);
+
     expect(set.has("a")).toBe(false);
   });
 
@@ -30,8 +35,11 @@ describe("createLeavingSet", () => {
     vi.advanceTimersByTime(50);
     set.markLeaving("a");
     vi.advanceTimersByTime(50);
+
     expect(set.has("a")).toBe(true);
+
     vi.advanceTimersByTime(50);
+
     expect(set.has("a")).toBe(false);
   });
 
@@ -43,6 +51,7 @@ describe("createLeavingSet", () => {
     const set = createLeavingSet<number>(10);
     set.markLeaving(1);
     vi.advanceTimersByTime(10);
+
     expect(set.has(1)).toBe(false);
   });
 });

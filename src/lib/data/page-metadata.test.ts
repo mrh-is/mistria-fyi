@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { CATEGORY_KEYS } from "#lib/engine/categories.js";
@@ -8,34 +9,50 @@ import { _pageEntries, GET as getSitemap } from "../../routes/sitemap.xml/+serve
 import { localizeUrl } from "../i18n/locale-path.js";
 import { LOCALE_CODES as locales } from "../types/locale.js";
 import { categoryKeyForPathname } from "./categories.js";
-import { errorPageMetadata, pageMetadata, SITE_NAME, SITE_ORIGIN } from "./page-metadata.js";
-
+import { SITE_NAME, SITE_ORIGIN, errorPageMetadata, pageMetadata } from "./page-metadata.js";
 import type { PageMetadata } from "./page-metadata.js";
 
 /**
  * Runs every rendered page's `load()` as the base locale would render it, with the minimal event
  * the loads read: the destination URL and the root layout's resolved locale.
  */
-function pageMetadataEntries() {
-  return _pageEntries().then((pageEntries) =>
-    Promise.all(
-      pageEntries.map(async (entry) => {
-        const data = (await entry.pageModule.load({
-          parent: () => Promise.resolve({ locale: "en" }),
-          url: new URL(entry.path ? `/en/${entry.path}` : "/en", SITE_ORIGIN),
-        } as never)) as { metadata: PageMetadata };
-        return { ...entry, metadata: data.metadata };
-      }),
-    ),
+const pageMetadataEntries = async () => {
+  const pageEntries = await _pageEntries();
+  return Promise.all(
+    pageEntries.map(async (entry) => {
+      const data = (await entry.pageModule.load({
+        parent: () => Promise.resolve({ locale: "en" }),
+        url: new URL(entry.path ? `/en/${entry.path}` : "/en", SITE_ORIGIN),
+      } as never)) as { metadata: PageMetadata };
+      return { metadata: data.metadata, pageModule: entry.pageModule, path: entry.path };
+    }),
   );
-}
+};
+
+const hasSearchText = ({ metadata }: { metadata: PageMetadata }): boolean =>
+  Boolean(metadata.description && metadata.title);
+
+const hasUnduplicatedSiteName = (title: string): boolean =>
+  title === SITE_NAME || !title.includes(SITE_NAME);
+
+const expectedAccent = (path: string): string => {
+  const categoryKey = categoryKeyForPathname(`/${path}`);
+  return categoryKey ? `var(--color-category-${categoryKey})` : "var(--color-home-accent)";
+};
+
+const loadToolbarLookup = async () => {
+  const entries = await pageMetadataEntries();
+  const toolbarFor = (path: string) =>
+    entries.find((entry) => entry.path === path)?.metadata.toolbar;
+  return toolbarFor;
+};
 
 describe("page metadata", () => {
   it("is provided by every rendered page", async () => {
     const entries = await pageMetadataEntries();
 
     expect(entries).not.toHaveLength(0);
-    expect(entries.every(({ metadata }) => metadata.description && metadata.title)).toBe(true);
+    expect(entries.every((value) => hasSearchText(value))).toBe(true);
     expect(entries.some(({ path }) => path === "villagers")).toBe(true);
   });
 
@@ -49,9 +66,7 @@ describe("page metadata", () => {
 
     for (const entry of entries) {
       expect(new URL(entry.path, SITE_ORIGIN).origin).toBe(SITE_ORIGIN);
-      expect(entry.metadata.title === SITE_NAME || !entry.metadata.title.includes(SITE_NAME)).toBe(
-        true,
-      );
+      expect(hasUnduplicatedSiteName(entry.metadata.title)).toBe(true);
     }
 
     for (const entry of entries.filter(({ metadata: { robots } }) => robots === undefined)) {
@@ -62,12 +77,12 @@ describe("page metadata", () => {
   it("resolves toolbar and accent defaults so consumers never see an absent field", () => {
     const base = { description: "A page.", title: "Page" };
 
-    expect(pageMetadata(base)).toEqual({
+    expect(pageMetadata(base)).toStrictEqual({
       ...base,
       accent: "var(--color-home-accent)",
       toolbar: { clock: false, filter: false, search: false },
     });
-    expect(pageMetadata({ ...base, toolbar: { search: true } }).toolbar).toEqual({
+    expect(pageMetadata({ ...base, toolbar: { search: true } }).toolbar).toStrictEqual({
       clock: false,
       filter: false,
       search: true,
@@ -82,10 +97,7 @@ describe("page metadata", () => {
     const entries = await pageMetadataEntries();
 
     for (const { metadata, path } of entries) {
-      const categoryKey = categoryKeyForPathname(`/${path}`);
-      expect(metadata.accent).toBe(
-        categoryKey ? `var(--color-category-${categoryKey})` : "var(--color-home-accent)",
-      );
+      expect(metadata.accent).toBe(expectedAccent(path));
     }
   });
 
@@ -95,21 +107,28 @@ describe("page metadata", () => {
 
     for (const path of trackerPaths) {
       const toolbar = entries.find((entry) => entry.path === path)?.metadata.toolbar;
-      expect(toolbar, path).toMatchObject({ search: true });
+
+      expect([path, toolbar?.search]).toStrictEqual([path, true]);
     }
   });
 
-  it("hides the toolbar on utility pages and keeps it on the tracker", async () => {
-    const entries = await pageMetadataEntries();
-    const toolbarFor = (path: string) =>
-      entries.find((entry) => entry.path === path)?.metadata.toolbar;
+  it("hides the toolbar on utility pages", async () => {
+    const toolbarFor = await loadToolbarLookup();
 
     expect(toolbarFor("about")).toBe("hidden");
     expect(toolbarFor("data")).toBe("hidden");
-    expect(toolbarFor("")).toEqual({ clock: true, filter: false, search: true });
-    expect(toolbarFor("mines")).toEqual({ clock: true, filter: true, search: true });
-    expect(toolbarFor("skills")).toEqual({ clock: false, filter: false, search: true });
-    expect(errorPageMetadata(404, "en").toolbar).toEqual({
+  });
+
+  it("keeps the toolbar on tracker pages", async () => {
+    const toolbarFor = await loadToolbarLookup();
+
+    expect(toolbarFor("")).toStrictEqual({ clock: true, filter: false, search: true });
+    expect(toolbarFor("mines")).toStrictEqual({ clock: true, filter: true, search: true });
+    expect(toolbarFor("skills")).toStrictEqual({ clock: false, filter: false, search: true });
+  });
+
+  it("resolves toolbar defaults for errors", () => {
+    expect(errorPageMetadata(404, "en").toolbar).toStrictEqual({
       clock: false,
       filter: false,
       search: false,
@@ -118,7 +137,9 @@ describe("page metadata", () => {
 
   it("declares each page's robots directive statically, where the sitemap reads it", async () => {
     for (const { metadata, pageModule } of await pageMetadataEntries()) {
-      expect(pageModule._robots).toBe(metadata.robots);
+      const { _robots: robots } = pageModule;
+
+      expect(robots).toBe(metadata.robots);
     }
   });
 
@@ -137,7 +158,7 @@ describe("page metadata", () => {
 });
 
 describe("localized metadata", () => {
-  it("renders the home, everything, and error metadata in the page's locale", async () => {
+  it("renders home & Everything metadata in the page's locale", async () => {
     const [{ load: loadHome }, { load: loadAll }] = await Promise.all([
       import("../../routes/+page.js"),
       import("../../routes/everything/+page.js"),
@@ -157,6 +178,9 @@ describe("localized metadata", () => {
     expect(home.metadata.description).not.toMatch(/Track museum/u);
     expect(all.metadata.title).not.toBe("Checklist of everything");
     expect(all.metadata.description).not.toMatch(/View & track/u);
+  });
+
+  it("renders error metadata in the page's locale", () => {
     expect(errorPageMetadata(404, "ja").description).not.toMatch(/could not be found/u);
   });
 });
@@ -166,14 +190,14 @@ describe("crawler files", () => {
     const entries = await pageMetadataEntries();
     const sitemapResponse = await getSitemap();
     const sitemap = await sitemapResponse.text();
-    const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
+    const locations = [...sitemap.matchAll(/<loc>(?<url>.*?)<\/loc>/gu)].map((match) => match[1]);
     const expected = entries
       .filter(({ metadata }) => metadata.robots === undefined)
       .flatMap(({ path }) =>
         locales.map((locale) => localizeUrl(new URL(path, SITE_ORIGIN), locale).href),
       );
 
-    expect(locations).toEqual(expected);
+    expect(locations).toStrictEqual(expected);
     expect(locations).not.toContain(new URL("/data", SITE_ORIGIN).href);
     expect(locations.some((loc) => loc.includes("[locale]"))).toBe(false);
   });

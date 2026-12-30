@@ -11,9 +11,11 @@ describe("parseFiddle — real assets", () => {
     checkParseSmoke(parsed, "canonical");
 
     expect(parsed.fileCount).toBe(298);
-    expect(parsed.data).toHaveProperty("items.other.cooked_dishes");
-    expect(parsed.data).toHaveProperty("npcs.holt");
-    expect(parsed.data).toHaveProperty("dungeons.dungeons.biomes");
+
+    for (const rootPath of ["items.other.cooked_dishes", "npcs.holt", "dungeons.dungeons.biomes"]) {
+      expect(parsed.data).toHaveProperty(rootPath);
+    }
+
     expect(parsed.sourceFileByRootPath.get("items.other.cooked_dishes")).toBe(
       "items/other/cooked_dishes.toml",
     );

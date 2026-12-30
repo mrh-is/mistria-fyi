@@ -1,28 +1,30 @@
 <script lang="ts">
-  import { Dialog as DialogPrimitive } from "bits-ui";
-  import DialogPortal from "./dialog-portal.svelte";
   import XIcon from "@tabler/icons-svelte-runes/icons/x";
-  import type { Snippet } from "svelte";
-  import * as Dialog from "./index.js";
-  import { cn, type WithoutChildrenOrChild } from "#lib/utils.js";
-  import type { ComponentProps } from "svelte";
+  import { Dialog as DialogPrimitive } from "bits-ui";
+  import type { ComponentProps, Snippet } from "svelte";
+
+  import { cn } from "#lib/utils.js";
+  import type { WithoutChildrenOrChild } from "#lib/utils.js";
+
+  import DialogOverlay from "./dialog-overlay.svelte";
+  import DialogPortal from "./dialog-portal.svelte";
 
   let {
-    ref = $bindable(null),
+    children,
     class: className,
     portalProps,
-    children,
+    ref = $bindable(null),
     showCloseButton = true,
     ...restProps
-  }: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
+  }: {
     children: Snippet;
     portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
     showCloseButton?: boolean;
-  } = $props();
+  } & WithoutChildrenOrChild<DialogPrimitive.ContentProps> = $props();
 </script>
 
 <DialogPortal {...portalProps}>
-  <Dialog.Overlay />
+  <DialogOverlay />
   <DialogPrimitive.Content
     bind:ref
     data-slot="dialog-content"
@@ -35,6 +37,7 @@
     {@render children?.()}
     {#if showCloseButton}
       <DialogPrimitive.Close
+        type="button"
         class="absolute inset-e-4 top-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
       >
         <XIcon />

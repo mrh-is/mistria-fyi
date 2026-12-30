@@ -1,5 +1,4 @@
 import { seasonOrdinal } from "#lib/engine/domain-primitives.js";
-
 import type {
   AvailabilityCondition,
   ItemId,
@@ -11,233 +10,217 @@ import type {
   Weather,
 } from "#lib/types/tracker-data.js";
 import type { QuestVisibility } from "#lib/types/visibility.js";
-import type { NonEmptyArray } from "#lib/utils/record.js";
+import type { Stateful } from "#lib/utils/mutable.js";
+import { isNonEmptyArray } from "#lib/utils/record.js";
 
 /** Each omitted fact, & each key a lookup doesn't answer, evaluates as "unknown". */
-export interface AvailabilityContext {
-  acquiredItems?: Lookup<ItemId, boolean>;
-  hasUpperFloor?: boolean;
-  heartLevels?: Lookup<VillagerId, number>;
-  isDating?: boolean;
-  mineFloor?: number;
-  questStates?: Lookup<QuestId, QuestVisibility>;
+interface AvailabilityContext {
+  readonly acquiredItems?: Lookup<ItemId, boolean>;
+  readonly hasUpperFloor?: boolean;
+  readonly heartLevels?: Lookup<VillagerId, number>;
+  readonly isDating?: boolean;
+  readonly mineFloor?: number;
+  readonly questStates?: Lookup<QuestId, QuestVisibility>;
   /** The latest season the player has reached. */
-  reachedSeason?: Season;
-  renown?: number;
-  season?: Season;
-  skillLevels?: Lookup<SkillId, number>;
-  time?: number;
-  unlockedPerks?: ReadonlySet<PerkId>;
-  weather?: Weather;
+  readonly reachedSeason?: Season;
+  readonly renown?: number;
+  readonly season?: Season;
+  readonly skillLevels?: Lookup<SkillId, number>;
+  readonly time?: number;
+  readonly unlockedPerks?: ReadonlySet<PerkId>;
+  readonly weather?: Weather;
 }
 
-export type AvailabilityValue = "unknown" | boolean;
+type AvailabilityValue = "unknown" | boolean;
 
-export interface DisplayBadges {
-  seasons?: Season[];
-  timeRange?: [number, number];
-  weathers?: Weather[];
+interface DisplayBadges {
+  readonly seasons?: readonly Season[];
+  readonly timeRange?: readonly [number, number];
+  readonly weathers?: readonly Weather[];
 }
 
-export function evaluateAvailabilityCondition(
+type ConditionByType = {
+  readonly [Type in AvailabilityCondition["type"]]: Extract<AvailabilityCondition, { type: Type }>;
+};
+
+const evaluateCondition = <Type extends keyof ConditionByType>(
+  type: Type,
+  condition: ConditionByType[Type],
+  context: AvailabilityContext,
+): AvailabilityValue => conditionEvaluators[type](condition, context);
+
+const evaluateAvailabilityCondition = (
   condition: AvailabilityCondition | undefined,
   context: AvailabilityContext,
-): AvailabilityValue {
-  if (!condition) return true;
-  switch (condition.type) {
-    case "all":
-      return evaluateAll(condition.conditions, context);
-    case "always":
-      return true;
-    case "any":
-      return evaluateAny(condition.conditions, context);
-    case "dateUnlocked":
-    case "gamePredicate":
-      return "unknown";
-    case "hasUpperFloor":
-      return context.hasUpperFloor ?? "unknown";
-    case "heartLevel": {
-      const level = context.heartLevels?.get(condition.villagerId);
-      return level === undefined ? "unknown" : level >= condition.level;
-    }
-    case "isDating":
-      return context.isDating ?? "unknown";
-    case "itemAcquired":
-      return context.acquiredItems?.get(condition.itemId) ?? "unknown";
-    case "mineFloor":
-      return context.mineFloor === undefined ? "unknown" : context.mineFloor >= condition.floor;
-    case "not": {
-      const value = evaluateAvailabilityCondition(condition.condition, context);
-      return value === "unknown" ? "unknown" : !value;
-    }
-    case "perkUnlocked":
-      return context.unlockedPerks === undefined
-        ? "unknown"
-        : context.unlockedPerks.has(condition.perkId);
-    case "quest": {
-      const state = context.questStates?.get(condition.questId);
-      if (state === undefined) return "unknown";
-      return (
-        state === condition.state || (condition.state === "available" && state === "completed")
-      );
-    }
-    case "reachedSeason":
-      return context.reachedSeason === undefined
-        ? "unknown"
-        : seasonOrdinal(context.reachedSeason) >= seasonOrdinal(condition.season);
-    case "renownLevel":
-      return context.renown === undefined ? "unknown" : context.renown >= condition.level;
-    case "season":
-      return context.season === undefined ? "unknown" : condition.seasons.includes(context.season);
-    case "skillLevel": {
-      const level = context.skillLevels?.get(condition.skillId);
-      return level === undefined ? "unknown" : level >= condition.level;
-    }
-    case "time":
-      return context.time === undefined
-        ? "unknown"
-        : timeMatches(condition.start, condition.end, context.time);
-    case "weather":
-      return context.weather === undefined
-        ? "unknown"
-        : condition.weathers.includes(context.weather);
-  }
-}
+): AvailabilityValue => (condition ? evaluateCondition(condition.type, condition, context) : true);
 
-export function extractDisplayBadges(condition: AvailabilityCondition): DisplayBadges {
-  const badges: DisplayBadges = {};
+const conditionEvaluators: {
+  [Type in keyof ConditionByType]: (
+    condition: ConditionByType[Type],
+    context: AvailabilityContext,
+  ) => AvailabilityValue;
+} = {
+  all: (condition, context) => evaluateAll(condition.conditions, context),
+  always: () => true,
+  any: (condition, context) => evaluateAny(condition.conditions, context),
+  dateUnlocked: () => "unknown",
+  gamePredicate: () => "unknown",
+  hasUpperFloor: (_condition, context) => context.hasUpperFloor ?? "unknown",
+  heartLevel: (condition, context) => {
+    const level = context.heartLevels?.get(condition.villagerId);
+    return level === undefined ? "unknown" : level >= condition.level;
+  },
+  isDating: (_condition, context) => context.isDating ?? "unknown",
+  itemAcquired: (condition, context) => context.acquiredItems?.get(condition.itemId) ?? "unknown",
+  mineFloor: (condition, context) =>
+    context.mineFloor === undefined ? "unknown" : context.mineFloor >= condition.floor,
+  not: (condition, context) => {
+    const value = evaluateAvailabilityCondition(condition.condition, context);
+    return value === "unknown" ? "unknown" : !value;
+  },
+  perkUnlocked: (condition, context) =>
+    context.unlockedPerks === undefined ? "unknown" : context.unlockedPerks.has(condition.perkId),
+  quest: (condition, context) => {
+    const state = context.questStates?.get(condition.questId);
+    if (state === undefined) {
+      return "unknown";
+    }
+    return state === condition.state || (condition.state === "available" && state === "completed");
+  },
+  reachedSeason: (condition, context) =>
+    context.reachedSeason === undefined
+      ? "unknown"
+      : seasonOrdinal(context.reachedSeason) >= seasonOrdinal(condition.season),
+  renownLevel: (condition, context) =>
+    context.renown === undefined ? "unknown" : context.renown >= condition.level,
+  season: (condition, context) =>
+    context.season === undefined ? "unknown" : condition.seasons.includes(context.season),
+  skillLevel: (condition, context) => {
+    const level = context.skillLevels?.get(condition.skillId);
+    return level === undefined ? "unknown" : level >= condition.level;
+  },
+  time: (condition, context) =>
+    context.time === undefined
+      ? "unknown"
+      : timeMatches(condition.start, condition.end, context.time),
+  weather: (condition, context) =>
+    context.weather === undefined ? "unknown" : condition.weathers.includes(context.weather),
+};
+
+const extractDisplayBadges = (condition: AvailabilityCondition): Stateful<DisplayBadges> => {
+  const badges: Stateful<DisplayBadges> = {};
   collectBadges(condition, badges);
   return badges;
-}
+};
 
-export function hasSelectiveSeasonCondition(condition: AvailabilityCondition): boolean {
-  return hasSelectiveSeasonConditionInSimplified(simplifyAvailabilityCondition(condition));
-}
+const hasSelectiveSeasonCondition = (condition: AvailabilityCondition): boolean =>
+  hasSelectiveSeasonConditionInSimplified(simplifyAvailabilityCondition(condition));
 
-export function simplifyAvailabilityCondition(
+const simplifyAvailabilityCondition = (
   condition: AvailabilityCondition,
-): AvailabilityCondition | undefined {
-  switch (condition.type) {
-    case "all": {
-      const conditions = condition.conditions.flatMap((child) => {
-        const simplified = simplifyAvailabilityCondition(child);
-        if (!simplified) return [];
-        return simplified.type === "all" ? simplified.conditions : [simplified];
-      });
-      const withoutAlways = conditions.filter((child) => child.type !== "always");
-      if (withoutAlways.length === 0) return undefined;
-      if (withoutAlways.length === 1) return withoutAlways[0];
-      return { type: "all", conditions: withoutAlways as NonEmptyArray<AvailabilityCondition> };
-    }
-    case "always":
-    case "dateUnlocked":
-    case "gamePredicate":
-    case "hasUpperFloor":
-    case "heartLevel":
-    case "isDating":
-    case "itemAcquired":
-    case "mineFloor":
-    case "perkUnlocked":
-    case "quest":
-    case "reachedSeason":
-    case "renownLevel":
-    case "skillLevel":
-    case "time":
-    case "weather":
-      return condition;
-    case "any": {
-      const conditions = condition.conditions.flatMap((child) => {
-        const simplified = simplifyAvailabilityCondition(child);
-        if (!simplified) return [];
-        return simplified.type === "any" ? simplified.conditions : [simplified];
-      });
-      if (conditions.some((child) => child.type === "always") || conditions.length === 0) {
-        return undefined;
-      }
-      if (conditions.length === 1) return conditions[0];
-      return { type: "any", conditions: conditions as NonEmptyArray<AvailabilityCondition> };
-    }
-    case "not": {
-      const simplified = simplifyAvailabilityCondition(condition.condition);
-      // Negating an unrestricted condition means "never", which must not collapse to unrestricted.
-      if (!simplified) return { type: "not", condition: { type: "always" } };
-      return simplified.type === "not"
-        ? simplified.condition
-        : { type: "not", condition: simplified };
-    }
-    case "season":
-      return condition;
+): AvailabilityCondition | undefined => {
+  if (condition.type === "all" || condition.type === "any") {
+    return simplifyGroup(condition);
   }
-}
+  return condition.type === "not" ? simplifyNegation(condition) : condition;
+};
 
-function collectBadges(condition: AvailabilityCondition, badges: DisplayBadges): void {
-  switch (condition.type) {
-    case "all":
-    case "any":
-      for (const child of condition.conditions) {
-        collectBadges(child, badges);
-      }
-      break;
-    case "always":
-    case "dateUnlocked":
-    case "gamePredicate":
-    case "hasUpperFloor":
-    case "heartLevel":
-    case "isDating":
-    case "itemAcquired":
-    case "mineFloor":
-    case "perkUnlocked":
-    case "quest":
-    case "reachedSeason":
-    case "renownLevel":
-    case "skillLevel":
-      break;
-    case "not":
-      collectBadges(condition.condition, badges);
-      break;
-    case "season":
-      badges.seasons ??= condition.seasons;
-      break;
-    case "time":
-      badges.timeRange ??= [condition.start, condition.end];
-      break;
-    case "weather":
-      badges.weathers ??= condition.weathers;
-      break;
+const simplifyGroup = (
+  condition: ConditionByType["all"] | ConditionByType["any"],
+): AvailabilityCondition | undefined => {
+  const { type } = condition;
+  const conditions = condition.conditions.flatMap((child) => {
+    const simplified = simplifyAvailabilityCondition(child);
+    if (!simplified) {
+      return [];
+    }
+    return simplified.type === type ? simplified.conditions : [simplified];
+  });
+  if (type === "any" && conditions.some((child) => child.type === "always")) {
+    return;
   }
-}
+  const remaining =
+    type === "all" ? conditions.filter((child) => child.type !== "always") : conditions;
+  if (!isNonEmptyArray(remaining)) {
+    return;
+  }
+  return remaining.length === 1 ? remaining[0] : { conditions: remaining, type };
+};
 
-function evaluateAll(
-  conditions: AvailabilityCondition[],
+const simplifyNegation = (condition: ConditionByType["not"]): AvailabilityCondition => {
+  const simplified = simplifyAvailabilityCondition(condition.condition);
+  // Negating an unrestricted condition means "never", which must not collapse to unrestricted.
+  if (!simplified) {
+    return { condition: { type: "always" }, type: "not" };
+  }
+  return simplified.type === "not" ? simplified.condition : { condition: simplified, type: "not" };
+};
+
+const collectBadges = (condition: AvailabilityCondition, badges: Stateful<DisplayBadges>): void => {
+  if (condition.type === "all" || condition.type === "any") {
+    for (const child of condition.conditions) {
+      collectBadges(child, badges);
+    }
+  } else if (condition.type === "not") {
+    collectBadges(condition.condition, badges);
+  } else {
+    collectLeafBadge(condition, badges);
+  }
+};
+
+const collectLeafBadge = (
+  condition: AvailabilityCondition,
+  badges: Stateful<DisplayBadges>,
+): void => {
+  if (condition.type === "season") {
+    badges.seasons ??= condition.seasons;
+  } else if (condition.type === "time") {
+    badges.timeRange ??= [condition.start, condition.end];
+  } else if (condition.type === "weather") {
+    badges.weathers ??= condition.weathers;
+  }
+};
+
+const evaluateAll = (
+  conditions: readonly AvailabilityCondition[],
   context: AvailabilityContext,
-): AvailabilityValue {
+): AvailabilityValue => {
   let hasUnknown = false;
   for (const condition of conditions) {
     const value = evaluateAvailabilityCondition(condition, context);
-    if (value === false) return false;
-    if (value === "unknown") hasUnknown = true;
+    if (value === false) {
+      return false;
+    }
+    if (value === "unknown") {
+      hasUnknown = true;
+    }
   }
   return hasUnknown ? "unknown" : true;
-}
+};
 
-function evaluateAny(
-  conditions: AvailabilityCondition[],
+const evaluateAny = (
+  conditions: readonly AvailabilityCondition[],
   context: AvailabilityContext,
-): AvailabilityValue {
+): AvailabilityValue => {
   let hasUnknown = false;
   for (const condition of conditions) {
     const value = evaluateAvailabilityCondition(condition, context);
-    if (value === true) return true;
-    if (value === "unknown") hasUnknown = true;
+    if (value === true) {
+      return true;
+    }
+    if (value === "unknown") {
+      hasUnknown = true;
+    }
   }
   return hasUnknown ? "unknown" : false;
-}
+};
 
-function hasSelectiveSeasonConditionInSimplified(condition?: AvailabilityCondition): boolean {
+const hasSelectiveSeasonConditionInSimplified = (condition?: AvailabilityCondition): boolean => {
   switch (condition?.type) {
     case "all":
-    case "any":
+    case "any": {
       return condition.conditions.some(hasSelectiveSeasonConditionInSimplified);
+    }
     case "always":
     case "dateUnlocked":
     case "gamePredicate":
@@ -253,22 +236,32 @@ function hasSelectiveSeasonConditionInSimplified(condition?: AvailabilityConditi
     case "skillLevel":
     case "time":
     case undefined:
-    case "weather":
+    case "weather": {
       return false;
-    case "not":
+    }
+    case "not": {
       return hasSelectiveSeasonConditionInSimplified(condition.condition);
-    case "season":
+    }
+    case "season": {
       return !(["spring", "summer", "fall", "winter"] as Season[]).every((season) =>
         condition.seasons.includes(season),
       );
+    }
   }
-}
+};
 
 /** A keyed fact source; a `ReadonlyMap` is one, & so is a defaulting adapter over a record. */
 interface Lookup<Key, Value> {
-  get: (key: Key) => undefined | Value;
+  readonly get: (key: Key) => undefined | Value;
 }
 
-function timeMatches(start: number, end: number, time: number): boolean {
-  return start <= end ? time >= start && time <= end : time >= start || time <= end;
-}
+const timeMatches = (start: number, end: number, time: number): boolean =>
+  start <= end ? time >= start && time <= end : time >= start || time <= end;
+
+export {
+  evaluateAvailabilityCondition,
+  extractDisplayBadges,
+  hasSelectiveSeasonCondition,
+  simplifyAvailabilityCondition,
+};
+export type { AvailabilityContext, AvailabilityValue, DisplayBadges };

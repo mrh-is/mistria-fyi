@@ -17,26 +17,26 @@ import {
   linkSync,
   lstatSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   symlinkSync,
 } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { hasText } from "#lib/utils/has-text.ts";
+import { hasErrorCode } from "#scripts/lib/check-json";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
-import type { SpawnSyncOptions } from "node:child_process";
-
-export interface LinkPlan {
-  destination: string;
-  directory: boolean;
-  source: string;
+interface LinkPlan {
+  readonly destination: string;
+  readonly directory: boolean;
+  readonly source: string;
 }
 
-export interface InstallPlan {
-  env: Record<string, string>;
-  installArgs: string[];
+interface InstallPlan {
+  readonly env: Readonly<Record<string, string>>;
+  readonly installArgs: readonly string[];
 }
 
 /**
@@ -44,15 +44,21 @@ export interface InstallPlan {
  * `.worktreeinclude`, which harnesses such as Claude Code copy into new worktrees, so the game
  * assets are never duplicated.
  */
-export const SHARED_DIRECTORIES = ["pipeline/input/"];
+const SHARED_DIRECTORIES = ["pipeline/input/"];
+
+const LOCAL_SECRET_PATHS = new Set([".env", ".dev.vars", ".env.r2-upload", ".env.wiki"]);
 
 /**
  * Resolves `.worktreeinclude` lines to the main-checkout entries that exist and aren't already in
  * the worktree. A trailing `/` names a directory; other lines name files, with `*` & `?` globs in
  * their last segment (e.g. `.env.*`). A `!` line excludes the exact path it names, as in
- * `.gitignore` (e.g. `!.env.r2-upload`). Missing sources are skipped rather than linked dangling.
+ * `.gitignore` exclusions. Missing sources are skipped rather than linked dangling.
  */
-export function planLinks(repoRoot: string, worktreeDir: string, patterns: string[]): LinkPlan[] {
+const planLinks = (
+  repoRoot: string,
+  worktreeDir: string,
+  patterns: readonly string[],
+): LinkPlan[] => {
   const plans: LinkPlan[] = [];
   const excluded = new Set(
     patterns.flatMap((line) => {
@@ -60,39 +66,52 @@ export function planLinks(repoRoot: string, worktreeDir: string, patterns: strin
       return pattern.startsWith("!") ? [pattern.slice(1)] : [];
     }),
   );
-  for (const line of patterns) {
+  const planPattern = (line: string): void => {
     const pattern = line.trim();
     if (!pattern || pattern.startsWith("#") || pattern.startsWith("!")) {
-      continue;
+      return;
     }
     const directory = pattern.endsWith("/");
     const relativePaths = directory
       ? [posix.join(pattern, ".")]
       : expandFilePattern(repoRoot, pattern);
-    for (const relativePath of relativePaths) {
+    const planPath = (relativePath: string): void => {
       const source = join(repoRoot, relativePath);
       const destination = join(worktreeDir, relativePath);
+      if (
+        LOCAL_SECRET_PATHS.has(relativePath) ||
+        /^\.env\.(?!example$|test$)[^/]+$/u.test(relativePath)
+      ) {
+        return;
+      }
       // Skip files the checkout already tracks (e.g. `.env.example` matches `.env.*`) and entries
       // the harness already copied or a previous run already linked.
       if (!excluded.has(relativePath) && existsSync(source) && !pathExists(destination)) {
         plans.push({ destination, directory, source });
       }
+    };
+    for (const relativePath of relativePaths) {
+      planPath(relativePath);
     }
+  };
+  for (const line of patterns) {
+    planPattern(line);
   }
   return plans;
-}
+};
 
-function expandFilePattern(repoRoot: string, pattern: string): string[] {
+const expandFilePattern = (repoRoot: string, pattern: string): string[] => {
   const parent = posix.dirname(pattern);
   const name = posix.basename(pattern);
-  if (!/[*?]/.test(name)) {
+  if (!/[*?]/u.test(name)) {
     return [pattern];
   }
   const matcher = new RegExp(
     `^${name
-      .replaceAll(/[.+^${}()|[\]\\]/g, String.raw`\$&`)
+      .replaceAll(/[.+^${}()|[\]\\]/gu, String.raw`\$&`)
       .replaceAll("*", ".*")
       .replaceAll("?", ".")}$`,
+    "u",
   );
   try {
     return readdirSync(join(repoRoot, parent))
@@ -102,23 +121,23 @@ function expandFilePattern(repoRoot: string, pattern: string): string[] {
   } catch {
     return [];
   }
-}
+};
 
-function pathExists(path: string): boolean {
+const pathExists = (path: string): boolean => {
   try {
     lstatSync(path);
     return true;
   } catch {
     return false;
   }
-}
+};
 
 /**
  * Links one entry. Windows directory links are junctions, which need neither administrator rights
  * nor Developer Mode. Windows file symlinks do need one of those, so a refused file symlink falls
  * back to a hard link (same volume as the main checkout).
  */
-export function linkEntry(plan: LinkPlan, platform: NodeJS.Platform = process.platform): void {
+const linkEntry = (plan: LinkPlan, platform: NodeJS.Platform = process.platform): void => {
   mkdirSync(dirname(plan.destination), { recursive: true });
   if (plan.directory) {
     symlinkSync(plan.source, plan.destination, platform === "win32" ? "junction" : "dir");
@@ -127,24 +146,24 @@ export function linkEntry(plan: LinkPlan, platform: NodeJS.Platform = process.pl
   try {
     symlinkSync(plan.source, plan.destination, "file");
   } catch (error) {
-    if (platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM") {
+    if (platform !== "win32" || !hasErrorCode(error, "EPERM")) {
       throw error;
     }
     linkSync(plan.source, plan.destination);
   }
-}
+};
 
 /**
  * Local Codex retries may cross the sandbox boundary, where pnpm's default store changes. Pin both
  * install & prepare, preserving an explicit external-store override. Do not change cloud/CI or
  * other developers' pnpm settings.
  */
-export function planInstall(platform: NodeJS.Platform, env: NodeJS.ProcessEnv): InstallPlan {
-  if (platform !== "darwin" || !env.CODEX_THREAD_ID) {
+const planInstall = (platform: NodeJS.Platform, env: Readonly<NodeJS.ProcessEnv>): InstallPlan => {
+  if (platform !== "darwin" || !hasText(env.CODEX_THREAD_ID)) {
     return { env: {}, installArgs: ["install", "--frozen-lockfile"] };
   }
   const storeDir = env.pnpm_config_store_dir;
-  if (!storeDir) {
+  if (!hasText(storeDir)) {
     throw new Error(
       "pnpm_config_store_dir is unset. Set shell_environment_policy.set.pnpm_config_store_dir and sandbox_workspace_write.writable_roots in user-level ~/.codex/config.toml; see docs/machine-setup.md, Codex shells",
     );
@@ -163,9 +182,16 @@ export function planInstall(platform: NodeJS.Platform, env: NodeJS.ProcessEnv): 
       "--config.confirmModulesPurge=false",
     ],
   };
+};
+
+/** Where pnpm runs, & with which environment. It shares this process’s terminal. */
+interface InstallProcessOptions {
+  readonly cwd: string;
+  readonly env: Readonly<NodeJS.ProcessEnv>;
+  readonly stdio: "inherit";
 }
 
-function runPnpm(pnpmArgs: string[], options: SpawnSyncOptions): number {
+const runPnpm = (pnpmArgs: readonly string[], options: InstallProcessOptions): number => {
   const { args, command, shell } = pnpmCommand(pnpmArgs);
   const result = spawnSync(command, args, { ...options, shell });
   if (result.error) {
@@ -173,17 +199,75 @@ function runPnpm(pnpmArgs: string[], options: SpawnSyncOptions): number {
     return 1;
   }
   return result.status ?? 1;
-}
+};
 
-function git(...args: string[]): string {
+const git = (...args: readonly string[]): string => {
   const result = spawnSync("git", args, { encoding: "utf8" });
   if (result.status !== 0) {
     throw new Error(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
   }
   return result.stdout.trim();
-}
+};
 
-function main(): number {
+const warnAboutAgentConfig = (repoRoot: string): void => {
+  // Compare the fetched refs. A missing ref (for example, in a local-only clone) is harmless.
+  const result = spawnSync(
+    "git",
+    [
+      "-C",
+      repoRoot,
+      "diff",
+      "--name-only",
+      "--no-ext-diff",
+      "--no-renames",
+      "refs/heads/main",
+      "refs/remotes/origin/main",
+      "--",
+      ".claude/",
+      ".codex/",
+      "scripts/agent-tool-hook.ts",
+      "scripts/claude-session-env.sh",
+      "scripts/format-agent-edit.ts",
+      "scripts/lib/agent-hook.ts",
+    ],
+    { encoding: "utf8" },
+  );
+  const changed = result.status === 0 ? result.stdout.trim() : "";
+  if (changed) {
+    console.warn(
+      "warning: Claude Code or Codex hooks and configuration differ between local main and fetched " +
+        `origin/main:\n  ${changed.replaceAll("\n", "\n  ")}\n` +
+        "Agent sessions may be using stale configuration. " +
+        `Review the primary checkout at ${repoRoot} before starting another session.`,
+    );
+  }
+};
+
+const linkSharedEntries = (repoRoot: string, worktreeDir: string): void => {
+  const links = planLinks(repoRoot, worktreeDir, [
+    ...SHARED_DIRECTORIES,
+    ...readFileSync(join(repoRoot, ".worktreeinclude"), "utf8").split(/\r?\n/u),
+  ]);
+  for (const plan of links) {
+    linkEntry(plan);
+  }
+};
+
+const setUp = (repoRoot: string, worktreeDir: string): number => {
+  // Plan the install first: it refuses a misconfigured Codex store before anything is linked.
+  const install = planInstall(process.platform, process.env);
+  warnAboutAgentConfig(repoRoot);
+  linkSharedEntries(repoRoot, worktreeDir);
+  const options: InstallProcessOptions = {
+    cwd: worktreeDir,
+    env: { ...process.env, ...install.env },
+    stdio: "inherit",
+  };
+  const installed = runPnpm(install.installArgs, options);
+  return installed === 0 ? runPnpm(["run", "prepare"], options) : installed;
+};
+
+const main = (): number => {
   // A session keeps its hooks until it restarts, so an old hook's flag can still arrive here.
   if (process.argv.length > 2) {
     console.error("error: setup takes no arguments. Usage: node scripts/setup-worktree.ts");
@@ -192,30 +276,14 @@ function main(): number {
   const worktreeDir = resolve(git("rev-parse", "--show-toplevel"));
   // `git worktree list` lists the main worktree first.
   const repoRoot = resolve(
-    (git("worktree", "list", "--porcelain").split("\n")[0] ?? "").replace(/^worktree /, ""),
+    (git("worktree", "list", "--porcelain").split("\n")[0] ?? "").replace(/^worktree /u, ""),
   );
   if (worktreeDir === repoRoot) {
     console.error(`error: ${worktreeDir} is the main checkout; run this inside a linked worktree.`);
     return 1;
   }
-
-  // Plan the install first: it refuses a misconfigured Codex store before anything is linked.
-  const install = planInstall(process.platform, process.env);
-  const links = planLinks(repoRoot, worktreeDir, [
-    ...SHARED_DIRECTORIES,
-    ...readFileSync(join(repoRoot, ".worktreeinclude"), "utf8").split(/\r?\n/),
-  ]);
-  for (const plan of links) {
-    linkEntry(plan);
-  }
-  const options: SpawnSyncOptions = {
-    cwd: worktreeDir,
-    env: { ...process.env, ...install.env },
-    stdio: "inherit",
-  };
-  const installed = runPnpm(install.installArgs, options);
-  return installed === 0 ? runPnpm(["run", "prepare"], options) : installed;
-}
+  return setUp(repoRoot, worktreeDir);
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
@@ -225,3 +293,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
+
+export { linkEntry, planInstall, planLinks, SHARED_DIRECTORIES };
+export type { InstallPlan, LinkPlan };

@@ -1,13 +1,15 @@
 <script lang="ts" generics="T">
+  import type { Snippet } from "svelte";
+
   import ShelfFold from "#lib/components/shelf-fold.svelte";
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
+  import type { HeadingLevel } from "#lib/components/shelf-heading.svelte";
   import { SHELVES } from "#lib/engine/shelves.js";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
 
-  import type { Snippet } from "svelte";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
+  const DEFAULT_LEVEL = 3;
 
   /**
    * Things inside a section, grouped the way a page groups its sections. The first shelf with
@@ -24,7 +26,7 @@
     isLeaving,
     items,
     labelFirstShelf = true,
-    level = 3,
+    level = DEFAULT_LEVEL,
   }: {
     empty?: Snippet;
     /** Offers the shelf explainer, for lists that sit directly on the page. */
@@ -39,32 +41,29 @@
     /** Opt out when a navigation shortcut forces shelves open without filtering their rows. */
     labelFirstShelf?: boolean;
     /** The fold headings' level: one below the heading that holds these items. */
-    level?: 2 | 3 | 4;
+    level?: HeadingLevel;
   } = $props();
 
-  // Bookkeeping for leaving rows, read & written while deriving, so it's deliberately not reactive.
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- See above.
+  // Where each row was last placed, for the rows that are leaving.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- It's written while deriving, so it can't be reactive.
   const settled = new Map<string, Shelf | undefined>();
 
-  function shelfOf(item: T): Shelf | undefined {
+  const shelfOf = (item: T): Shelf | undefined => {
     const key = getKey(item);
-    if (isLeaving?.(item) && settled.has(key)) return settled.get(key);
+    if (isLeaving?.(item) && settled.has(key)) {
+      return settled.get(key);
+    }
     const shelf = getShelf(item);
     settled.set(key, shelf);
     return shelf;
-  }
+  };
 
   let groups = $derived.by(() => {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- A scratch index, rebuilt per run.
-    const byShelf = new Map<Shelf, T[]>();
-    for (const item of items) {
-      const shelf = shelfOf(item);
-      if (shelf) byShelf.set(shelf, [...(byShelf.get(shelf) ?? []), item]);
-    }
-    return SHELVES.flatMap((shelf) => {
-      const members = byShelf.get(shelf);
-      return members ? [{ members, shelf }] : [];
-    });
+    const placed = items.map((item) => ({ item, shelf: shelfOf(item) }));
+    return SHELVES.map((shelf) => ({
+      members: placed.filter((entry) => entry.shelf === shelf).map(({ item }) => item),
+      shelf,
+    })).filter(({ members }) => members.length > 0);
   });
 
   // A row that changes shelves can land in a closed fold, which takes keyboard focus with it.
@@ -79,7 +78,9 @@
     void groups;
     const restore = restoreFocus;
     restoreFocus = undefined;
-    if (restore) void restore();
+    if (restore) {
+      void restore();
+    }
   });
 </script>
 

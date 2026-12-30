@@ -1,9 +1,9 @@
+import { resolve } from "$app/paths";
+import type { Path, ResolvedPathname } from "$app/types";
+
 import { localizePath } from "#lib/i18n/locale-path.js";
 import { getLocale } from "#lib/i18n/locale-runtime.js";
-import { resolve } from "$app/paths";
-
 import type { LocaleCode } from "#lib/types/locale.js";
-import type { Path, ResolvedPathname } from "$app/types";
 
 /**
  * `resolve()`s a known route path (accounting for a deployed base path) and localizes it for the
@@ -17,9 +17,13 @@ import type { Path, ResolvedPathname } from "$app/types";
  * resolve` rule recognize a call to this function as equivalent to a bare `resolve()` call, with
  * no per-call-site suppression needed.
  */
-export function localizedHref(path: Path, options?: { locale: LocaleCode }): ResolvedPathname {
+export const localizedHref = (
+  path: Path,
+  options?: Readonly<{ locale: LocaleCode }>,
+): ResolvedPathname => {
   // SvelteKit emits `./route` or `../route` during SSR. Locale URLs are origin-relative.
   const resolved = new URL(resolve(path), "https://mistria.invalid");
   const localized = localizePath(resolved.pathname, options?.locale ?? getLocale());
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- localizing only adds the locale segment that `reroute` strips again
   return `${localized}${resolved.search}${resolved.hash}` as ResolvedPathname;
-}
+};

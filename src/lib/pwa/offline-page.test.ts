@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { escapeHtml, OFFLINE_FONTS_SLOT, offlinePageHtml } from "./offline-page.js";
-
+import { OFFLINE_FONTS_SLOT, escapeHtml, offlinePageHtml } from "./offline-page.js";
 import type { OfflinePage } from "./offline-page.js";
 
 const PAGE: OfflinePage = {
@@ -19,7 +18,7 @@ const PAGE: OfflinePage = {
   slots: ["offline.lang", OFFLINE_FONTS_SLOT, "copy.heading"],
 };
 
-describe("offlinePageHtml", () => {
+describe(offlinePageHtml, () => {
   it("fills each slot with the locale's copy", () => {
     expect(offlinePageHtml(PAGE, "ja", undefined)).toBe(
       '<html lang="ja"><head></head><h1>オフラインです</h1></html>',
@@ -35,11 +34,11 @@ describe("offlinePageHtml", () => {
   it("throws for a slot the locale has no value for", () => {
     expect(() =>
       offlinePageHtml({ ...PAGE, slots: ["offline.dir", "", ""] }, "en", undefined),
-    ).toThrow(/en offline\.dir/);
+    ).toThrow(/en offline\.dir/u);
   });
 });
 
-describe("escapeHtml", () => {
+describe(escapeHtml, () => {
   it("escapes markup & attribute quotes", () => {
     expect(escapeHtml(`<a href="x">Tom & Jerry’s</a>`)).toBe(
       "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry’s&lt;/a&gt;",

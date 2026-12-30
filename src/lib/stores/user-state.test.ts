@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { MAX_HEART_LEVEL } from "#lib/engine/progress.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
-
 import type { QuestCompletion } from "#lib/stores/user-state.svelte.js";
 import type { QuestId, RecipeId, VillagerId } from "#lib/types/tracker-data.js";
 
@@ -14,13 +13,15 @@ const PREVIOUSLY_COMPLETE_RECIPE = "apiary" as RecipeId;
 const NEWLY_COMPLETE_RECIPE = "terrarium" as RecipeId;
 
 /** Completes a quest step, which must not wait for a tracking lane. */
-function completeQuest(id: QuestId): QuestCompletion {
+const completeQuest = (id: QuestId): QuestCompletion => {
   const completion = userState.completeQuestWithRecipes(id);
-  if (!completion) throw new Error("The quest edit waited for a tracking lane");
+  if (!completion) {
+    throw new Error("The quest edit waited for a tracking lane");
+  }
   return completion;
-}
+};
 
-describe("Villager progression", () => {
+describe("villager progression", () => {
   afterEach(() => {
     userState.resetAll();
   });
@@ -29,9 +30,11 @@ describe("Villager progression", () => {
     const villagerId = "adeline" as VillagerId;
 
     userState.setHeartLevel(villagerId, MAX_HEART_LEVEL + 10);
+
     expect(userState.state.progress.heartLevels[villagerId]).toBe(MAX_HEART_LEVEL);
 
     userState.setHeartLevel(villagerId, -1);
+
     expect(userState.state.progress.heartLevels[villagerId]).toBe(0);
   });
 
@@ -70,7 +73,7 @@ describe("quest recipe rewards", () => {
     const { newlyAdded } = completeQuest(ONE_REWARD_QUEST);
 
     expect(userState.state.progress.questStates[ONE_REWARD_QUEST]).toBe("obtained");
-    expect(newlyAdded).toEqual([]);
+    expect(newlyAdded).toStrictEqual([]);
     expect(userState.state.progress.almanacRecipes.has(ONE_REWARD_RECIPE)).toBe(false);
   });
 
@@ -80,7 +83,7 @@ describe("quest recipe rewards", () => {
     const { newlyAdded } = completeQuest(MULTIPLE_REWARD_QUEST);
 
     expect(userState.state.progress.questStates[MULTIPLE_REWARD_QUEST]).toBe("completed");
-    expect(newlyAdded).toEqual([PREVIOUSLY_COMPLETE_RECIPE, NEWLY_COMPLETE_RECIPE]);
+    expect(newlyAdded).toStrictEqual([PREVIOUSLY_COMPLETE_RECIPE, NEWLY_COMPLETE_RECIPE]);
     expect(userState.state.progress.almanacRecipes.has(PREVIOUSLY_COMPLETE_RECIPE)).toBe(true);
     expect(userState.state.progress.almanacRecipes.has(NEWLY_COMPLETE_RECIPE)).toBe(true);
   });
@@ -91,7 +94,7 @@ describe("quest recipe rewards", () => {
 
     const { newlyAdded } = completeQuest(MULTIPLE_REWARD_QUEST);
 
-    expect(newlyAdded).toEqual([NEWLY_COMPLETE_RECIPE]);
+    expect(newlyAdded).toStrictEqual([NEWLY_COMPLETE_RECIPE]);
     expect(userState.state.progress.almanacRecipes.has(PREVIOUSLY_COMPLETE_RECIPE)).toBe(true);
   });
 
@@ -102,8 +105,8 @@ describe("quest recipe rewards", () => {
 
     const { newlyAdded } = completeQuest(NO_REWARD_QUEST);
 
-    expect(newlyAdded).toEqual([]);
-    expect([...userState.state.progress.almanacRecipes]).toEqual(recipesBefore);
+    expect(newlyAdded).toStrictEqual([]);
+    expect([...userState.state.progress.almanacRecipes]).toStrictEqual(recipesBefore);
   });
 
   it("resets a completed quest without removing its recipe rewards", () => {
@@ -113,7 +116,7 @@ describe("quest recipe rewards", () => {
     const { newlyAdded } = completeQuest(ONE_REWARD_QUEST);
 
     expect(userState.state.progress.questStates[ONE_REWARD_QUEST]).toBe("none");
-    expect(newlyAdded).toEqual([]);
+    expect(newlyAdded).toStrictEqual([]);
     expect(userState.state.progress.almanacRecipes.has(ONE_REWARD_RECIPE)).toBe(true);
   });
 

@@ -1,6 +1,5 @@
+import type { Page } from "$app/state";
 import { SvelteURL } from "svelte/reactivity";
-
-import type { page as kitPage } from "$app/state";
 
 /**
  * Reactive stand-in for SvelteKit's `$app/state` `page` object, for tests that need a URL or status
@@ -13,9 +12,14 @@ import type { page as kitPage } from "$app/state";
  */
 const ORIGIN = "https://mistria.fyi";
 
-export class PageStub {
-  data = $state<Record<string, unknown>>({ locale: "en" });
-  state = $state<typeof kitPage.state>({});
+class PageStub implements Page {
+  data = $state({ locale: "en" } as Page["data"]);
+  error = null;
+  form = undefined;
+  params = {};
+  route = { id: null };
+  shallow = null;
+  state = $state<Page["state"]>({});
   status = $state(200);
   url = new SvelteURL(`${ORIGIN}/en`);
 
@@ -25,25 +29,22 @@ export class PageStub {
 
   reset(): void {
     updated.current = false;
-    this.data = { locale: "en" };
+    this.data = { locale: "en" } as Page["data"];
     this.state = {};
     this.status = 200;
     this.url.href = `${ORIGIN}/en`;
   }
 }
 
-export const pageStub = new PageStub();
+const pageStub = new PageStub();
 
 /** `$app/state`'s export name, so this module can stand in for it whole. */
-export const page = pageStub;
+const page = pageStub;
 
 /** Reactive deploy detection, matching SvelteKit’s public state contract. */
-class UpdatedStub {
-  current = $state(false);
+const updated = $state({
+  check: (): Promise<boolean> => Promise.resolve(updated.current),
+  current: false,
+});
 
-  check(): Promise<boolean> {
-    return Promise.resolve(this.current);
-  }
-}
-
-export const updated = new UpdatedStub();
+export { page, PageStub, pageStub, updated };

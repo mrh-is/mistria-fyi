@@ -1,6 +1,10 @@
 import { existsSync, rmSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
+
 import { afterEach, describe, expect, it } from "vitest";
+
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
+import { hasText } from "#lib/utils/has-text.ts";
 
 import {
   configureLocalWranglerEnv,
@@ -10,39 +14,50 @@ import {
 
 const directories: string[] = [];
 
-afterEach(() => {
+const tearDown = () => {
   for (const directory of directories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-});
+};
 
-function configure(env: NodeJS.ProcessEnv): string | undefined {
+const configure = (env: NodeJS.ProcessEnv): string | undefined => {
   const directory = configureVitestWranglerEnv(env);
-  if (directory) directories.push(directory);
+  if (hasText(directory)) {
+    directories.push(directory);
+  }
   return directory;
-}
+};
 
-describe("Vitest Wrangler environment", () => {
+describe("the Vitest Wrangler environment", () => {
+  afterEach(tearDown);
+
   it.each([undefined, "false"])("leaves non-test environments unchanged (%s)", (vitest) => {
     const env = { VITEST: vitest };
+
     expect(configure(env)).toBeUndefined();
-    expect(env).toEqual({ VITEST: vitest });
+    expect(env).toStrictEqual({ VITEST: vitest });
   });
 
   it("creates writable, isolated defaults for logs & the worker registry", () => {
     const env: NodeJS.ProcessEnv = { VITEST: "true" };
     const directory = configure(env);
+
     expect(directory).toBeDefined();
-    if (directory === undefined) throw new Error("Expected a temporary Wrangler directory");
-    expect(isAbsolute(directory)).toBe(true);
-    expect(existsSync(directory)).toBe(true);
-    expect(env.XDG_CONFIG_HOME).toBe(join(directory, "config"));
-    expect(env.WRANGLER_LOG_PATH).toBe(join(directory, "logs"));
+
+    const sandbox = requireFixture(directory, "Expected isolated Wrangler directory");
+
+    expect({ absolute: isAbsolute(sandbox), exists: existsSync(sandbox) }).toStrictEqual({
+      absolute: true,
+      exists: true,
+    });
+    expect(env.XDG_CONFIG_HOME).toBe(join(sandbox, "config"));
+    expect(env.WRANGLER_LOG_PATH).toBe(join(sandbox, "logs"));
     expect(configure({ VITEST: "true" })).not.toBe(directory);
   });
 
   it.each(["XDG_CONFIG_HOME", "WRANGLER_LOG_PATH"])("preserves an explicit %s", (key) => {
-    const env: NodeJS.ProcessEnv = { [key]: "/custom/path", VITEST: "true" };
+    const env: NodeJS.ProcessEnv = { VITEST: "true", [key]: "/custom/path" };
+
     expect(configure(env)).toBeDefined();
     expect(env[key]).toBe("/custom/path");
   });
@@ -51,18 +66,22 @@ describe("Vitest Wrangler environment", () => {
     const env: NodeJS.ProcessEnv = { VITEST: "true" };
     configure(env);
     const inherited = { ...env };
+
     expect(configure(inherited)).toBeUndefined();
-    expect(inherited).toEqual(env);
+    expect(inherited).toStrictEqual(env);
   });
 });
 
-describe("Local Wrangler environment", () => {
+describe("the local Wrangler environment", () => {
+  afterEach(tearDown);
+
   const checkout = "/repo/worktree";
 
   it("keeps dev & preview registry and log writes inside the checkout", () => {
     const env: NodeJS.ProcessEnv = {};
     configureLocalWranglerEnv(checkout, env);
-    expect(env).toEqual({
+
+    expect(env).toStrictEqual({
       WRANGLER_LOG_PATH: join(checkout, ".wrangler", "logs"),
       WRANGLER_REGISTRY_PATH: join(checkout, ".wrangler", "registry"),
     });
@@ -71,30 +90,25 @@ describe("Local Wrangler environment", () => {
   it.each(["WRANGLER_REGISTRY_PATH", "WRANGLER_LOG_PATH"])("preserves an explicit %s", (key) => {
     const env: NodeJS.ProcessEnv = { [key]: "/custom/path" };
     configureLocalWranglerEnv(checkout, env);
+
     expect(env[key]).toBe("/custom/path");
   });
 
   it("leaves Vitest to its temporary directory", () => {
     const env: NodeJS.ProcessEnv = { VITEST: "true" };
     configureLocalWranglerEnv(checkout, env);
-    expect(env).toEqual({ VITEST: "true" });
+
+    expect(env).toStrictEqual({ VITEST: "true" });
   });
 });
 
-describe("Cloudflare platform proxy persistence", () => {
-  it.each([undefined, "/preview/state"])(
-    "gives Vitest temporary state (preview path %s)",
-    (path) => {
-      expect(
-        resolvePlatformProxyPersistence({ MISTRIA_PREVIEW_PERSIST_DIR: path, VITEST: "true" }),
-      ).toBe(false);
-    },
-  );
+describe("platform proxy persistence", () => {
+  afterEach(tearDown);
 
-  it("keeps the preview directory when running outside Vitest", () => {
+  it("gives a Playwright preview its own directory", () => {
     expect(
       resolvePlatformProxyPersistence({ MISTRIA_PREVIEW_PERSIST_DIR: "/preview/state" }),
-    ).toEqual({
+    ).toStrictEqual({
       path: "/preview/state",
     });
   });

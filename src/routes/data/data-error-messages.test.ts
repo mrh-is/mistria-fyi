@@ -4,11 +4,11 @@ import { overwriteGetLocale } from "#lib/i18n/locale-runtime.js";
 
 import { formatSavArchiveError, formatSaveImportWarning } from "./data-error-messages.js";
 
-afterEach(() => {
-  overwriteGetLocale();
-});
-
 describe("data error messages", () => {
+  afterEach(() => {
+    overwriteGetLocale();
+  });
+
   it("formats save import warnings with their save paths & IDs", () => {
     expect(
       formatSaveImportWarning({ code: "unknown-id", id: "hat", path: "player.cosmetic_unlocks" }),
@@ -38,7 +38,9 @@ describe("data error messages", () => {
     expect(formatSavArchiveError(detail)).toBe(
       "Mamma mia, that’s a big file. This app can only read save files up to 8 MB, and that file is 9.3 MB. Maybe double-check you picked the right one?",
     );
+
     overwriteGetLocale(() => "fr");
-    expect(formatSavArchiveError(detail)).toMatch(/fait 9,3\s?Mo\./);
+
+    expect(formatSavArchiveError(detail)).toMatch(/fait 9,3\s?Mo\./u);
   });
 });

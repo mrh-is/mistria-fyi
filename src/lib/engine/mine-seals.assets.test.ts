@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
@@ -18,11 +19,12 @@ describe("mine seal floors", () => {
       "utf8",
     );
     const rooms = new Map(
-      [...script.matchAll(/case (\d+):\s+impl = [\w.]+;\s+gm_room = (rm_\w+);/gu)].map(
-        ([, floor, room]) => [Number(floor), room],
-      ),
+      [
+        ...script.matchAll(/case (?<floor>\d+):\s+impl = [\w.]+;\s+gm_room = (?<room>rm_\w+);/gu),
+      ].map(([, floor, room]) => [Number(floor), room]),
     );
-    expect(Object.fromEntries(rooms)).toEqual({
+
+    expect(Object.fromEntries(rooms)).toStrictEqual({
       100: "rm_seridias_chamber",
       20: "rm_water_seal",
       40: "rm_earth_seal",
@@ -30,6 +32,6 @@ describe("mine seal floors", () => {
       80: "rm_ruins_seal",
       90: "rm_priestess_quarters",
     });
-    expect(trackerData.mines.seals.map(({ floor }) => floor)).toEqual([...rooms.keys()]);
+    expect(trackerData.mines.seals.map(({ floor }) => floor)).toStrictEqual([...rooms.keys()]);
   });
 });

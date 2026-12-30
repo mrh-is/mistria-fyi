@@ -1,20 +1,17 @@
 import { createContext } from "svelte";
 import toRuntime from "wuchale/runtime";
-
-import { loadCatalog } from "./catalogs/.wuchale/about.proxy.js";
-
 import type { CatalogModule, Runtime } from "wuchale/runtime";
 
 import type { LocaleCode } from "#lib/types/locale.js";
 
+import { loadCatalog } from "./catalogs/.wuchale/about.proxy.js";
+
 const [readAboutRuntime, setAboutRuntime] = createContext<Runtime>();
 
-export { readAboutRuntime };
+const loadAboutCatalog = (locale: LocaleCode): Promise<CatalogModule> => loadCatalog(0, locale);
 
-export function loadAboutCatalog(locale: LocaleCode): Promise<CatalogModule> {
-  return loadCatalog(0, locale);
-}
-
-export function provideAboutCatalog(catalog: CatalogModule, locale: LocaleCode): void {
+const provideAboutCatalog = (catalog: CatalogModule, locale: LocaleCode): void => {
   setAboutRuntime(toRuntime(catalog, locale));
-}
+};
+
+export { loadAboutCatalog, provideAboutCatalog, readAboutRuntime };

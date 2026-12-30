@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { afterNavigate } from "$app/navigation";
+  import { page } from "$app/state";
   import IconTags from "@tabler/icons-svelte-runes/icons/tags";
 
   import RailTool from "#lib/components/book/rail-tool.svelte";
@@ -6,8 +8,6 @@
   import { thumbTabKeyForPathname, thumbTabs } from "#lib/components/book/thumb-tab-messages.js";
   import { stripLocale } from "#lib/i18n/locale-path.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { afterNavigate } from "$app/navigation";
-  import { page } from "$app/state";
 
   // While a panel or dialog is open, the tabs go inert like the page: a click on one would navigate
   // & discard a feedback draft.
@@ -20,7 +20,9 @@
   // is how a touch screen reads them. Names go off again once you pick a page.
   let labeled = $state(false);
   afterNavigate(({ type }) => {
-    if (type !== "enter") labeled = false;
+    if (type !== "enter") {
+      labeled = false;
+    }
   });
 </script>
 
@@ -31,8 +33,7 @@
 />
 
 <nav
-  class="thumb-tabs"
-  class:thumb-tabs--labeled={labeled}
+  class={["thumb-tabs", { "thumb-tabs--labeled": labeled }]}
   aria-label="Thumb index"
   inert={inert || undefined}
 >
@@ -50,9 +51,13 @@
     {#each tabs as tab (tab.key)}
       <li class="thumb-tabs__item">
         <a
-          class="thumb-tab"
-          class:thumb-tab--home={tab.key === "home"}
-          class:thumb-tab--everything={tab.key === "everything"}
+          class={[
+            "thumb-tab",
+            {
+              "thumb-tab--home": tab.key === "home",
+              "thumb-tab--everything": tab.key === "everything",
+            },
+          ]}
           href={localizedHref(tab.path)}
           aria-current={tab.key === current ? "page" : undefined}
           style:--thumb-tab-color={tab.color}

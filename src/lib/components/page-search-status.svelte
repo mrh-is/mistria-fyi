@@ -39,7 +39,9 @@
   );
 
   let announcement = $derived.by(() => {
-    if (!count) return "";
+    if (!count) {
+      return "";
+    }
     const found =
       query && count.visible > 0
         ? plural(count.visible, [`${count.visible} result`, `${count.visible} results`])

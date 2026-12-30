@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { DateId } from "#lib/types/tracker-data.js";
+
 import { makeFiddle as makeFiddleBase, stubLocalizer } from "../test-helpers.js";
 import { extractDates } from "./dates.js";
 
-import type { DateId } from "#lib/types/tracker-data.js";
-
 const localizer = stubLocalizer();
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     items: {
       other: {
         dating: {
@@ -19,9 +19,8 @@ function makeFiddle(overrides: Record<string, unknown> = {}) {
     },
     ...overrides,
   });
-}
 
-describe("extractDates", () => {
+describe(extractDates, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -40,9 +39,9 @@ describe("extractDates", () => {
 
     const { dates, localeNames } = extractDates(fiddle, localizer);
 
-    expect(dates).toEqual({
+    expect(dates).toStrictEqual({
       inn_meal: {
-        sources: [{ type: "date_inspiration", itemId: "inn_menu" }],
+        sources: [{ itemId: "inn_menu", type: "date_inspiration" }],
       },
     });
     expect(localeNames.ja["inn_meal" as DateId]).toBe("Inn Meal Date");
@@ -57,7 +56,8 @@ describe("extractDates", () => {
     });
 
     const { dates } = extractDates(fiddle, localizer);
-    expect(Object.keys(dates)).toEqual(["inn_meal"]);
+
+    expect(Object.keys(dates)).toStrictEqual(["inn_meal"]);
   });
 
   it("skips unlisted dates", () => {
@@ -69,17 +69,19 @@ describe("extractDates", () => {
     });
 
     const { dates } = extractDates(fiddle, localizer);
-    expect(Object.keys(dates)).toEqual(["inn_meal"]);
+
+    expect(Object.keys(dates)).toStrictEqual(["inn_meal"]);
   });
 
   it("returns an empty object when there is no dates data", () => {
-    expect(extractDates(makeFiddle({ dates: undefined }), localizer).dates).toEqual({});
+    expect(extractDates(makeFiddle({ dates: undefined }), localizer).dates).toStrictEqual({});
   });
 
   it("throws when a date has no name", () => {
     const fiddle = makeFiddle({
       dates: { bad_date: {} },
     });
+
     expect(() => extractDates(fiddle, localizer)).toThrow('Date "bad_date" is missing a name');
   });
 
@@ -88,6 +90,7 @@ describe("extractDates", () => {
       dates: { orphan_date: { name: "Orphan" } },
       items: { other: { dating: {} } },
     });
+
     expect(() => extractDates(fiddle, localizer)).toThrow(
       'Date "orphan_date" has no matching date_unlock item',
     );
@@ -102,9 +105,10 @@ describe("extractDates", () => {
     });
 
     const { dates } = extractDates(fiddle, localizer);
-    expect(Object.keys(dates)).toEqual(["deep_woods_picnic", "inn_meal"]);
-    expect(dates["deep_woods_picnic" as DateId]).toEqual({
-      sources: [{ type: "date_inspiration", itemId: "picnic_set" }],
+
+    expect(Object.keys(dates)).toStrictEqual(["deep_woods_picnic", "inn_meal"]);
+    expect(dates["deep_woods_picnic" as DateId]).toStrictEqual({
+      sources: [{ itemId: "picnic_set", type: "date_inspiration" }],
     });
   });
 });

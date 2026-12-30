@@ -1,8 +1,7 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
   import { fade } from "svelte/transition";
-
-  import type { Snippet } from "svelte";
 
   let {
     children,
@@ -17,14 +16,14 @@
 
 {#if spoilered}
   <button class="spoiler-cover" type="button" onclick={onReveal} aria-label="Reveal spoiler">
-    <span class="spoiler-cover__mask" data-testid="spoiler-cover-mask" aria-hidden="true"
-      ><span class="spoiler-cover__content">{@render children()}</span></span
-    >
+    <span class="spoiler-cover__mask" data-testid="spoiler-cover-mask" aria-hidden="true">
+      <span class="spoiler-cover__content">{@render children()}</span>
+    </span>
   </button>
 {:else}
-  <span class="spoiler-reveal" in:fade={{ duration: prefersReducedMotion.current ? 0 : 140 }}
-    >{@render children()}</span
-  >
+  <span class="spoiler-reveal" in:fade={{ duration: prefersReducedMotion.current ? 0 : 140 }}>
+    {@render children()}
+  </span>
 {/if}
 
 <style>

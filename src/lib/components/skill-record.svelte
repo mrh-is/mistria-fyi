@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { meterInput } from "#lib/attachments/meter-input.js";
   import SkillPerks from "#lib/components/skill-perks.svelte";
   import SkillTierPrints from "#lib/components/skill-tier-prints.svelte";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
+  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import { trackerData } from "#lib/data/index.js";
   import { captureUndoFocus, showMeterUndo } from "#lib/effects/undo-toast.js";
   import { MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
@@ -11,13 +14,10 @@
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-  import { recordKeys } from "#lib/utils/record.js";
-  import { page } from "$app/state";
-
-  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SkillId } from "#lib/types/tracker-data.js";
+  import { formatNumber } from "#lib/utils/format.js";
+  import { recordKeys } from "#lib/utils/record.js";
 
   let {
     anchor,
@@ -35,7 +35,10 @@
 
   const minorStep = 5;
   const majorStep = 15;
-  const ticks = Array.from({ length: MAX_SKILL_LEVEL / minorStep + 1 }, (_, i) => i * minorStep);
+  const ticks = Array.from(
+    { length: MAX_SKILL_LEVEL / minorStep + 1 },
+    (_value, index) => index * minorStep,
+  );
   const feedbackContext = getFeedbackContext();
   let level = $derived(userState.state.progress.skillLevels[id] ?? 0);
   let preview = $state<number>();
@@ -71,7 +74,7 @@
     }),
   );
 
-  function setLevel(next: number): void {
+  const setLevel = (next: number): void => {
     const focus = captureUndoFocus();
     const skill = id;
     const displayName = name;
@@ -100,7 +103,7 @@
         );
       });
     });
-  }
+  };
 
   const input = meterInput({
     getValue: () => level,
@@ -122,15 +125,19 @@
         type="button"
         disabled={level === 0}
         aria-label={`Decrease ${name} level`}
-        onclick={() => setLevel(level - 1)}>−</button
+        onclick={() => setLevel(level - 1)}
       >
+        −
+      </button>
       <span class="font-hand">{formattedLevel}</span>
       <button
         type="button"
         disabled={level === MAX_SKILL_LEVEL}
         aria-label={`Increase ${name} level`}
-        onclick={() => setLevel(level + 1)}>+</button
+        onclick={() => setLevel(level + 1)}
       >
+        +
+      </button>
       <span>/ {formattedMax}</span>
     </div>
     <span class="count">
@@ -148,10 +155,9 @@
     </span>
   </div>
 
-  <div class="ruler-and-tiers" class:compact={!!spoilerGuard}>
+  <div class={["ruler-and-tiers", { compact: !!spoilerGuard }]}>
     <div
-      class="ruler"
-      class:scrubbing={preview !== undefined}
+      class={["ruler", { scrubbing: preview !== undefined }]}
       role="slider"
       tabindex="0"
       aria-label={`${name} level`}
@@ -163,11 +169,9 @@
     >
       <span class="rule" aria-hidden="true"></span>
       {#each ticks as value (value)}
-        {@const major = value % majorStep === 0}
+        {const major = $derived(value % majorStep === 0)}
         <span
-          class="tick"
-          class:major
-          class:zero={value === 0}
+          class={["tick", { major, zero: value === 0 }]}
           style:inset-inline-start={`${(value / MAX_SKILL_LEVEL) * 100}%`}
           aria-hidden="true"
         >

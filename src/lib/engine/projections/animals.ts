@@ -1,16 +1,14 @@
 import { trackerData } from "#lib/data/index.js";
 import { isAnimalVariantSpoilered } from "#lib/engine/animal-availability.js";
-import { isSpoilered } from "#lib/engine/projections/category-projection.js";
-import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { AvailabilityRow } from "#lib/engine/availability.js";
 import type { ProgressContext } from "#lib/engine/progress.js";
+import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import type {
   CategoryProjection,
   CategoryProjectionOptions,
   ChecklistRow,
 } from "#lib/engine/projections/category-projection.js";
+import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
 import type {
   AnimalId,
@@ -21,59 +19,123 @@ import type {
   PetCosmeticSetId,
   PetSkinId,
 } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 /** One collectible on the animals page; `kind` says which progress set records it. */
-export type AnimalsRow = ChecklistRow &
-  (
-    | { animalId: AnimalId; cosmeticId: CosmeticId; kind: "cosmetic" }
-    | { animalId: AnimalId; kind: "variant"; variantId: AnimalVariantId }
-    | { id: MountAppearanceId; kind: "mountAppearance" }
-    | { id: PerkId; kind: "mountPerk" }
-    | { id: PetCosmeticSetId; kind: "petCosmetic" }
-    | { id: PetSkinId; kind: "petSkin" }
-  );
+type AnimalsRow = (
+  | { readonly animalId: AnimalId; readonly cosmeticId: CosmeticId; readonly kind: "cosmetic" }
+  | { readonly animalId: AnimalId; readonly kind: "variant"; readonly variantId: AnimalVariantId }
+  | { readonly id: MountAppearanceId; readonly kind: "mountAppearance" }
+  | { readonly id: PerkId; readonly kind: "mountPerk" }
+  | { readonly id: PetCosmeticSetId; readonly kind: "petCosmetic" }
+  | { readonly id: PetSkinId; readonly kind: "petSkin" }
+) &
+  ChecklistRow;
 
-export interface AnimalsProjection extends CategoryProjection {
+interface AnimalsProjection extends CategoryProjection {
   /** Variants, then animal cosmetics, mount appearances & perks, pet cosmetics, & pet skins. */
-  rows: AnimalsRow[];
+  readonly rows: readonly AnimalsRow[];
 }
 
 /** Every variant, cosmetic, appearance, Mistmare perk, & skin is one step. */
-export function projectAnimals(
+const projectAnimals = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
-): AnimalsProjection {
+): AnimalsProjection => {
   const { progress } = ctx;
   const facts = (row: AvailabilityRow, completed: boolean): ShelfRow =>
-    shelfFacts(row, completed, ctx, options.showsSource);
+    shelfFacts(row, ctx, { completed, showsSource: options.showsSource });
   const animals = recordEntries(trackerData.animals).map(([animalId, animal]) => ({
     animal,
     animalId,
     spoilered: isSpoilered(animal.visibility, options.progressionState),
   }));
+  const rows = [
+    ...projectVariants(animals, progress, facts),
+    ...projectAnimalCosmetics(animals, progress, facts),
+    ...projectMount(progress, facts, options),
+    ...projectPets(progress, facts),
+  ];
+  const counted =
+    options.excludeSpoileredSections === true
+      ? rows.filter(
+          (row) =>
+            !("animalId" in row) ||
+            !isSpoilered(trackerData.animals[row.animalId].visibility, ctx.progressionState),
+        )
+      : rows;
+  return { rows, totals: countShelfRows(counted) };
+};
+
+interface ProjectedAnimal {
+  readonly animal: (typeof trackerData.animals)[AnimalId];
+  readonly animalId: AnimalId;
+  readonly spoilered: boolean;
+}
+
+type AnimalShelfFacts = (row: AvailabilityRow, completed: boolean) => ShelfRow;
+
+const projectVariant = (
+  { animal, animalId, spoilered }: ProjectedAnimal,
+  {
+    completedVariants,
+    variant,
+    variantId,
+  }: Readonly<{
+    completedVariants: ProgressContext["progress"]["animals"][AnimalId];
+    variant: (typeof trackerData.animals)[AnimalId]["variantTiers"][number][AnimalVariantId];
+    variantId: AnimalVariantId;
+  }>,
+  facts: AnimalShelfFacts,
+): AnimalsRow => {
+  const row = facts(
+    { sources: [variant.source], visibility: animal.visibility },
+    completedVariants?.has(variantId) ?? false,
+  );
+  // A tier opens only once the tier before it is found, whatever "Show spoilers" reveals.
+  const locked = isAnimalVariantSpoilered(animalId, variantId, {
+    completedVariants,
+    showSpoilers: false,
+  });
+  return {
+    ...row,
+    animalId,
+    doable: row.doable && !locked,
+    doableAnywhere: row.doableAnywhere && !locked,
+    kind: "variant",
+    spoilered,
+    variantId,
+  };
+};
+
+const projectVariants = (
+  animals: readonly ProjectedAnimal[],
+  progress: ProgressContext["progress"],
+  facts: AnimalShelfFacts,
+): AnimalsRow[] => {
   const rows: AnimalsRow[] = [];
   for (const { animal, animalId, spoilered } of animals) {
     for (const tier of animal.variantTiers) {
       for (const [variantId, variant] of recordEntries(tier)) {
-        const completedVariants = progress.animals[animalId];
-        const row = facts(
-          { sources: [variant.source], visibility: animal.visibility },
-          completedVariants?.has(variantId) ?? false,
+        rows.push(
+          projectVariant(
+            { animal, animalId, spoilered },
+            { completedVariants: progress.animals[animalId], variant, variantId },
+            facts,
+          ),
         );
-        // A tier opens only once the tier before it is found, whatever "Show spoilers" reveals.
-        const locked = isAnimalVariantSpoilered(animalId, variantId, completedVariants, false);
-        rows.push({
-          ...row,
-          animalId,
-          doable: row.doable && !locked,
-          doableAnywhere: row.doableAnywhere && !locked,
-          kind: "variant",
-          spoilered,
-          variantId,
-        });
       }
     }
   }
+  return rows;
+};
+
+const projectAnimalCosmetics = (
+  animals: readonly ProjectedAnimal[],
+  progress: ProgressContext["progress"],
+  facts: AnimalShelfFacts,
+): AnimalsRow[] => {
+  const rows: AnimalsRow[] = [];
   for (const { animal, animalId, spoilered } of animals) {
     for (const [cosmeticId, cosmetic] of recordEntries(animal.cosmetics)) {
       rows.push({
@@ -88,6 +150,15 @@ export function projectAnimals(
       });
     }
   }
+  return rows;
+};
+
+const projectMount = (
+  progress: ProgressContext["progress"],
+  facts: AnimalShelfFacts,
+  options: CategoryProjectionOptions,
+): AnimalsRow[] => {
+  const rows: AnimalsRow[] = [];
   for (const [id, appearance] of recordEntries(trackerData.mount.appearances)) {
     rows.push({
       ...facts(appearance, progress.mountAppearances.has(id)),
@@ -104,6 +175,14 @@ export function projectAnimals(
       spoilered: isSpoilered(perk.visibility, options.progressionState),
     });
   }
+  return rows;
+};
+
+const projectPets = (
+  progress: ProgressContext["progress"],
+  facts: AnimalShelfFacts,
+): AnimalsRow[] => {
+  const rows: AnimalsRow[] = [];
   for (const [id, cosmetic] of recordEntries(trackerData.pets.cosmetics)) {
     rows.push({
       ...facts({ sources: cosmetic.sources }, progress.petCosmetics.has(id)),
@@ -120,12 +199,8 @@ export function projectAnimals(
       spoilered: false,
     });
   }
-  const counted = options.excludeSpoileredSections
-    ? rows.filter(
-        (row) =>
-          !("animalId" in row) ||
-          !isSpoilered(trackerData.animals[row.animalId].visibility, ctx.progressionState),
-      )
-    : rows;
-  return { rows, totals: countShelfRows(counted) };
-}
+  return rows;
+};
+
+export { projectAnimals };
+export type { AnimalsProjection, AnimalsRow };

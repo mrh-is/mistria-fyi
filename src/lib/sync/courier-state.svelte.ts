@@ -4,11 +4,11 @@
  */
 import { pruneSavArchive } from "#lib/engine/parse-sav.js";
 
-import { createCourier, IDLE_COURIER } from "./courier.js";
+import { createCourier } from "./courier.js";
+import { IDLE_COURIER } from "./courier/contract.js";
+import type { CourierStatus } from "./courier/contract.js";
 import { syncReceiver } from "./receiver-state.svelte.js";
 import { fileOf } from "./save-source.js";
-
-import type { CourierStatus } from "./courier.js";
 import type { SaveSource } from "./save-source.js";
 
 let status = $state.raw<CourierStatus>(IDLE_COURIER);
@@ -20,41 +20,21 @@ const courier = createCourier({
   },
 });
 
-function resumeWhenVisible(): void {
-  if (document.visibilityState === "visible") courier.resume();
-}
+const resumeWhenVisible = (): void => {
+  if (document.visibilityState === "visible") {
+    courier.resume();
+  }
+};
 
-function resume(): void {
+const resume = (): void => {
   courier.resume();
-}
+};
 
-function retry(): void {
+const retry = (): void => {
   courier.retry();
-}
+};
 
 export const syncCourier = {
-  /** Starts the courier & keeps it fresh as the page comes & goes. Returns what stops it. */
-  start(): () => void {
-    courier.start();
-    // A held lock would keep the page out of the back/forward cache & other windows out of the lead.
-    const leave = (): void => {
-      courier.stop();
-    };
-    const returned = (event: PageTransitionEvent): void => {
-      if (event.persisted) courier.start();
-    };
-    document.addEventListener("visibilitychange", resumeWhenVisible);
-    globalThis.addEventListener("online", resume);
-    globalThis.addEventListener("pagehide", leave);
-    globalThis.addEventListener("pageshow", returned);
-    return () => {
-      document.removeEventListener("visibilitychange", resumeWhenVisible);
-      globalThis.removeEventListener("online", resume);
-      globalThis.removeEventListener("pagehide", leave);
-      globalThis.removeEventListener("pageshow", returned);
-      courier.stop();
-    };
-  },
   check(): Promise<void> {
     return courier.check();
   },
@@ -76,6 +56,30 @@ export const syncCourier = {
       (status.trouble !== undefined && status.trouble !== "other-window") ||
       status.upload !== "idle"
     );
+  },
+  /** Starts the courier & keeps it fresh as the page comes & goes. Returns what stops it. */
+  start(): () => void {
+    courier.start();
+    // A held lock would keep the page out of the back/forward cache & other windows out of the lead.
+    const leave = (): void => {
+      courier.stop();
+    };
+    const returned = (event: PageTransitionEvent): void => {
+      if (event.persisted) {
+        courier.start();
+      }
+    };
+    document.addEventListener("visibilitychange", resumeWhenVisible);
+    globalThis.addEventListener("online", resume);
+    globalThis.addEventListener("pagehide", leave);
+    globalThis.addEventListener("pageshow", returned);
+    return () => {
+      document.removeEventListener("visibilitychange", resumeWhenVisible);
+      globalThis.removeEventListener("online", resume);
+      globalThis.removeEventListener("pagehide", leave);
+      globalThis.removeEventListener("pageshow", returned);
+      courier.stop();
+    };
   },
   get status(): CourierStatus {
     return status;

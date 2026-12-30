@@ -1,118 +1,131 @@
 /**
- * Shares an installed Fields of Mistria release with the development machines that don't have the
- * game. It extracts the structured asset subtrees from the Steam install's `assets.zip` into
+ * Shares an installed Fields of Mistria release with the pipeline & other machines. It extracts the
+ * structured asset subtrees from the Steam install's `assets.zip` into
  * `<drive>/v<game version>/assets/`, and files each local autosave under
- * `<drive>/v<version that wrote it>/save/`. Run it on the gaming PC after every game update:
+ * `<drive>/v<version that wrote it>/save/`. Run it after every game update, on the Windows gaming PC
+ * or a Mac with the game:
  *
  *   pnpm run game-assets:share [-- --dry-run] [--force] [--drive=<dir>] [--archive=<assets.zip>]
- *                                 [--saves=<dir>] [--version=X.Y.Z]
+ *                                 [--saves=<dir>] [--version=X.Y.Z] [--help]
  *
- * See docs/game-version-update-protocol.md#share-the-extracted-assets.
+ * See docs/game-version-update-protocol.md#share-the-extracted-assets. Files shared from Windows
+ * still need copying to each Mac (#local-game-files).
  */
-import "../../scripts/lib/require-pinned-node.js";
 
+import "../../scripts/lib/require-pinned-node.js";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   statSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join, posix, win32 } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { inflateSync } from "node:zlib";
 
-import { DEFAULT_WINDOWS_GAME_ARCHIVE, extractArchiveSubtrees } from "./parse/asset-input.js";
-import { readInstalledGameVersion } from "./parse/assets-zip.js";
+import { hasText } from "#lib/utils/has-text.js";
 
-/** The Google Drive for desktop folder every development machine reads shared game files from. */
-export const DEFAULT_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
+import { INPUT_ROOT, extractArchiveSubtrees } from "./parse/asset-input.js";
+import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
+import { readSaveGameVersion } from "./share-game-assets/save-version.js";
+
+/** The gaming PC's Google Drive for desktop folder. Development Macs copy each release from it. */
+const DEFAULT_WINDOWS_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
+
+interface ShareDefaults {
+  readonly archivePath: string | undefined;
+  readonly driveDir: string;
+  readonly savesDir: string | undefined;
+}
+
+/**
+ * Where the installed game, its saves, & the folder to share into live by default. A Mac shares into
+ * `pipeline/input`, which links to its local game files.
+ */
+const defaultShareLocations = (
+  platform: NodeJS.Platform = process.platform,
+  env: Readonly<NodeJS.ProcessEnv> = process.env,
+  home = homedir(),
+): ShareDefaults => {
+  const assetsDir = defaultSteamAssetsDir(platform, home);
+  const archivePath = hasText(assetsDir)
+    ? (platform === "win32" ? win32 : posix).join(assetsDir, "assets.zip")
+    : undefined;
+  if (platform === "darwin") {
+    return {
+      archivePath,
+      driveDir: INPUT_ROOT,
+      savesDir: posix.join(home, "Library/Application Support/FieldsOfMistria/saves"),
+    };
+  }
+  return {
+    archivePath,
+    driveDir: DEFAULT_WINDOWS_DRIVE_DIR,
+    savesDir: hasText(env.LOCALAPPDATA)
+      ? win32.join(env.LOCALAPPDATA, "FieldsOfMistria", "saves")
+      : undefined,
+  };
+};
 
 /**
  * The archive subtrees worth sharing: the pipeline reads `fiddle/` & `localization/`; the rest are
  * small and useful for research. Animations, audio, and other bulk trees stay in the archive.
  */
-export const SHARED_ARCHIVE_PREFIXES = [
-  "assets/data_files/",
-  "assets/etc/",
-  "assets/fiddle/",
-  "assets/gml/",
-  "assets/localization/",
-  "assets/tiled/",
+const SHARED_ARCHIVE_PREFIXES = [
+  "data_files/",
+  "etc/",
+  "fiddle/",
+  "gml/",
+  "localization/",
+  "tiled/",
 ] as const;
 
-export interface ShareOptions {
-  archivePath: string;
-  driveDir: string;
-  dryRun: boolean;
-  force: boolean;
-  log: (message: string) => void;
-  savesDir: string | undefined;
-  version: string;
+interface ShareOptions {
+  readonly archivePath: string;
+  readonly driveDir: string;
+  readonly dryRun: boolean;
+  readonly force: boolean;
+  readonly log: (message: string) => void;
+  readonly savesDir: string | undefined;
+  readonly version: string;
 }
 
-/** Reads the game version that last wrote a `.sav` file, from its `info` entry. */
-export function readSaveGameVersion(sav: Uint8Array): string | undefined {
-  const data = Buffer.from(inflateSync(sav));
-  let offset = 0;
-  const readLength = () => {
-    const value = Number(data.readBigUInt64LE(offset));
-    offset += 8;
-    return value;
-  };
-  const entryCount = readLength();
-  for (let index = 0; index < entryCount; index++) {
-    const nameLength = readLength();
-    const name = data.toString("utf8", offset, offset + nameLength);
-    offset += nameLength;
-    const length = readLength();
-    if (name === "info") {
-      const info = JSON.parse(data.toString("utf8", offset, offset + length)) as {
-        version?: { major: number; minor: number; patch: number };
-      };
-      const version = info.version;
-      return version
-        ? `${String(version.major)}.${String(version.minor)}.${String(version.patch)}`
-        : undefined;
-    }
-    offset += length;
-  }
-  return undefined;
-}
-
-export async function shareGameAssets(options: ShareOptions): Promise<void> {
+const shareGameAssets = async (options: ShareOptions): Promise<void> => {
   const { driveDir, log } = options;
   if (!existsSync(driveDir)) {
     throw new Error(
-      `Drive folder not found: ${driveDir}. Pass --drive=<dir> or set MISTRIA_DRIVE_DIR.`,
+      `Shared folder not found: ${driveDir}. Pass --drive=<dir>, set MISTRIA_DRIVE_DIR, or on a Mac link pipeline/input to your local game files.`,
     );
   }
   await shareAssets(options);
   shareSaves(options);
   log(options.dryRun ? "Dry run: nothing was written." : "Done.");
-}
+};
 
-function shareAssets({ archivePath, driveDir, dryRun, force, log, version }: ShareOptions) {
+const shareAssets = ({ archivePath, driveDir, dryRun, force, log, version }: ShareOptions) => {
   const destination = join(driveDir, `v${version}`, "assets");
   if (existsSync(destination) && readdirSync(destination).length > 0 && !force) {
     log(`Assets: ${destination} already exists; skipping (pass --force to replace it).`);
     return Promise.resolve();
   }
   log(`Assets: ${archivePath} → ${destination}`);
-  if (dryRun) return Promise.resolve();
+  if (dryRun) {
+    return Promise.resolve();
+  }
   return replaceWithExtraction(archivePath, destination, log);
-}
+};
 
 /** Extracts beside the destination first, so a failure never leaves a half-written version. */
-async function replaceWithExtraction(
+const replaceWithExtraction = async (
   archivePath: string,
   destination: string,
   log: (message: string) => void,
-) {
+) => {
   const staging = `${destination}.partial`;
   rmSync(staging, { force: true, recursive: true });
   const count = await extractArchiveSubtrees(archivePath, staging, SHARED_ARCHIVE_PREFIXES);
@@ -121,45 +134,104 @@ async function replaceWithExtraction(
     throw new Error(`No ${SHARED_ARCHIVE_PREFIXES.join(", ")} files in ${archivePath}`);
   }
   rmSync(destination, { force: true, recursive: true });
-  // The archive's entries are all under `assets/`, so the staged tree's `assets/` is the root.
-  renameSync(join(staging, "assets"), destination);
-  rmSync(staging, { force: true, recursive: true });
+  // Since 1.0.9, the archive's entries sit at its root, so the staged tree is the assets root.
+  renameSync(staging, destination);
   log(`  Extracted ${String(count)} files`);
-}
+};
 
-function shareSaves({ driveDir, dryRun, log, savesDir }: ShareOptions) {
-  if (!savesDir || !existsSync(savesDir)) {
+const copySaveIfNeeded = (
+  source: string,
+  destination: string,
+  { action, dryRun }: Readonly<{ action: ReturnType<typeof saveAction>; dryRun: boolean }>,
+): void => {
+  if (action === "copy" && !dryRun) {
+    mkdirSync(dirname(destination), { recursive: true });
+    copyFileSync(source, destination);
+  }
+};
+
+const shareSave = (
+  name: string,
+  savesDir: string,
+  { driveDir, dryRun, log }: Pick<ShareOptions, "driveDir" | "dryRun" | "log">,
+): void => {
+  const source = join(savesDir, name);
+  const contents = readFileSync(source);
+  const saveVersion = readSaveGameVersion(contents, name);
+  if (!hasText(saveVersion)) {
+    log(`Saves: ${name} has no game version; skipping.`);
+    return;
+  }
+  const destination = join(driveDir, `v${saveVersion}`, "save", name);
+  const action = saveAction(source, contents, destination);
+  log(`Saves: ${name} (game ${saveVersion}) → ${destination}: ${action}`);
+  copySaveIfNeeded(source, destination, { action, dryRun });
+};
+
+const shareSaves = ({ driveDir, dryRun, log, savesDir }: ShareOptions) => {
+  if (!hasText(savesDir) || !existsSync(savesDir)) {
     log(`Saves: no save folder at ${savesDir ?? "(unset)"}; skipping.`);
     return;
   }
   const autosaves = readdirSync(savesDir).filter((name) => name.endsWith("-autosave.sav"));
-  if (autosaves.length === 0) log(`Saves: no autosaves in ${savesDir}.`);
-  for (const name of autosaves) {
-    const source = join(savesDir, name);
-    const contents = readFileSync(source);
-    const saveVersion = readSaveGameVersion(contents);
-    if (!saveVersion) {
-      log(`Saves: ${name} has no game version; skipping.`);
-      continue;
-    }
-    const destination = join(driveDir, `v${saveVersion}`, "save", name);
-    const action = saveAction(source, contents, destination);
-    log(`Saves: ${name} (game ${saveVersion}) → ${destination}: ${action}`);
-    if (action === "copy" && !dryRun) {
-      mkdirSync(dirname(destination), { recursive: true });
-      copyFileSync(source, destination);
-    }
+  if (autosaves.length === 0) {
+    log(`Saves: no autosaves in ${savesDir}.`);
   }
-}
+  for (const name of autosaves) {
+    shareSave(name, savesDir, { driveDir, dryRun, log });
+  }
+};
 
 /** Keeps the newer of two different saves from one game version: later play holds more progress. */
-function saveAction(source: string, contents: Buffer, destination: string) {
-  if (!existsSync(destination)) return "copy";
-  if (readFileSync(destination).equals(contents)) return "unchanged";
+const saveAction = (source: string, contents: Buffer, destination: string) => {
+  if (!existsSync(destination)) {
+    return "copy";
+  }
+  if (readFileSync(destination).equals(contents)) {
+    return "unchanged";
+  }
   return statSync(source).mtimeMs > statSync(destination).mtimeMs ? "copy" : "kept newer copy";
-}
+};
 
-async function main() {
+/** The command's flags & this machine's default paths, for `--help`. */
+const shareHelp = ({ archivePath, driveDir, savesDir }: ShareDefaults): string => {
+  // Without a default install, the default Drive folder is only the Windows one.
+  const drive =
+    archivePath === undefined && driveDir === DEFAULT_WINDOWS_DRIVE_DIR ? undefined : driveDir;
+  return `Usage: pnpm run game-assets:share -- [options]
+
+Options:
+  --dry-run                Show the plan without writing anything
+  --force                  Replace assets that are already shared for this version
+  --archive=<assets.zip>   The installed game’s archive
+  --saves=<dir>            The game’s save folder
+  --drive=<dir>            The shared folder to write to (MISTRIA_DRIVE_DIR also sets it)
+  --version=X.Y.Z          The installed game’s version, read from the install by default
+  --help                   Show this help
+
+Default paths on this machine:
+  Archive  ${archivePath ?? "none on this platform"}
+  Saves    ${savesDir ?? "none on this platform"}
+  Drive    ${drive ?? "none on this platform"}`;
+};
+
+const requireShareArchive = (
+  archivePath: string | undefined,
+  requestedVersion: string | undefined,
+) => {
+  if (!hasText(archivePath) || !existsSync(archivePath)) {
+    throw new Error(
+      `assets.zip not found at ${archivePath ?? "(no default)"}. Pass --archive=<path>.`,
+    );
+  }
+  const version = requestedVersion ?? readInstalledGameVersion(archivePath);
+  if (!hasText(version)) {
+    throw new Error("Couldn't read the installed game's version. Pass --version=X.Y.Z.");
+  }
+  return { archivePath, version };
+};
+
+const main = async () => {
   const { values } = parseArgs({
     args: process.argv.slice(2).filter((arg) => arg !== "--"),
     options: {
@@ -167,34 +239,37 @@ async function main() {
       drive: { type: "string" },
       "dry-run": { type: "boolean" },
       force: { type: "boolean" },
+      help: { type: "boolean" },
       saves: { type: "string" },
       version: { type: "string" },
     },
     strict: true,
   });
-  const archivePath = values.archive ?? DEFAULT_WINDOWS_GAME_ARCHIVE;
-  if (!existsSync(archivePath)) {
-    throw new Error(`assets.zip not found at ${archivePath}. Pass --archive=<path>.`);
+  const locations = defaultShareLocations();
+  const defaults = {
+    ...locations,
+    driveDir: process.env.MISTRIA_DRIVE_DIR ?? locations.driveDir,
+  };
+  if (values.help === true) {
+    console.log(shareHelp(defaults));
+    return;
   }
-  const version = values.version ?? readInstalledGameVersion(archivePath);
-  if (!version) {
-    throw new Error(
-      "Couldn't read the game version from FieldsOfMistria.exe. Pass --version=X.Y.Z.",
-    );
-  }
-  const localAppData = process.env.LOCALAPPDATA;
+  const { archivePath, version } = requireShareArchive(
+    values.archive ?? defaults.archivePath,
+    values.version,
+  );
   await shareGameAssets({
     archivePath,
-    driveDir: values.drive ?? process.env.MISTRIA_DRIVE_DIR ?? DEFAULT_DRIVE_DIR,
+    driveDir: values.drive ?? defaults.driveDir,
     dryRun: values["dry-run"] ?? false,
     force: values.force ?? false,
     log: (message) => {
       console.log(message);
     },
-    savesDir: values.saves ?? (localAppData && join(localAppData, "FieldsOfMistria", "saves")),
+    savesDir: values.saves ?? defaults.savesDir,
     version,
   });
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
@@ -204,3 +279,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
+export {
+  DEFAULT_WINDOWS_DRIVE_DIR,
+  defaultShareLocations,
+  SHARED_ARCHIVE_PREFIXES,
+  shareGameAssets,
+};
+export type { ShareDefaults, ShareOptions };

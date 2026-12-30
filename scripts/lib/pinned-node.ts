@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
  * pinned release. Every pnpm script & `pnpm exec` gets the pinned release from `package.json`'s
  * `devEngines.runtime`, so a mismatch means something ran `node` (or a package binary) directly.
  */
-export function pinnedNodeMismatch(running: string, pinned: string): string | undefined {
+const pinnedNodeMismatch = (running: string, pinned: string): string | undefined => {
   const runningVersion = running.replace(/^v/u, "");
   if (runningVersion === pinned) {
     return undefined;
@@ -16,9 +16,10 @@ export function pinnedNodeMismatch(running: string, pinned: string): string | un
     "`pnpm exec node <file>` for a file without a script. Run `pnpm install` first if",
     "`pnpm exec node -v` doesn't print the pinned version.",
   ].join("\n");
-}
+};
 
 /** Reads `.node-version` from the repository root. */
-export function readPinnedNodeVersion(): string {
-  return readFileSync(new URL("../../.node-version", import.meta.url), "utf8").trim();
-}
+const readPinnedNodeVersion = (): string =>
+  readFileSync(new URL("../../.node-version", import.meta.url), "utf8").trim();
+
+export { pinnedNodeMismatch, readPinnedNodeVersion };

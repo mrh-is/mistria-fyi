@@ -4,19 +4,19 @@
   import VillagerRecord from "#lib/components/villager-record.svelte";
   import { registerPageSearch } from "#lib/controllers/page-search.svelte.js";
   import { categoryForKey } from "#lib/data/categories.js";
-  import { isVillagerComplete, MAX_HEART_LEVEL } from "#lib/engine/progress.js";
+  import { DAYS_PER_WEEK } from "#lib/engine/game-calendar.js";
+  import { MAX_HEART_LEVEL, isVillagerComplete } from "#lib/engine/progress.js";
   import { birthdayOffset, buildVillagerRoster } from "#lib/engine/villager-roster.js";
+  import type { VillagerRosterEntry } from "#lib/engine/villager-roster.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
+  import type { LocaleCode } from "#lib/types/locale.js";
+  import type { VillagerId } from "#lib/types/tracker-data.js";
   import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
   import { formatNumber } from "#lib/utils/format.js";
   import { matchesName } from "#lib/utils/name-match.js";
 
   import GroupSection from "./group-section.svelte";
-
-  import type { VillagerRosterEntry } from "#lib/engine/villager-roster.js";
-  import type { LocaleCode } from "#lib/types/locale.js";
-  import type { VillagerId } from "#lib/types/tracker-data.js";
 
   let {
     anchor,
@@ -43,23 +43,21 @@
     ),
   );
 
-  function hearts(id: VillagerId): number {
-    return userState.state.progress.heartLevels[id] ?? 0;
-  }
+  const hearts = (id: VillagerId): number => userState.state.progress.heartLevels[id] ?? 0;
 
   let birthdays = $derived(
     today.day === undefined
       ? []
       : met
           .map((villager) => ({ offset: birthdayOffset(villager.birthday, today), villager }))
-          .filter(({ offset }) => offset < 7)
-          .toSorted((a, b) => a.offset - b.offset)
+          .filter(({ offset }) => offset < DAYS_PER_WEEK)
+          .toSorted((left, right) => left.offset - right.offset)
           .map(({ villager }) => villager),
   );
   let heartsToGo = $derived(
     met
       .filter(({ id }) => hearts(id) < MAX_HEART_LEVEL)
-      .toSorted((a, b) => hearts(b.id) - hearts(a.id)),
+      .toSorted((left, right) => hearts(right.id) - hearts(left.id)),
   );
   let relationships = $derived(
     met.filter(
@@ -79,14 +77,18 @@
   $effect.pre(() => {
     void relationships;
     void matchingVillagers;
-    if (!completed) restoreFocus = captureFocusFallback();
+    if (!completed) {
+      restoreFocus = captureFocusFallback();
+    }
   });
   $effect(() => {
     void relationships;
     void matchingVillagers;
     const restore = restoreFocus;
     restoreFocus = undefined;
-    if (restore) void restore();
+    if (restore) {
+      void restore();
+    }
   });
 
   $effect(() => {
@@ -117,14 +119,14 @@
 
 {#snippet place(title: string, list: VillagerRosterEntry[], key: string, urgent = false)}
   {#if list.length > 0}
-    {@const count = list.filter(({ id }) => matchingVillagers.has(id)).length}
+    {const count = $derived(list.filter(({ id }) => matchingVillagers.has(id)).length)}
     <section
       aria-labelledby="{groupId}-{key}"
       class="border-rule-faint border-t"
       hidden={count === 0}
     >
       <div class="place-head">
-        <h3 id="{groupId}-{key}" class:taped={urgent} class="font-body text-xl">{title}</h3>
+        <h3 id="{groupId}-{key}" class={["font-body text-xl", { taped: urgent }]}>{title}</h3>
         <ShelfHeading class="running-shelf" shelf="todo" level={4} explains={false} {count} />
       </div>
       {@render rows(list, key, urgent)}
@@ -144,9 +146,9 @@
   >
     {#snippet icon()}<Icon.Category category="villagers" class="size-4 shrink-0" />{/snippet}
     {#snippet count()}
-      <span class="font-data text-sm font-normal text-muted-foreground"
-        >{formatNumber(matchCount, locale)}</span
-      >
+      <span class="font-data text-sm font-normal text-muted-foreground">
+        {formatNumber(matchCount, locale)}
+      </span>
     {/snippet}
 
     {#if completed}

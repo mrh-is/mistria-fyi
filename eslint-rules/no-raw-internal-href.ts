@@ -19,57 +19,83 @@ const NON_NAVIGATION_ELEMENTS = new Set(["base", "image", "link", "use"]);
 
 const SCHEME = /^[a-z][\d+.a-z-]*:/iu;
 
-function isRawRoute(text: string): boolean {
+const isRawRoute = (text: string): boolean => {
   const trimmed = text.trim();
-  if (trimmed === "") return false;
+  if (trimmed === "") {
+    return false;
+  }
   // A fragment or query keeps the current, already-localized path.
-  if (trimmed.startsWith("#") || trimmed.startsWith("?")) return false;
+  if (trimmed.startsWith("#") || trimmed.startsWith("?")) {
+    return false;
+  }
   return !trimmed.startsWith("//") && !SCHEME.test(trimmed);
-}
+};
 
-/** Returns the raw route literal an expression can evaluate to, if any. */
-function rawRouteIn(expression: Expression): string | undefined {
+/** The expressions whose text can start the URL, in the order they're read. */
+const leadingExpressions = (
+  expression: Expression,
+): ({ type: "PrivateIdentifier" } | Expression)[] => {
   // `"/villagers/" + id`: the leftmost operand decides where the URL points.
   if (expression.type === "BinaryExpression" && expression.operator === "+") {
-    return expression.left.type === "PrivateIdentifier" ? undefined : rawRouteIn(expression.left);
+    return [expression.left];
   }
   if (expression.type === "ConditionalExpression") {
-    return rawRouteIn(expression.consequent) ?? rawRouteIn(expression.alternate);
+    return [expression.consequent, expression.alternate];
   }
-  if (expression.type === "LogicalExpression") {
-    return rawRouteIn(expression.left) ?? rawRouteIn(expression.right);
-  }
-  if (expression.type === "Literal") {
-    return typeof expression.value === "string" && isRawRoute(expression.value)
-      ? expression.value
-      : undefined;
-  }
-  if (expression.type === "TemplateLiteral") {
-    const head = expression.quasis.at(0)?.value.cooked ?? "";
-    return isRawRoute(head) ? head : undefined;
-  }
-  // Any other expression (a call, an identifier, a member access) counts as resolved.
-  return undefined;
-}
+  return expression.type === "LogicalExpression" ? [expression.left, expression.right] : [];
+};
 
-function rawRouteInValue(value: AST.SvelteAttribute["value"]): string | undefined {
+/** The text an expression starts with, when that's written out in place. */
+const literalStart = (expression: Expression): string | undefined => {
+  if (expression.type === "Literal" && typeof expression.value === "string") {
+    return expression.value;
+  }
+  return expression.type === "TemplateLiteral"
+    ? (expression.quasis.at(0)?.value.cooked ?? undefined)
+    : undefined;
+};
+
+/**
+ * Returns the raw route literal an expression can evaluate to, if any. A call, an identifier, a
+ * member access, or anything else that isn't literal text counts as resolved.
+ */
+const rawRouteIn = (expression: Expression): string | undefined => {
+  const text = literalStart(expression);
+  if (text !== undefined) {
+    return isRawRoute(text) ? text : undefined;
+  }
+  for (const leading of leadingExpressions(expression)) {
+    const route = leading.type === "PrivateIdentifier" ? undefined : rawRouteIn(leading);
+    if (route !== undefined) {
+      return route;
+    }
+  }
+  return undefined;
+};
+
+const rawRouteInValue = ({ value }: AST.SvelteAttribute): string | undefined => {
   const first = value.at(0);
-  if (first === undefined) return undefined;
+  if (first === undefined) {
+    return undefined;
+  }
   if (first.type === "SvelteLiteral") {
     return isRawRoute(first.value) ? first.value : undefined;
   }
   return value.length > 1 ? undefined : rawRouteIn(first.expression);
-}
+};
 
-function elementName(attribute: AST.SvelteAttribute): string | undefined {
+/** Whether the attribute is a link's destination, not a resource or SVG reference. */
+const isNavigationHref = (attribute: AST.SvelteAttribute): boolean =>
+  attribute.key.name === "href" && !NON_NAVIGATION_ELEMENTS.has(elementName(attribute) ?? "");
+
+const elementName = (attribute: AST.SvelteAttribute): string | undefined => {
   const element = attribute.parent.parent;
   return element.name.type === "SvelteName" ? element.name.name : undefined;
-}
+};
 
 // ESLint's listener types only know ESTree nodes; svelte-eslint-parser adds the Svelte ones.
-function isSvelteAttribute(node: { type: string }): node is AST.SvelteAttribute {
-  return node.type === "SvelteAttribute";
-}
+const isSvelteAttribute = (node: Readonly<{ type: string }>): node is AST.SvelteAttribute =>
+  node.type === "SvelteAttribute";
 
 const rule: Rule.RuleModule = {
   create(context) {
@@ -77,14 +103,16 @@ const rule: Rule.RuleModule = {
       SvelteAttribute(listenerNode: Rule.Node) {
         // Widen first: narrowing an ESTree node to a Svelte node directly yields `never`.
         const node: { type: string } = listenerNode;
-        if (!isSvelteAttribute(node) || node.key.name !== "href") return;
-        const name = elementName(node);
-        if (name !== undefined && NON_NAVIGATION_ELEMENTS.has(name)) return;
-        const route = rawRouteInValue(node.value);
-        if (route === undefined) return;
+        if (!isSvelteAttribute(node) || !isNavigationHref(node)) {
+          return;
+        }
+        const route = rawRouteInValue(node);
+        if (route === undefined) {
+          return;
+        }
         context.report({
           data: { route: JSON.stringify(route.trim()) },
-          // svelte-eslint-parser nodes carry the `loc` and `range` ESLint reports need.
+          // Nodes from svelte-eslint-parser carry the `loc` and `range` ESLint reports need.
           loc: node.loc,
           messageId: "rawInternalHref",
         });
@@ -92,7 +120,6 @@ const rule: Rule.RuleModule = {
     };
   },
   meta: {
-    type: "problem",
     docs: {
       description: "Require internal `href` values to go through `localizedHref()`.",
     },
@@ -101,6 +128,7 @@ const rule: Rule.RuleModule = {
         "Raw route {{route}} in `href`. Wrap it in `localizedHref(...)` so it carries the base path and locale.",
     },
     schema: [],
+    type: "problem",
   },
 };
 
