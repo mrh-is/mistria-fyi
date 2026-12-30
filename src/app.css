@@ -736,7 +736,6 @@ html:lang(ru) {
 
   [data-sprite-treatment] > img {
     display: block;
-    object-fit: contain;
     image-rendering: pixelated;
   }
 
